@@ -59,7 +59,9 @@
   }
 
   function what(s) {
-    if (s.view === 'season-card') { return ['Season card', seasonOf(s.from) && seasonOf(s.from) + ' season'].filter(Boolean).join(' · '); }
+    if (s.view === 'season-card') {
+      return ['Season card', seasonOf(s.from) && seasonOf(s.from) + ' season', s.clip && clipWords(s.clip)].filter(Boolean).join(' · ');
+    }
     var out = [s.event || 'Chart'];
     if (s.from && s.to) {
       out.push(s.from === s.to ? day(s.from)
@@ -69,6 +71,20 @@
     out.push(s.view === 'season-card' ? 'Season card' : s.view === 'pb-card' ? CARDS[s.kind] || 'PB card'
       : (s.view === 'by-season' ? 'By season' : 'Timeline') + (s.wind === 'adjusted' ? ', wind adjusted' : ''));
     return out.join(' · ');
+  }
+
+  // a season card's clip: "with a 12 s clip" (and "and sound")
+  function clipWords(c) {
+    var n = Math.max(1, Math.round(c.seconds || 0));
+    return 'with ' + (/^(8|11|18|8\d)$/.test(String(n)) ? 'an ' : 'a ') + n + ' s clip' + (c.sound ? ' and sound' : '');
+  }
+  // all clips together, for the admins: "Clips: 1.2 GB of 10 GB (12 clips)", and whether it's past 80%
+  function clipSpace(u) {
+    if (!u || !u.max) { return null; }
+    var gb = function (b) { return b >= 1e9 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(0.1, b / 1048576).toFixed(1) + ' MB'; };
+    var words = 'Clips: ' + gb(u.bytes || 0) + ' of ' + Math.round(u.max / 1073741824) + ' GB (' + plural(u.count || 0, 'clip', 'clips') + ').';
+    if (u.warn) { words += ' That’s over 80% of the space for clips: remove some, or ask for more, before it’s full.'; }
+    return { words: words, warn: !!u.warn };
   }
 
   // Families see "by you" or "by someone else"; admins (full) see the email.
@@ -167,7 +183,7 @@
     return bits.filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.' + ext;
   }
 
-  var helpers = { day: day, month: month, what: what, made: made, removed: removed, pick: pick, usage: usage,
+  var helpers = { day: day, month: month, what: what, clipWords: clipWords, clipSpace: clipSpace, made: made, removed: removed, pick: pick, usage: usage,
     hashAthlete: hashAthlete, manageHref: manageHref, summary: summary, groups: groups, fileName: fileName };
   if (typeof document === 'undefined') { return helpers; }
 
@@ -471,6 +487,12 @@
       $('shares-sum').textContent = plural(data.live || 0, 'live share', 'live shares') + ', ' +
         plural(data.made_this_week || 0, 'made', 'made') + ' in the last 7 days.' +
         (shown.length !== data.shares.length ? ' Showing ' + shown.length + ' of ' + data.shares.length + '.' : '');
+      var space = clipSpace(data.clips), note = $('shares-clips');
+      if (note) {
+        note.hidden = !space;
+        note.textContent = space ? space.words : '';
+        note.classList.toggle('recap-left', !!(space && space.warn));
+      }
       list($('shares-out'), shown, {
         full: true, athlete: true,
         empty: data.shares.length ? 'No shares match.' : 'Nobody has shared a chart yet.',

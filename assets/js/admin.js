@@ -1337,6 +1337,18 @@
       wrap.insertBefore(note, wrap.firstChild);
     }, function () { /* the card still works without the count */ });
     NCAN.get('/admin/shares').then(function (r) {
+      // clips past 80% of their space: a note at the top of the tools
+      var cu = r.clips, tools = $('admin-tools'), wrap = tools && tools.querySelector('.wrap');
+      if (cu && cu.warn && wrap && !$('admin-clips-note')) {
+        var note = document.createElement('p');
+        note.id = 'admin-clips-note'; note.className = 'recap-left'; note.setAttribute('role', 'status');
+        note.appendChild(document.createTextNode('Season card clips are using over 80% of their space. '));
+        var a = document.createElement('a');
+        a.href = '/admin/shared/'; a.textContent = 'See the shared cards';
+        note.appendChild(a);
+        note.appendChild(document.createTextNode('.'));
+        wrap.insertBefore(note, wrap.firstChild);
+      }
       var n = r.live || 0, badge = $('admin-count-shares');
       if (!badge || !n) { return; }
       badge.textContent = String(n);

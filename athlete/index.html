@@ -876,6 +876,18 @@
               <label for="sc-ok">I’m allowed to share this athlete’s results publicly.</label>
             </p>
             <p class="ath-share__note" id="sc-public-note">Anyone with the link will see this card as it is now, both sides. It never changes, and you can remove it on your Shared links page.</p>
+            <!-- with a clip: it can go with the link, recorded here first, with word about the people in it -->
+            <div class="sc__clipshare" id="sc-clipshare" hidden>
+              <p class="ath-check ath-share__ok">
+                <input type="checkbox" id="sc-clip-in" checked>
+                <label for="sc-clip-in">Include the clip (<span id="sc-clip-in-len">0:12</span>): it plays when the card is tapped</label>
+              </p>
+              <p class="ath-check ath-share__ok" id="sc-clip-ok-row">
+                <input type="checkbox" id="sc-clip-ok">
+                <label for="sc-clip-ok">Everyone who can be seen or heard in this clip is happy for it to be shared.</label>
+              </p>
+              <p class="ath-share__note">The clip is recorded on this device first, which takes as long as it plays, then sent with the card. Its sound goes too only if you kept it.</p>
+            </div>
             <p class="share-usage" data-share-usage hidden></p>
             <div class="ath-share__actions">
               <button type="button" class="btn btn--ghost btn--sm" id="sc-go" disabled>Create public link</button>
