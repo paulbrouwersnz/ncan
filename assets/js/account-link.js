@@ -71,7 +71,7 @@
       fetch(api + '/auth/act-as/stop', {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' }, body: '{}'
-      }).then(function () { location.href = '/admin/'; }, function () { back.disabled = false; });
+      }).then(function () { location.href = '/me/'; }, function () { back.disabled = false; });
     });
     wrap.appendChild(p);
     wrap.appendChild(back);

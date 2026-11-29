@@ -61,14 +61,14 @@ function toolsPage() {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'me', 'index.html'), 'utf8');
   const block = html.split('<!-- @tools:me -->')[1].split('<!-- /@tools:me -->')[0];
   const marked = [];
-  const re = /<(div|article) class="(admin-tools__group|card)" data-lowest="([a-z]+)">\s*<(?:h3|div)[^>]*>\s*(?:<h4>)?(?:<a[^>]*>)?([^<]+)/g;
+  const re = /<(details|article) class="(admin-tools__group|card)[^"]*" data-lowest="([a-z]+)"[^>]*>\s*<(?:summary|div)[^>]*>\s*<h[34][^>]*>(?:<a[^>]*>)?([^<]+)/g;
   let m;
   while ((m = re.exec(block))) {
     const lowest = m[3];
     marked.push({ kind: m[2], title: m[4].trim(), hidden: true, getAttribute: () => lowest });
   }
   const els = {
-    'me-tools': { hidden: true, querySelectorAll: () => marked, scrollIntoView() {} },
+    'me-tools': { hidden: true, querySelectorAll: (sel) => (sel === '[data-lowest]' ? marked : []), scrollIntoView() {} },
     'me-tools-role': { textContent: '' },
     'me-staff': { hidden: true, addEventListener() {} },
   };
@@ -93,4 +93,22 @@ test('Club tools: each role sees its own groups and boxes, families none', () =>
   const admin = seen('admin');
   assert.equal(admin.groups.length, 8);
   assert.ok(admin.admin.includes('Needs a look'));
+});
+
+test('groups start as each person left them, else open below admin', () => {
+  assert.equal(M.startsOpen({}, 'members', 'coach'), true);
+  assert.equal(M.startsOpen({}, 'members', 'admin'), false);
+  assert.equal(M.startsOpen({ members: true }, 'members', 'admin'), true);
+  assert.equal(M.startsOpen({ members: false }, 'members', 'coach'), false);
+  assert.equal(M.startsOpen(null, 'members', 'committee'), true);
+});
+
+test('Find a tool: every word typed, in any order or case', () => {
+  assert.ok(M.matches('Merges Join athletic.net numbers that are one athlete', 'merge'));
+  assert.ok(M.matches('Meeting recaps Every meeting recap', 'RECAP meeting'));
+  assert.ok(!M.matches('Members list', 'merges'));
+  assert.ok(!M.matches('Club champs review Check and confirm', 'view'));
+  assert.ok(M.matches('View as See and use the site', 'view'));
+  assert.ok(M.matches('Athlete addresses Each athlete page’s addresses', 'athlete add'));
+  assert.ok(M.matches('Anything', '   '));
 });

@@ -43,7 +43,9 @@ def pages(root=ROOT):
         if os.path.isfile(path):
             if not _redirect(path):
                 out.append((name, '/%s/' % name, path))
-                out += _subpages(root, name)
+            # a folder whose own page only forwards can still hold pages: /admin/ -> /me/,
+            # with /admin/review/ and the other tools where they were
+            out += _subpages(root, name)
         elif os.path.isdir(os.path.join(root, name)):
             out += _subpages(root, name)   # a folder of pages only: my/shares/
     return out

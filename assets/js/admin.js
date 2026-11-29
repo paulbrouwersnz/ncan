@@ -1,10 +1,10 @@
 /*
-  admin.js - the club admin pages: /admin/ (the staff tools, for coaches, the
-  committee and administrators, each seeing the groups their role reaches) and,
-  for club administrators only, each admin tool's own page (/admin/review/, /admin/members-list/, /admin/membership/,
+  admin.js - the club admin pages: for club administrators only, each admin
+  tool's own page (/admin/review/, /admin/members-list/, /admin/membership/,
   /admin/merges/, /admin/corrections/, /admin/addresses/, /admin/blocked/; track colours,
   /admin/track-colours/, are admin-tracks.js; header photos,
-  /admin/header-photos/, are admin-photos.js; meeting recaps, /admin/recaps/, are recaps-admin.js). Old /admin/#section links go to the tool's page.
+  /admin/header-photos/, are admin-photos.js; meeting recaps, /admin/recaps/, are recaps-admin.js). The list of tools is on My NCAN (/me/, me.js); /admin/
+  itself only forwards there (moved.js), and old /admin/#section links to the tool's page.
 
   Everything comes from the club's API (see assets/js/ncan-account.js), which
   answers only an administrator; anyone else sees a sign-in box or a note.
@@ -1185,8 +1185,7 @@
 
   /* Loading -------------------------------------------------------------------
      Each tool has its own page (/admin/review/, /admin/merges/ ...), all using
-     this file: a page draws only the sections it has. /admin/ itself is the
-     list of tools (#admin-tools), with how many things need a look. */
+     this file: a page draws only the sections it has. */
   var has = function (x) { return !!$(x); };
 
   function loadAll() {
@@ -1208,133 +1207,16 @@
       });
   }
 
-  /* /admin/: the staff tools. Each group of cards says its lowest role
-     (data-lowest); a person sees the groups their role reaches. Hiding is
-     only tidiness: each tool's page and the API still refuse anyone below it.
-     An admin can "Act as" a coach, the committee or one family: the API then
-     answers them as that role on every page (account-link.js shows a banner),
-     and still records every change as the admin. */
-  var VIEWS = {
-    admin: { heading: 'Club admin', title: 'Club Admin',
-             lede: 'Keeping the athlete pages right, the members list and the website. Every change is recorded with who made it and why, and results are collected again afterwards (5\u201310 minutes).' },
-    staff: { heading: 'Staff tools', title: 'Staff Tools',
-             lede: 'The tools coaches and the committee use. Each tool\u2019s own page shows what you can do there.' }
-  };
-  function showTools(role) {
-    var groups = document.querySelectorAll('#admin-tools [data-lowest]');
-    for (var i = 0; i < groups.length; i++) {
-      groups[i].hidden = !NCAN.atLeast({ role: role }, groups[i].getAttribute('data-lowest'));
-    }
-    var v = role === 'admin' ? VIEWS.admin : VIEWS.staff;
-    $('page-heading').textContent = v.heading;
-    $('admin-lede').textContent = v.lede;
-    document.title = v.title + ' \u2014 North Canterbury Athletic Club';
-    var crumb = document.querySelector('.breadcrumb span:last-child');
-    if (crumb) { crumb.textContent = v.heading; }
-  }
-  function actAs(role, email) {
-    var said = $('admin-act-status');
-    $('admin-view').disabled = true;
-    said.textContent = role ? 'Switching\u2026' : 'Back to admin\u2026';
-    var go = role ? NCAN.send('/auth/act-as', { role: role, email: email || null }) : NCAN.send('/auth/act-as/stop', {});
-    go.then(function (r) {
-      if (r.status !== 200) {
-        said.textContent = (r.body && r.body.error) || 'That didn\u2019t work (' + r.status + ').';
-        $('admin-view').disabled = false;
-        return;
-      }
-      location.href = role === 'family' ? '/athletes/' : '/admin/';
-    }, function (err) {
-      said.textContent = err.message;
-      $('admin-view').disabled = false;
-    });
-  }
-  function findFamilies() {
-    var q = $('admin-act-q').value.trim();
-    var list = $('admin-act-found');
-    var said = $('admin-act-status');
-    list.textContent = '';
-    list.hidden = true;
-    if (q.length < 2) { said.textContent = 'Type at least 2 letters of an email or an athlete\u2019s name.'; return; }
-    NCAN.get('/admin/families?q=' + encodeURIComponent(q)).then(function (r) {
-      if ($('admin-act-q').value.trim() !== q) { return; }        // typed on since
-      var found = r.families || [];
-      said.textContent = found.length ? 'Choose the family to act as.' : 'No family contact matches that.';
-      found.forEach(function (f) {
-        var li = document.createElement('li');
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'admin-view__pick';
-        b.textContent = f.email + (f.athletes.length ? ' \u2014 ' + f.athletes.join(', ') : '');
-        b.addEventListener('click', function () { actAs('family', f.email); });
-        li.appendChild(b);
-        list.appendChild(li);
-      });
-      list.hidden = !found.length;
-    }, function (err) { said.textContent = err.message; });
-  }
-  function startActAs(who) {
-    var view = $('admin-view');
-    $('admin-view-row').hidden = false;
-    view.value = who.acting ? who.acting.role : '';
-    $('admin-act-find').hidden = view.value !== 'family';
-    if (who.acting && who.acting.role === 'family') { $('admin-act-q').value = who.acting.email || ''; }
-    var timer = null;
-    view.addEventListener('change', function () {
-      if (view.value === 'family') {
-        $('admin-act-find').hidden = false;
-        $('admin-act-q').focus();
-        $('admin-act-status').textContent = 'Find the family by email or an athlete\u2019s name.';
-        return;
-      }
-      $('admin-act-find').hidden = true;
-      $('admin-act-found').hidden = true;
-      actAs(view.value);
-    });
-    $('admin-act-q').addEventListener('input', function () {
-      clearTimeout(timer);
-      timer = setTimeout(findFamilies, 250);
-    });
-  }
-  function startTools(who) {
-    $('admin-status').hidden = true;
-    $('admin-tools').hidden = false;
-    showTools(who.role);
-    if (who.may_act) { startActAs(who); }
-    // what's waiting for their role: the count badges and the "Waiting for you" strip
-    // (staff-counts.js, shared with /me/)
-    if (window.NCANCounts) { window.NCANCounts.start(window, who, $('admin-tools')); }
-  }
-
-  // The tools were once sections of /admin/ itself: old links (/admin/#corrections) go to their pages.
-  var MOVED = { review: 'review', upload: 'members-list', roll: 'members-list', members: 'membership',
-                merges: 'merges', corrections: 'corrections', addresses: 'addresses', blocks: 'blocked',
-                'page-photos': 'header-photos' };
-  var old = location.hash.slice(1);
-  if (has('admin-tools') && MOVED[old]) {
-    location.replace('/admin/' + MOVED[old] + '/');
-    return;
-  }
-
   NCAN.me().then(function (who) {
     NCAN.account($('account'), who);
-    var tools = has('admin-tools');
     if (!who) {
       $('admin-status').textContent = '';
       $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), tools
-        ? 'This page is for club staff: coaches, the committee and administrators. Sign in with your email address.'
-        : 'This page is for club administrators. Sign in with your email address.');
-      return;
-    }
-    if (tools && NCAN.atLeast(who, 'coach')) {
-      // their own profile and header photo, as on My NCAN (me.js)
-      if (window.NCANMe && $('me-account')) { window.NCANMe.account(window, who); }
-      startTools(who);
+      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
       return;
     }
     if (!NCAN.atLeast(who, 'admin')) {
-      $('admin-status').textContent = tools ? 'This page is for club staff. ' : 'This page is for club administrators. ';
+      $('admin-status').textContent = 'This page is for club administrators. ';
       var mine = el('a', null, 'Go to your own page');
       mine.href = NCAN.home(who);
       $('admin-status').appendChild(mine);

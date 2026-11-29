@@ -138,7 +138,7 @@
             <p class="me-account__links">
               <a href="/my/profile/">Your profile</a>
               <!-- on this page, me.js makes it a jump down to Club tools; the address stays /me/ -->
-              <a href="/admin/" id="me-staff" hidden>Club tools &darr;</a>
+              <a href="/me/" id="me-staff" hidden>Club tools &darr;</a>
               <a href="/my/shares/">Shared links</a>
               <a href="/athletes/">All athletes</a>
               <a href="/privacy/">How the club handles your information</a>
@@ -151,16 +151,23 @@
 
     <!-- coaches, the committee and admins: their tools, by the job. Written from
          partials/staff-tools.json by tools/sync-partials.py; me.js shows the section
-         to staff and hides each [data-lowest] their role doesn't reach -->
+         to staff, hides each [data-lowest] their role doesn't reach, and folds the
+         groups as each person left them -->
     <section class="section admin-tools" id="me-tools" aria-labelledby="me-tools-heading" hidden>
       <div class="wrap">
         <div class="me-tools__head">
           <h2 class="me-section__head" id="me-tools-heading" tabindex="-1">Club tools</h2>
           <span class="me-tools__role" id="me-tools-role"></span>
         </div>
+        <!-- admins: filters the boxes as they type (me.js) -->
+        <p class="tools-find" id="tools-find-row" hidden>
+          <label for="tools-find">Find a tool</label>
+          <input type="search" id="tools-find" placeholder="Merges, recaps, calendars&hellip;" autocomplete="off" maxlength="60">
+        </p>
+        <p class="tools-find__none" id="tools-find-none" role="status" hidden></p>
         <!-- @tools:me -->
-        <div class="admin-tools__group" data-lowest="coach">
-          <h3 class="admin-tools__head">Athletes</h3>
+        <details class="admin-tools__group" data-lowest="coach" data-group="athletes" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Athletes</h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -193,9 +200,9 @@
               </div>
             </article>
           </div>
-        </div>
-        <div class="admin-tools__group" data-lowest="coach">
-          <h3 class="admin-tools__head">Results and meetings</h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="coach" data-group="results-and-meetings" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Results and meetings</h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -210,9 +217,9 @@
               </div>
             </article>
           </div>
-        </div>
-        <div class="admin-tools__group" data-lowest="coach">
-          <h3 class="admin-tools__head">Coaching</h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="coach" data-group="coaching" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Coaching</h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -227,9 +234,9 @@
               </div>
             </article>
           </div>
-        </div>
-        <div class="admin-tools__group" data-lowest="coach">
-          <h3 class="admin-tools__head">Events</h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="coach" data-group="events" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Events</h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -238,9 +245,9 @@
               </div>
             </article>
           </div>
-        </div>
-        <div class="admin-tools__group" data-lowest="admin">
-          <h3 class="admin-tools__head">Sharing and socials <span class="admin-tools__who">Admins</span></h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="admin" data-group="sharing-and-socials" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Sharing and socials <span class="admin-tools__who">Admins</span></h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -267,9 +274,9 @@
               </div>
             </article>
           </div>
-        </div>
-        <div class="admin-tools__group" data-lowest="admin">
-          <h3 class="admin-tools__head">Members <span class="admin-tools__who">Admins</span></h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="admin" data-group="members" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Members <span class="admin-tools__who">Admins</span></h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -284,9 +291,9 @@
               </div>
             </article>
           </div>
-        </div>
-        <div class="admin-tools__group" data-lowest="committee">
-          <h3 class="admin-tools__head">Committee</h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="committee" data-group="committee" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Committee</h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -296,9 +303,9 @@
             </article>
           </div>
           <p class="admin-tools__note">More committee tools are on the way.</p>
-        </div>
-        <div class="admin-tools__group" data-lowest="admin">
-          <h3 class="admin-tools__head">Sign-in and access <span class="admin-tools__who">Admins</span></h3>
+        </details>
+        <details class="admin-tools__group" data-lowest="admin" data-group="sign-in-and-access" open>
+          <summary class="admin-tools__summary"><h3 class="admin-tools__head">Sign-in and access <span class="admin-tools__who">Admins</span></h3></summary>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -306,8 +313,31 @@
                 <p>Stop an email address signing in anywhere on the site.</p>
               </div>
             </article>
+            <article class="card card--panel">
+              <div class="card__body">
+                <h4>View as</h4>
+                <p>See and use the site as a coach, the committee or one family does. Anything you change is still recorded as you.</p>
+                <div class="act-as" id="act-as">
+                  <p class="act-as__row">
+                    <label for="act-as-role">View the site as</label>
+                    <select id="act-as-role">
+                      <option value="">Myself (admin)</option>
+                      <option value="coach">A coach</option>
+                      <option value="committee">The committee</option>
+                      <option value="family">A family&hellip;</option>
+                    </select>
+                  </p>
+                  <p class="act-as__find" id="act-as-find" hidden>
+                    <label class="visually-hidden" for="act-as-q">Find a family by email or athlete&rsquo;s name</label>
+                    <input type="search" id="act-as-q" placeholder="Email or athlete&rsquo;s name" autocomplete="off" maxlength="80">
+                  </p>
+                  <ul class="act-as__found" id="act-as-found" hidden></ul>
+                  <p class="act-as__status" id="act-as-status" role="status"></p>
+                </div>
+              </div>
+            </article>
           </div>
-        </div>
+        </details>
         <!-- /@tools:me -->
       </div>
     </section>
@@ -456,6 +486,7 @@
   <script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/anchor-grid.js"></script>
   <script src="/assets/js/staff-counts.js"></script>
+  <script src="/assets/js/act-as.js"></script>
   <script src="/assets/js/me.js"></script>
 
 </body>

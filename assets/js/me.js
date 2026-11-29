@@ -23,7 +23,14 @@
   doesn't reach are hidden; a chip says the role. "Club tools" in Your account
   jumps down to them, leaving the address as /me/. staff-counts.js adds
   the count badges and a "Waiting for you" strip (club champs to confirm for
-  all staff; needs a look, recaps and clip space for admins). Staff with no athletes of
+  all staff; needs a look, recaps and clip space for admins).
+
+  Each group folds (a <details>), and how a person leaves it is remembered on
+  that device (localStorage 'ncan-tools-open'). Until then, groups start open
+  for coaches and the committee; for an admin they start folded, and those with
+  something waiting open once the counts are in. Admins also get Find a tool,
+  which filters the boxes as they type, and View as, a box under Sign-in and
+  access (act-as.js). Staff with no athletes of
   their own get a one-line note in place of the parents' "No athletes linked
   yet" box.
 
@@ -94,6 +101,24 @@
   }
   function roleName(role) {
     return ROLE_NAMES[role] || '';
+  }
+
+  // Whether a group of tools starts open: as this person left it on this device, or
+  // else open for coaches and the committee (a few groups), and folded for an admin
+  // until something in it is waiting (openWaiting)
+  function startsOpen(saved, group, role) {
+    if (saved && Object.prototype.hasOwnProperty.call(saved, group)) { return !!saved[group]; }
+    return role !== 'admin';
+  }
+
+  // Find a tool: every word typed starts a word of the box's title or blurb (any
+  // order, any case), so "view" finds View as but not Club champs review
+  function matches(text, typed) {
+    var words = String(typed || '').toLowerCase().split(/\s+/).filter(Boolean);
+    var hay = String(text || '').toLowerCase().split(/[^a-z0-9À-ɏ]+/).filter(Boolean);
+    return words.every(function (w) {
+      return hay.some(function (h) { return h.indexOf(w) === 0; });
+    });
   }
 
   // ------------------------------------------------------------ the page
@@ -223,15 +248,105 @@
 
   // Club tools, for staff: show the section, the boxes their role reaches, and the role chip;
   // "Club tools" in Your account scrolls down to it without changing the address
+  var FOLDS = 'ncan-tools-open';      // {group: open?}, on this device
+  function readFolds(win) {
+    try { return JSON.parse(win.localStorage.getItem(FOLDS) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveFold(win, group, open) {
+    try {
+      var saved = readFolds(win);
+      saved[group] = open;
+      win.localStorage.setItem(FOLDS, JSON.stringify(saved));
+    } catch (e) { /* not remembered: they start as usual next time */ }
+  }
+
+  // open or fold a group from the page (not the person), so it isn't remembered
+  function setOpen(group, open) {
+    if (group.open === open) { return; }
+    group.setAttribute('data-auto', open ? 'open' : 'shut');
+    group.open = open;
+  }
+
+  // each group starts as remembered, or as startsOpen says; the person's own
+  // opening and folding is remembered on this device
+  function folding(win, section, role) {
+    var saved = readFolds(win);
+    var groups = section.querySelectorAll('details.admin-tools__group');
+    Array.prototype.forEach.call(groups, function (g) {
+      var name = g.getAttribute('data-group');
+      setOpen(g, startsOpen(saved, name, role));
+      g.addEventListener('toggle', function () {
+        var auto = g.getAttribute('data-auto');
+        g.removeAttribute('data-auto');
+        if (auto === (g.open ? 'open' : 'shut')) { return; }
+        saveFold(win, name, g.open);
+      });
+    });
+  }
+
+  // once the counts are in: open the folded groups with something waiting,
+  // unless this person chose to keep them folded
+  function openWaiting(win, section) {
+    var saved = readFolds(win);
+    Array.prototype.forEach.call(section.querySelectorAll('details.admin-tools__group'), function (g) {
+      if (Object.prototype.hasOwnProperty.call(saved, g.getAttribute('data-group'))) { return; }
+      var waiting = Array.prototype.some.call(g.querySelectorAll('.admin-count'), function (b) {
+        return !b.hidden && !(b.closest('[hidden]'));
+      });
+      if (waiting) { setOpen(g, true); }
+    });
+  }
+
+  // Find a tool, for admins: hides the boxes that don't match, and the groups left
+  // empty, opening the rest while there's something typed
+  function findTool(doc, section) {
+    var row = doc.getElementById('tools-find-row'), input = doc.getElementById('tools-find');
+    var none = doc.getElementById('tools-find-none');
+    if (!row || !input) { return; }
+    row.hidden = false;
+    var groups = section.querySelectorAll('details.admin-tools__group');
+    input.addEventListener('input', function () {
+      var typed = input.value.trim(), any = false;
+      Array.prototype.forEach.call(groups, function (g) {
+        if (g.hidden) { return; }
+        var shown = 0;
+        Array.prototype.forEach.call(g.querySelectorAll('.card'), function (c) {
+          var ok = !typed || matches(c.textContent, typed);
+          c.classList.toggle('is-filtered-out', !ok);
+          if (ok && !c.hidden) { shown++; }
+        });
+        g.classList.toggle('is-filtered-out', !!typed && !shown);
+        if (typed && shown) {
+          if (!g.hasAttribute('data-was-open')) { g.setAttribute('data-was-open', g.open ? '1' : '0'); }
+          setOpen(g, true);
+        } else if (!typed && g.hasAttribute('data-was-open')) {
+          setOpen(g, g.getAttribute('data-was-open') === '1');
+          g.removeAttribute('data-was-open');
+        }
+        if (shown) { any = true; }
+      });
+      if (none) {
+        none.hidden = !typed || any;
+        none.textContent = 'No tool matches “' + typed + '”.';
+      }
+    });
+  }
+
   function showTools(doc, who) {
     var section = doc.getElementById('me-tools');
     if (!section || !reaches(who.role, 'coach')) { return false; }
+    var win = doc.defaultView || {};
     var marked = section.querySelectorAll('[data-lowest]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].hidden = !reaches(who.role, marked[i].getAttribute('data-lowest'));
     }
     var chip = doc.getElementById('me-tools-role');
     if (chip) { chip.textContent = roleName(who.role); }
+    if (section.querySelectorAll('details.admin-tools__group').length) { folding(win, section, who.role); }
+    if (who.role === 'admin') {
+      findTool(doc, section);
+      if (win.NCANActAs) { win.NCANActAs.start(win, who); }
+    }
     section.hidden = false;
     var link = doc.getElementById('me-staff');
     if (link) {
@@ -288,7 +403,9 @@
       N.account(who_el, who);
       var staff = showTools(doc, who);
       // what's waiting for their role: count badges and the "Waiting for you" strip (staff-counts.js)
-      if (staff && win.NCANCounts) { win.NCANCounts.start(win, who, $('me-tools')); }
+      if (staff && win.NCANCounts) {
+        win.NCANCounts.start(win, who, $('me-tools')).then(function () { openWaiting(win, $('me-tools')); });
+      }
 
       var own = Array.isArray(who.own) ? who.own : [];
       if (!own.length) {
@@ -333,5 +450,6 @@
 
   return { initials: initials, emailInitial: emailInitial, shareCounts: shareCounts, cards: cards,
     sharesText: sharesText, reaches: reaches, roleName: roleName, showTools: showTools,
+    startsOpen: startsOpen, matches: matches,
     account: account, start: start };
 }));
