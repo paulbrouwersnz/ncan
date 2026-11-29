@@ -3,8 +3,15 @@
   (/me/'s Club tools and /admin/).
 
   The tool boxes carry hidden count badges (id admin-count-<count>, written from
-  partials/staff-tools.json). For an admin, load() asks the API how many are
-  waiting:
+  partials/staff-tools.json). load() asks the API how many are waiting. For
+  every member of staff (coaches, the committee and admins):
+
+    champs  GET /v1/club-champs, then GET /v1/club-champs/<season>/review for
+            the newest season with a programme - the Saturdays to confirm: not
+            confirmed yet though they have entrants, or confirmed and changed
+            since (as the review on /club-champs/ opens them)
+
+  and for an admin, also:
 
     review  GET /v1/admin/review  - what the last collect couldn't settle, less
                                     the entries already acted on on this device
@@ -16,8 +23,8 @@
 
   show() fills the badges and, when anything needs doing, puts a "Waiting for
   you" strip at the top of the tools, each item a link to its tool. Live shares
-  only get a badge: nothing about them is waiting. New counts (a coach's, say)
-  are one more entry in ITEMS.
+  only get a badge: nothing about them is waiting. A new count is one more
+  entry in ITEMS and in load().
 
   The wording helpers are kept apart from the page so the Node tests can check
   them (tests/js/staff-counts.test.js).
@@ -43,13 +50,17 @@
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   // what can be waiting: its count's name, the tool it links to, the strip's words and
-  // what a screen reader hears; `badge` false keeps it off the box (clips has no box)
+  // what a screen reader hears; `badge` false keeps it off the box (clips has no box), and
+  // `flag` is shown in the strip's badge in place of a count
   var ITEMS = [
+    { key: 'champs', words: 'Club champs to confirm',
+      href: function (c) { return c.champsSeason ? '/club-champs/#/season/' + encodeURIComponent(c.champsSeason) + '/champs-review' : '/club-champs/#champs-review'; },
+      said: function (n) { return plural(n, 'club champs Saturday', 'club champs Saturdays') + ' to confirm'; } },
     { key: 'review', href: '/admin/review/', words: 'Needs a look',
       said: function (n) { return plural(n, 'thing', 'things') + ' to look at'; } },
     { key: 'recaps', href: '/admin/recaps/', words: 'Recaps to review',
       said: function (n) { return plural(n, 'meeting recap needs', 'meeting recaps need') + ' a look: published three seasons ago'; } },
-    { key: 'clips', href: '/admin/shared/', words: 'Clip space over 80%', flag: true, badge: false,
+    { key: 'clips', href: '/admin/shared/', words: 'Clip space over', flag: '80%', badge: false,
       said: function () { return 'Season card clips are using over 80% of their space'; } }
   ];
 
@@ -58,7 +69,8 @@
     counts = counts || {};
     return ITEMS.filter(function (it) { return counts[it.key] > 0; }).map(function (it) {
       var n = counts[it.key];
-      return { key: it.key, href: it.href, words: it.words, count: it.flag ? null : n, said: it.said(n) };
+      var href = typeof it.href === 'function' ? it.href(counts) : it.href;
+      return { key: it.key, href: href, words: it.words, count: it.flag || n, said: it.said(n) };
     });
   }
 
@@ -75,15 +87,39 @@
     return out;
   }
 
+  // a season's review -> how many Saturdays wait for someone to confirm them
+  function champsWaiting(review) {
+    return ((review && review.saturdays) || []).filter(function (d) {
+      return d && ((!d.confirmed && d.entrants > 0) || (d.differences && d.differences.length > 0));
+    }).length;
+  }
+
+  // the newest season with a programme, from GET /v1/club-champs (newest first)
+  function champsSeason(list) {
+    var s = ((list && list.seasons) || []).filter(function (x) { return x && x.id && x.programme; })[0];
+    return s ? s.id : null;
+  }
+
   // ------------------------------------------------------------ the page
 
-  // Promise of {review, recaps, shares, clips}; a count that couldn't be fetched is left out
-  function load(win) {
+  // Promise of {champs, champsSeason, review, recaps, shares, clips} for who's role;
+  // a count that couldn't be fetched is left out
+  function load(win, who) {
     var N = win.NCAN, counts = {};
     var storage = null;
     try { storage = win.sessionStorage; } catch (e) { storage = null; }
     var quiet = function () { /* the boxes still work without the count */ };
+    var champs = N.get('/club-champs').then(function (list) {
+      var season = champsSeason(list);
+      if (!season) { return; }
+      return N.get('/club-champs/' + encodeURIComponent(season) + '/review').then(function (r) {
+        counts.champs = champsWaiting(r);
+        counts.champsSeason = season;
+      });
+    }).then(null, quiet);
+    if (!who || who.role !== 'admin') { return champs.then(function () { return counts; }); }
     return Promise.all([
+      champs,
       N.get('/admin/review').then(function (r) {
         var done = appliedKeys(storage, r.collect);
         counts.review = (r.items || []).filter(function (i) { return done.indexOf(i.key) === -1; }).length;
@@ -124,7 +160,7 @@
       a.className = 'tools-waiting__item';
       a.setAttribute('aria-label', it.said);
       a.appendChild(doc.createTextNode(it.words));
-      if (it.count !== null) {
+      if (it.count) {
         var c = doc.createElement('span');
         c.className = 'admin-count';
         c.textContent = String(it.count);
@@ -139,12 +175,14 @@
     return strip;
   }
 
-  // for an admin: fetch the counts and show them; others have nothing waiting yet
+  // for staff: fetch what's waiting for their role, and show it
+  var STAFF = ['coach', 'committee', 'admin'];
   function start(win, who, where) {
-    if (!who || who.role !== 'admin' || !win.NCAN) { return Promise.resolve(null); }
-    return load(win).then(function (counts) { return show(win.document, where, counts); });
+    if (!who || STAFF.indexOf(who.role) === -1 || !win.NCAN) { return Promise.resolve(null); }
+    return load(win, who).then(function (counts) { return show(win.document, where, counts); });
   }
 
   return { APPLIED: APPLIED, appliedKeys: appliedKeys, waiting: waiting, badges: badges,
+    champsWaiting: champsWaiting, champsSeason: champsSeason,
     load: load, show: show, start: start };
 }));

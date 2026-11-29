@@ -1301,7 +1301,7 @@
     $('admin-tools').hidden = false;
     showTools(who.role);
     if (who.may_act) { startActAs(who); }
-    // what's waiting, for an admin: the count badges and the "Waiting for you" strip
+    // what's waiting for their role: the count badges and the "Waiting for you" strip
     // (staff-counts.js, shared with /me/)
     if (window.NCANCounts) { window.NCANCounts.start(window, who, $('admin-tools')); }
   }

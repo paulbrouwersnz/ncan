@@ -27,7 +27,7 @@ test('the strip lists only what needs doing, in order', () => {
   assert.deepEqual(items.map((i) => [i.words, i.count, i.href]), [
     ['Needs a look', 4, '/admin/review/'],
     ['Recaps to review', 1, '/admin/recaps/'],
-    ['Clip space over 80%', null, '/admin/shared/'],
+    ['Clip space over', '80%', '/admin/shared/'],
   ]);
   assert.equal(items[0].said, '4 things to look at');
   assert.equal(items[1].said, '1 meeting recap needs a look: published three seasons ago');
@@ -85,12 +85,32 @@ test('the strip goes above the boxes, and is replaced, not added again', () => {
   assert.equal(p.section.children.filter((c) => c.className === 'tools-waiting').length, 0);
 });
 
-test('only admins are asked what is waiting', async () => {
-  let asked = 0;
-  const win = { NCAN: { get: () => { asked++; return Promise.resolve({}); } }, document: page().doc };
-  assert.equal(await C.start(win, { role: 'coach' }, null), null);
+test('families are asked nothing; coaches only about club champs', async () => {
+  const asked = [];
+  const win = { NCAN: { get: (p) => { asked.push(p); return Promise.resolve({}); } }, document: page().doc };
+  assert.equal(await C.start(win, { role: 'family' }, null), null);
   assert.equal(await C.start(win, null, null), null);
-  assert.equal(asked, 0);
+  assert.deepEqual(asked, []);
+  await C.start(win, { role: 'coach' }, null);
+  assert.deepEqual(asked, ['/club-champs']);
+});
+
+test('club champs: the Saturdays that wait for someone, in the newest season with a programme', () => {
+  assert.equal(C.champsSeason({ seasons: [{ id: '2027-28', programme: false }, { id: '2026-27', programme: true }, { id: '2025-26', programme: true }] }), '2026-27');
+  assert.equal(C.champsSeason({ seasons: [] }), null);
+  assert.equal(C.champsSeason(null), null);
+  assert.equal(C.champsWaiting({ saturdays: [
+    { entrants: 12, confirmed: null, differences: [] },            // results in, not confirmed
+    { entrants: 0, confirmed: null, differences: [] },             // not run yet
+    { entrants: 10, confirmed: { by: 'x' }, differences: [] },     // done
+    { entrants: 10, confirmed: { by: 'x' }, differences: [{}] },   // changed since it was confirmed
+  ] }), 2);
+  assert.equal(C.champsWaiting(null), 0);
+  const [item] = C.waiting({ champs: 1, champsSeason: '2026-27' });
+  assert.deepEqual([item.words, item.count, item.href, item.said],
+    ['Club champs to confirm', 1, '/club-champs/#/season/2026-27/champs-review', '1 club champs Saturday to confirm']);
+  assert.equal(C.waiting({ champs: 2 })[0].href, '/club-champs/#champs-review');
+  assert.deepEqual(C.badges({ champs: 2 }), { 'admin-count-champs': ['2', '2 club champs Saturdays to confirm'] });
 });
 
 test('the counts come from the three admin lists, leaving out what failed', async () => {
@@ -102,5 +122,8 @@ test('the counts come from the three admin lists, leaving out what failed', asyn
     sessionStorage: storage({ since: '2026-11-30 10:00:00', keys: ['b'] }),
     NCAN: { get: (path) => (answers[path] ? Promise.resolve(answers[path]) : Promise.reject(new Error('offline'))) },
   };
-  assert.deepEqual(await C.load(win), { review: 2, recaps: 1 });
+  assert.deepEqual(await C.load(win, { role: 'admin' }), { review: 2, recaps: 1 });
+  answers['/club-champs'] = { seasons: [{ id: '2026-27', programme: true }] };
+  answers['/club-champs/2026-27/review'] = { saturdays: [{ entrants: 3, confirmed: null }] };
+  assert.deepEqual(await C.load(win, { role: 'coach' }), { champs: 1, champsSeason: '2026-27' });
 });
