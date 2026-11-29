@@ -92,7 +92,7 @@ test('families are asked nothing; coaches only about club champs', async () => {
   assert.equal(await C.start(win, null, null), null);
   assert.deepEqual(asked, []);
   await C.start(win, { role: 'coach' }, null);
-  assert.deepEqual(asked, ['/club-champs']);
+  assert.deepEqual(asked, ['/club-champs/waiting']);
 });
 
 test('club champs: the Saturdays that wait for someone, in the newest season with a programme', () => {
@@ -123,7 +123,25 @@ test('the counts come from the three admin lists, leaving out what failed', asyn
     NCAN: { get: (path) => (answers[path] ? Promise.resolve(answers[path]) : Promise.reject(new Error('offline'))) },
   };
   assert.deepEqual(await C.load(win, { role: 'admin' }), { review: 2, recaps: 1 });
+  // an API from before /club-champs/waiting: worked out from the season's review
   answers['/club-champs'] = { seasons: [{ id: '2026-27', programme: true }] };
   answers['/club-champs/2026-27/review'] = { saturdays: [{ entrants: 3, confirmed: null }] };
+  win.NCAN.get = (path) => (answers[path] ? Promise.resolve(answers[path])
+    : Promise.reject(Object.assign(new Error('Not found'), { status: 404 })));
   assert.deepEqual(await C.load(win, { role: 'coach' }), { champs: 1, champsSeason: '2026-27' });
+  // the API's own count, in one small request
+  const asked = [];
+  answers['/club-champs/waiting'] = { season: '2026-27', waiting: 2 };
+  const get = win.NCAN.get;
+  win.NCAN.get = (path) => { asked.push(path); return get(path); };
+  assert.deepEqual(await C.load(win, { role: 'coach' }), { champs: 2, champsSeason: '2026-27' });
+  assert.deepEqual(asked, ['/club-champs/waiting']);
+  // no season with a programme: nothing to count
+  answers['/club-champs/waiting'] = { season: null, waiting: 0 };
+  assert.deepEqual(await C.load(win, { role: 'coach' }), {});
+  // signed out or refused: no count, and no long way round
+  asked.length = 0;
+  win.NCAN.get = (path) => { asked.push(path); return Promise.reject(Object.assign(new Error('no'), { status: 403 })); };
+  assert.deepEqual(await C.load(win, { role: 'coach' }), {});
+  assert.deepEqual(asked, ['/club-champs/waiting']);
 });
