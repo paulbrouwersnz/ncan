@@ -1767,9 +1767,21 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .sc__thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: 6px; background: var(--surface-tint); }
 .sc__look.is-still-only { border-style: dashed; }
 /* Save as video: how far through the recording is */
-.sc__progress { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.sc__progress[hidden] { display: none; }
-.sc__progress span { display: block; height: 100%; width: 0; background: var(--yellow-500, #FFC629); }
+/* the progress panel under the card: a video being made, or a link with its clip */
+.sc__job {
+  width: 100%; max-width: 400px; margin-top: .75rem; padding: .8rem 1rem .85rem; border-radius: 12px;
+  background: var(--surface-warm); border: 1px solid var(--line); display: flex; flex-direction: column; gap: .45rem;
+}
+.sc__job[hidden] { display: none; }
+.sc__job p { margin: 0; }
+.sc__job-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; color: var(--heading); }
+.sc__job-head span { font-variant-numeric: tabular-nums; font-weight: 700; }
+.sc__job-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.sc__job-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--yellow-500, #FFC629); transition: width .25s linear; }
+.sc__job-step { font-weight: 600; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.sc__job-why { font-size: .86rem; color: var(--text-soft); }
+.sc__job-why[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .sc__job-bar span { transition: none; } }
 .sc.is-recording .sc__card { cursor: progress; }
 /* the clip strip: frames along the video, the window that plays, the cover marker over a range input */
 .sc__strip { position: relative; padding-top: 1.4rem; }

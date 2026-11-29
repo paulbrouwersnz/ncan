@@ -760,6 +760,15 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
             <span id="sc-flip-words">Turn to the stats side</span>
           </button>
+          <!-- while a video is made, or a public link with its clip: how far through, and what's happening -->
+          <div class="sc__job" id="sc-job" hidden>
+            <p class="sc__job-head"><strong id="sc-job-title">Making your video</strong> <span id="sc-job-pc">0%</span></p>
+            <div class="sc__job-bar" id="sc-job-bar" role="progressbar" aria-labelledby="sc-job-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="sc-job-fill"></span>
+            </div>
+            <p class="sc__job-step" id="sc-job-step" aria-live="polite"></p>
+            <p class="sc__job-why" id="sc-job-why"></p>
+          </div>
         </div>
         <div class="sc__controls">
           <div class="sc__field">
@@ -855,7 +864,6 @@
               <button type="button" class="btn btn--ghost btn--sm" id="sc-video-go">Save as video</button>
               <button type="button" class="btn btn--accent btn--sm" id="sc-video-save" hidden>Save video</button>
             </div>
-            <div class="sc__progress" id="sc-video-progress" hidden aria-hidden="true"><span id="sc-video-bar"></span></div>
             <p class="sc__said" id="sc-video-said" aria-live="polite"></p>
             <p class="sc__said" id="sc-video-webm" hidden>This browser could only make a WebM video, which Instagram may not take. The photo side as a picture always works.</p>
             <p class="sc__said" id="sc-video-cant" hidden>This browser can’t make videos. Save the photo side as a picture instead.</p>

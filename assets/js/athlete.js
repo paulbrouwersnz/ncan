@@ -2000,18 +2000,36 @@
     });
   }
   /* A season card's clip added to the share just made (POST /v1/shares/<id>/clip):
-     the photo side playing, recorded by season-card.js. Resolves the share with it. */
+     the photo side playing, recorded by season-card.js. Sent with XMLHttpRequest, not
+     fetch, so info.progress(sent, total) can show how much has gone. Resolves the
+     share with it. */
   function seasonCardClip(share, blob, info) {
-    return NCAN.sendFile('/shares/' + encodeURIComponent(share.id) + '/clip?confirm=1&sound=' + (info && info.sound ? 1 : 0), blob)
-      .then(function (res) {
-        if (res.status === 201 && res.body && res.body.share) {
-          if (res.body.usage) { NCAN.athlete.share_usage = res.body.usage; usageShow(); }
-          document.dispatchEvent(new CustomEvent('ncan:shared', { detail: res.body.share }));   // the Shared charts list
-          return res.body.share;
+    info = info || {};
+    return new Promise(function (ok, fail) {
+      var x = new XMLHttpRequest();
+      x.open('POST', NCAN.api + '/shares/' + encodeURIComponent(share.id) + '/clip?confirm=1&sound=' + (info.sound ? 1 : 0));
+      x.withCredentials = true;
+      x.setRequestHeader('Content-Type', blob.type || 'video/mp4');
+      if (x.upload && info.progress) {
+        x.upload.onprogress = function (e) { info.progress(e.loaded, e.lengthComputable ? e.total : blob.size); };
+      }
+      x.onerror = function () { fail(new Error('the club’s results service could not be reached.')); };
+      x.onload = function () {
+        var body = null;
+        try { body = JSON.parse(x.responseText); } catch (e) { body = null; }
+        if (x.status === 201 && body && body.share) {
+          if (body.usage) { NCAN.athlete.share_usage = body.usage; usageShow(); }
+          document.dispatchEvent(new CustomEvent('ncan:shared', { detail: body.share }));   // the Shared charts list
+          ok(body.share);
+          return;
         }
-        throw new Error(res.status === 413 ? 'the clip is too big to send (12 MB at most).'
-          : (res.body && res.body.error) || 'the clip couldn’t be sent (' + res.status + ').');
-      });
+        // 404 from the route itself: the API hasn't been updated for clips yet
+        fail(new Error(x.status === 413 ? 'the clip is too big to send (12 MB at most).'
+          : x.status === 404 ? 'the club’s server can’t take clips yet. Try again once it has been updated.'
+          : (body && body.error) || 'the clip couldn’t be sent (' + x.status + ').'));
+      };
+      x.send(blob);
+    });
   }
   /* The season card made public (POST .../shares, view=season-card): one image, the
      photo side and the stats side next to each other (sides=2), or the stats side

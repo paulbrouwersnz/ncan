@@ -132,6 +132,34 @@
   }
   function minSec(t) { var n = Math.max(0, Math.round(+t || 0)); return Math.floor(n / 60) + ':' + pad2(n % 60); }
   function videoProgress(elapsed, total) { return 'Making the video… ' + minSec(Math.min(elapsed, total)) + ' of ' + minSec(total); }
+  /* The progress panel under the card while a video is made or a link with its clip:
+     { percent, title, step, why }. kind: 'video' (Save as video: record, save) or
+     'link' (record, card, send). a, b: the seconds recorded and the total, or for
+     send the bytes sent and the total. */
+  var KEEP_OPEN = 'The clip plays on the card as it’s recorded, so this takes as long as the clip. Keep this page open: ' +
+                  'if you switch to another app or tab, it pauses until you’re back.';
+  function mb(n) { return (Math.max(0, +n || 0) / 1048576).toFixed(1); }
+  function jobStep(kind, phase, a, b) {
+    var frac = b > 0 ? Math.max(0, Math.min(1, a / b)) : 0;
+    if (kind === 'video') {
+      if (phase === 'save') {
+        return { percent: 100, title: 'Your video is ready', step: 'Step 2 of 2 · Saving it to this device', why: '' };
+      }
+      return { percent: Math.round(frac * 95), title: 'Making your video',
+               step: 'Step 1 of 2 · Recording on this device: ' + minSec(Math.min(a, b)) + ' of ' + minSec(b), why: KEEP_OPEN };
+    }
+    if (phase === 'card') {
+      return { percent: 72, title: 'Making your public link', step: 'Step 2 of 3 · Sharing the card',
+               why: 'Sending the card’s picture to the club.' };
+    }
+    if (phase === 'send') {
+      return { percent: Math.round(75 + frac * 25), title: 'Making your public link',
+               step: 'Step 3 of 3 · Sending the clip: ' + mb(a) + ' of ' + mb(b) + ' MB',
+               why: 'Uploading the clip to the club’s server. Keep this page open until it’s done.' };
+    }
+    return { percent: Math.round(frac * 70), title: 'Making your public link',
+             step: 'Step 1 of 3 · Recording the clip on this device: ' + minSec(Math.min(a, b)) + ' of ' + minSec(b), why: KEEP_OPEN };
+  }
   // recording the clip for a public link
   function linkProgress(elapsed, total) { return 'Recording the clip for the link… ' + minSec(Math.min(elapsed, total)) + ' of ' + minSec(total); }
   function videoReady(seconds, bytes, ext) {
@@ -1417,6 +1445,7 @@
       if (d.open) { return; }
       ui.seq++;
       if (ui.video && ui.video.job) { ui.video.job.stopped = true; }
+      jobShow(null);
       stopClip();
       if (ui.from && document.contains(ui.from)) { ui.from.focus(); }
     });
@@ -1858,6 +1887,22 @@
       });
     });
   }
+  // the progress panel under the card: shown with jobStep's words, hidden with null
+  function jobShow(st) {
+    var box = el('sc-job');
+    if (!box) { return; }
+    box.hidden = !st;
+    if (!st) { return; }
+    el('sc-job-title').textContent = st.title;
+    el('sc-job-step').textContent = st.step;
+    el('sc-job-why').textContent = st.why;
+    el('sc-job-why').hidden = !st.why;
+    el('sc-job-fill').style.width = st.percent + '%';
+    var bar = el('sc-job-bar');
+    bar.setAttribute('aria-valuenow', String(st.percent));
+    bar.setAttribute('aria-valuetext', st.percent + '%: ' + st.step);
+    el('sc-job-pc').textContent = st.percent + '%';
+  }
   // the Save as video controls, as things are now
   function videoShow() {
     var box = el('sc-video');
@@ -1872,7 +1917,6 @@
     el('sc-video-go').textContent = v.job ? 'Stop' : 'Save as video';
     el('sc-video-go').disabled = !v.job && (!ui.front || ui.busy);
     el('sc-video-save').hidden = !v.made;
-    el('sc-video-progress').hidden = !v.job;
     el('sc-video-webm').hidden = !(v.made && v.made.ext === 'webm');
   }
   // a video made of the card as it was: gone once anything on it changes
@@ -1899,28 +1943,28 @@
     if (ui.flipped) { flip(false); }
     var shape = videoShape((el('sc-video-shapes').querySelector('input:checked') || {}).value);
     try { localStorage.setItem('ncan-season-card-shape', shape); } catch (e) { /* not kept */ }
-    var said = el('sc-video-said'), bar = el('sc-video-bar');
-    var job = { shape: shape, stopped: false, progress: function (at, total) {
-      bar.style.width = Math.min(100, at / total * 100) + '%';
-      said.textContent = videoProgress(at, total);
-    } };
+    var said = el('sc-video-said');
+    var job = { shape: shape, stopped: false, progress: function (at, total) { jobShow(jobStep('video', 'record', at, total)); } };
     ui.video.job = job; ui.video.made = null;
     el('sc-video-save').textContent = 'Save video';
-    bar.style.width = '0%';
+    said.textContent = '';
+    jobShow(jobStep('video', 'record', 0, videoLength(clipWindow(c.cover, c.chosen, c.duration).length)));
     lockControls(true);
     videoShow();
     recordVideo(c, job).then(function (made) {
       if (ui.video.job !== job) { return; }
       ui.video.job = null;
       lockControls(false);
-      if (!made) { said.textContent = 'Stopped: no video was made.'; videoShow(); return; }
+      if (!made) { jobShow(null); said.textContent = 'Stopped: no video was made.'; videoShow(); return; }
       ui.video.made = made;
       said.textContent = videoReady(made.seconds, made.blob.size, made.ext);
       videoShow();
+      jobShow(jobStep('video', 'save'));
       saveVideo(true);
     }).catch(function () {
       if (ui.video.job !== job) { return; }
       ui.video.job = null;
+      jobShow(null);
       lockControls(false);
       said.textContent = 'Sorry, the video couldn’t be made in this browser. Save the photo side as a picture instead.';
       videoShow();
@@ -1934,6 +1978,7 @@
     if (!m || !window.NCANChartImage || !window.NCANChartImage.saveBlob) { return; }
     var ready = videoReady(m.seconds, m.blob.size, m.ext);
     window.NCANChartImage.saveBlob(m.blob, videoName(ui.f, m.ext), { auto: auto === true }).then(function (how) {
+      jobShow(null);
       if (ui.video.made !== m) { return; }
       if (how === 'tap') {
         b.textContent = 'Save video';
@@ -1944,7 +1989,7 @@
       b.textContent = 'Save again';
       el('sc-video-said').textContent = how === 'saved' ? ready.replace('is ready', 'is saved')
         : how === 'shared' ? ready.replace('is ready', 'is shared') : ready;
-    }).catch(function () { el('sc-video-said').textContent = 'Sorry, the video could not be saved.'; b.textContent = 'Save video'; });
+    }).catch(function () { jobShow(null); el('sc-video-said').textContent = 'Sorry, the video could not be saved.'; b.textContent = 'Save video'; });
   }
 
   /* Playing: the clip in the photo window, on a canvas over the card's picture.
@@ -2238,7 +2283,9 @@
       if (ui.flipped) { flip(false); }
       lockControls(true);
       var job = { shape: 'card', lead: 0, tail: 0, bits: VIDEO.linkBits, stopped: false,
-                  progress: function (at, total) { say(linkProgress(at, total)); } };
+                  progress: function (at, total) { jobShow(jobStep('link', 'record', at, total)); } };
+      say('');
+      jobShow(jobStep('link', 'record', 0, clipWindow(c.cover, c.chosen, c.duration).length));
       recorded = recordVideo(c, job).then(function (made) {
         lockControls(false);
         return made;
@@ -2250,12 +2297,14 @@
     }
     recorded.then(function (made) {
       if (f !== ui.f || !ui.d.open) { throw new Error(''); }
-      say('Making the public link…');
+      if (made) { jobShow(jobStep('link', 'card')); } else { say('Making the public link…'); }
       return ui.hooks.share(s.canvas, { type: s.type, sides: s.sides, season: ui.input.season, surname: ui.surname,
                                         from: ui.input.firstDay, to: ui.input.lastDay }).then(function (share) {
         if (!made) { return share; }
-        say('Sending the clip…');
-        return ui.hooks.shareClip(share, made.blob, { sound: made.sound }).then(function (withIt) { return withIt; }, function (e) {
+        jobShow(jobStep('link', 'send', 0, made.blob.size));
+        return ui.hooks.shareClip(share, made.blob, { sound: made.sound, progress: function (sent, total) {
+          jobShow(jobStep('link', 'send', sent, total || made.blob.size));
+        } }).then(function (withIt) { return withIt; }, function (e) {
           clipNote = ' The card is shared without its clip: ' + ((e && e.message) || 'the clip couldn’t be sent.');
           return share;
         });
@@ -2278,6 +2327,7 @@
       say((e && e.message) || 'Sorry, the card could not be shared.');
       if (e && e.refused) { el('sc-public').hidden = true; }
     }).then(function () {
+      jobShow(null);
       ui.sharing = false; go.classList.remove('is-busy'); linkButton();
     });
   }
@@ -2512,5 +2562,5 @@
            CLIP: CLIP, CLIP_LOOKS: CLIP_LOOKS, clipLook: clipLook, clipWindow: clipWindow, clipTime: clipTime, clipCorner: clipCorner,
            clipOver: clipOver, VIDEO: VIDEO, videoType: videoType, videoLength: videoLength, videoShape: videoShape,
            storyLayout: storyLayout, storyLine: storyLine, videoName: videoName, videoProgress: videoProgress, videoReady: videoReady,
-           linkProgress: linkProgress };
+           linkProgress: linkProgress, jobStep: jobStep };
 }));
