@@ -312,29 +312,35 @@
     return new Promise(function (ok, fail) {
       canvas.toBlob(function (blob) {
         if (!blob) { fail(new Error('The image could not be made.')); return; }
-        var file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-        var phone = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        if (phone && file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: name.replace(/\.png$/, '') })
-            .then(function () { ok('shared'); })
-            .catch(function (e) { if (e && e.name === 'AbortError') { ok('cancelled'); } else { download(blob); } });
-          return;
-        }
-        download(blob);
-        function download(b) {
-          var url = URL.createObjectURL(b);
-          var a = document.createElement('a');
-          a.href = url; a.download = name;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          ok('saved');
-        }
+        saveBlob(blob, name).then(ok, fail);
       }, 'image/png');
+    });
+  }
+  // any file made on the page (an image, a season card's video), saved the same way
+  function saveBlob(blob, name) {
+    return new Promise(function (ok) {
+      var file = typeof File === 'function' ? new File([blob], name, { type: blob.type || 'application/octet-stream' }) : null;
+      var phone = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (phone && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name.replace(/\.[a-z0-9]+$/i, '') })
+          .then(function () { ok('shared'); })
+          .catch(function (e) { if (e && e.name === 'AbortError') { ok('cancelled'); } else { download(blob); } });
+        return;
+      }
+      download(blob);
+      function download(b) {
+        var url = URL.createObjectURL(b);
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        ok('saved');
+      }
     });
   }
 
   return { slug: slug, fileName: fileName, day: day, dateRange: dateRange, subtitle: subtitle,
            keyRows: keyRows, shadow: shadow, shapeFor: shapeFor, pick: pick, layout: layout, wrap: wrap, SIZES: SIZES,
-           PROPS: PROPS, render: render, save: save,
+           PROPS: PROPS, render: render, save: save, saveBlob: saveBlob,
            shownName: shownName, shareQuery: shareQuery, SHARE_MAX: SHARE_MAX, mb: mb };
 }));
