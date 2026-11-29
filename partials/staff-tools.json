@@ -1,5 +1,5 @@
 {
-  "about": "Every staff tool, described once. tools/sync-partials.py writes the cards into /admin/ and /me/ between <!-- @tools:admin --> and <!-- @tools:me --> markers; admin.js and me.js show each person only the tools their role reaches. Groups are by the job, not the role: 'lowest' is the lowest role that may use the tool (coach, committee or admin), and within a group the tools for lower roles come first. 'group' sets its section; 'count' adds a waiting-count badge (id admin-count-<count>). Order here is the order on the pages.",
+  "about": "Every staff tool, described once. tools/sync-partials.py writes the cards into My NCAN (/me/) between <!-- @tools:me --> markers; me.js shows each person only the tools their role reaches. Groups are by the job, not the role: 'lowest' is the lowest role that may use the tool (coach, committee or admin), and within a group the tools for lower roles come first. 'group' sets its section; 'count' adds a waiting-count badge (id admin-count-<count>); 'panel' makes a box that holds its own controls instead of linking to a page (act-as: View as). Order here is the order on the page.",
   "groups": [
     {"name": "Athletes"},
     {"name": "Results and meetings"},
@@ -46,6 +46,8 @@
     {"title": "Club committee", "href": "/committee/", "lowest": "committee", "group": "Committee",
      "blurb": "The committee page: who’s on it, documents and links, and the annual general meetings."},
     {"title": "Blocked", "href": "/admin/blocked/", "lowest": "admin", "group": "Sign-in and access",
-     "blurb": "Stop an email address signing in anywhere on the site."}
+     "blurb": "Stop an email address signing in anywhere on the site."},
+    {"title": "View as", "panel": "act-as", "lowest": "admin", "group": "Sign-in and access",
+     "blurb": "See and use the site as a coach, the committee or one family does. Anything you change is still recorded as you."}
   ]
 }

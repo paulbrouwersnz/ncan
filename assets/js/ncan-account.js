@@ -284,18 +284,11 @@
     box.appendChild(document.createTextNode('Signed in as ' + who.email + (acting
       ? ' (club administrator), acting as ' + acting + '. '
       : (ROLES[who.role] ? ' (' + ROLES[who.role] + ')' : '') + '. ')));
-    // staff who are also family: their own athletes, one step away (My NCAN)
-    var own = atLeast(who, 'coach') && Array.isArray(who.own) ? who.own : [];
-    if (own.length && !/^\/me\/?(index\.html)?$/.test(location.pathname)) {
+    // staff: My NCAN, one step away, with their club tools (and their own athletes, if any)
+    if (atLeast(who, 'coach') && !/^\/me\/?(index\.html)?$/.test(location.pathname)) {
       var mine = el('a', 'account-line__own', 'My NCAN');
       mine.href = '/me/';
       box.appendChild(mine);
-      box.appendChild(document.createTextNode(' · '));
-    }
-    if (who.role === 'admin' && !/\/admin\/?(index\.html)?$/.test(location.pathname)) {
-      var adm = el('a', 'account-line__admin', 'Club admin');
-      adm.href = '/admin/';
-      box.appendChild(adm);
       box.appendChild(document.createTextNode(' · '));
     }
     var out = el('button', 'account-line__out', 'Sign out');

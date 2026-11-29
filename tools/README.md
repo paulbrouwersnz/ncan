@@ -162,33 +162,43 @@ have been reformatted (e.g. by an editor) shows a large but harmless diff the
 next time it runs.
 
 It also writes the **staff tools cards**, from one list:
-`partials/staff-tools.json` (`tools/staff_tools.py`). They go on `/admin/`,
-between `<!-- @tools:admin -->` markers, and on My NCAN (`/me/`), as its Club
-tools section below the athlete cards and Your account, between
-`<!-- @tools:me -->` markers (there the groups are `h3` and the boxes `h4`).
+`partials/staff-tools.json` (`tools/staff_tools.py`). They go on My NCAN
+(`/me/`), as its Club tools section below the athlete cards and Your account,
+between `<!-- @tools:me -->` markers (the groups are `h3`, the boxes `h4`).
+`/admin/` only forwards to `/me/` now (`assets/js/moved.js`; its old
+`/admin/#section` links go to the tool's own page), and the tool pages under
+`admin/` stay where they are, their breadcrumbs pointing to My NCAN.
 Each tool is one entry: `title`, `href`, `blurb`, `lowest` (coach, committee or
-admin), `group`, and an optional `count` for a waiting-count badge. The groups
+admin), `group`, an optional `count` for a waiting-count badge, and an
+optional `panel` in place of `href` for a box holding its own controls
+(`act-as`: View as, its markup in `PANELS`). The groups
 are by the job (Athletes, Results and meetings, Coaching, Events, Sharing and
 socials, Members, Committee, Sign-in and access), so one group can hold a
 coach's tool and an admin's. Each group is written with the lowest role of any
 tool in it (`data-lowest`), and each box for a higher role than that with its
 own `data-lowest` and a small "Admins" label (a group only admins see has the
-label on its heading instead). `admin.js` and `me.js` hide every
-`data-lowest` the signed-in role doesn't reach. Hiding is only tidiness: each
-tool's page and the API still refuse anyone below its role.
-`assets/js/staff-counts.js` (on both pages) fills the count badges and puts a
+label on its heading instead). `me.js` hides every `data-lowest` the
+signed-in role doesn't reach. Hiding is only tidiness: each tool's page and
+the API still refuse anyone below its role.
+Each group is a `<details>` that folds; how a person leaves it is remembered on
+that device (`localStorage` `ncan-tools-open`). Until then groups start open
+for coaches and the committee, and folded for admins, opening those with
+something waiting. Admins also get **Find a tool**, which filters the boxes as
+they type.
+`assets/js/staff-counts.js` fills the count badges and puts a
 "Waiting for you" strip above the boxes when anything needs doing: for all
 staff, club champs Saturdays to confirm (the newest season with a programme);
 for admins also things to look at, recaps three seasons old, and clip space
 past 80%.
 Live shares get a badge only. Tests: `tests/js/staff-counts.test.js`.
 
-An admin can **Act as** a coach, the committee or one family (the switch in
-the green band on `/admin/`; `POST /v1/auth/act-as` in the API). The API then
+An admin can **View as** a coach, the committee or one family (the View as box
+under Sign-in and access on My NCAN, `assets/js/act-as.js`;
+`POST /v1/auth/act-as` in the API). The API then
 answers them as that role on every page, so they see and use the site exactly
 as that person does, without signing in as them, and still records every
 change as the admin. A yellow banner on every page (`account-link.js`) says
-who they're acting as, with **Back to admin**. It ends when they go back, at
+who they're acting as, with **Back to admin**, which returns to `/me/`. It ends when they go back, at
 sign-out, or after an hour. Tests: `tests/js/account-link.test.js`. To add a tool,
 add one entry and run the script; it refuses a list with an unknown role or
 group, a group with no tools, a tool listed after a higher role's tool in its
@@ -837,8 +847,8 @@ Since the switch to the calendar editor, the publish workflow is what runs it
 ### The calendar editor (`/admin/calendars/`)
 
 Coaches, the committee and administrators add, change and cancel events in the
-club's calendars at `/admin/calendars/` (the **Calendars** card on the staff
-tools page). The club's API keeps them (`private/calendars.json` in ncan-api;
+club's calendars at `/admin/calendars/` (the **Calendars** box under Events in
+Club tools on My NCAN). The club's API keeps them (`private/calendars.json` in ncan-api;
 its `docs/API.md`, "Calendars"): each event is stored once with the calendars
 it shows in, and every save is a version, the last 50 kept, so **Versions** on
 the page can go back. Administrators also get **Calendar settings**: change a
@@ -906,21 +916,21 @@ first, and each can do everything the roles below it can:
   pages GameDay links them to. GameDay contacts also choose who else sees the
   page and upload its photo.
 - **coach**: every athlete's page, training plans, the club champs review,
-  results sources, removing an athlete's photo. Lands on `/admin/`, which
-  shows them the Coaches' tools.
+  results sources, removing an athlete's photo. Lands on My NCAN (`/me/`),
+  whose Club tools show them the coaches' boxes.
 - **committee**: everything a coach can, plus committee tools as they're
-  added. Lands on `/admin/`, which shows them Committee tools and Coaches'
-  tools. On the training plans and the club champs
-  review they see a note that coaches usually make changes there.
-- **admin**: everything. Lands on `/admin/`.
+  added. Lands on My NCAN, which also shows them the Committee group. On the
+  training plans and the club champs review they see a note that coaches
+  usually make changes there.
+- **admin**: everything. Lands on My NCAN, with every box.
 
 Staff keep their family links: a coach who is a parent manages their child's
-page like any parent, and the "Signed in as ..." line links to their own
-athletes (`own` from `GET /v1/auth/me`).
+page like any parent, and the "Signed in as ..." line links staff to My NCAN,
+with their own athletes (`own` from `GET /v1/auth/me`) and their club tools.
 
 In code, check the lowest role allowed with `NCAN.atLeast(who, 'coach')`
-(`assets/js/ncan-account.js`), never by listing role names. Each group of
-cards on `/admin/` says its lowest role in `data-lowest`.
+(`assets/js/ncan-account.js`), never by listing role names. Each group and box
+of Club tools on `/me/` says its lowest role in `data-lowest`.
 
 ## Athlete pages
 
@@ -1070,15 +1080,15 @@ that erases and redraws; with the device's reduced motion setting on it breathes
 instead (one shared style in `styles.css`). Unlock on every ending: success,
 refusal and network error.
 
-The Club admin pages are for club administrators. `/admin/` lists the tools,
-each on its own page: needs a look (`/admin/review/`), the members list upload
+The Club admin pages are for club administrators. Their boxes are in Club tools
+on My NCAN (`/me/`), each tool on its own page: needs a look (`/admin/review/`), the members list upload
 (`/admin/members-list/`), membership changes (`/admin/membership/`), merges
 (`/admin/merges/`), corrections (`/admin/corrections/`), athlete addresses
 (`/admin/addresses/`), site-wide blocks (`/admin/blocked/`) and header photos
 (`/admin/header-photos/`). They all use `assets/js/admin.js`, which draws only
-the sections a page has; old `/admin/#section` links go on to the tool's page.
-To add a tool: a new folder under `admin/` with its section, and a card on
-`/admin/`. Administrators get a "Club admin" link on the "Signed in as" line. Each athlete page also has a
+the sections a page has; old `/admin/#section` links go on to the tool's page
+(`moved.js`). To add a tool: a new folder under `admin/` with its section, and
+an entry in `partials/staff-tools.json`. Each athlete page also has a
 "Manage this athlete" section for administrators only: its numbers, with links
 to their athletic.net bios, and adding or taking out a number: an athletic.net
 number, or a page number given by hand (900000001 up), whose results move to
@@ -1097,12 +1107,12 @@ a server or its logs (a page of this site only,
 everyone, families and staff alike (staff find their club tools there, below
 their own athletes). The emailed link comes back to `/sign-in/`, which does the same.
 Pages that need signing in keep their own sign-in box, which brings people back
-to that page. `/admin/` is the staff tools page: cards linking to the
-tools, written from `partials/staff-tools.json` by `sync-partials.py`, each
-group and box shown only to the roles it's for (Club admin for administrators,
-Staff tools for everyone else). My NCAN (`/me/`) shows the same boxes to staff
-as its Club tools section, with a chip saying their role; "Club tools" in Your
-account scrolls down to it, leaving the address as `/me/`. Both are noindex and left out of the sitemap. The API's plain sign-in form
+to that page. My NCAN (`/me/`) shows staff the club tools, below their own
+athletes and Your account: cards linking to the tools, written from
+`partials/staff-tools.json` by `sync-partials.py`, each group and box shown
+only to the roles it's for, with a chip saying their role; "Club tools" in
+Your account scrolls down to it, leaving the address as `/me/`. It is noindex
+and left out of the sitemap. The API's plain sign-in form
 (`/v1/auth/sign-in`) redirects here; `?plain=1` keeps the plain form, for
 browsers without JavaScript.
 

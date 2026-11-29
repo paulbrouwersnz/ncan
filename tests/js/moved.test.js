@@ -29,9 +29,18 @@ test('renamed folders and old pages still go where they did', () => {
   assert.equal(to('/athlete.html', '?a=sam-brown', '#out-of-stadia'), '/athlete/#/sam-brown/out-of-stadia');
 });
 
+test('/admin/ goes to My NCAN, and its old sections to their own pages', () => {
+  assert.equal(to('/admin/', '', ''), '/me/');
+  assert.equal(to('/admin', '', ''), '/me/');
+  assert.equal(to('/admin/index.html', '?x=1', '#anything'), '/me/');
+  assert.equal(to('/admin.html', '', ''), '/me/');
+  assert.equal(to('/admin/', '', '#corrections'), '/admin/corrections/');
+  assert.equal(to('/admin.html', '', '#blocks'), '/admin/blocked/');
+  assert.equal(to('/admin/review/', '', ''), null);
+});
+
 test('pages at their own address are left alone', () => {
   assert.equal(to('/admin/shared/', '', ''), null);
-  assert.equal(to('/admin/', '', ''), null);
   assert.equal(to('/gallery/2024-colgate-games/', '', ''), null);
   assert.equal(to('/', '', ''), null);
 });

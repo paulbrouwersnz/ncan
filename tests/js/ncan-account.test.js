@@ -160,14 +160,19 @@ test('the coaches note shows for the committee only', () => {
   }
 });
 
-test('staff who are also family see their own athletes in the account line', () => {
+test('staff see My NCAN, with their club tools, in the account line', () => {
   const N = account([], {});
   const box = makeEl('p');
   N.account(box, { email: 'pat@club.example', role: 'coach', athletes: 'all',
     own: [{ id: 1, name: 'Sam Brown', slug: 'sam-brown' }, { id: 2, name: 'Amy Brown', slug: 'amy-brown' }] });
   const links = box.children.filter((c) => c.className === 'account-line__own');
-  // one link to My NCAN (/me/), which has a card for each
+  // one link to My NCAN (/me/), which has a card for each and the club tools
   assert.deepEqual(links.map((a) => [a.textContent, a.href]), [['My NCAN', '/me/']]);
+  // staff with no athletes of their own get it too, for their tools; nothing says Club admin
+  const admin = makeEl('p');
+  N.account(admin, { email: 'a@club.example', role: 'admin', athletes: 'all', own: [] });
+  assert.deepEqual(admin.children.filter((c) => c.className === 'account-line__own').map((a) => a.href), ['/me/']);
+  assert.equal(admin.children.filter((c) => c.className === 'account-line__admin').length, 0);
   // a family's own pages are their whole athletes list: nothing extra
   const fam = makeEl('p');
   N.account(fam, { email: 'p@home.example', role: 'family', athletes: [], own: [{ id: 1, name: 'Sam Brown', slug: 'sam-brown' }] });
