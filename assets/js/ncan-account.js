@@ -29,7 +29,7 @@
     account(el, who)       -> fills el with "Signed in as ... Sign out".
     home(who)              -> where someone lands after signing in with nowhere
                               else to go: staff (coach and above) /admin/,
-                              family /me/ (My athletes).
+                              family /me/ (My NCAN).
     safeNext(value)        -> value as a path on this website ("/athlete/#/x"),
                               or null if it points anywhere else (or back to
                               /sign-in/ itself).
@@ -284,10 +284,10 @@
     box.appendChild(document.createTextNode('Signed in as ' + who.email + (acting
       ? ' (club administrator), acting as ' + acting + '. '
       : (ROLES[who.role] ? ' (' + ROLES[who.role] + ')' : '') + '. ')));
-    // staff who are also family: their own athletes, one step away (My athletes)
+    // staff who are also family: their own athletes, one step away (My NCAN)
     var own = atLeast(who, 'coach') && Array.isArray(who.own) ? who.own : [];
     if (own.length && !/^\/me\/?(index\.html)?$/.test(location.pathname)) {
-      var mine = el('a', 'account-line__own', own.length > 1 ? 'My athletes' : 'My athlete');
+      var mine = el('a', 'account-line__own', 'My NCAN');
       mine.href = '/me/';
       box.appendChild(mine);
       box.appendChild(document.createTextNode(' · '));

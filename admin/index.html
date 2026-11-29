@@ -125,37 +125,117 @@
     <section class="section" id="admin-tools" aria-labelledby="page-heading" hidden>
       <div class="wrap">
         <!-- @tools:admin -->
-        <div class="admin-tools__group" data-lowest="admin">
-          <h2 class="admin-tools__head">Athlete pages</h2>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h2 class="admin-tools__head">Athletes</h2>
           <div class="cards">
             <article class="card">
               <div class="card__body">
-                <h3><a class="card__link" href="/admin/review/">Needs a look</a> <span class="admin-count" id="admin-count-review" hidden></span></h3>
+                <h3><a class="card__link" href="/athletes/">Athletes</a></h3>
+                <p>Every athlete’s page, with their results and personal bests.</p>
+              </div>
+            </article>
+            <article class="card" data-lowest="admin">
+              <div class="card__body">
+                <h3><a class="card__link" href="/admin/review/">Needs a look</a> <span class="admin-count" id="admin-count-review" hidden></span> <span class="admin-tools__who">Admins</span></h3>
                 <p>What the last collect couldn’t settle by itself. Fix each one, or dismiss it.</p>
               </div>
             </article>
-            <article class="card">
+            <article class="card" data-lowest="admin">
               <div class="card__body">
-                <h3><a class="card__link" href="/admin/merges/">Merges</a></h3>
+                <h3><a class="card__link" href="/admin/merges/">Merges</a> <span class="admin-tools__who">Admins</span></h3>
                 <p>Join athletic.net numbers that are one athlete, or keep them apart.</p>
               </div>
             </article>
-            <article class="card">
+            <article class="card" data-lowest="admin">
               <div class="card__body">
-                <h3><a class="card__link" href="/admin/corrections/">Corrections</a></h3>
+                <h3><a class="card__link" href="/admin/corrections/">Corrections</a> <span class="admin-tools__who">Admins</span></h3>
                 <p>Every correction made on the website, with undo, and taking an athlete off the site.</p>
               </div>
             </article>
-            <article class="card">
+            <article class="card" data-lowest="admin">
               <div class="card__body">
-                <h3><a class="card__link" href="/admin/addresses/">Athlete addresses</a></h3>
+                <h3><a class="card__link" href="/admin/addresses/">Athlete addresses</a> <span class="admin-tools__who">Admins</span></h3>
                 <p>Each athlete page’s addresses: add one, choose the primary, or retire one.</p>
               </div>
             </article>
           </div>
         </div>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h2 class="admin-tools__head">Results and meetings</h2>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/results-sources/">Results sources</a></h3>
+                <p>The meetings the athlete pages are built from. Add a meeting once its results are complete.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/club-champs/#champs-review">Club champs review</a></h3>
+                <p>Check and confirm club champs results before they count in the standings.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h2 class="admin-tools__head">Coaching</h2>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/junior-athletics/#training">Training plans</a></h3>
+                <p>Write, schedule and release the junior training plans, or start from the latest one.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/resources/">Resources</a></h3>
+                <p>Coaching, officiating and safeguarding resources.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h2 class="admin-tools__head">Events</h2>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/admin/calendars/">Calendars</a></h3>
+                <p>Add, change or cancel events in the club’s calendars, and choose which calendars each one shows in.</p>
+              </div>
+            </article>
+          </div>
+        </div>
         <div class="admin-tools__group" data-lowest="admin">
-          <h2 class="admin-tools__head">Members</h2>
+          <h2 class="admin-tools__head">Sharing and socials <span class="admin-tools__who">Admins</span></h2>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/admin/recaps/">Meeting recaps</a> <span class="admin-count" id="admin-count-recaps" hidden></span></h3>
+                <p>Every meeting recap, who made it and whether it’s public, keeping up those three seasons old, and taking one down.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/admin/shared/">Shared cards and charts</a> <span class="admin-count" id="admin-count-shares" hidden></span></h3>
+                <p>Charts shared publicly from athlete pages: removing one, and pausing sharing.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/admin/header-photos/">Header photos</a></h3>
+                <p>The photos at the top of pages: pools, which pages use them, and athletes’ own photos.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3><a class="card__link" href="/admin/track-colours/">Track colours</a></h3>
+                <p>The track colours for Event share cards and meeting recaps, and the colour each meeting location starts on.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="admin">
+          <h2 class="admin-tools__head">Members <span class="admin-tools__who">Admins</span></h2>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -171,43 +251,8 @@
             </article>
           </div>
         </div>
-        <div class="admin-tools__group" data-lowest="admin">
-          <h2 class="admin-tools__head">Sign-in and the website</h2>
-          <div class="cards">
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/admin/blocked/">Blocked</a></h3>
-                <p>Stop an email address signing in anywhere on the site.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/admin/header-photos/">Header photos</a></h3>
-                <p>The photos at the top of pages: pools, which pages use them, and athletes’ own photos.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/admin/track-colours/">Track colours</a></h3>
-                <p>The track colours for Event share cards, and the colour each meeting location starts on.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/admin/shared/">Shared cards and charts</a> <span class="admin-count" id="admin-count-shares" hidden></span></h3>
-                <p>Charts shared publicly from athlete pages: removing one, and pausing sharing.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/admin/recaps/">Meeting recaps</a> <span class="admin-count" id="admin-count-recaps" hidden></span></h3>
-                <p>Every meeting recap, who made it and whether it’s public, keeping up those three seasons old, and taking one down.</p>
-              </div>
-            </article>
-          </div>
-        </div>
         <div class="admin-tools__group" data-lowest="committee">
-          <h2 class="admin-tools__head">Committee tools</h2>
+          <h2 class="admin-tools__head">Committee</h2>
           <div class="cards">
             <article class="card">
               <div class="card__body">
@@ -218,43 +263,13 @@
           </div>
           <p class="admin-tools__note">More committee tools are on the way.</p>
         </div>
-        <div class="admin-tools__group" data-lowest="coach">
-          <h2 class="admin-tools__head">Coaches’ tools</h2>
+        <div class="admin-tools__group" data-lowest="admin">
+          <h2 class="admin-tools__head">Sign-in and access <span class="admin-tools__who">Admins</span></h2>
           <div class="cards">
             <article class="card">
               <div class="card__body">
-                <h3><a class="card__link" href="/junior-athletics/#training">Training plans</a></h3>
-                <p>Write, schedule and release the junior training plans, or start from the latest one.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/club-champs/#champs-review">Club champs review</a></h3>
-                <p>Check and confirm club champs results before they count in the standings.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/athletes/">Athletes</a></h3>
-                <p>Every athlete’s page, with their results and personal bests.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/results-sources/">Results sources</a></h3>
-                <p>The meetings the athlete pages are built from. Add a meeting once its results are complete.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/resources/">Resources</a></h3>
-                <p>Coaching, officiating and safeguarding resources.</p>
-              </div>
-            </article>
-            <article class="card">
-              <div class="card__body">
-                <h3><a class="card__link" href="/admin/calendars/">Calendars</a></h3>
-                <p>Add, change or cancel events in the club’s calendars, and choose which calendars each one shows in.</p>
+                <h3><a class="card__link" href="/admin/blocked/">Blocked</a></h3>
+                <p>Stop an email address signing in anywhere on the site.</p>
               </div>
             </article>
           </div>
@@ -271,7 +286,7 @@
             <h2 id="me-account-heading" class="me-account__head">Your account</h2>
             <p class="me-account__links">
               <a href="/my/profile/">Your profile</a>
-              <a href="/me/">My athletes</a>
+              <a href="/me/">My NCAN</a>
               <a href="/my/shares/">Shared links</a>
               <a href="/privacy/">How the club handles your information</a>
             </p>

@@ -161,13 +161,20 @@ It rewrites the whole block between the markers, so a page whose shared blocks
 have been reformatted (e.g. by an editor) shows a large but harmless diff the
 next time it runs.
 
-It also writes the **staff tools cards** on `/admin/`, between
-`<!-- @tools:admin -->` markers, from one list: `partials/staff-tools.json`
-(`tools/staff_tools.py`).
+It also writes the **staff tools cards**, from one list:
+`partials/staff-tools.json` (`tools/staff_tools.py`). They go on `/admin/`,
+between `<!-- @tools:admin -->` markers, and on My NCAN (`/me/`), as its Club
+tools section below the athlete cards and Your account, between
+`<!-- @tools:me -->` markers (there the groups are `h3` and the boxes `h4`).
 Each tool is one entry: `title`, `href`, `blurb`, `lowest` (coach, committee or
-admin), `group`, and an optional `count` for a waiting-count badge. Each group
-is written with its lowest role (`data-lowest`), and `admin.js` shows each
-person only the groups their role reaches. Hiding is only tidiness: each
+admin), `group`, and an optional `count` for a waiting-count badge. The groups
+are by the job (Athletes, Results and meetings, Coaching, Events, Sharing and
+socials, Members, Committee, Sign-in and access), so one group can hold a
+coach's tool and an admin's. Each group is written with the lowest role of any
+tool in it (`data-lowest`), and each box for a higher role than that with its
+own `data-lowest` and a small "Admins" label (a group only admins see has the
+label on its heading instead). `admin.js` and `me.js` hide every
+`data-lowest` the signed-in role doesn't reach. Hiding is only tidiness: each
 tool's page and the API still refuse anyone below its role.
 
 An admin can **Act as** a coach, the committee or one family (the switch in
@@ -178,7 +185,9 @@ change as the admin. A yellow banner on every page (`account-link.js`) says
 who they're acting as, with **Back to admin**. It ends when they go back, at
 sign-out, or after an hour. Tests: `tests/js/account-link.test.js`. To add a tool,
 add one entry and run the script; it refuses a list with an unknown role or
-group, a tool whose role doesn't match its group, or an address listed twice.
+group, a group with no tools, a tool listed after a higher role's tool in its
+group (the boxes everyone in a group can use come first), or an address listed
+twice.
 Tests: `tests/py/test_staff_tools.py`.
 
 ### `stamp-assets.py`
@@ -1081,10 +1090,12 @@ a server or its logs (a page of this site only,
 `NCAN.safeNext`) or to their own page (`NCAN.home`): staff (coaches, the
 committee and administrators) to `/admin/` and families to `/athletes/`. The emailed link comes back to `/sign-in/`, which does the same.
 Pages that need signing in keep their own sign-in box, which brings people back
-to that page. `/admin/` is the one staff tools page: cards linking to the
+to that page. `/admin/` is the staff tools page: cards linking to the
 tools, written from `partials/staff-tools.json` by `sync-partials.py`, each
-group shown only to the roles it's for (Club admin for administrators, Staff
-tools for everyone else). Both are noindex and left out of the sitemap. The API's plain sign-in form
+group and box shown only to the roles it's for (Club admin for administrators,
+Staff tools for everyone else). My NCAN (`/me/`) shows the same boxes to staff
+as its Club tools section, with a chip saying their role; "Club tools" in Your
+account scrolls down to it, leaving the address as `/me/`. Both are noindex and left out of the sitemap. The API's plain sign-in form
 (`/v1/auth/sign-in`) redirects here; `?plain=1` keeps the plain form, for
 browsers without JavaScript.
 
