@@ -23,7 +23,7 @@
      "blurb": "Each athlete page’s addresses: add one, choose the primary, or retire one."},
     {"title": "Results sources", "href": "/results-sources/", "lowest": "coach", "group": "Results and meetings",
      "blurb": "The meetings the athlete pages are built from. Add a meeting once its results are complete."},
-    {"title": "Club champs review", "href": "/club-champs/#champs-review", "lowest": "coach", "group": "Results and meetings",
+    {"title": "Club champs review", "href": "/club-champs/#champs-review", "lowest": "coach", "group": "Results and meetings", "count": "champs",
      "blurb": "Check and confirm club champs results before they count in the standings."},
     {"title": "Training plans", "href": "/junior-athletics/#training", "lowest": "coach", "group": "Coaching",
      "blurb": "Write, schedule and release the junior training plans, or start from the latest one."},

@@ -21,7 +21,9 @@
   partials/staff-tools.json (tools/staff_tools.py). Each group and each box
   says the lowest role it is for (data-lowest), and those the signed-in role
   doesn't reach are hidden; a chip says the role. "Club tools" in Your account
-  jumps down to them, leaving the address as /me/. Staff with no athletes of
+  jumps down to them, leaving the address as /me/. staff-counts.js adds
+  the count badges and a "Waiting for you" strip (club champs to confirm for
+  all staff; needs a look, recaps and clip space for admins). Staff with no athletes of
   their own get a one-line note in place of the parents' "No athletes linked
   yet" box.
 
@@ -285,6 +287,8 @@
       account(win, who);
       N.account(who_el, who);
       var staff = showTools(doc, who);
+      // what's waiting for their role: count badges and the "Waiting for you" strip (staff-counts.js)
+      if (staff && win.NCANCounts) { win.NCANCounts.start(win, who, $('me-tools')); }
 
       var own = Array.isArray(who.own) ? who.own : [];
       if (!own.length) {
