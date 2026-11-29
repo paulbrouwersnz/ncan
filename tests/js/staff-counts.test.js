@@ -1,0 +1,106 @@
+// Tests for what's waiting on the staff tools (assets/js/staff-counts.js).
+// Run with: node --test "tests/js/*.test.js"
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../../assets/js/staff-counts.js');
+
+function storage(value) {
+  return { getItem: () => (value === undefined ? null : JSON.stringify(value)) };
+}
+
+test('entries acted on on this device are left out until a collect has finished since', () => {
+  const kept = { since: '2026-11-30 10:00:00', keys: ['a', 'b'] };
+  assert.deepEqual(C.appliedKeys(storage(kept), { state: 'running' }), ['a', 'b']);
+  assert.deepEqual(C.appliedKeys(storage(kept), { state: 'done', finished: '2026-11-30 09:00:00' }), ['a', 'b']);
+  assert.deepEqual(C.appliedKeys(storage(kept), { state: 'done', finished: '2026-11-30 10:05:00' }), []);
+  assert.deepEqual(C.appliedKeys(storage(undefined), null), []);
+  assert.deepEqual(C.appliedKeys({ getItem: () => 'not json' }, null), []);
+  assert.deepEqual(C.appliedKeys(null, null), []);
+});
+
+test('the strip lists only what needs doing, in order', () => {
+  assert.deepEqual(C.waiting({}), []);
+  assert.deepEqual(C.waiting({ review: 0, recaps: 0, shares: 12, clips: 0 }), []);   // live shares aren't waiting
+  const items = C.waiting({ review: 4, recaps: 1, shares: 12, clips: 1 });
+  assert.deepEqual(items.map((i) => [i.words, i.count, i.href]), [
+    ['Needs a look', 4, '/admin/review/'],
+    ['Recaps to review', 1, '/admin/recaps/'],
+    ['Clip space over 80%', null, '/admin/shared/'],
+  ]);
+  assert.equal(items[0].said, '4 things to look at');
+  assert.equal(items[1].said, '1 meeting recap needs a look: published three seasons ago');
+  assert.equal(C.waiting({ recaps: 2 })[0].said, '2 meeting recaps need a look: published three seasons ago');
+});
+
+test('the boxes get a badge for each count above nought', () => {
+  assert.deepEqual(C.badges({ review: 1, recaps: 0, shares: 3, clips: 1 }), {
+    'admin-count-review': ['1', '1 thing to look at'],
+    'admin-count-shares': ['3', '3 live shares'],
+  });
+  assert.deepEqual(C.badges({ shares: 1 }), { 'admin-count-shares': ['1', '1 live share'] });
+  assert.deepEqual(C.badges(null), {});
+});
+
+// a small stand-in for the page: the badges, and a section with one group of boxes
+function page() {
+  const made = [];
+  const make = (tag) => {
+    const e = { tag, children: [], attrs: {}, hidden: false, textContent: '', parentNode: null,
+      setAttribute(k, v) { this.attrs[k] = v; },
+      appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
+      insertBefore(c, ref) { c.parentNode = this; this.children.splice(this.children.indexOf(ref), 0, c); return c; },
+      removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; return c; } };
+    made.push(e);
+    return e;
+  };
+  const badgeEls = { 'admin-count-review': make('span'), 'admin-count-recaps': make('span'), 'admin-count-shares': make('span') };
+  Object.values(badgeEls).forEach((b) => { b.hidden = true; });
+  const section = make('section');
+  const group = section.appendChild(make('div'));
+  section.querySelector = () => group;
+  const doc = {
+    createElement: make,
+    createTextNode: (t) => ({ tag: '#text', textContent: t }),
+    getElementById: (id) => badgeEls[id] || made.find((e) => e.id === id && e.parentNode) || null,
+  };
+  return { doc, section, group, badgeEls };
+}
+
+test('the strip goes above the boxes, and is replaced, not added again', () => {
+  const p = page();
+  const strip = C.show(p.doc, p.section, { review: 2, recaps: 0, shares: 5, clips: 1 });
+  assert.equal(p.section.children[0], strip);
+  assert.equal(p.section.children[1], p.group);
+  assert.equal(strip.attrs.role, 'status');
+  assert.deepEqual(strip.children.filter((c) => c.tag === 'a').map((a) => a.href), ['/admin/review/', '/admin/shared/']);
+  assert.deepEqual([p.badgeEls['admin-count-review'].hidden, p.badgeEls['admin-count-review'].textContent], [false, '2']);
+  assert.equal(p.badgeEls['admin-count-recaps'].hidden, true);
+  assert.equal(p.badgeEls['admin-count-shares'].attrs['aria-label'], '5 live shares');
+  C.show(p.doc, p.section, { review: 1 });
+  assert.equal(p.section.children.filter((c) => c.className === 'tools-waiting').length, 1);
+  // nothing waiting: no strip at all
+  C.show(p.doc, p.section, {});
+  assert.equal(p.section.children.filter((c) => c.className === 'tools-waiting').length, 0);
+});
+
+test('only admins are asked what is waiting', async () => {
+  let asked = 0;
+  const win = { NCAN: { get: () => { asked++; return Promise.resolve({}); } }, document: page().doc };
+  assert.equal(await C.start(win, { role: 'coach' }, null), null);
+  assert.equal(await C.start(win, null, null), null);
+  assert.equal(asked, 0);
+});
+
+test('the counts come from the three admin lists, leaving out what failed', async () => {
+  const answers = {
+    '/admin/review': { items: [{ key: 'a' }, { key: 'b' }, { key: 'c' }], collect: { state: 'running' } },
+    '/admin/recaps': { review: 1 },
+  };
+  const win = {
+    sessionStorage: storage({ since: '2026-11-30 10:00:00', keys: ['b'] }),
+    NCAN: { get: (path) => (answers[path] ? Promise.resolve(answers[path]) : Promise.reject(new Error('offline'))) },
+  };
+  assert.deepEqual(await C.load(win), { review: 2, recaps: 1 });
+});

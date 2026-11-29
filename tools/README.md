@@ -176,6 +176,10 @@ own `data-lowest` and a small "Admins" label (a group only admins see has the
 label on its heading instead). `admin.js` and `me.js` hide every
 `data-lowest` the signed-in role doesn't reach. Hiding is only tidiness: each
 tool's page and the API still refuse anyone below its role.
+For an admin, `assets/js/staff-counts.js` (on both pages) fills the count
+badges and puts a "Waiting for you" strip above the boxes when anything needs
+doing: things to look at, recaps three seasons old, and clip space past 80%.
+Live shares get a badge only. Tests: `tests/js/staff-counts.test.js`.
 
 An admin can **Act as** a coach, the committee or one family (the switch in
 the green band on `/admin/`; `POST /v1/auth/act-as` in the API). The API then

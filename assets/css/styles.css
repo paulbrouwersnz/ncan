@@ -859,6 +859,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 #me-tools .card__body h4 { margin: 0; font-size: clamp(1.05rem, 1.3vw, 1.25rem); }
 .me-empty-staff { color: var(--text-soft); margin: 0; }
 .me-empty-staff[hidden] { display: none; }
+/* "Waiting for you", above the tools for an admin (staff-counts.js) */
+.tools-waiting { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin: 0 0 1.8rem;
+  padding: .75rem 1rem; border-radius: var(--radius-sm, 10px); background: var(--yellow-100, #fff6d6); }
+.tools-waiting__head { color: #4a3800; margin-right: .2rem; }
+.tools-waiting__item { display: inline-flex; align-items: center; gap: .1rem; padding: .3rem .75rem; border-radius: 999px;
+  background: #fff; border: 1px solid var(--line); color: var(--green-800); font-weight: 600; text-decoration: none; }
+.tools-waiting__item:hover, .tools-waiting__item:focus-visible { border-color: var(--green-800); color: var(--accent); }
+.tools-waiting__item .admin-count { margin-left: .4rem; vertical-align: 0; }
 /* an admin's "Act as" switch, in the green band */
 .admin-view { margin: .8rem 0 0; font-size: .95rem; }
 .admin-view[hidden] { display: none; }
