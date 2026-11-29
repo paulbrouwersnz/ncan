@@ -515,7 +515,6 @@
   function leaf(x, y, a, c) {
     return '<ellipse cx="' + x + '" cy="' + y + '" rx="9" ry="4.5" fill="' + c + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>';
   }
-  function egg(x, y, c) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="8" ry="10.5" fill="' + c + '"/>' + L(x - 7.5, y, x + 7.5, y, '#fff', 1.6); }
   function pumpkin(x, y, s) {
     return '<ellipse cx="' + r1(x - s * 0.45) + '" cy="' + y + '" rx="' + r1(s * 0.6) + '" ry="' + r1(s * 0.8) + '" fill="#E8741C"/>' +
       '<ellipse cx="' + r1(x + s * 0.45) + '" cy="' + y + '" rx="' + r1(s * 0.6) + '" ry="' + r1(s * 0.8) + '" fill="#E8741C"/>' +
@@ -540,20 +539,213 @@
     return '<path d="M240 ' + y + ' q15 -12 30 0 t30 0 t30 0" fill="none" stroke="' + c + '" stroke-width="' + w + '"' +
       (o ? ' opacity="' + o + '"' : '') + '/>';
   }
-  function pohutukawa(x, y, r) {
-    var s = '';
-    for (var i = 0; i < 14; i++) {
-      var a = i * Math.PI / 7, ex = x + Math.cos(a) * r, ey = y + Math.sin(a) * r;
-      s += L(x, y, ex, ey, '#D7263D', 1.6) + C(ex, ey, 1.4, '#FFD34D');
-    }
-    return s;
+  /* Easter: a pale duck-egg background with a repeating pattern of white line drawings:
+     decorated eggs, bunnies, tulips, flowers, leafy sprigs, butterflies and little hearts.
+     Shapes that overlap (a bunny's ears and head) are drawn as one outline by stroking them
+     thick, then covering the inside in the background colour. A pale wash on the left
+     keeps the words clear. Drawn once, then reused. */
+  var EASTER = null;
+  function easterPattern() {
+    if (EASTER) { return EASTER; }
+    var BG = '#B7DCD7', W8 = '#FFFFFF', SW = 1.5;
+    var line = 'fill="none" stroke="' + W8 + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-linejoin="round"';
+    // one outline round several shapes: thick white strokes, then the same shapes in the background colour
+    var outline = function (shapes) {
+      return '<g stroke="' + W8 + '" stroke-width="' + (SW * 2) + '" fill="' + W8 + '">' + shapes + '</g>' +
+             '<g fill="' + BG + '">' + shapes + '</g>';
+    };
+    var EGG = 'M0 -21C11 -21 17 -4 16 6C15 16 8 21 0 21C-8 21 -15 16 -16 6C-17 -4 -11 -21 0 -21Z';
+    var heart = function (x, y, r, f) {
+      return '<path d="M' + x + ' ' + (y + r) + 'C' + (x - r * 1.6) + ' ' + (y - r * 0.2) + ' ' + (x - r * 0.8) + ' ' + (y - r * 1.4) + ' ' + x + ' ' + (y - r * 0.5) +
+             'C' + (x + r * 0.8) + ' ' + (y - r * 1.4) + ' ' + (x + r * 1.6) + ' ' + (y - r * 0.2) + ' ' + x + ' ' + (y + r) + 'Z" ' + f + '/>';
+    };
+    var zig = function (y) {
+      var d = 'M-17 ' + y;
+      for (var i = 0; i < 9; i++) { d += 'L' + (-15 + i * 4) + ' ' + (y + (i % 2 ? 3 : -3)); }
+      return '<path d="' + d + '" ' + line + '/>';
+    };
+    var eggs = {
+      zig: zig(-6) + zig(5) + '<path d="M-17 -11H17M-17 10H17" ' + line + '/>',
+      dots: [[-6, -12], [5, -10], [-9, -2], [1, -2], [10, 0], [-5, 7], [6, 8], [0, 15]].map(function (d) { return C(d[0], d[1], 1.6, W8); }).join(''),
+      stripes: '<path d="M-17 -10H17M-17 -5H17M-17 0H17M-17 5H17M-17 10H17" ' + line + '/>',
+      hearts: '<path d="M-17 -9H17M-17 11H17" ' + line + '/>' + heart(-7, 1, 3, line) + heart(0, 1, 3, line) + heart(7, 1, 3, line)
+    };
+    var egg = function (x, y, kind, a) {
+      return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')"><path d="' + EGG + '" ' + line + '/>' +
+             '<g clip-path="url(#ea-egg)">' + eggs[kind] + '</g></g>';
+    };
+    var bunny = function (x, y, flip) {
+      var sh = '<ellipse cx="2" cy="9" rx="11" ry="12"/><circle cx="-6" cy="-6" r="7"/>' +
+               '<ellipse cx="-9" cy="-19" rx="2.6" ry="8" transform="rotate(-12 -9 -19)"/><ellipse cx="-3" cy="-20" rx="2.6" ry="8.5" transform="rotate(10 -3 -20)"/>' +
+               '<circle cx="13" cy="15" r="3.2"/><ellipse cx="-4" cy="20" rx="6" ry="2.4"/>';
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -1 : 1) + ' 1)">' + outline(sh) + '</g>';
+    };
+    var flower = function (x, y) {
+      var sh = '';
+      for (var i = 0; i < 5; i++) { var a = i * 2 * Math.PI / 5; sh += C(x + 4.6 * Math.cos(a), y + 4.6 * Math.sin(a), 3.4, W8); }
+      return outline(sh) + C(x, y, 1.8, 'none', 1, 'stroke="' + W8 + '" stroke-width="' + SW + '"');
+    };
+    var tulip = function (x, y) {
+      return '<g transform="translate(' + x + ' ' + y + ')" ' + line + '>' +
+             '<path d="M-6 -14C-7 -6 -4 -1 0 -1C4 -1 7 -6 6 -14L3 -10L0 -15L-3 -10Z"/><path d="M0 -1V14"/>' +
+             '<path d="M0 10C-3 4 -8 2 -11 3C-9 8 -4 11 0 10Z"/><path d="M0 8C3 3 8 1 10 2C9 7 4 9 0 8Z"/>' +
+             '<path d="M-14 14C-10 9 -7 9 -5 14M-6 14C-4 7 -1 6 1 14M0 14C3 8 6 8 8 14M7 14C10 9 13 10 15 14"/></g>';
+    };
+    var sprig = function (x, y, a) {
+      var s = '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')" ' + line + '><path d="M0 22C1 8 0 -6 -2 -22"/>';
+      [[-1, -14, -1], [0, -6, 1], [0, 2, -1], [1, 10, 1], [-1.5, -20, 0]].forEach(function (l) {
+        var side = l[2], lx = l[0], ly = l[1];
+        s += side ? '<path d="M' + lx + ' ' + ly + 'C' + (lx + side * 4) + ' ' + (ly - 8) + ' ' + (lx + side * 11) + ' ' + (ly - 8) + ' ' + (lx + side * 12) + ' ' + (ly - 9) +
+                    'C' + (lx + side * 11) + ' ' + (ly - 2) + ' ' + (lx + side * 6) + ' ' + (ly + 1) + ' ' + lx + ' ' + ly + 'Z"/>'
+                  : '<path d="M' + lx + ' ' + ly + 'C' + (lx - 3) + ' ' + (ly - 5) + ' ' + (lx - 1) + ' ' + (ly - 9) + ' ' + lx + ' ' + (ly - 10) +
+                    'C' + (lx + 2) + ' ' + (ly - 8) + ' ' + (lx + 2) + ' ' + (ly - 4) + ' ' + lx + ' ' + ly + 'Z"/>';
+      });
+      return s + '</g>';
+    };
+    var butterfly = function (x, y, a) {
+      return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')" fill="' + W8 + '">' +
+             '<path d="M0 0C-3 -7 -10 -9 -11 -5C-12 -1 -6 1 0 0ZM0 0C-2 4 -7 8 -9 6C-10 4 -6 1 0 0Z"/>' +
+             '<path d="M0 0C3 -7 10 -9 11 -5C12 -1 6 1 0 0ZM0 0C2 4 7 8 9 6C10 4 6 1 0 0Z"/>' +
+             '<path d="M0 -4V5" stroke="' + W8 + '" stroke-width="1.4" stroke-linecap="round"/></g>';
+    };
+    var dot = function (d) { return C(d[0], d[1], 1.4, '#8FBDB7'); };
+    var h = 'fill="' + W8 + '" opacity=".75"';
+    // one 300 x 210 tile; the card is 600 x 315, so two across and a half below
+    var tile = egg(40, 40, 'zig', -18) + bunny(130, 46, false) + sprig(208, 34, 30) + egg(270, 64, 'dots', 14) +
+               tulip(30, 118) + flower(88, 98) + egg(168, 128, 'hearts', -8) + butterfly(232, 122, -15) +
+               sprig(84, 178, -55) + bunny(254, 188, true) + egg(-2, 186, 'stripes', 10) + egg(298, 186, 'stripes', 10) +
+               flower(196, 192) + butterfly(110, 150, 20) + tulip(214, 76) +
+               heart(70, 62, 3, h) + heart(258, 18, 3, h) + heart(140, 196, 3, h) + heart(10, 72, 3, h) +
+               [[100, 20], [180, 86], [60, 150], [290, 120], [150, 90], [236, 160], [12, 150]].map(dot).join('');
+    EASTER = '<defs><clipPath id="ea-egg"><path d="' + EGG + '"/></clipPath>' +
+      '<pattern id="ea-tile" width="300" height="210" patternUnits="userSpaceOnUse">' + tile + '</pattern>' +
+      '<linearGradient id="ea-calm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + BG + '" stop-opacity=".82"/>' +
+        '<stop offset=".45" stop-color="' + BG + '" stop-opacity=".6"/><stop offset=".68" stop-color="' + BG + '" stop-opacity="0"/></linearGradient></defs>' +
+      R(0, 0, W, H, BG) + R(0, 0, W, H, 'url(#ea-tile)') + R(0, 0, W, H, 'url(#ea-calm)');
+    return EASTER;
   }
-  function southernCross() {
-    var s = '';
-    [[300, 58, 9], [316, 30, 8], [286, 22, 7], [298, 10, 6]].forEach(function (p) {
-      s += star(p[0], p[1], p[2], '#C8102E', 5, 0.42, 'stroke="#fff" stroke-width="1.6" stroke-linejoin="round"');
-    });
-    return s;
+  /* Christmas: a tree made of light on a deep red glow. A ribbon of thousands of golden
+     sparks spirals down from a shining star, widening as it falls and ending in a bright
+     orb at the foot, with soft rays from the star and stray sparks drifting round it.
+     Drawn on a 1200 x 630 grid and halved; the left side is darkened so the words stay
+     clear. Seeded, so every card gets the same tree. */
+  var XMAS = null;
+  function xmasTree() {
+    if (XMAS) { return XMAS; }
+    var rnd = fwRng(20261225), CX = 870, TOP = 120, BASE = 548, TURNS = 4.2;
+    var gauss = function () { return (rnd() + rnd() + rnd() - 1.5) / 1.5; };
+    // a point on the spiral at t (0 top, 1 foot): its place and whether it is on the near side
+    var at = function (t) {
+      var a = t * TURNS * 2 * Math.PI + 0.6, w = 18 + t * 250;
+      return { x: CX + w * Math.sin(a), y: TOP + 40 + t * (BASE - TOP - 40) + 0.13 * w * Math.cos(a), near: Math.cos(a) > 0, w: w };
+    };
+    var dot = function (x, y, r) { return 'M' + r1(x - r) + ' ' + r1(y) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; };
+    var bright = '', warm = '', dim = '', drift = '';
+    for (var i = 0; i < 3400; i++) {
+      var t = Math.pow(rnd(), 0.8), p = at(t), spread = 6 + t * 22;
+      var x = p.x + gauss() * spread * 1.4, y = p.y + gauss() * spread * 0.7, r = r1(0.7 + rnd() * (p.near ? 1.9 : 1.1));
+      if (!p.near && rnd() < 0.5) { dim += dot(x, y, r); } else if (rnd() < 0.35) { bright += dot(x, y, r); } else { warm += dot(x, y, r); }
+    }
+    var end = at(1), OX = r1(end.x), OY = r1(end.y);     // the orb at the foot of the ribbon
+    // stray sparks and little flakes round the tree
+    for (var j = 0; j < 140; j++) {
+      var sx = CX - 330 + rnd() * 660, sy = 60 + rnd() * 520;
+      drift += dot(sx, sy, r1(0.6 + rnd() * 1.3));
+    }
+    // the ribbon's glow: the spiral as a line, near side brighter
+    var nearD = '', farD = '', prev = null;
+    for (var s = 0; s <= 400; s++) {
+      var q = at(s / 400), cmd = (prev === null || prev !== q.near) ? 'M' : 'L';
+      if (q.near) { nearD += cmd + r1(q.x) + ' ' + r1(q.y); } else { farD += cmd + r1(q.x) + ' ' + r1(q.y); }
+      prev = q.near;
+    }
+    var rays = '';
+    for (var g = 0; g < 18; g++) {
+      var ang = g * Math.PI / 9 + rnd() * 0.15, len = 90 + rnd() * 140, wd = 0.03 + rnd() * 0.03;
+      rays += 'M' + CX + ' ' + TOP + 'L' + r1(CX + len * Math.cos(ang - wd)) + ' ' + r1(TOP + len * Math.sin(ang - wd)) +
+              'L' + r1(CX + len * Math.cos(ang + wd)) + ' ' + r1(TOP + len * Math.sin(ang + wd)) + 'Z';
+    }
+    var starPts = [];
+    for (var n = 0; n < 10; n++) {
+      var sa = -Math.PI / 2 + n * Math.PI / 5, sr = n % 2 ? 11 : 27;
+      starPts.push(r1(CX + sr * Math.cos(sa)) + ',' + r1(TOP + sr * Math.sin(sa)));
+    }
+    var stops = function (list) {
+      return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
+    };
+    var box = 'filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630"';
+    XMAS = '<g transform="scale(.5)"><defs>' +
+      '<radialGradient id="xm-sky" cx=".7" cy=".55" r=".75">' + stops([[0, '#B4231B', 1], [0.5, '#7A0F0D', 1], [1, '#2E0404', 1]]) + '</radialGradient>' +
+      '<radialGradient id="xm-halo" cx=".5" cy=".5" r=".5">' + stops([[0, '#FFF6D8', 1], [0.18, '#FFD27A', 0.8], [0.45, '#FF9A3C', 0.25], [1, '#FF6A1E', 0]]) + '</radialGradient>' +
+      '<radialGradient id="xm-orb" cx=".5" cy=".5" r=".5">' + stops([[0, '#FFFFFF', 1], [0.15, '#FFF1C8', 0.95], [0.4, '#FFB04A', 0.45], [1, '#FF6A1E', 0]]) + '</radialGradient>' +
+      '<linearGradient id="xm-flare" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#FF8A3C', 0], [0.5, '#FFD9A0', 0.55], [1, '#FF8A3C', 0]]) + '</linearGradient>' +
+      '<linearGradient id="xm-calm" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#1E0202', 0.75], [0.4, '#1E0202', 0.45], [0.58, '#1E0202', 0]]) + '</linearGradient>' +
+      '<filter id="xm-soft" ' + box + '><feGaussianBlur stdDeviation="3"/></filter>' +
+      '<filter id="xm-glow" ' + box + '><feGaussianBlur stdDeviation="14"/></filter>' +
+      '</defs>' +
+      '<rect width="1200" height="630" fill="url(#xm-sky)"/>' +
+      '<path d="' + farD + '" fill="none" stroke="#FF8A2E" stroke-width="26" opacity=".18" filter="url(#xm-glow)"/>' +
+      '<path d="' + nearD + '" fill="none" stroke="#FFB04A" stroke-width="34" opacity=".5" filter="url(#xm-glow)"/>' +
+      '<path d="' + drift + '" fill="#FFC98A" opacity=".45"/>' +
+      '<path d="' + dim + '" fill="#E89A4A" opacity=".55"/>' +
+      '<g filter="url(#xm-soft)" opacity=".8"><path d="' + warm + '" fill="#FFB04A"/></g>' +
+      '<path d="' + warm + '" fill="#FFD48A"/><path d="' + bright + '" fill="#FFF4D6"/>' +
+      '<path d="' + rays + '" fill="#FFD27A" opacity=".35" filter="url(#xm-soft)"/>' +
+      '<circle cx="' + CX + '" cy="' + TOP + '" r="80" fill="url(#xm-halo)"/>' +
+      '<polygon points="' + starPts.join(' ') + '" fill="#FFE9A8" filter="url(#xm-soft)"/><polygon points="' + starPts.join(' ') + '" fill="#FFF8E4"/>' +
+      '<ellipse cx="' + OX + '" cy="' + OY + '" rx="230" ry="5" fill="url(#xm-flare)"/>' +
+      '<circle cx="' + OX + '" cy="' + OY + '" r="70" fill="url(#xm-orb)"/>' +
+      '<rect width="1200" height="630" fill="url(#xm-calm)"/></g>';
+    return XMAS;
+  }
+  /* Waitangi Day: the New Zealand flag filling the card, rippling in the wind. The flag is
+     drawn flat on a 1200 x 600 grid (the Union Jack in the canton, the four red stars of
+     the Southern Cross with white edges), stretched to the card, bent by a gentle wave and
+     shaded with soft folds of light and shadow; the left side is darkened a little so the
+     words stay clear. Drawn once, then reused. */
+  var NZ_FLAG = null;
+  function nzFlag() {
+    if (NZ_FLAG) { return NZ_FLAG; }
+    var starPath = function (cx, cy, r) {
+      var d = '';
+      for (var i = 0; i < 10; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.382 : r;
+        d += (i ? 'L' : 'M') + r1(cx + rr * Math.cos(a)) + ' ' + r1(cy + rr * Math.sin(a));
+      }
+      return '<path d="' + d + 'Z" fill="#C8102E" stroke="#fff" stroke-width="7" stroke-linejoin="miter" paint-order="stroke"/>';
+    };
+    // folds: light and shadow across the flag, from a few overlapping waves
+    var dark = '', light = '';
+    for (var k = 0; k <= 40; k++) {
+      var x = k / 40, f = 0.55 * Math.sin(x * 2 * Math.PI * 1.7 + 0.4) + 0.3 * Math.sin(x * 2 * Math.PI * 3.3 + 1.3) +
+              0.15 * Math.sin(x * 2 * Math.PI * 6.1 + 2.2);
+      dark += '<stop offset="' + x + '" stop-color="#000814" stop-opacity="' + r1(Math.max(0, -f) * 0.7 * 100) / 100 + '"/>';
+      light += '<stop offset="' + x + '" stop-color="#FFFFFF" stop-opacity="' + r1(Math.max(0, f) * 0.2 * 100) / 100 + '"/>';
+    }
+    var box = 'filterUnits="userSpaceOnUse" x="-40" y="-40" width="1280" height="710"';
+    NZ_FLAG = '<g transform="scale(.5)"><defs>' +
+      '<clipPath id="nzf-c"><rect width="60" height="30"/></clipPath>' +
+      '<clipPath id="nzf-t"><path d="M30 15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath>' +
+      '<linearGradient id="nzf-dark" x1="0" y1="0" x2="1" y2=".18">' + dark + '</linearGradient>' +
+      '<linearGradient id="nzf-light" x1="0" y1="0" x2="1" y2=".18">' + light + '</linearGradient>' +
+      '<linearGradient id="nzf-calm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00102E" stop-opacity=".6"/>' +
+        '<stop offset=".45" stop-color="#00102E" stop-opacity=".3"/><stop offset=".62" stop-color="#00102E" stop-opacity="0"/></linearGradient>' +
+      '<filter id="nzf-wave" ' + box + '><feTurbulence type="fractalNoise" baseFrequency=".0032 .0009" numOctaves="1" seed="6"/>' +
+        '<feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+      '</defs>' +
+      '<rect x="-40" y="-40" width="1280" height="710" fill="#012169"/>' +
+      '<g filter="url(#nzf-wave)"><g transform="scale(1 1.05)">' +
+        '<rect x="-40" y="-40" width="1280" height="680" fill="#012169"/>' +
+        '<g transform="scale(10)" clip-path="url(#nzf-c)">' +
+          '<path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/>' +
+          '<path d="M0 0L60 30M60 0L0 30" clip-path="url(#nzf-t)" stroke="#C8102E" stroke-width="4"/>' +
+          '<path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>' +
+          '<path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g>' +
+        starPath(900, 120, 46) + starPath(762, 258, 46) + starPath(1020, 222, 40) + starPath(900, 476, 52) +
+      '</g></g>' +
+      '<rect width="1200" height="630" fill="url(#nzf-dark)"/><rect width="1200" height="630" fill="url(#nzf-light)"/>' +
+      '<rect width="1200" height="630" fill="url(#nzf-calm)"/></g>';
+    return NZ_FLAG;
   }
   function rosette() {
     var s = '<g transform="translate(283 46)">' + P('-10,10 -20,52 -12,46 -6,56 0,14', '#C8102E') + P('10,10 20,52 12,46 6,56 0,14', '#111');
@@ -602,9 +794,9 @@
     { id: 'new-year', name: 'New Year', group: 'Occasions', bg: '#070505', band: '#1C130C', accent: '#FFD34D', soft: '#D8CDBE', text: '#FFFFFF',
       eyebrow: 'HAPPY NEW YEAR', art: '', scene: fireworks },    // scene: a picture across the whole card, behind everything
     { id: 'waitangi', name: 'Waitangi Day', group: 'Occasions', bg: '#012169', band: '#0B2E80', accent: '#FFFFFF', soft: '#C9D3EE', text: '#FFFFFF',
-      eyebrow: 'WAITANGI DAY', art: southernCross() + pohutukawa(252, 24, 11) + pohutukawa(262, 52, 8) },
-    { id: 'easter', name: 'Easter', group: 'Occasions', bg: '#5B4B8A', band: '#6C5C9E', accent: '#FFE27A', soft: '#E4DDF7', text: '#FFFFFF',
-      eyebrow: 'HAPPY EASTER', art: egg(266, 28, '#FFB3C7') + egg(288, 20, '#9FE3C5') + egg(310, 30, '#FFE27A') },
+      eyebrow: 'WAITANGI DAY', art: '', scene: nzFlag },
+    { id: 'easter', name: 'Easter', group: 'Occasions', bg: '#B7DCD7', band: '#FFFFFF', accent: '#D9467A', soft: '#2E5E58', text: '#163F3A', light: true,
+      eyebrow: 'HAPPY EASTER', art: '', scene: easterPattern },
     { id: 'anzac', name: 'Anzac', group: 'Occasions', bg: '#1E2326', band: '#2B3135', accent: '#E8463E', soft: '#D3D6D8', text: '#FFFFFF',
       eyebrow: 'ANZAC', art: poppy(268, 24, 10) + poppy(298, 16, 8) + poppy(312, 40, 9) },
     { id: 'kings-birthday', name: 'King’s Birthday weekend', group: 'Occasions', bg: '#3B1F6B', band: '#4A2A82', accent: '#E9C46A', soft: '#DCD0F0', text: '#FFFFFF',
@@ -620,8 +812,8 @@
     { id: 'canterbury-anniversary', name: 'Canterbury Anniversary', group: 'Occasions', bg: '#111111', band: '#232323', accent: '#E4002B', soft: '#D6D6D6', text: '#FFFFFF',
       eyebrow: 'CANTERBURY ANNIVERSARY', art: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return R(236, i * 24 - 6, 94, 12, '#C8102E'); }).join('') +
         R(236, 0, 94, 152, '#000', 0.25) + rosette() },
-    { id: 'christmas', name: 'Christmas', group: 'Occasions', bg: '#8E1B1B', band: '#A42626', accent: '#FFE08A', soft: '#F6CFCF', text: '#FFFFFF',
-      eyebrow: 'MERRY CHRISTMAS', art: star(290, 18, 10, '#FFE08A') + C(264, 34, 5, '#2F8F4E') + C(312, 36, 3, '#FFE08A') + C(280, 44, 3, '#FFE08A') + C(300, 46, 5, '#2F8F4E') },
+    { id: 'christmas', name: 'Christmas', group: 'Occasions', bg: '#5E0A0A', band: '#7E1414', accent: '#FFE08A', soft: '#F6CFCF', text: '#FFFFFF',
+      eyebrow: 'MERRY CHRISTMAS', art: '', scene: xmasTree },
 
     { id: 'season-opener', name: 'Season opener', group: 'Seasons', bg: '#1F5E3A', band: '#2A7348', accent: '#FFB7D0', soft: '#CDE8D4', text: '#FFFFFF',
       eyebrow: 'SEASON OPENER', art: [[262, 14], [290, 24], [306, 10], [276, 34], [314, 36]].map(function (p) { return C(p[0], p[1], 5, '#FFB7D0', 0.85); }).join('') },
