@@ -1541,7 +1541,7 @@
     });
     if (el('sc-video')) {
       el('sc-video-go').addEventListener('click', makeVideo);
-      el('sc-video-save').addEventListener('click', saveVideo);
+      el('sc-video-save').addEventListener('click', function () { saveVideo(false); });
       var kept = null;
       try { kept = localStorage.getItem('ncan-season-card-shape'); } catch (e) { /* default */ }
       Array.prototype.forEach.call(el('sc-video-shapes').querySelectorAll('input'), function (r) {
@@ -1871,6 +1871,7 @@
       said.textContent = videoProgress(at, total);
     } };
     ui.video.job = job; ui.video.made = null;
+    el('sc-video-save').textContent = 'Save video';
     bar.style.width = '0%';
     lockControls(true);
     videoShow();
@@ -1882,7 +1883,7 @@
       ui.video.made = made;
       said.textContent = videoReady(made.seconds, made.blob.size, made.ext);
       videoShow();
-      el('sc-video-save').focus();
+      saveVideo(true);
     }).catch(function () {
       if (ui.video.job !== job) { return; }
       ui.video.job = null;
@@ -1891,12 +1892,25 @@
       videoShow();
     }).then(function () { if (ui.clip === c) { c.state = 'rest'; clipShow(); } });
   }
-  function saveVideo() {
-    var m = ui.video && ui.video.made;
+  /* Saved as soon as it's made (auto). A phone opens the share sheet only straight
+     after a tap, which a recording outlasts: then Save video asks for one. After
+     that, Save again saves another copy. */
+  function saveVideo(auto) {
+    var m = ui.video && ui.video.made, b = el('sc-video-save');
     if (!m || !window.NCANChartImage || !window.NCANChartImage.saveBlob) { return; }
-    window.NCANChartImage.saveBlob(m.blob, videoName(ui.f, m.ext)).then(function (how) {
-      el('sc-video-said').textContent = how === 'saved' ? 'Video saved.' : how === 'shared' ? 'Shared.' : videoReady(m.seconds, m.blob.size, m.ext);
-    }).catch(function () { el('sc-video-said').textContent = 'Sorry, the video could not be saved.'; });
+    var ready = videoReady(m.seconds, m.blob.size, m.ext);
+    window.NCANChartImage.saveBlob(m.blob, videoName(ui.f, m.ext), { auto: auto === true }).then(function (how) {
+      if (ui.video.made !== m) { return; }
+      if (how === 'tap') {
+        b.textContent = 'Save video';
+        el('sc-video-said').textContent = ready + ' Tap Save video to save it to this device.';
+        b.focus();
+        return;
+      }
+      b.textContent = 'Save again';
+      el('sc-video-said').textContent = how === 'saved' ? ready.replace('is ready', 'is saved')
+        : how === 'shared' ? ready.replace('is ready', 'is shared') : ready;
+    }).catch(function () { el('sc-video-said').textContent = 'Sorry, the video could not be saved.'; b.textContent = 'Save video'; });
   }
 
   /* Playing: the clip in the photo window, on a canvas over the card's picture.
