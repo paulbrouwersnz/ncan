@@ -285,3 +285,21 @@ test('linkProgress: recording the clip for a public link', () => {
   assert.strictEqual(SC.linkProgress(5.2, 12), 'Recording the clip for the link… 0:05 of 0:12');
   assert.strictEqual(SC.linkProgress(30, 12), 'Recording the clip for the link… 0:12 of 0:12');
 });
+
+test('jobStep: the progress panel while a video or a link with its clip is made', () => {
+  const v = SC.jobStep('video', 'record', 7, 14);
+  assert.strictEqual(v.title, 'Making your video');
+  assert.strictEqual(v.step, 'Step 1 of 2 · Recording on this device: 0:07 of 0:14');
+  assert.strictEqual(v.percent, 48);
+  assert.ok(v.why.includes('Keep this page open'));
+  assert.strictEqual(SC.jobStep('video', 'record', 14, 14).percent, 95);
+  assert.deepStrictEqual(SC.jobStep('video', 'save'), { percent: 100, title: 'Your video is ready', step: 'Step 2 of 2 · Saving it to this device', why: '' });
+  assert.strictEqual(SC.jobStep('link', 'record', 6, 12).step, 'Step 1 of 3 · Recording the clip on this device: 0:06 of 0:12');
+  assert.strictEqual(SC.jobStep('link', 'record', 6, 12).percent, 35);
+  assert.strictEqual(SC.jobStep('link', 'card').step, 'Step 2 of 3 · Sharing the card');
+  const send = SC.jobStep('link', 'send', 1048576, 4194304);
+  assert.strictEqual(send.step, 'Step 3 of 3 · Sending the clip: 1.0 of 4.0 MB');
+  assert.strictEqual(send.percent, 81);
+  assert.strictEqual(SC.jobStep('link', 'send', 9, 9).percent, 100);
+  assert.strictEqual(SC.jobStep('link', 'record', 0, 0).percent, 0);
+});
