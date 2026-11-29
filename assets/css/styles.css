@@ -1705,6 +1705,26 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .sc__face img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
 .sc__face img:not([src]) { visibility: hidden; }
 .sc__face--back { transform: rotateY(180deg); }
+/* a clip: the playing canvas over the card's picture, the play mark in the photo's corner, the sound button */
+.sc__face--front { container-type: inline-size; }
+.sc__play { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.sc__play[hidden] { display: none; }
+.sc__corner {
+  position: absolute; right: 7%; bottom: 4%; display: inline-flex; align-items: center; gap: .35em; pointer-events: none;
+  padding: .3em .55em .3em .45em; border-radius: .4em; background: rgba(6, 42, 32, .62); color: #fff;
+  font: 600 clamp(9px, 3.2cqw, 13px)/1 var(--font-mono, ui-monospace, monospace); transition: background .2s;
+}
+.sc__corner::before { content: ""; border-style: solid; border-width: .42em 0 .42em .7em; border-color: transparent transparent transparent var(--yellow-500, #FFC629); }
+.sc__corner[hidden], .sc__sound[hidden] { display: none; }
+.sc__card:hover .sc__corner, .sc__card:focus-visible .sc__corner { background: rgba(6, 42, 32, .9); }
+.sc__card[data-clip] .sc__face--front img { cursor: pointer; }
+.sc__sound {
+  position: absolute; right: 6%; bottom: 3.5%; width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0;
+  display: grid; place-items: center; background: rgba(6, 42, 32, .75); color: #fff; cursor: pointer;
+}
+.sc__sound svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sc__sound[aria-pressed="false"] .sc__sound-on, .sc__sound[aria-pressed="true"] .sc__sound-off { display: none; }
+.sc__sound:focus-visible { outline: 3px solid var(--yellow-500, #FFC629); outline-offset: 2px; }
 .sc__stage.is-single .sc__face--front { display: none; }
 .sc__stage.is-single .sc__face--back { transform: none; }
 .sc__card.is-placeable .sc__face--front img { cursor: grab; touch-action: none; }
@@ -1745,6 +1765,25 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .sc__look[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .sc__look:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
 .sc__thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: 6px; background: var(--surface-tint); }
+.sc__look.is-still-only { border-style: dashed; }
+/* the clip strip: frames along the video, the window that plays, the cover marker over a range input */
+.sc__strip { position: relative; padding-top: 1.4rem; }
+.sc__strip canvas { display: block; width: 100%; height: 3.4rem; border-radius: 8px; background: #062A20; }
+.sc__window {
+  position: absolute; top: 1.4rem; height: 3.4rem; border: 3px solid var(--yellow-500, #FFC629); border-radius: 8px;
+  background: rgba(255, 198, 41, .1); pointer-events: none; box-sizing: border-box; min-width: 6px;
+}
+.sc__marker { position: absolute; top: 0; height: calc(4.8rem + 6px); width: 2px; margin-left: -1px; background: var(--red, #C8102E); pointer-events: none; }
+.sc__marker span {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: .15rem .35rem; border-radius: 4px;
+  background: var(--red, #C8102E); color: #fff; font: 600 .72rem/1 var(--font-mono, ui-monospace, monospace);
+}
+.sc__strip input[type="range"] { position: absolute; left: 0; right: 0; top: 1.4rem; width: 100%; height: 3.4rem; margin: 0; opacity: 0; cursor: ew-resize; }
+.sc__strip:focus-within canvas { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sc__length { display: grid; grid-template-columns: 1fr auto; gap: .2rem .75rem; align-items: center; font-weight: 600; color: var(--heading); }
+.sc__length input { grid-column: 1; width: 100%; accent-color: var(--accent); }
+.sc__length output { grid-column: 2; grid-row: 2; font: 600 .9rem/1 var(--font-mono, ui-monospace, monospace); }
+@media (prefers-reduced-motion: reduce) { .sc__corner { transition: none; } }
 .sc__swatches { display: flex; flex-wrap: wrap; gap: .6rem; }
 .sc__swatch {
   width: 42px; height: 42px; padding: 0; cursor: pointer; border-radius: 50%; border: 3px solid var(--surface);

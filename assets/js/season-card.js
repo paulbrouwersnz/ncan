@@ -16,6 +16,13 @@
      the runners a cross country runner beat, their signature event's season).
    With no photo, there is only the stats side.
 
+   A video can stand in for the photo (issues #323 and #324): the maker drags a
+   marker along a strip of its frames to choose the cover, the frame the photo
+   side shows, and how long the clip plays from that frame (3 to 30 seconds).
+   Tapping the card plays it inside the photo window, under the frame, badges and
+   nameplate, then it settles back on the cover. Sound is off unless the maker
+   keeps it. The clip stays on this device: what's saved or linked is the cover.
+
    Nothing leaves the device: the photo is read here, and the card is saved or
    shared from here. The words and the photo looks are plain functions, so
    tests/js/season-card.test.js runs them without a browser. */
@@ -59,6 +66,35 @@
     { id: 'glow', name: 'Soft glow' }, { id: 'bold', name: 'Bold contrast' }, { id: 'infrared', name: 'Infrared' }
   ];
   function lookName(id) { return (FILTERS.filter(function (x) { return x.id === id; })[0] || FILTERS[0]).name; }
+
+  /* A clip in place of the photo ---------------------------------------------
+     The cover is a moment in the video; the clip plays from it for the chosen
+     length, cut short at the end of the video. */
+  var CLIP = { min: 3, max: 30, start: 12, frame: 1 / 30 };
+  // the looks a clip can play in (drawn with a canvas filter); the others colour the cover only
+  var CLIP_LOOKS = { natural: 'none', noir: 'grayscale(1) contrast(1.25)', vintage: 'sepia(.55) saturate(.85) contrast(1.05)',
+                     bold: 'contrast(1.4) saturate(1.3)', glow: 'brightness(1.08) saturate(1.15) contrast(.95)' };
+  function clipLook(id) { return CLIP_LOOKS[id] || null; }
+  function clipWindow(cover, chosen, duration) {
+    var d = Math.max(0, +duration || 0);
+    var start = Math.min(Math.max(0, +cover || 0), d);
+    var want = Math.round(Math.min(CLIP.max, Math.max(CLIP.min, +chosen || CLIP.start)));
+    var length = Math.min(want, d - start);
+    return { start: start, length: length, end: start + length, chosen: want, cut: length < want };
+  }
+  // 81.25 -> '1:21.2' (tenths, rounded down, so the end never reads past the video)
+  function clipTime(s) {
+    var t = Math.max(0, Math.floor((+s || 0) * 10 + 1e-6) / 10), m = Math.floor(t / 60), r = t - m * 60;
+    return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1);
+  }
+  // the corner of the card: the clip's length at rest ('0:12'), 'Play again' when it has played
+  function clipCorner(length, played) {
+    if (played) { return 'Play again'; }
+    var n = Math.max(1, Math.round(+length || 0));
+    return Math.floor(n / 60) + ':' + pad2(n % 60);
+  }
+  // whether a clip playing from `start` for `length` is over at time t (a frame early, so it never shows a black end)
+  function clipOver(t, start, length) { return t >= start + length - CLIP.frame; }
 
   /* The words --------------------------------------------------------------- */
 
@@ -736,9 +772,10 @@
       img.src = src;
     });
   }
-  // the photo at no more than `max` pixels on its longer side, on a canvas the looks can read
+  // the photo (or a video's frame) at no more than `max` pixels on its longer side, on a canvas the looks can read
   function photoCanvas(img, max) {
-    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.min(1, max / Math.max(iw, ih));
+    var iw = img.videoWidth || img.naturalWidth || img.width, ih = img.videoHeight || img.naturalHeight || img.height;
+    var k = Math.min(1, max / Math.max(iw, ih));
     var cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(iw * k)); cv.height = Math.max(1, Math.round(ih * k));
     var x = cv.getContext('2d');
@@ -877,7 +914,9 @@
   }
 
   /* The photo side. opts: { photo (a canvas, with its look), focus ('30% 40%'), zoom,
-     finish, fonts: { display, sans }, logo (an Image), cover (NCANPbCard.cover) }.
+     finish, fonts: { display, sans }, logo (an Image), cover (NCANPbCard.cover),
+     hole (the photo window left clear, with nothing in it that blends with the photo:
+     a clip plays under it, and windowLight adds the sheen and gloss over each frame) }.
      The canvas it gives carries .photo { iw, ih, w, h }, for dragging the photo. */
   var WIN = { x: 34, y: 34, w: W - 68, h: H - 68 };
   function front(f, opts) {
@@ -896,8 +935,11 @@
       // the photo window
       c.save();
       rounded(c, WIN.x, WIN.y, WIN.w, WIN.h, 20); c.clip();
-      c.fillStyle = C.green; c.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
       var ph = opts.photo;
+      if (opts.hole) {
+        c.clearRect(WIN.x, WIN.y, WIN.w, WIN.h);
+      } else {
+      c.fillStyle = C.green; c.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
       if (ph) {
         var r = opts.cover(ph.width, ph.height, WIN.w, WIN.h, opts.focus, opts.zoom);
         c.drawImage(ph, r.sx, r.sy, r.sw, r.sh, WIN.x, WIN.y, WIN.w, WIN.h);
@@ -923,6 +965,7 @@
       }
       // a refractor's sheen over the photo too, gently
       if (fin.holo > 0.3) { holo(c, WIN.x, WIN.y, WIN.w, WIN.h, fin.holo * 0.22, seed + 1); }
+      }
       // shade at the top for the badges, and at the foot for the nameplate
       var top = c.createLinearGradient(0, WIN.y, 0, WIN.y + 220);
       top.addColorStop(0, 'rgba(3,20,15,.45)'); top.addColorStop(1, 'rgba(3,20,15,0)');
@@ -1022,16 +1065,55 @@
         else { gy = r2() * H; gx = r2() < 0.5 ? r2() * 30 : W - r2() * 30; }
         sparkle(c, gx, gy, 3 + r2() * 9, 0.5 + r2() * 0.5);
       }
-      // a soft gloss over the whole card
+      // a soft gloss over the whole card (with a hole, round the window only: windowLight glosses the clip)
       c.save();
-      c.globalCompositeOperation = 'soft-light';
-      var gloss = c.createLinearGradient(0, 0, W, H);
-      gloss.addColorStop(0, 'rgba(255,255,255,.55)'); gloss.addColorStop(0.45, 'rgba(255,255,255,0)'); gloss.addColorStop(1, 'rgba(0,0,0,.25)');
-      c.fillStyle = gloss; c.fillRect(0, 0, W, H);
+      if (opts.hole) {
+        c.beginPath(); c.rect(0, 0, W, H);
+        c.moveTo(WIN.x + 20, WIN.y); c.lineTo(WIN.x, WIN.y + 20); c.lineTo(WIN.x, WIN.y + WIN.h - 20); c.lineTo(WIN.x + 20, WIN.y + WIN.h);
+        c.lineTo(WIN.x + WIN.w - 20, WIN.y + WIN.h); c.lineTo(WIN.x + WIN.w, WIN.y + WIN.h - 20); c.lineTo(WIN.x + WIN.w, WIN.y + 20);
+        c.lineTo(WIN.x + WIN.w - 20, WIN.y); c.closePath();
+        c.clip('evenodd');
+      }
+      gloss(c);
       c.restore();
       c.restore();
       return s.canvas;
     });
+  }
+  function gloss(c) {
+    c.globalCompositeOperation = 'soft-light';
+    var g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'source-over';
+  }
+  /* One frame of a clip on the card, at W x H: the frame in the photo window (with
+     the look's filter where the browser has one), the sheen, the card over it with
+     its window clear (front(..., { hole: true })), then the gloss, and the progress
+     line along the foot of the photo. */
+  function clipFrame(c, video, hole, o) {
+    var fin = finishOf(o.finish), seed = seedOf(o.seedOf);
+    c.save();
+    c.clearRect(0, 0, W, H);
+    c.save();
+    rounded(c, WIN.x, WIN.y, WIN.w, WIN.h, 20); c.clip();
+    c.fillStyle = C.green; c.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
+    if (video.videoWidth) {
+      var r = o.cover(video.videoWidth, video.videoHeight, WIN.w, WIN.h, o.focus, o.zoom);
+      if (o.filter && o.filter !== 'none' && 'filter' in c) { c.filter = o.filter; }
+      c.drawImage(video, r.sx, r.sy, r.sw, r.sh, WIN.x, WIN.y, WIN.w, WIN.h);
+      if ('filter' in c) { c.filter = 'none'; }
+    }
+    if (fin.holo > 0.3) { holo(c, WIN.x, WIN.y, WIN.w, WIN.h, fin.holo * 0.22, seed + 1); }
+    c.restore();
+    c.drawImage(hole, 0, 0, W, H);
+    c.save();
+    rounded(c, WIN.x, WIN.y, WIN.w, WIN.h, 20); c.clip();
+    gloss(c);
+    c.fillStyle = C.gold;
+    c.fillRect(WIN.x, WIN.y + WIN.h - 7, WIN.w * Math.max(0, Math.min(1, o.progress || 0)), 7);
+    c.restore();
+    c.restore();
   }
 
   // a small drawing for the Did you know? box: a stopwatch, a shot, a hop, or a star
@@ -1283,13 +1365,15 @@
     if (!d || !d.showModal || !window.NCANPbCard) { return null; }
     ui = { d: d, input: null, f: null, source: null, thumbSource: null, picked: null, header: null, usePhoto: true,
            look: 'natural', finish: 'chrome', pos: { x: 50, y: 50, zoom: 1 }, looks: {}, front: null, back: null,
-           flipped: false, seq: 0, surname: false, from: null, hooks: {}, logo: null, logoLight: null, busy: false, again: false };
+           flipped: false, seq: 0, surname: false, from: null, hooks: {}, logo: null, logoLight: null, busy: false, again: false,
+           clip: null };
     loadImage('/assets/img/logo.svg').then(function (i) { ui.logo = i; });
     loadImage('/assets/img/logo-dark.svg').then(function (i) { ui.logoLight = i; });
     Array.prototype.forEach.call(d.querySelectorAll('[data-sc-close]'), function (b) { b.addEventListener('click', function () { d.close(); }); });
     d.addEventListener('close', function () {
       if (d.open) { return; }
       ui.seq++;
+      stopClip();
       if (ui.from && document.contains(ui.from)) { ui.from.focus(); }
     });
     // the finishes, as metal swatches
@@ -1327,19 +1411,23 @@
     el('sc-file').addEventListener('change', function () {
       var file = this.files && this.files[0];
       if (!file) { return; }
-      if (!/^image\//.test(file.type)) { el('sc-photo-said').textContent = 'That isn’t a photo: choose a JPEG, PNG or WebP.'; return; }
+      if (/^video\//.test(file.type)) { useVideo(file); return; }
+      if (!/^image\//.test(file.type)) { el('sc-photo-said').textContent = 'That isn’t a photo or a video: choose a JPEG, PNG or WebP photo, or a video.'; return; }
+      dropClip();
       if (ui.picked) { URL.revokeObjectURL(ui.picked.url); }
       ui.picked = { url: URL.createObjectURL(file), focus: null };
       ui.usePhoto = true;
       usePhoto();
     });
+    clipSetUp();
     el('sc-use-header').addEventListener('click', function () {
+      dropClip();
       if (ui.picked) { URL.revokeObjectURL(ui.picked.url); ui.picked = null; }
       el('sc-file').value = '';
       ui.usePhoto = true;
       usePhoto();
     });
-    el('sc-nophoto').addEventListener('click', function () { ui.usePhoto = false; usePhoto(); });
+    el('sc-nophoto').addEventListener('click', function () { dropClip(); ui.usePhoto = false; usePhoto(); });
     el('sc-zoom').addEventListener('input', function () { ui.pos.zoom = (+this.value || 100) / 100; drawFront(true); });
     el('sc-reset').addEventListener('click', function () { resetPos(); drawFront(true); });
     el('sc-save-front').addEventListener('click', function () { save('front'); });
@@ -1390,6 +1478,254 @@
     checked('sc-looks', 'look', id);
     drawFront();
   }
+
+  /* The clip --------------------------------------------------------------------
+     ui.clip: { url, name, video (the cover and playing), scan (the strip), duration,
+     cover, chosen, sound, state ('rest', 'playing', 'paused', 'played') }. */
+  function clipSetUp() {
+    var cover = el('sc-cover');
+    if (!cover) { return; }               // a page cached before clips: photos only
+    ui.cardLabel = el('sc-card').getAttribute('aria-label');
+    cover.addEventListener('input', function () { setCover(+this.value); });
+    el('sc-frame-back').addEventListener('click', function () { if (ui.clip) { setCover(ui.clip.cover - CLIP.frame); } });
+    el('sc-frame-on').addEventListener('click', function () { if (ui.clip) { setCover(ui.clip.cover + CLIP.frame); } });
+    el('sc-length').addEventListener('input', function () {
+      if (!ui.clip) { return; }
+      ui.clip.chosen = +this.value;
+      stopClip(); clipShow();
+    });
+    el('sc-sound').addEventListener('change', function () {
+      if (!ui.clip) { return; }
+      ui.clip.sound = this.checked;
+      ui.clip.video.muted = !this.checked;
+      clipShow();
+    });
+    el('sc-clip-sound').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!ui.clip) { return; }
+      ui.clip.video.muted = !ui.clip.video.muted;
+      clipShow();
+    });
+  }
+  function seekTo(v, t) {
+    return new Promise(function (ok, no) {
+      if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2 && !v.seeking) { ok(v); return; }
+      var done = function () { v.removeEventListener('seeked', done); v.removeEventListener('error', bad); ok(v); };
+      var bad = function () { v.removeEventListener('seeked', done); v.removeEventListener('error', bad); no(new Error('seek')); };
+      v.addEventListener('seeked', done);
+      v.addEventListener('error', bad);
+      v.currentTime = Math.max(0, t);
+    });
+  }
+  function videoOf(url) {
+    return new Promise(function (ok, no) {
+      var v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+      var done = function () {
+        if (!isFinite(v.duration) || !(v.duration > 0) || !v.videoWidth) { no(new Error('length')); return; }
+        ok(v);
+      };
+      var late = setTimeout(function () { no(new Error('play')); }, 20000);
+      v.addEventListener('loadeddata', function () { clearTimeout(late); done(); }, { once: true });
+      v.addEventListener('error', function () { clearTimeout(late); no(new Error('play')); }, { once: true });
+      v.src = url;
+      v.load();
+      // some phones load nothing of a video until it plays: a muted moment of play, at once paused
+      var p = v.play();
+      if (p && p.then) { p.then(function () { v.pause(); }, function () {}); }
+    });
+  }
+  function dropClip() {
+    if (!ui.clip) { return; }
+    stopClip();
+    ui.clip.video.removeAttribute('src'); ui.clip.scan.removeAttribute('src');
+    URL.revokeObjectURL(ui.clip.url);
+    ui.clip = null;
+    clipShow();
+  }
+  function useVideo(file) {
+    var url = URL.createObjectURL(file), n = ++ui.seq;
+    stopClip();
+    say('Reading the video…');
+    Promise.all([videoOf(url), videoOf(url)]).then(function (two) {
+      if (n !== ui.seq) { URL.revokeObjectURL(url); return; }
+      dropClip();
+      if (ui.picked) { URL.revokeObjectURL(ui.picked.url); ui.picked = null; }
+      ui.clip = { url: url, name: file.name || 'video', video: two[0], scan: two[1], duration: two[0].duration, cover: 0,
+                  chosen: CLIP.start, sound: false, state: 'rest', hole: null, holeOf: null };
+      el('sc-sound').checked = false;
+      el('sc-length').value = CLIP.start;
+      var cover = el('sc-cover');
+      cover.max = Math.max(0, two[0].duration - CLIP.frame).toFixed(3);
+      cover.value = 0;
+      ui.usePhoto = true;
+      usePhoto();
+      strip(ui.clip);
+    }, function (e) {
+      URL.revokeObjectURL(url);
+      if (n !== ui.seq) { return; }
+      say('');
+      el('sc-photo-said').textContent = e && e.message === 'length'
+        ? 'Sorry, this video’s length can’t be read, so it can’t be used. Try another video.'
+        : 'This browser can’t play that video. Make the card on the phone that took it, or choose another video.';
+      el('sc-file').value = '';
+    });
+  }
+  // the strip: twelve frames along the video, drawn one by one
+  function strip(clip) {
+    var cv = el('sc-strip-frames'), x = cv.getContext('2d'), n = 12, cw = cv.width / n, i = 0;
+    x.fillStyle = '#062A20'; x.fillRect(0, 0, cv.width, cv.height);
+    var next = function () {
+      if (ui.clip !== clip || i >= n) { return; }
+      var at = (i + 0.5) / n * clip.duration;
+      seekTo(clip.scan, at).then(function (v) {
+        if (ui.clip !== clip) { return; }
+        var r = window.NCANPbCard.cover(v.videoWidth, v.videoHeight, cw, cv.height, '50% 50%', 1);
+        x.drawImage(v, r.sx, r.sy, r.sw, r.sh, i * cw, 0, cw, cv.height);
+        i++;
+        setTimeout(next, 0);
+      }, function () {});
+    };
+    next();
+  }
+  // the cover moved: show it on the strip at once, read the frame one seek at a time (the latest wins)
+  function setCover(t) {
+    var c = ui.clip;
+    if (!c) { return; }
+    c.cover = Math.min(Math.max(0, t), Math.max(0, c.duration - CLIP.frame));
+    stopClip();
+    clipShow();
+    if (c.seeking) { c.again = true; return; }
+    c.seeking = true; c.again = false;
+    readCover(c).then(function () {
+      c.seeking = false;
+      if (ui.clip !== c) { return; }
+      if (c.again) { setCover(c.cover); return; }
+      ui.looks = {};
+      drawFront(true);
+      clearTimeout(c.thumbsLater);
+      var n = ui.seq;
+      c.thumbsLater = setTimeout(function () { thumbs(n); }, 500);
+    }, function () { c.seeking = false; });
+  }
+  function readCover(c) {
+    return seekTo(c.video, c.cover).then(function (v) {
+      if (ui.clip !== c) { return; }
+      ui.source = photoCanvas(v, 1400);
+      ui.thumbSource = photoCanvas(v, 200);
+    });
+  }
+  // the clip's controls, words and the card's corner, as the clip is now
+  function clipShow() {
+    var c = ui.clip, box = el('sc-clip');
+    if (!box) { return; }
+    box.hidden = !c;
+    el('sc-clip-corner').hidden = !c || c.state === 'playing' || c.state === 'paused' || ui.flipped;
+    el('sc-clip-sound').hidden = !c || !c.sound || (c.state !== 'playing' && c.state !== 'paused') || ui.flipped;
+    var looks = el('sc-looks');
+    Array.prototype.forEach.call(looks.querySelectorAll('.sc__look'), function (b) {
+      b.classList.toggle('is-still-only', !!c && !clipLook(b.dataset.look));
+    });
+    el('sc-looks-said').hidden = !c;
+    if (!c) {
+      el('sc-card').removeAttribute('data-clip');
+      if (ui.cardLabel) { el('sc-card').setAttribute('aria-label', ui.cardLabel); }
+      return;
+    }
+    el('sc-card').setAttribute('data-clip', c.state);
+    var w = clipWindow(c.cover, c.chosen, c.duration), cover = el('sc-cover');
+    if (Math.abs(+cover.value - c.cover) > 0.0005) { cover.value = c.cover; }
+    cover.setAttribute('aria-valuetext', 'Cover at ' + clipTime(c.cover) + ' of ' + clipTime(c.duration));
+    var at = c.duration ? w.start / c.duration * 100 : 0;
+    el('sc-marker').style.left = at + '%';
+    el('sc-marker-time').textContent = clipTime(c.cover);
+    el('sc-window').style.left = at + '%';
+    el('sc-window').style.width = (c.duration ? w.length / c.duration * 100 : 0) + '%';
+    el('sc-length-out').textContent = w.chosen + ' s';
+    el('sc-clip-said').textContent = 'Plays ' + clipTime(w.start) + ' to ' + clipTime(w.end) +
+      (w.cut ? ', cut short: the video ends at ' + clipTime(c.duration) + '.' : '.');
+    el('sc-clip-corner-words').textContent = clipCorner(w.length, c.state === 'played');
+    el('sc-clip-sound').setAttribute('aria-label', c.video.muted ? 'Turn the sound on' : 'Turn the sound off');
+    el('sc-clip-sound').setAttribute('aria-pressed', c.video.muted ? 'false' : 'true');
+    el('sc-card').setAttribute('aria-label', ui.flipped ? 'The card' :
+      'The card. Press Enter to ' + (c.state === 'playing' ? 'pause' : 'play') + ' the clip. ' +
+      'Drag the photo to place it, or use the arrow keys, and + or − to zoom.');
+  }
+  /* Playing: the clip in the photo window, on a canvas over the card's picture.
+     Tap (or Enter) plays, pauses and plays on; at the end it's back on the cover. */
+  function toggleClip() {
+    var c = ui.clip;
+    if (!c || ui.flipped || !ui.front) { return; }
+    if (c.state === 'playing') { c.video.pause(); c.state = 'paused'; clipShow(); return; }
+    if (c.state === 'paused') { c.video.play().catch(function () {}); c.state = 'playing'; clipShow(); frames(c); return; }
+    holeOf(c).then(function (hole) {
+      if (ui.clip !== c || ui.flipped) { return; }
+      var w = clipWindow(c.cover, c.chosen, c.duration);
+      if (!(w.length > CLIP.frame)) { say('The cover is at the very end of the video: move it earlier to play the clip.'); return; }
+      c.window = w; c.hole = hole;
+      c.video.muted = !c.sound;
+      return seekTo(c.video, w.start).then(function () {
+        if (ui.clip !== c) { return; }
+        var cv = el('sc-play');
+        cv.width = W; cv.height = H;
+        c.state = 'playing';
+        clipShow();
+        return c.video.play().then(function () {
+          cv.hidden = false;
+          frames(c);
+        });
+      });
+    }).catch(function () {
+      if (ui.clip === c) { c.state = 'rest'; clipShow(); say('Sorry, the clip couldn’t be played in this browser.'); }
+    });
+  }
+  // the card with its window clear, made once for each drawing of the photo side
+  function holeOf(c) {
+    if (c.hole && c.holeOf === ui.front) { return Promise.resolve(c.hole); }
+    var f = ui.f, at = ui.front;
+    return front(f, { photo: null, hole: true, focus: ui.pos.x + '% ' + ui.pos.y + '%', zoom: ui.pos.zoom, finish: ui.finish,
+                      fonts: fontsOf(), logo: ui.logo, cover: window.NCANPbCard.cover }).then(function (cv) {
+      c.holeOf = at;
+      return cv;
+    });
+  }
+  function frames(c) {
+    var cv = el('sc-play'), x = cv.getContext('2d'), w = c.window;
+    var o = { finish: ui.finish, seedOf: ui.f.name + ui.f.season + finishOf(ui.finish).id, cover: window.NCANPbCard.cover,
+              focus: ui.pos.x + '% ' + ui.pos.y + '%', zoom: ui.pos.zoom, filter: clipLook(ui.look) };
+    var tick = function () {
+      if (ui.clip !== c || c.state !== 'playing') { return; }
+      var t = c.video.currentTime;
+      if (clipOver(t, w.start, w.length) || c.video.ended) { endClip(c); return; }
+      o.progress = (t - w.start) / w.length;
+      clipFrame(x, c.video, c.hole, o);
+      c.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function endClip(c) {
+    c.video.pause();
+    cancelAnimationFrame(c.raf);
+    el('sc-play').hidden = true;
+    c.state = 'played';
+    clipShow();
+    seekTo(c.video, c.cover).catch(function () {});
+  }
+  // anything that changes the card stops the clip, back on the cover
+  function stopClip() {
+    var c = ui && ui.clip;
+    if (!c) { return; }
+    cancelAnimationFrame(c.raf);
+    if (c.state === 'playing' || c.state === 'paused') {
+      c.video.pause();
+      seekTo(c.video, c.cover).catch(function () {});
+    }
+    c.state = 'rest';
+    var cv = el('sc-play');
+    if (cv) { cv.hidden = true; }
+    clipShow();
+  }
   /* A season holds two: the track and field season and the out-of-stadia one
      (cross country, road and relays). With results in both, the card can show
      either or both; meetings counts only the part shown. */
@@ -1428,7 +1764,7 @@
       if (facts(Object.assign({}, base, { factTurn: ui.factTurn })).fact.words !== was) { return; }
     }
   }
-  function photoChoice() { return ui.usePhoto ? (ui.picked || ui.header) : null; }
+  function photoChoice() { return ui.usePhoto ? (ui.clip ? { clip: true, focus: null } : ui.picked || ui.header) : null; }
   function resetPos() {
     var ph = photoChoice(), p = window.NCANPbCard.parseFocus(ph && ph.focus);
     ui.pos = { x: p.x, y: p.y, zoom: 1 };
@@ -1440,7 +1776,16 @@
     ui.looks = {}; ui.source = ui.thumbSource = null; ui.front = null;
     resetPos();
     photoWords();
-    if (!ph) { sides(); drawAll(); return; }
+    if (!ph) { sides(); drawAll(); clipShow(); return; }
+    if (ph.clip) {
+      var c = ui.clip;
+      readCover(c).then(function () {
+        if (n !== ui.seq || ui.clip !== c) { return; }
+        photoWords(); sides(); drawAll(); clipShow();
+        setTimeout(function () { thumbs(n); }, 400);
+      }, function () { if (n === ui.seq) { say('Sorry, that video could not be read.'); dropClip(); ui.usePhoto = !!ui.header; usePhoto(); } });
+      return;
+    }
     say('Reading the photo…');
     loadImage(ph.url).then(function (img) {
       if (n !== ui.seq) { return; }
@@ -1457,9 +1802,11 @@
     var has = !!ui.header, on = !!photoChoice();
     el('sc-use-header').hidden = !(has && (ui.picked || !ui.usePhoto));
     el('sc-nophoto').hidden = !on;
-    el('sc-pick-words').textContent = on ? 'Use a different photo' : 'Add a photo';
+    var clips = !!el('sc-clip');
+    el('sc-pick-words').textContent = on ? (clips ? 'Use a different photo or video' : 'Use a different photo') : (clips ? 'Add a photo or video' : 'Add a photo');
     el('sc-photo-said').textContent = !on
-      ? 'No photo yet: the club crest shows where it will go. Without one, only the stats side is saved or shared. A photo you add stays on this device.'
+      ? 'No photo yet: the club crest shows where it will go. Without one, only the stats side is saved or shared. A photo or video you add stays on this device.'
+      : ui.clip ? 'Using your video: drag the marker along the strip to choose the cover. The clip plays from that frame when the card is tapped. The video stays on this device.'
       : ui.picked ? 'Using the photo you chose: drag it on the card to move it into place. It stays on this device unless you make a public link.'
       : 'Using the header photo: drag it on the card to move it into place.';
     el('sc-looks-field').hidden = !on;
@@ -1511,12 +1858,14 @@
     side(toBack);
   }
   function side(toBack) {
+    if (toBack) { stopClip(); }
     ui.flipped = toBack;
     el('sc-stage').classList.toggle('is-flipped', toBack);
     el('sc-flip-words').textContent = toBack ? 'Turn to the photo side' : 'Turn to the stats side';
     el('sc-front').setAttribute('aria-hidden', toBack ? 'true' : 'false');
     el('sc-back').setAttribute('aria-hidden', toBack ? 'false' : 'true');
     el('sc-card').classList.toggle('is-placeable', !toBack && !!(photoChoice() && ui.source));
+    clipShow();
   }
   function lookOf() {
     if (!ui.looks[ui.look]) { ui.looks[ui.look] = filtered(ui.source, ui.look); }
@@ -1542,7 +1891,9 @@
   function publicShow() {
     var can = !!(ui.hooks.share && ui.hooks.canShare && ui.hooks.canShare());
     el('sc-public').hidden = !can || !el('sc-done').hidden;
-    el('sc-public-note').textContent = twoSided()
+    el('sc-public-note').textContent = ui.clip
+      ? 'Anyone with the link will see this card as it is now, both sides, with the cover as its photo: the clip isn’t part of the link. It never changes, and you can remove it on your Shared links page.'
+      : twoSided()
       ? 'Anyone with the link will see this card as it is now, both sides, with the photo. It never changes, and you can remove it on your Shared links page.'
       : 'Anyone with the link will see this card as it is now. It never changes, and you can remove it on your Shared links page.';
   }
@@ -1635,6 +1986,7 @@
   function drawFront(quiet) {
     if (!photoChoice()) { drawPlaceholder(); return; }
     if (!ui.source) { return; }
+    stopClip();
     stale();
     if (ui.busy) { ui.again = true; return; }
     if (!quiet) { say(lookName(ui.look) + ': working on the photo…'); ui.front = null; buttons(); }
@@ -1650,7 +2002,8 @@
         var img = el('sc-front');
         img.src = cv.toDataURL('image/png');
         img.alt = 'The photo side of ' + f.name + '’s ' + f.season + ' season card: ' + finishOf(ui.finish).name.toLowerCase() +
-          ' frame, the photo in the ' + lookName(ui.look).toLowerCase() + ' look' + (f.rookie ? ', with a rookie card badge' : '') + '.';
+          ' frame, the ' + (ui.clip ? 'clip’s cover' : 'photo') + ' in the ' + lookName(ui.look).toLowerCase() + ' look' +
+          (f.rookie ? ', with a rookie card badge' : '') + '.' + (ui.clip ? ' Press Enter to play the clip.' : '');
         say('');
       }).catch(function () { say('Sorry, the photo side could not be made.'); }).then(function () {
         ui.busy = false; buttons();
@@ -1662,7 +2015,7 @@
     var cv = side === 'front' ? ui.front : ui.back;
     if (!cv || !window.NCANChartImage) { return; }
     window.NCANChartImage.save(cv, fileName(ui.f, side)).then(function (how) {
-      say(how === 'saved' ? (side === 'front' ? 'Photo side saved.' : 'Stats side saved.') : how === 'shared' ? 'Shared.' : '');
+      say(how === 'saved' ? (side === 'front' ? (ui.clip ? 'Photo side saved, with the cover.' : 'Photo side saved.') : 'Stats side saved.') : how === 'shared' ? 'Shared.' : '');
     }).catch(function () { say('Sorry, the card could not be saved.'); });
   }
 
@@ -1691,7 +2044,7 @@
     stage.addEventListener('pointerdown', function (e) {
       if (drag || e.button !== 0 || stage.classList.contains('is-single')) { return; }
       if (card.classList.contains('is-placeable') && e.target === img) { return; }
-      if (!card.contains(e.target)) { return; }
+      if (!card.contains(e.target) || (e.target.closest && e.target.closest('.sc__sound'))) { return; }
       turn = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: spin.x, sy: spin.y, t: e.timeStamp, vx: 0, vy: 0, moved: false,
         touch: e.pointerType !== 'mouse' };
     });
@@ -1713,7 +2066,7 @@
     var settle = function (e) {
       if (!turn || e.pointerId !== turn.id) { return; }
       var t = turn; turn = null;
-      if (!t.moved) { return; }
+      if (!t.moved) { if (e.type === 'pointerup') { toggleClip(); } return; }
       stage.classList.remove('is-spinning');
       // a flick carries on; a drag that stopped before letting go doesn't
       var fl = function (v) { return e.timeStamp - t.t > 80 ? 0 : Math.max(-2, Math.min(2, v)) * 180; };
@@ -1729,22 +2082,30 @@
       if (ui.flipped || !ui.front || !ui.front.photo) { return; }
       e.preventDefault();
       rest();
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, k: W / (img.clientWidth || 1) };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, k: W / (img.clientWidth || 1), sx: e.clientX, sy: e.clientY, moved: false };
       img.setPointerCapture(e.pointerId);
       stage.classList.add('is-dragging');
     });
     img.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) { return; }
+      if (!drag.moved && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 6) { return; }
+      drag.moved = true;
       var p = ui.front.photo, dx = (e.clientX - drag.x) * drag.k, dy = (e.clientY - drag.y) * drag.k;
       drag.x = e.clientX; drag.y = e.clientY;
       ui.pos = window.NCANPbCard.move(ui.pos, dx, dy, p.iw, p.ih, p.w, p.h);
       drawFront(true);
     });
-    var end = function (e) { if (drag && e.pointerId === drag.id) { drag = null; stage.classList.remove('is-dragging'); } };
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) { return; }
+      var tapped = !drag.moved && e.type === 'pointerup';
+      drag = null; stage.classList.remove('is-dragging');
+      if (tapped) { toggleClip(); }
+    };
     img.addEventListener('pointerup', end);
     img.addEventListener('pointercancel', end);
     card.addEventListener('keydown', function (e) {
       if (ui.flipped || !ui.front || !ui.front.photo) { return; }
+      if ((e.key === 'Enter' || e.key === ' ') && ui.clip && e.target === card) { e.preventDefault(); toggleClip(); return; }
       var step = e.shiftKey ? 60 : 15, p = ui.front.photo;
       var mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
       var zoom = e.key === '+' || e.key === '=' ? 0.1 : e.key === '-' || e.key === '_' ? -0.1 : 0;
@@ -1786,6 +2147,7 @@
     checked('sc-looks', 'look', ui.look);
     Array.prototype.forEach.call(el('sc-looks').querySelectorAll('canvas'), function (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); });
     if (ui.picked) { URL.revokeObjectURL(ui.picked.url); ui.picked = null; }
+    dropClip();
     el('sc-file').value = '';
     ui.header = null; ui.usePhoto = true; ui.front = ui.back = null; ui.source = null;
     el('sc-front').removeAttribute('src'); el('sc-back').removeAttribute('src');
@@ -1807,5 +2169,7 @@
   return { W: W, H: H, markParts: markParts, FINISHES: FINISHES, FILTERS: FILTERS, facts: facts, signatureChoices: signatureChoices, ready: ready, canMake: canMake, partOf: partOf, highlights: highlights, funFact: funFact,
            caption: caption, fileName: fileName, metresOf: metresOf, groupOf: groupOf, gain: gain,
            look: look, LOOKS: LOOKS, blur: blur, edges: edges, rng: rng,
-           front: front, back: back, filtered: filtered, open: open };
+           front: front, back: back, filtered: filtered, open: open,
+           CLIP: CLIP, CLIP_LOOKS: CLIP_LOOKS, clipLook: clipLook, clipWindow: clipWindow, clipTime: clipTime, clipCorner: clipCorner,
+           clipOver: clipOver };
 }));

@@ -201,3 +201,45 @@ test('markParts splits a mark at its decimal point', function () {
   assert.deepStrictEqual(SC.markParts('1:02.45'), ['1:02', '.45']);
   assert.deepStrictEqual(SC.markParts(''), ['–', '']);
 });
+
+// a clip in place of the photo (#323, #324)
+test('clipWindow: plays from the cover for the chosen length, cut short at the end', () => {
+  assert.deepStrictEqual(SC.clipWindow(21, 12, 102), { start: 21, length: 12, end: 33, chosen: 12, cut: false });
+  const end = SC.clipWindow(95, 12, 102);
+  assert.strictEqual(end.length, 7);
+  assert.strictEqual(end.cut, true);
+  assert.strictEqual(SC.clipWindow(0, 50, 102).chosen, 30);        // 30 s at most
+  assert.strictEqual(SC.clipWindow(0, 1, 102).chosen, 3);          // 3 s at least
+  assert.strictEqual(SC.clipWindow(0, undefined, 102).chosen, 12); // 12 to start
+  assert.strictEqual(SC.clipWindow(-5, 12, 102).start, 0);
+  assert.strictEqual(SC.clipWindow(200, 12, 102).length, 0);
+  assert.strictEqual(SC.clipWindow(2, 12, 8).length, 6);           // a short video
+});
+
+test('clipTime: minutes, seconds and tenths, never past the moment', () => {
+  assert.strictEqual(SC.clipTime(0), '0:00.0');
+  assert.strictEqual(SC.clipTime(21), '0:21.0');
+  assert.strictEqual(SC.clipTime(81.29), '1:21.2');
+  assert.strictEqual(SC.clipTime(101.99), '1:41.9');
+  assert.strictEqual(SC.clipTime(-1), '0:00.0');
+});
+
+test('clipCorner: the length at rest, Play again once played', () => {
+  assert.strictEqual(SC.clipCorner(12), '0:12');
+  assert.strictEqual(SC.clipCorner(6.6), '0:07');
+  assert.strictEqual(SC.clipCorner(30), '0:30');
+  assert.strictEqual(SC.clipCorner(0.2), '0:01');
+  assert.strictEqual(SC.clipCorner(12, true), 'Play again');
+});
+
+test('clipOver: a frame before the end', () => {
+  assert.strictEqual(SC.clipOver(32.9, 21, 12), false);
+  assert.strictEqual(SC.clipOver(32.98, 21, 12), true);
+  assert.strictEqual(SC.clipOver(40, 21, 12), true);
+});
+
+test('clipLook: the looks a clip plays in, the rest cover only', () => {
+  ['natural', 'noir', 'vintage', 'bold', 'glow'].forEach((id) => assert.ok(SC.clipLook(id), id));
+  ['sketch', 'thermal', 'gold', 'chrome', 'duotone', 'film', 'infrared'].forEach((id) => assert.strictEqual(SC.clipLook(id), null, id));
+  assert.ok(SC.FILTERS.every((f) => f.id in SC.CLIP_LOOKS || SC.clipLook(f.id) === null));
+});
