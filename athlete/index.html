@@ -263,7 +263,7 @@
           <h3 class="ath-sub__title" id="results-heading">All results</h3>
           <p class="lede">
             By season, newest first, or grouped by event. Each season&rsquo;s band has a
-            <strong>Season card</strong>: a collector card of the season to save and share. Each mark links to the official result. Place is the
+            <strong>Season card</strong>: a collector card of the season to save and share, with a photo or a short video clip that plays when the card is tapped. Each mark links to the official result. Place is the
             place in the whole race or competition, out of everyone who recorded a result.
           </p>
         </div>
@@ -744,7 +744,14 @@
         <div class="sc__view">
           <div class="sc__stage" id="sc-stage" data-finish="chrome">
             <div class="sc__card" id="sc-card" tabindex="0" aria-label="The card. On the photo side, drag the photo to place it, or use the arrow keys, and + or − to zoom.">
-              <div class="sc__face sc__face--front"><img id="sc-front" alt=""></div>
+              <div class="sc__face sc__face--front"><img id="sc-front" alt="">
+                <!-- a clip playing in the photo window (season-card.js draws each frame), and the corner's play mark -->
+                <canvas class="sc__play" id="sc-play" hidden aria-hidden="true"></canvas>
+                <span class="sc__corner" id="sc-clip-corner" hidden aria-hidden="true"><span id="sc-clip-corner-words">0:12</span></span>
+                <button type="button" class="sc__sound" id="sc-clip-sound" hidden aria-label="Turn the sound on" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sc__sound-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="sc__sound-off" d="M17 9l5 6M22 9l-5 6"/></svg>
+                </button>
+              </div>
               <div class="sc__face sc__face--back"><img id="sc-back" alt=""></div>
               <div class="sc__shine" aria-hidden="true"></div>
             </div>
@@ -756,12 +763,12 @@
         </div>
         <div class="sc__controls">
           <div class="sc__field">
-            <p class="sc__label">Photo</p>
+            <p class="sc__label">Photo or video</p>
             <p class="sc__said" id="sc-photo-said"></p>
             <div class="sc__row">
               <label class="btn btn--ghost btn--sm ath-card__pick">
-                <input type="file" id="sc-file" accept="image/*" class="visually-hidden">
-                <span id="sc-pick-words">Add a photo</span>
+                <input type="file" id="sc-file" accept="image/*,video/*" class="visually-hidden">
+                <span id="sc-pick-words">Add a photo or video</span>
               </label>
               <button type="button" class="btn btn--ghost btn--sm" id="sc-use-header" hidden>Use the profile photo</button>
               <button type="button" class="btn btn--ghost btn--sm" id="sc-nophoto" hidden>No photo</button>
@@ -774,9 +781,34 @@
             </div>
             <p class="ath-card__photo-said" id="sc-adjust-hint" hidden>Drag the photo on the card to place it. On a keyboard, select the card, then use the arrow keys.</p>
           </div>
+          <!-- a video in place of the photo: the cover frame, which is where the clip plays from, and how long it plays -->
+          <div class="sc__field sc__clip" id="sc-clip" hidden>
+            <p class="sc__label" id="sc-cover-label">The cover, and where the clip plays from</p>
+            <div class="sc__strip">
+              <canvas id="sc-strip-frames" width="720" height="96" aria-hidden="true"></canvas>
+              <span class="sc__window" id="sc-window" aria-hidden="true"></span>
+              <span class="sc__marker" id="sc-marker" aria-hidden="true"><span id="sc-marker-time">0:00.0</span></span>
+              <input type="range" id="sc-cover" min="0" max="1" step="0.033333" value="0" aria-labelledby="sc-cover-label" aria-describedby="sc-clip-said">
+            </div>
+            <div class="sc__row">
+              <button type="button" class="btn btn--ghost btn--sm" id="sc-frame-back" aria-label="One frame earlier">&#9664; Frame</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="sc-frame-on" aria-label="One frame later">Frame &#9654;</button>
+            </div>
+            <label class="sc__length" for="sc-length">How long it plays
+              <input type="range" id="sc-length" min="3" max="30" step="1" value="12" aria-describedby="sc-clip-said">
+              <output id="sc-length-out" for="sc-length">12 s</output>
+            </label>
+            <p class="sc__said" id="sc-clip-said" aria-live="polite">Plays 0:00.0 to 0:12.0.</p>
+            <p class="ath-check sc__check">
+              <input type="checkbox" id="sc-sound">
+              <label for="sc-sound">Keep the sound</label>
+            </p>
+            <p class="sc__said">Off to start: crowds and commentators often call out other athletes’ names. Kept, the clip plays with its sound, and a button on the card turns it off.</p>
+          </div>
           <div class="sc__field" id="sc-looks-field" hidden>
             <p class="sc__label" id="sc-looks-label">Photo look</p>
             <div class="sc__looks" id="sc-looks" role="radiogroup" aria-labelledby="sc-looks-label"></div>
+            <p class="sc__said" id="sc-looks-said" hidden>Natural, Noir, Vintage, Bold contrast and Soft glow colour the clip too. The looks with a dashed border colour the cover only: the clip plays in natural colour.</p>
           </div>
           <div class="sc__field">
             <p class="sc__label" id="sc-finishes-label">Finish: <span id="sc-finish-name">Chrome</span></p>
