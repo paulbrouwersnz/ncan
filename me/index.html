@@ -29,9 +29,9 @@
 <!-- for families signed in: keep this page out of search engines -->
 <meta name="robots" content="noindex">
 
-<title>My athletes &mdash; North Canterbury Athletic Club</title>
-<meta name="description" content="Your athletes at North Canterbury Athletic Club: their results pages, membership and shared cards, once you sign in.">
-<meta property="og:title" content="My athletes &mdash; North Canterbury Athletic Club">
+<title>My NCAN &mdash; North Canterbury Athletic Club</title>
+<meta name="description" content="Your athletes at North Canterbury Athletic Club: their results pages, membership and shared cards, and the club tools for staff, once you sign in.">
+<meta property="og:title" content="My NCAN &mdash; North Canterbury Athletic Club">
 <meta property="og:description" content="Your athletes&rsquo; results pages, membership and shared cards.">
 <!-- @share-image -->
 <meta property="og:image" content="https://ncan.nz/assets/img/share.png">
@@ -91,20 +91,21 @@
     <section class="page-head" aria-labelledby="page-heading">
       <div class="wrap">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> <span aria-hidden="true">/</span> <span>My athletes</span>
+          <a href="/">Home</a> <span aria-hidden="true">/</span> <span>My NCAN</span>
         </nav>
         <p class="eyebrow eyebrow--light">Signed in</p>
-        <h1 id="page-heading">My athletes</h1>
+        <h1 id="page-heading">My NCAN</h1>
         <p class="lede">
           Each athlete you&rsquo;re family for, with their results and progression page, their
-          membership, and any cards or charts shared publicly.
+          membership, and any cards or charts shared publicly. Coaches, the committee and
+          administrators also find their club tools here.
         </p>
       </div>
     </section>
 
     <section class="section" aria-labelledby="me-heading">
       <div class="wrap">
-        <h2 class="visually-hidden" id="me-heading">Your athletes</h2>
+        <h2 class="me-section__head" id="me-heading">My athletes</h2>
         <div id="me-signin" hidden></div>
         <p class="records-status" id="me-status" role="status">Loading your athletes&hellip;</p>
         <ul class="me-cards" id="me-out"></ul>
@@ -119,6 +120,10 @@
           </p>
           <p><a href="/athletes/">See all the club&rsquo;s athletes</a></p>
         </div>
+        <!-- staff with no athletes of their own: a short note, not the parents' box (me.js) -->
+        <p class="me-empty-staff" id="me-empty-staff" hidden>
+          No athletes are linked to your email address. Your club tools are below.
+        </p>
       </div>
     </section>
 
@@ -132,7 +137,8 @@
             <p id="me-who"></p>
             <p class="me-account__links">
               <a href="/my/profile/">Your profile</a>
-              <a href="/admin/" id="me-staff" hidden>Club tools</a>
+              <!-- on this page, me.js makes it a jump down to Club tools; the address stays /me/ -->
+              <a href="/admin/" id="me-staff" hidden>Club tools &darr;</a>
               <a href="/my/shares/">Shared links</a>
               <a href="/athletes/">All athletes</a>
               <a href="/privacy/">How the club handles your information</a>
@@ -140,6 +146,169 @@
             </p>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- coaches, the committee and admins: their tools, by the job. Written from
+         partials/staff-tools.json by tools/sync-partials.py; me.js shows the section
+         to staff and hides each [data-lowest] their role doesn't reach -->
+    <section class="section admin-tools" id="me-tools" aria-labelledby="me-tools-heading" hidden>
+      <div class="wrap">
+        <div class="me-tools__head">
+          <h2 class="me-section__head" id="me-tools-heading" tabindex="-1">Club tools</h2>
+          <span class="me-tools__role" id="me-tools-role"></span>
+        </div>
+        <!-- @tools:me -->
+        <div class="admin-tools__group" data-lowest="coach">
+          <h3 class="admin-tools__head">Athletes</h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/athletes/">Athletes</a></h4>
+                <p>Every athlete’s page, with their results and personal bests.</p>
+              </div>
+            </article>
+            <article class="card" data-lowest="admin">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/review/">Needs a look</a> <span class="admin-count" id="admin-count-review" hidden></span> <span class="admin-tools__who">Admins</span></h4>
+                <p>What the last collect couldn’t settle by itself. Fix each one, or dismiss it.</p>
+              </div>
+            </article>
+            <article class="card" data-lowest="admin">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/merges/">Merges</a> <span class="admin-tools__who">Admins</span></h4>
+                <p>Join athletic.net numbers that are one athlete, or keep them apart.</p>
+              </div>
+            </article>
+            <article class="card" data-lowest="admin">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/corrections/">Corrections</a> <span class="admin-tools__who">Admins</span></h4>
+                <p>Every correction made on the website, with undo, and taking an athlete off the site.</p>
+              </div>
+            </article>
+            <article class="card" data-lowest="admin">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/addresses/">Athlete addresses</a> <span class="admin-tools__who">Admins</span></h4>
+                <p>Each athlete page’s addresses: add one, choose the primary, or retire one.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h3 class="admin-tools__head">Results and meetings</h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/results-sources/">Results sources</a></h4>
+                <p>The meetings the athlete pages are built from. Add a meeting once its results are complete.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/club-champs/#champs-review">Club champs review</a></h4>
+                <p>Check and confirm club champs results before they count in the standings.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h3 class="admin-tools__head">Coaching</h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/junior-athletics/#training">Training plans</a></h4>
+                <p>Write, schedule and release the junior training plans, or start from the latest one.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/resources/">Resources</a></h4>
+                <p>Coaching, officiating and safeguarding resources.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="coach">
+          <h3 class="admin-tools__head">Events</h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/calendars/">Calendars</a></h4>
+                <p>Add, change or cancel events in the club’s calendars, and choose which calendars each one shows in.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="admin">
+          <h3 class="admin-tools__head">Sharing and socials <span class="admin-tools__who">Admins</span></h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/recaps/">Meeting recaps</a> <span class="admin-count" id="admin-count-recaps" hidden></span></h4>
+                <p>Every meeting recap, who made it and whether it’s public, keeping up those three seasons old, and taking one down.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/shared/">Shared cards and charts</a> <span class="admin-count" id="admin-count-shares" hidden></span></h4>
+                <p>Charts shared publicly from athlete pages: removing one, and pausing sharing.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/header-photos/">Header photos</a></h4>
+                <p>The photos at the top of pages: pools, which pages use them, and athletes’ own photos.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/track-colours/">Track colours</a></h4>
+                <p>The track colours for Event share cards and meeting recaps, and the colour each meeting location starts on.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="admin">
+          <h3 class="admin-tools__head">Members <span class="admin-tools__who">Admins</span></h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/members-list/">Members list</a></h4>
+                <p>Update the members list from the GameDay exports, and see everything held about each member.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/membership/">Membership changes</a></h4>
+                <p>Joined, left or a member for a season, on top of the GameDay list so imports don’t undo it.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="admin-tools__group" data-lowest="committee">
+          <h3 class="admin-tools__head">Committee</h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/committee/">Club committee</a></h4>
+                <p>The committee page: who’s on it, documents and links, and the annual general meetings.</p>
+              </div>
+            </article>
+          </div>
+          <p class="admin-tools__note">More committee tools are on the way.</p>
+        </div>
+        <div class="admin-tools__group" data-lowest="admin">
+          <h3 class="admin-tools__head">Sign-in and access <span class="admin-tools__who">Admins</span></h3>
+          <div class="cards">
+            <article class="card">
+              <div class="card__body">
+                <h4><a class="card__link" href="/admin/blocked/">Blocked</a></h4>
+                <p>Stop an email address signing in anywhere on the site.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <!-- /@tools:me -->
       </div>
     </section>
   </main>

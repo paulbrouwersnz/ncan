@@ -1,5 +1,7 @@
 /*
-  me.js - "My athletes" (/me/), where families land after signing in.
+  me.js - My NCAN (/me/), where everyone lands after signing in.
+
+  First, My athletes:
 
   A card for each athlete this person is family for (GET /v1/auth/me, `own`),
   styled like the Club admin page's cards: a small round photo (their athlete
@@ -13,6 +15,15 @@
   round initial) and behind the heading, Sign out, and links to Your profile,
   privacy and contacting the club. Someone not signed in gets the sign-in box,
   which brings them back here.
+
+  Then, for coaches, the committee and admins, Club tools (showTools): the same
+  boxes as /admin/, by the job, written into the page from
+  partials/staff-tools.json (tools/staff_tools.py). Each group and each box
+  says the lowest role it is for (data-lowest), and those the signed-in role
+  doesn't reach are hidden; a chip says the role. "Club tools" in Your account
+  jumps down to them, leaving the address as /me/. Staff with no athletes of
+  their own get a one-line note in place of the parents' "No athletes linked
+  yet" box.
 
   Your profile (/my/profile/, startProfile) is where families and staff alike
   change their own photo (athlete-photo.js, GET/POST /v1/me/photo); Club admin
@@ -71,6 +82,16 @@
 
   function sharesText(n) {
     return n === 1 ? '1 card or chart shared publicly' : n + ' cards and charts shared publicly';
+  }
+
+  // the roles the staff tools are for, lowest first; role reaches a box when it is at least the box's
+  var RANK = ['coach', 'committee', 'admin'];
+  var ROLE_NAMES = { coach: 'Coach', committee: 'Committee', admin: 'Administrator' };
+  function reaches(role, lowest) {
+    return RANK.indexOf(role) >= 0 && RANK.indexOf(role) >= RANK.indexOf(lowest);
+  }
+  function roleName(role) {
+    return ROLE_NAMES[role] || '';
   }
 
   // ------------------------------------------------------------ the page
@@ -198,6 +219,31 @@
       .catch(function () { /* the initial stays */ });
   }
 
+  // Club tools, for staff: show the section, the boxes their role reaches, and the role chip;
+  // "Club tools" in Your account scrolls down to it without changing the address
+  function showTools(doc, who) {
+    var section = doc.getElementById('me-tools');
+    if (!section || !reaches(who.role, 'coach')) { return false; }
+    var marked = section.querySelectorAll('[data-lowest]');
+    for (var i = 0; i < marked.length; i++) {
+      marked[i].hidden = !reaches(who.role, marked[i].getAttribute('data-lowest'));
+    }
+    var chip = doc.getElementById('me-tools-role');
+    if (chip) { chip.textContent = roleName(who.role); }
+    section.hidden = false;
+    var link = doc.getElementById('me-staff');
+    if (link) {
+      link.hidden = false;
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        var head = doc.getElementById('me-tools-heading');
+        if (head) { head.focus({ preventScroll: true }); }
+      });
+    }
+    return true;
+  }
+
   // /my/profile/: their account and their own photo's editor
   function startProfile(win) {
     var doc = win.document;
@@ -238,11 +284,11 @@
       // who is signed in
       account(win, who);
       N.account(who_el, who);
-      if (N.atLeast(who, 'coach')) { $('me-staff').hidden = false; }
+      var staff = showTools(doc, who);
 
       var own = Array.isArray(who.own) ? who.own : [];
       if (!own.length) {
-        empty.hidden = false;
+        (staff ? $('me-empty-staff') : empty).hidden = false;
         return;
       }
       var drawn = [];
@@ -282,5 +328,6 @@
   }
 
   return { initials: initials, emailInitial: emailInitial, shareCounts: shareCounts, cards: cards,
-    sharesText: sharesText, account: account, start: start };
+    sharesText: sharesText, reaches: reaches, roleName: roleName, showTools: showTools,
+    account: account, start: start };
 }));

@@ -841,6 +841,24 @@ ul { margin: 0; padding: 0; list-style: none; }
 .admin-tools__head { font-size: 1.15rem; margin: 0 0 1rem; }
 .admin-tools__group:not([hidden]) ~ .admin-tools__group:not([hidden]) { margin-top: 2.2rem; }
 .admin-tools__note { color: var(--text-soft); font-size: .95rem; margin: .8rem 0 0; }
+/* a box for a higher role than the rest of its group (data-lowest) is hidden from those below it */
+.admin-tools__group .card[hidden] { display: none; }
+/* "Admins" beside a box or group only administrators see */
+.admin-tools__who { display: inline-block; margin-left: .45rem; padding: .05rem .5rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 700; letter-spacing: .04em; line-height: 1.5;
+  vertical-align: .2em; background: var(--green-050, #e9f3ee); color: var(--green-800, #0b3b2e);
+  border: 1px solid var(--line); }
+/* My NCAN (/me/): section headings, and Club tools for staff (me.js) */
+.me-section__head { font-size: clamp(1.3rem, 2vw, 1.6rem); margin: 0 0 1.1rem; }
+.me-tools__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; margin: 0 0 1.4rem; }
+.me-tools__head .me-section__head { margin: 0; }
+.me-tools__head .me-section__head:focus { outline: none; }
+.me-tools__role { display: inline-block; padding: .15rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; background: var(--green-800, #0b3b2e); color: #fff; }
+.me-tools__role:empty { display: none; }
+#me-tools .card__body h4 { margin: 0; font-size: clamp(1.05rem, 1.3vw, 1.25rem); }
+.me-empty-staff { color: var(--text-soft); margin: 0; }
+.me-empty-staff[hidden] { display: none; }
 /* an admin's "Act as" switch, in the green band */
 .admin-view { margin: .8rem 0 0; font-size: .95rem; }
 .admin-view[hidden] { display: none; }
