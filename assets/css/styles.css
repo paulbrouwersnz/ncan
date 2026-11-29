@@ -1766,6 +1766,11 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .sc__look:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
 .sc__thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: 6px; background: var(--surface-tint); }
 .sc__look.is-still-only { border-style: dashed; }
+/* Save as video: how far through the recording is */
+.sc__progress { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.sc__progress[hidden] { display: none; }
+.sc__progress span { display: block; height: 100%; width: 0; background: var(--yellow-500, #FFC629); }
+.sc.is-recording .sc__card { cursor: progress; }
 /* the clip strip: frames along the video, the window that plays, the cover marker over a range input */
 .sc__strip { position: relative; padding-top: 1.4rem; }
 .sc__strip canvas { display: block; width: 100%; height: 3.4rem; border-radius: 8px; background: #062A20; }

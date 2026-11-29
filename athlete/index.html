@@ -263,7 +263,7 @@
           <h3 class="ath-sub__title" id="results-heading">All results</h3>
           <p class="lede">
             By season, newest first, or grouped by event. Each season&rsquo;s band has a
-            <strong>Season card</strong>: a collector card of the season to save and share, with a photo or a short video clip that plays when the card is tapped. Each mark links to the official result. Place is the
+            <strong>Season card</strong>: a collector card of the season to save and share, with a photo or a short video clip that plays when the card is tapped, and can be saved as a video. Each mark links to the official result. Place is the
             place in the whole race or competition, out of everyone who recorded a result.
           </p>
         </div>
@@ -843,6 +843,23 @@
           <div class="ath-share__link">
             <input type="text" id="sc-caption" readonly>
             <button type="button" class="btn btn--ghost btn--sm" id="sc-copy">Copy caption</button>
+          </div>
+          <!-- with a clip: the photo side playing it, saved as a video made on this device -->
+          <div class="sc__field sc__video" id="sc-video" hidden>
+            <p class="sc__label" id="sc-video-label">Save as video</p>
+            <div class="sc__row" id="sc-video-shapes" role="radiogroup" aria-labelledby="sc-video-label">
+              <label class="ath-check sc__check"><input type="radio" name="sc-shape" value="card" checked> Card</label>
+              <label class="ath-check sc__check"><input type="radio" name="sc-shape" value="story"> Story (for Instagram and Facebook stories)</label>
+            </div>
+            <div class="sc__row">
+              <button type="button" class="btn btn--ghost btn--sm" id="sc-video-go">Save as video</button>
+              <button type="button" class="btn btn--accent btn--sm" id="sc-video-save" hidden>Save video</button>
+            </div>
+            <div class="sc__progress" id="sc-video-progress" hidden aria-hidden="true"><span id="sc-video-bar"></span></div>
+            <p class="sc__said" id="sc-video-said" aria-live="polite"></p>
+            <p class="sc__said" id="sc-video-webm" hidden>This browser could only make a WebM video, which Instagram may not take. The photo side as a picture always works.</p>
+            <p class="sc__said" id="sc-video-cant" hidden>This browser can’t make videos. Save the photo side as a picture instead.</p>
+            <p class="sc__said">The video is made on this device as the clip plays, so it takes as long as the video. Nothing is uploaded.</p>
           </div>
           <div class="ath-share__actions">
             <button type="button" class="btn btn--ghost btn--sm" data-sc-close>Close</button>

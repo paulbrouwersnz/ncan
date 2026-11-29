@@ -22,6 +22,8 @@
    Tapping the card plays it inside the photo window, under the frame, badges and
    nameplate, then it settles back on the cover. Sound is off unless the maker
    keeps it. The clip stays on this device: what's saved or linked is the cover.
+   Save as video (issues #326 and #327) records the photo side playing its clip
+   into a video file on this device, card-shaped or story-shaped, to save or share.
 
    Nothing leaves the device: the photo is read here, and the card is saved or
    shared from here. The words and the photo looks are plain functions, so
@@ -95,6 +97,41 @@
   }
   // whether a clip playing from `start` for `length` is over at time t (a frame early, so it never shows a black end)
   function clipOver(t, start, length) { return t >= start + length - CLIP.frame; }
+
+  /* Save as video: the cover for a moment, the clip, the cover again, recorded on
+     this device. card: the photo side; story: the card on the club's green, 9 : 16. */
+  var VIDEO = { lead: 0.5, tail: 1, fps: 30, bits: 4000000,
+                shapes: { card: { w: 720, h: 1008 }, story: { w: 720, h: 1280 } } };
+  // MP4 first (Instagram takes it), else WebM
+  var VIDEO_TYPES = [
+    { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' }, { mime: 'video/mp4;codecs=avc1', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' }, { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+    { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' }, { mime: 'video/webm', ext: 'webm' }
+  ];
+  function videoType(supported) {
+    for (var i = 0; i < VIDEO_TYPES.length; i++) {
+      try { if (supported(VIDEO_TYPES[i].mime)) { return VIDEO_TYPES[i]; } } catch (e) { /* not this one */ }
+    }
+    return null;
+  }
+  function videoLength(clipLength) { return VIDEO.lead + Math.max(0, +clipLength || 0) + VIDEO.tail; }
+  function videoShape(id) { return VIDEO.shapes[id] ? id : 'card'; }
+  // the story: the card in the middle, the season under it, the club's address at the foot
+  function storyLayout() {
+    var s = VIDEO.shapes.story, cw = 560, ch = Math.round(cw * H / W), y = Math.round((s.h - ch) / 2) - 50;
+    return { w: s.w, h: s.h, card: { x: (s.w - cw) / 2, y: y, w: cw, h: ch }, line: y + ch + 78, url: s.h - 70 };
+  }
+  function storyLine(f) { return (f.name || '') + '’s ' + f.season + ' season'; }
+  function videoName(f, ext) {
+    var s = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+    return [s(f.name), s(f.season), 'season-card', 'video'].filter(Boolean).join('-') + '.' + (ext || 'mp4');
+  }
+  function minSec(t) { var n = Math.max(0, Math.round(+t || 0)); return Math.floor(n / 60) + ':' + pad2(n % 60); }
+  function videoProgress(elapsed, total) { return 'Making the video… ' + minSec(Math.min(elapsed, total)) + ' of ' + minSec(total); }
+  function videoReady(seconds, bytes, ext) {
+    return 'Your video is ready (' + minSec(seconds) + ', ' + (Math.max(0.1, bytes / 1e6)).toFixed(1) + ' MB' +
+      (ext === 'webm' ? ', WebM' : '') + ').';
+  }
 
   /* The words --------------------------------------------------------------- */
 
@@ -1373,6 +1410,7 @@
     d.addEventListener('close', function () {
       if (d.open) { return; }
       ui.seq++;
+      if (ui.video && ui.video.job) { ui.video.job.stopped = true; }
       stopClip();
       if (ui.from && document.contains(ui.from)) { ui.from.focus(); }
     });
@@ -1492,14 +1530,25 @@
     el('sc-length').addEventListener('input', function () {
       if (!ui.clip) { return; }
       ui.clip.chosen = +this.value;
-      stopClip(); clipShow();
+      stopClip(); clearVideo(); clipShow();
     });
     el('sc-sound').addEventListener('change', function () {
       if (!ui.clip) { return; }
       ui.clip.sound = this.checked;
       ui.clip.video.muted = !this.checked;
+      clearVideo();
       clipShow();
     });
+    if (el('sc-video')) {
+      el('sc-video-go').addEventListener('click', makeVideo);
+      el('sc-video-save').addEventListener('click', function () { saveVideo(false); });
+      var kept = null;
+      try { kept = localStorage.getItem('ncan-season-card-shape'); } catch (e) { /* default */ }
+      Array.prototype.forEach.call(el('sc-video-shapes').querySelectorAll('input'), function (r) {
+        r.checked = r.value === videoShape(kept);
+        r.addEventListener('change', clearVideo);
+      });
+    }
     el('sc-clip-sound').addEventListener('click', function (e) {
       e.stopPropagation();
       if (!ui.clip) { return; }
@@ -1537,8 +1586,11 @@
     });
   }
   function dropClip() {
-    if (!ui.clip) { return; }
+    if (ui.video && ui.video.job) { ui.video.job.stopped = true; }
+    clearVideo();
+    if (!ui.clip) { videoShow(); return; }
     stopClip();
+    if (ui.clip.audio && ui.clip.audio.ctx.close) { ui.clip.audio.ctx.close(); }
     ui.clip.video.removeAttribute('src'); ui.clip.scan.removeAttribute('src');
     URL.revokeObjectURL(ui.clip.url);
     ui.clip = null;
@@ -1621,6 +1673,7 @@
     var c = ui.clip, box = el('sc-clip');
     if (!box) { return; }
     box.hidden = !c;
+    videoShow();
     el('sc-clip-corner').hidden = !c || c.state === 'playing' || c.state === 'paused' || ui.flipped;
     el('sc-clip-sound').hidden = !c || !c.sound || (c.state !== 'playing' && c.state !== 'paused') || ui.flipped;
     var looks = el('sc-looks');
@@ -1652,11 +1705,219 @@
       'The card. Press Enter to ' + (c.state === 'playing' ? 'pause' : 'play') + ' the clip. ' +
       'Drag the photo to place it, or use the arrow keys, and + or − to zoom.');
   }
+  /* Save as video ---------------------------------------------------------------- */
+  function canRecord() {
+    return !!(window.MediaRecorder && window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream &&
+              videoType(function (m) { return MediaRecorder.isTypeSupported(m); }));
+  }
+  // one frame of the file: the card (what's on the dialog's playing canvas) in its shape
+  function videoFrame(x, shape, card, f, fonts) {
+    var s = VIDEO.shapes[shape];
+    x.save();
+    if (shape === 'story') {
+      var L = storyLayout(), g = x.createLinearGradient(0, 0, 0, s.h);
+      g.addColorStop(0, C.green2); g.addColorStop(1, C.ink);
+      x.fillStyle = g; x.fillRect(0, 0, s.w, s.h);
+      x.save();
+      x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 40; x.shadowOffsetY = 16;
+      x.drawImage(card, L.card.x, L.card.y, L.card.w, L.card.h);
+      x.restore();
+      fit(x, storyLine(f), s.w / 2, L.line, s.w - 80, { size: 40, min: 22, weight: 800, family: fonts.display, colour: '#FFFFFF', align: 'center' });
+      fit(x, 'NCAN.NZ', s.w / 2, L.url, 300, { size: 22, weight: 700, family: fonts.sans, colour: C.goldSoft, align: 'center', spacing: 4 });
+    } else {
+      x.fillStyle = C.ink; x.fillRect(0, 0, s.w, s.h);
+      x.drawImage(card, 0, 0, s.w, s.h);
+    }
+    x.restore();
+  }
+  /* Record: resolves { blob, ext, seconds }, or null if stopped. job: { shape,
+     stopped, progress(elapsed, total) }. The dialog's playing canvas shows it as
+     it's made. */
+  function recordVideo(c, job) {
+    var type = videoType(function (m) { return MediaRecorder.isTypeSupported(m); });
+    var w = clipWindow(c.cover, c.chosen, c.duration), total = videoLength(w.length), f = ui.f, fonts = fontsOf();
+    var still = ui.front, shape = videoShape(job.shape), size = VIDEO.shapes[shape];
+    return holeOf(c).then(function (hole) {
+      c.hole = hole;
+      return seekTo(c.video, w.start);
+    }).then(function () {
+      return fontsReady(fonts);
+    }).then(function () {
+      var play = el('sc-play'), px = play.getContext('2d');
+      play.width = W; play.height = H; play.hidden = false;
+      var out = document.createElement('canvas');
+      out.width = size.w; out.height = size.h;
+      var ox = out.getContext('2d');
+      var stream = out.captureStream(VIDEO.fps);
+      if (c.sound) {
+        if (!c.audio) {
+          var A = window.AudioContext || window.webkitAudioContext;
+          if (A) {
+            var actx = new A(), src = actx.createMediaElementSource(c.video), dest = actx.createMediaStreamDestination();
+            src.connect(actx.destination); src.connect(dest);
+            c.audio = { ctx: actx, dest: dest };
+          }
+        }
+        if (c.audio) {
+          if (c.audio.ctx.resume) { c.audio.ctx.resume(); }
+          c.audio.dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+        }
+      }
+      c.video.muted = !c.sound;
+      var rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: VIDEO.bits });
+      var chunks = [];
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); } };
+      var o = { finish: ui.finish, seedOf: f.name + f.season + finishOf(ui.finish).id, cover: window.NCANPbCard.cover,
+                focus: ui.pos.x + '% ' + ui.pos.y + '%', zoom: ui.pos.zoom, filter: clipLook(ui.look) };
+      return new Promise(function (ok, fail) {
+        var t0 = null, phase = 'lead', raf = 0, tailFrom = 0;
+        rec.onstop = function () {
+          cancelAnimationFrame(raf);
+          c.video.pause();
+          play.hidden = true;
+          stream.getVideoTracks().forEach(function (t) { t.stop(); });
+          if (job.stopped) { ok(null); return; }
+          ok({ blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext, seconds: total });
+        };
+        rec.onerror = function (e) { cancelAnimationFrame(raf); c.video.pause(); play.hidden = true; fail(e.error || new Error('record')); };
+        var stillFrame = function () {
+          px.clearRect(0, 0, W, H);
+          px.drawImage(still, 0, 0, W, H);
+        };
+        var tick = function (now) {
+          if (job.stopped) { if (rec.state !== 'inactive') { rec.stop(); } return; }
+          if (t0 === null) { t0 = now; }
+          var at = (now - t0) / 1000;
+          if (phase === 'lead') {
+            stillFrame();
+            if (at >= VIDEO.lead) {
+              phase = 'clip';
+              c.video.play().catch(function () {});
+            }
+          } else if (phase === 'clip') {
+            var t = c.video.currentTime;
+            if (clipOver(t, w.start, w.length) || c.video.ended) {
+              c.video.pause();
+              phase = 'tail'; tailFrom = at;
+              stillFrame();
+            } else {
+              o.progress = (t - w.start) / w.length;
+              clipFrame(px, c.video, c.hole, o);
+            }
+          } else {
+            stillFrame();
+            if (at - tailFrom >= VIDEO.tail) {
+              videoFrame(ox, shape, play, f, fonts);
+              job.progress(total, total);
+              setTimeout(function () { if (rec.state !== 'inactive') { rec.stop(); } }, 120);
+              return;
+            }
+          }
+          videoFrame(ox, shape, play, f, fonts);
+          job.progress(phase === 'tail' ? VIDEO.lead + w.length + (at - tailFrom)
+                       : phase === 'clip' ? VIDEO.lead + Math.max(0, c.video.currentTime - w.start) : at, total);
+          raf = requestAnimationFrame(tick);
+        };
+        videoFrame(ox, shape, play, f, fonts);
+        rec.start(250);
+        raf = requestAnimationFrame(tick);
+      });
+    });
+  }
+  // the Save as video controls, as things are now
+  function videoShow() {
+    var box = el('sc-video');
+    if (!box) { return; }
+    var c = ui.clip, v = ui.video || {};
+    box.hidden = !c;
+    if (!c) { return; }
+    var can = canRecord();
+    el('sc-video-cant').hidden = can;
+    el('sc-video-go').hidden = !can;
+    el('sc-video-shapes').hidden = !can;
+    el('sc-video-go').textContent = v.job ? 'Stop' : 'Save as video';
+    el('sc-video-go').disabled = !v.job && (!ui.front || ui.busy);
+    el('sc-video-save').hidden = !v.made;
+    el('sc-video-progress').hidden = !v.job;
+    el('sc-video-webm').hidden = !(v.made && v.made.ext === 'webm');
+  }
+  // a video made of the card as it was: gone once anything on it changes
+  function clearVideo() {
+    if (!ui || !ui.video || !ui.video.made) { return; }
+    ui.video.made = null;
+    el('sc-video-said').textContent = '';
+    videoShow();
+  }
+  function lockControls(on) {
+    Array.prototype.forEach.call(el('sc').querySelectorAll('.sc__controls button, .sc__controls input, .sc__controls select, #sc-flip'), function (b) {
+      if (b.id === 'sc-video-go') { return; }
+      if (on) { b.dataset.wasDisabled = b.disabled ? '1' : ''; b.disabled = true; }
+      else if (b.dataset.wasDisabled !== undefined) { b.disabled = b.dataset.wasDisabled === '1'; delete b.dataset.wasDisabled; }
+    });
+    el('sc').classList.toggle('is-recording', on);
+  }
+  function makeVideo() {
+    var c = ui.clip;
+    ui.video = ui.video || {};
+    if (ui.video.job) { ui.video.job.stopped = true; return; }
+    if (!c || !ui.front || ui.busy) { return; }
+    stopClip();
+    if (ui.flipped) { flip(false); }
+    var shape = videoShape((el('sc-video-shapes').querySelector('input:checked') || {}).value);
+    try { localStorage.setItem('ncan-season-card-shape', shape); } catch (e) { /* not kept */ }
+    var said = el('sc-video-said'), bar = el('sc-video-bar');
+    var job = { shape: shape, stopped: false, progress: function (at, total) {
+      bar.style.width = Math.min(100, at / total * 100) + '%';
+      said.textContent = videoProgress(at, total);
+    } };
+    ui.video.job = job; ui.video.made = null;
+    el('sc-video-save').textContent = 'Save video';
+    bar.style.width = '0%';
+    lockControls(true);
+    videoShow();
+    recordVideo(c, job).then(function (made) {
+      if (ui.video.job !== job) { return; }
+      ui.video.job = null;
+      lockControls(false);
+      if (!made) { said.textContent = 'Stopped: no video was made.'; videoShow(); return; }
+      ui.video.made = made;
+      said.textContent = videoReady(made.seconds, made.blob.size, made.ext);
+      videoShow();
+      saveVideo(true);
+    }).catch(function () {
+      if (ui.video.job !== job) { return; }
+      ui.video.job = null;
+      lockControls(false);
+      said.textContent = 'Sorry, the video couldn’t be made in this browser. Save the photo side as a picture instead.';
+      videoShow();
+    }).then(function () { if (ui.clip === c) { c.state = 'rest'; clipShow(); } });
+  }
+  /* Saved as soon as it's made (auto). A phone opens the share sheet only straight
+     after a tap, which a recording outlasts: then Save video asks for one. After
+     that, Save again saves another copy. */
+  function saveVideo(auto) {
+    var m = ui.video && ui.video.made, b = el('sc-video-save');
+    if (!m || !window.NCANChartImage || !window.NCANChartImage.saveBlob) { return; }
+    var ready = videoReady(m.seconds, m.blob.size, m.ext);
+    window.NCANChartImage.saveBlob(m.blob, videoName(ui.f, m.ext), { auto: auto === true }).then(function (how) {
+      if (ui.video.made !== m) { return; }
+      if (how === 'tap') {
+        b.textContent = 'Save video';
+        el('sc-video-said').textContent = ready + ' Tap Save video to save it to this device.';
+        b.focus();
+        return;
+      }
+      b.textContent = 'Save again';
+      el('sc-video-said').textContent = how === 'saved' ? ready.replace('is ready', 'is saved')
+        : how === 'shared' ? ready.replace('is ready', 'is shared') : ready;
+    }).catch(function () { el('sc-video-said').textContent = 'Sorry, the video could not be saved.'; b.textContent = 'Save video'; });
+  }
+
   /* Playing: the clip in the photo window, on a canvas over the card's picture.
      Tap (or Enter) plays, pauses and plays on; at the end it's back on the cover. */
   function toggleClip() {
     var c = ui.clip;
-    if (!c || ui.flipped || !ui.front) { return; }
+    if (!c || ui.flipped || !ui.front || (ui.video && ui.video.job)) { return; }
     if (c.state === 'playing') { c.video.pause(); c.state = 'paused'; clipShow(); return; }
     if (c.state === 'paused') { c.video.play().catch(function () {}); c.state = 'playing'; clipShow(); frames(c); return; }
     holeOf(c).then(function (hole) {
@@ -1872,6 +2133,7 @@
     return ui.looks[ui.look];
   }
   function buttons() {
+    videoShow();
     el('sc-save-front').disabled = !ui.front;
     el('sc-save-back').disabled = !ui.back;
     linkButton();
@@ -1899,6 +2161,7 @@
   }
   // the card changed: a link made already is of the card as it was
   function stale() {
+    clearVideo();
     if (!ui || el('sc-done').hidden) { return; }
     el('sc-done').hidden = true;
     el('sc-link').value = '';
@@ -2171,5 +2434,6 @@
            look: look, LOOKS: LOOKS, blur: blur, edges: edges, rng: rng,
            front: front, back: back, filtered: filtered, open: open,
            CLIP: CLIP, CLIP_LOOKS: CLIP_LOOKS, clipLook: clipLook, clipWindow: clipWindow, clipTime: clipTime, clipCorner: clipCorner,
-           clipOver: clipOver };
+           clipOver: clipOver, VIDEO: VIDEO, videoType: videoType, videoLength: videoLength, videoShape: videoShape,
+           storyLayout: storyLayout, storyLine: storyLine, videoName: videoName, videoProgress: videoProgress, videoReady: videoReady };
 }));

@@ -243,3 +243,40 @@ test('clipLook: the looks a clip plays in, the rest cover only', () => {
   ['sketch', 'thermal', 'gold', 'chrome', 'duotone', 'film', 'infrared'].forEach((id) => assert.strictEqual(SC.clipLook(id), null, id));
   assert.ok(SC.FILTERS.every((f) => f.id in SC.CLIP_LOOKS || SC.clipLook(f.id) === null));
 });
+
+// Save as video (#326, #327)
+test('videoType: MP4 first, else WebM, else none', () => {
+  assert.strictEqual(SC.videoType(() => true).ext, 'mp4');
+  assert.strictEqual(SC.videoType((m) => m.startsWith('video/webm')).ext, 'webm');
+  assert.strictEqual(SC.videoType((m) => m === 'video/mp4').mime, 'video/mp4');
+  assert.strictEqual(SC.videoType(() => false), null);
+  assert.strictEqual(SC.videoType(() => { throw new Error('no'); }), null);
+});
+
+test('videoLength and shapes: half a second of cover, the clip, a second of cover', () => {
+  assert.strictEqual(SC.videoLength(12), 13.5);
+  assert.strictEqual(SC.videoLength(0), 1.5);
+  assert.strictEqual(SC.videoShape('story'), 'story');
+  assert.strictEqual(SC.videoShape('poster'), 'card');
+  const card = SC.VIDEO.shapes.card;
+  assert.strictEqual(card.w / card.h, SC.W / SC.H);        // the card's own 5 : 7
+  assert.strictEqual(SC.VIDEO.shapes.story.w / SC.VIDEO.shapes.story.h, 9 / 16);
+});
+
+test('storyLayout: the card in the middle, the words under it, all inside', () => {
+  const L = SC.storyLayout();
+  assert.strictEqual(L.card.x * 2 + L.card.w, L.w);
+  assert.ok(Math.abs(L.card.w / L.card.h - SC.W / SC.H) < 0.01);
+  assert.ok(L.card.y > 0 && L.line > L.card.y + L.card.h && L.line < L.url && L.url < L.h);
+});
+
+test('the video: its name, the story line, progress and ready words', () => {
+  const f = { name: 'Alex Example', season: '2025/26' };
+  assert.strictEqual(SC.videoName(f, 'mp4'), 'alex-example-2025-26-season-card-video.mp4');
+  assert.strictEqual(SC.videoName(f, 'webm'), 'alex-example-2025-26-season-card-video.webm');
+  assert.strictEqual(SC.storyLine({ name: 'Alex', season: '2025/26' }), 'Alex’s 2025/26 season');
+  assert.strictEqual(SC.videoProgress(7.2, 13.5), 'Making the video… 0:07 of 0:14');
+  assert.strictEqual(SC.videoProgress(20, 13.5), 'Making the video… 0:14 of 0:14');
+  assert.strictEqual(SC.videoReady(13.5, 6200000, 'mp4'), 'Your video is ready (0:14, 6.2 MB).');
+  assert.strictEqual(SC.videoReady(13.5, 6200000, 'webm'), 'Your video is ready (0:14, 6.2 MB, WebM).');
+});
