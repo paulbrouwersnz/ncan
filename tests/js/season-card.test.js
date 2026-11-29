@@ -280,3 +280,8 @@ test('the video: its name, the story line, progress and ready words', () => {
   assert.strictEqual(SC.videoReady(13.5, 6200000, 'mp4'), 'Your video is ready (0:14, 6.2 MB).');
   assert.strictEqual(SC.videoReady(13.5, 6200000, 'webm'), 'Your video is ready (0:14, 6.2 MB, WebM).');
 });
+
+test('linkProgress: recording the clip for a public link', () => {
+  assert.strictEqual(SC.linkProgress(5.2, 12), 'Recording the clip for the link… 0:05 of 0:12');
+  assert.strictEqual(SC.linkProgress(30, 12), 'Recording the clip for the link… 0:12 of 0:12');
+});

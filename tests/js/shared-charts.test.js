@@ -85,3 +85,18 @@ test('the admin list shows live, removed or all, and finds by athlete, event or 
   assert.equal(ids(S.pick(list, 'all', 'LONG')), 'b');
   assert.equal(ids(S.pick(list, 'live', 'kim@')), 'c');
 });
+
+// a season card's clip, and all clips together for the admins
+test('clips: the words for a card with one, and the space they use', () => {
+  assert.strictEqual(S.clipWords({ seconds: 12.03, sound: false }), 'with a 12 s clip');
+  assert.strictEqual(S.clipWords({ seconds: 8, sound: true }), 'with an 8 s clip and sound');
+  assert.strictEqual(S.clipWords({ seconds: 18.4 }), 'with an 18 s clip');
+  assert.strictEqual(S.what({ view: 'season-card', from: '2025-11-01', clip: { seconds: 12 } }), 'Season card · 2025/26 season · with a 12 s clip');
+  assert.strictEqual(S.what({ view: 'season-card', from: '2025-11-01', clip: null }), 'Season card · 2025/26 season');
+  const G = 1073741824;
+  assert.deepStrictEqual(S.clipSpace({ bytes: 1.2 * G, max: 10 * G, count: 140, warn: false }),
+    { words: 'Clips: 1.2 GB of 10 GB (140 clips).', warn: false });
+  assert.strictEqual(S.clipSpace({ bytes: 5 * 1048576, max: 10 * G, count: 1 }).words, 'Clips: 5.0 MB of 10 GB (1 clip).');
+  assert.ok(S.clipSpace({ bytes: 8.5 * G, max: 10 * G, count: 900, warn: true }).words.includes('over 80%'));
+  assert.strictEqual(S.clipSpace(null), null);
+});

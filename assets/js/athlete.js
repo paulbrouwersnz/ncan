@@ -1995,8 +1995,23 @@
       },
       // a public link (GET /s/<id> shows it as a card to turn over): for the people who manage the page
       canShare: function () { return shareCan() && !usageFull(); },
-      share: seasonCardShare
+      share: seasonCardShare,
+      shareClip: seasonCardClip
     });
+  }
+  /* A season card's clip added to the share just made (POST /v1/shares/<id>/clip):
+     the photo side playing, recorded by season-card.js. Resolves the share with it. */
+  function seasonCardClip(share, blob, info) {
+    return NCAN.sendFile('/shares/' + encodeURIComponent(share.id) + '/clip?confirm=1&sound=' + (info && info.sound ? 1 : 0), blob)
+      .then(function (res) {
+        if (res.status === 201 && res.body && res.body.share) {
+          if (res.body.usage) { NCAN.athlete.share_usage = res.body.usage; usageShow(); }
+          document.dispatchEvent(new CustomEvent('ncan:shared', { detail: res.body.share }));   // the Shared charts list
+          return res.body.share;
+        }
+        throw new Error(res.status === 413 ? 'the clip is too big to send (12 MB at most).'
+          : (res.body && res.body.error) || 'the clip couldn’t be sent (' + res.status + ').');
+      });
   }
   /* The season card made public (POST .../shares, view=season-card): one image, the
      photo side and the stats side next to each other (sides=2), or the stats side

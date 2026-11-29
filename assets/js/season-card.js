@@ -24,6 +24,10 @@
    keeps it. The clip stays on this device: what's saved or linked is the cover.
    Save as video (issues #326 and #327) records the photo side playing its clip
    into a video file on this device, card-shaped or story-shaped, to save or share.
+   A public link can carry the clip (phase 3): the photo side playing, recorded
+   here as for Save as video (card-shaped, no pause before or after), then sent
+   with the card (hooks.shareClip), with the maker's word that everyone seen or
+   heard in it is happy for it to be shared. The link's page plays it in the card.
 
    Nothing leaves the device: the photo is read here, and the card is saved or
    shared from here. The words and the photo looks are plain functions, so
@@ -100,7 +104,7 @@
 
   /* Save as video: the cover for a moment, the clip, the cover again, recorded on
      this device. card: the photo side; story: the card on the club's green, 9 : 16. */
-  var VIDEO = { lead: 0.5, tail: 1, fps: 30, bits: 4000000,
+  var VIDEO = { lead: 0.5, tail: 1, fps: 30, bits: 4000000, linkBits: 2500000,
                 shapes: { card: { w: 720, h: 1008 }, story: { w: 720, h: 1280 } } };
   // MP4 first (Instagram takes it), else WebM
   var VIDEO_TYPES = [
@@ -128,6 +132,8 @@
   }
   function minSec(t) { var n = Math.max(0, Math.round(+t || 0)); return Math.floor(n / 60) + ':' + pad2(n % 60); }
   function videoProgress(elapsed, total) { return 'Making the video… ' + minSec(Math.min(elapsed, total)) + ' of ' + minSec(total); }
+  // recording the clip for a public link
+  function linkProgress(elapsed, total) { return 'Recording the clip for the link… ' + minSec(Math.min(elapsed, total)) + ' of ' + minSec(total); }
   function videoReady(seconds, bytes, ext) {
     return 'Your video is ready (' + minSec(seconds) + ', ' + (Math.max(0.1, bytes / 1e6)).toFixed(1) + ' MB' +
       (ext === 'webm' ? ', WebM' : '') + ').';
@@ -1478,6 +1484,10 @@
       } else { said('Press Ctrl+C to copy'); }
     });
     el('sc-ok').addEventListener('change', linkButton);
+    if (el('sc-clipshare')) {
+      el('sc-clip-in').addEventListener('change', function () { publicShow(); linkButton(); });
+      el('sc-clip-ok').addEventListener('change', linkButton);
+    }
     el('sc-go').addEventListener('click', makeLink);
     el('sc-link-copy').addEventListener('click', function () { copy2(this, el('sc-link').value, 'Copy link'); });
     handSetUp();
@@ -1530,7 +1540,7 @@
     el('sc-length').addEventListener('input', function () {
       if (!ui.clip) { return; }
       ui.clip.chosen = +this.value;
-      stopClip(); clearVideo(); clipShow();
+      stopClip(); clearVideo(); clipShow(); publicShow();
     });
     el('sc-sound').addEventListener('change', function () {
       if (!ui.clip) { return; }
@@ -1735,7 +1745,8 @@
      it's made. */
   function recordVideo(c, job) {
     var type = videoType(function (m) { return MediaRecorder.isTypeSupported(m); });
-    var w = clipWindow(c.cover, c.chosen, c.duration), total = videoLength(w.length), f = ui.f, fonts = fontsOf();
+    var lead = job.lead === undefined ? VIDEO.lead : job.lead, tail = job.tail === undefined ? VIDEO.tail : job.tail;
+    var w = clipWindow(c.cover, c.chosen, c.duration), total = lead + w.length + tail, f = ui.f, fonts = fontsOf();
     var still = ui.front, shape = videoShape(job.shape), size = VIDEO.shapes[shape];
     return holeOf(c).then(function (hole) {
       c.hole = hole;
@@ -1764,33 +1775,56 @@
         }
       }
       c.video.muted = !c.sound;
-      var rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: VIDEO.bits });
+      var rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: job.bits || VIDEO.bits });
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); } };
       var o = { finish: ui.finish, seedOf: f.name + f.season + finishOf(ui.finish).id, cover: window.NCANPbCard.cover,
                 focus: ui.pos.x + '% ' + ui.pos.y + '%', zoom: ui.pos.zoom, filter: clipLook(ui.look) };
       return new Promise(function (ok, fail) {
-        var t0 = null, phase = 'lead', raf = 0, tailFrom = 0;
+        var t0 = null, phase = 'lead', raf = 0, tailFrom = 0, away = 0, heldAt = 0, lastTick = performance.now();
+        /* a page that isn't drawing (hidden: another app or tab; or held back by the
+           browser) draws nothing, but a recorder keeps time: it's paused until drawing
+           starts again, so the video doesn't hold a still frame */
+        var hold = function () {
+          if (rec.state !== 'recording') { return; }
+          rec.pause();
+          heldAt = performance.now();
+          if (phase === 'clip') { c.video.pause(); }
+        };
+        var carryOn = function () {
+          if (rec.state !== 'paused') { return; }
+          away += performance.now() - heldAt;
+          rec.resume();
+          if (phase === 'clip') { c.video.play().catch(function () {}); }
+        };
+        var seen = function () { if (document.hidden) { hold(); } };
+        var watch = setInterval(function () { if (performance.now() - lastTick > 300) { hold(); } }, 150);
+        document.addEventListener('visibilitychange', seen);
         rec.onstop = function () {
+          clearInterval(watch);
+          document.removeEventListener('visibilitychange', seen);
           cancelAnimationFrame(raf);
           c.video.pause();
           play.hidden = true;
           stream.getVideoTracks().forEach(function (t) { t.stop(); });
           if (job.stopped) { ok(null); return; }
-          ok({ blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext, seconds: total });
+          ok({ blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext, seconds: total, sound: !!c.sound });
         };
-        rec.onerror = function (e) { cancelAnimationFrame(raf); c.video.pause(); play.hidden = true; fail(e.error || new Error('record')); };
+        rec.onerror = function (e) { clearInterval(watch); document.removeEventListener('visibilitychange', seen); cancelAnimationFrame(raf); c.video.pause(); play.hidden = true; fail(e.error || new Error('record')); };
         var stillFrame = function () {
           px.clearRect(0, 0, W, H);
           px.drawImage(still, 0, 0, W, H);
         };
         var tick = function (now) {
           if (job.stopped) { if (rec.state !== 'inactive') { rec.stop(); } return; }
+          lastTick = performance.now();
+          if (rec.state === 'paused' && !document.hidden) { carryOn(); }
+          now = performance.now();
           if (t0 === null) { t0 = now; }
-          var at = (now - t0) / 1000;
+          var at = (now - t0 - away) / 1000;
           if (phase === 'lead') {
             stillFrame();
-            if (at >= VIDEO.lead) {
+            if (at >= lead) {
               phase = 'clip';
               c.video.play().catch(function () {});
             }
@@ -1806,7 +1840,7 @@
             }
           } else {
             stillFrame();
-            if (at - tailFrom >= VIDEO.tail) {
+            if (at - tailFrom >= tail) {
               videoFrame(ox, shape, play, f, fonts);
               job.progress(total, total);
               setTimeout(function () { if (rec.state !== 'inactive') { rec.stop(); } }, 120);
@@ -1814,8 +1848,8 @@
             }
           }
           videoFrame(ox, shape, play, f, fonts);
-          job.progress(phase === 'tail' ? VIDEO.lead + w.length + (at - tailFrom)
-                       : phase === 'clip' ? VIDEO.lead + Math.max(0, c.video.currentTime - w.start) : at, total);
+          job.progress(phase === 'tail' ? lead + w.length + (at - tailFrom)
+                       : phase === 'clip' ? lead + Math.max(0, c.video.currentTime - w.start) : at, total);
           raf = requestAnimationFrame(tick);
         };
         videoFrame(ox, shape, play, f, fonts);
@@ -2148,12 +2182,25 @@
   function ready2() { return !!ui.back && (!twoSided() || (!!ui.front && !ui.busy)); }
   function linkButton() {
     if (!ui) { return; }
-    el('sc-go').disabled = ui.sharing || !el('sc-ok').checked || !ready2();
+    el('sc-go').disabled = ui.sharing || !el('sc-ok').checked || !ready2() || (clipLink() && !el('sc-clip-ok').checked);
   }
+  // can the link carry the clip (a clip, a browser that records, a page that sends it), and is it to?
+  function clipOffered() { return !!(ui.clip && el('sc-clipshare') && ui.hooks.shareClip && canRecord()); }
+  function clipLink() { return clipOffered() && el('sc-clip-in').checked; }
   function publicShow() {
     var can = !!(ui.hooks.share && ui.hooks.canShare && ui.hooks.canShare());
     el('sc-public').hidden = !can || !el('sc-done').hidden;
-    el('sc-public-note').textContent = ui.clip
+    var offer = clipOffered();
+    if (el('sc-clipshare')) {
+      el('sc-clipshare').hidden = !offer;
+      if (offer) {
+        el('sc-clip-in-len').textContent = minSec(clipWindow(ui.clip.cover, ui.clip.chosen, ui.clip.duration).length);
+        el('sc-clip-ok-row').hidden = !el('sc-clip-in').checked;
+      }
+    }
+    el('sc-public-note').textContent = clipLink()
+      ? 'Anyone with the link will see this card as it is now, both sides, and can play its clip. It never changes, and you can remove it, clip and all, on your Shared links page.'
+      : ui.clip
       ? 'Anyone with the link will see this card as it is now, both sides, with the cover as its photo: the clip isn’t part of the link. It never changes, and you can remove it on your Shared links page.'
       : twoSided()
       ? 'Anyone with the link will see this card as it is now, both sides, with the photo. It never changes, and you can remove it on your Shared links page.'
@@ -2182,23 +2229,52 @@
   }
   function makeLink() {
     if (el('sc-go').disabled || !ready2()) { return; }
-    var s = sheet(), f = ui.f, go = el('sc-go');
+    var s = sheet(), f = ui.f, go = el('sc-go'), withClip = clipLink(), c = ui.clip, clipNote = '';
     ui.sharing = true; go.classList.add('is-busy'); linkButton();
-    say('Making the public link…');
-    ui.hooks.share(s.canvas, { type: s.type, sides: s.sides, season: ui.input.season, surname: ui.surname,
-                               from: ui.input.firstDay, to: ui.input.lastDay }).then(function (share) {
+    // with the clip: recorded first (the card playing, card-shaped), then the card shared, then the clip sent
+    var recorded = Promise.resolve(null);
+    if (withClip) {
+      stopClip();
+      if (ui.flipped) { flip(false); }
+      lockControls(true);
+      var job = { shape: 'card', lead: 0, tail: 0, bits: VIDEO.linkBits, stopped: false,
+                  progress: function (at, total) { say(linkProgress(at, total)); } };
+      recorded = recordVideo(c, job).then(function (made) {
+        lockControls(false);
+        return made;
+      }, function () {
+        lockControls(false);
+        clipNote = ' The clip couldn’t be recorded in this browser, so the link has the card only.';
+        return null;
+      });
+    }
+    recorded.then(function (made) {
+      if (f !== ui.f || !ui.d.open) { throw new Error(''); }
+      say('Making the public link…');
+      return ui.hooks.share(s.canvas, { type: s.type, sides: s.sides, season: ui.input.season, surname: ui.surname,
+                                        from: ui.input.firstDay, to: ui.input.lastDay }).then(function (share) {
+        if (!made) { return share; }
+        say('Sending the clip…');
+        return ui.hooks.shareClip(share, made.blob, { sound: made.sound }).then(function (withIt) { return withIt; }, function (e) {
+          clipNote = ' The card is shared without its clip: ' + ((e && e.message) || 'the clip couldn’t be sent.');
+          return share;
+        });
+      });
+    }).then(function (share) {
       if (f !== ui.f || !ui.d.open) { return; }
       el('sc-public').hidden = true;
       el('sc-done').hidden = false;
       el('sc-link').value = share.url;
       el('sc-open').href = share.url;
-      say('Your public link is ready.');
+      var ready = share.clip ? 'Your public link is ready, with the clip' : 'Your public link is ready';
+      say(ready + '.' + clipNote);
       var link = el('sc-link');
       link.focus(); link.select();
       copy2(el('sc-link-copy'), share.url, 'Copy link').then(function (ok) {
-        if (ok && el('sc-link').value === share.url) { say('Your public link is ready, and copied.'); }
+        if (ok && el('sc-link').value === share.url) { say(ready + ', and copied.' + clipNote); }
       });
     }).catch(function (e) {
+      if (e && e.message === '' ) { return; }
       say((e && e.message) || 'Sorry, the card could not be shared.');
       if (e && e.refused) { el('sc-public').hidden = true; }
     }).then(function () {
@@ -2435,5 +2511,6 @@
            front: front, back: back, filtered: filtered, open: open,
            CLIP: CLIP, CLIP_LOOKS: CLIP_LOOKS, clipLook: clipLook, clipWindow: clipWindow, clipTime: clipTime, clipCorner: clipCorner,
            clipOver: clipOver, VIDEO: VIDEO, videoType: videoType, videoLength: videoLength, videoShape: videoShape,
-           storyLayout: storyLayout, storyLine: storyLine, videoName: videoName, videoProgress: videoProgress, videoReady: videoReady };
+           storyLayout: storyLayout, storyLine: storyLine, videoName: videoName, videoProgress: videoProgress, videoReady: videoReady,
+           linkProgress: linkProgress };
 }));
