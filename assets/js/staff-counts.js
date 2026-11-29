@@ -6,10 +6,12 @@
   partials/staff-tools.json). load() asks the API how many are waiting. For
   every member of staff (coaches, the committee and admins):
 
-    champs  GET /v1/club-champs, then GET /v1/club-champs/<season>/review for
-            the newest season with a programme - the Saturdays to confirm: not
-            confirmed yet though they have entrants, or confirmed and changed
-            since (as the review on /club-champs/ opens them)
+    champs  GET /v1/club-champs/waiting - {season, waiting}: the Saturdays to
+            confirm in the newest season with a programme: not confirmed yet
+            though they have entrants, or confirmed and changed since (as the
+            review on /club-champs/ opens them). Until the API has it (a 404),
+            the same is worked out from GET /v1/club-champs and that season's
+            whole GET /v1/club-champs/<season>/review
 
   and for an admin, also:
 
@@ -109,13 +111,24 @@
     var storage = null;
     try { storage = win.sessionStorage; } catch (e) { storage = null; }
     var quiet = function () { /* the boxes still work without the count */ };
-    var champs = N.get('/club-champs').then(function (list) {
-      var season = champsSeason(list);
-      if (!season) { return; }
-      return N.get('/club-champs/' + encodeURIComponent(season) + '/review').then(function (r) {
-        counts.champs = champsWaiting(r);
-        counts.champsSeason = season;
+    // the long way, for an API from before /club-champs/waiting
+    var fromReview = function () {
+      return N.get('/club-champs').then(function (list) {
+        var season = champsSeason(list);
+        if (!season) { return; }
+        return N.get('/club-champs/' + encodeURIComponent(season) + '/review').then(function (r) {
+          counts.champs = champsWaiting(r);
+          counts.champsSeason = season;
+        });
       });
+    };
+    var champs = N.get('/club-champs/waiting').then(function (r) {
+      if (!r || !r.season) { return; }
+      counts.champs = r.waiting || 0;
+      counts.champsSeason = r.season;
+    }, function (err) {
+      if (err && err.status === 404) { return fromReview(); }
+      throw err;
     }).then(null, quiet);
     if (!who || who.role !== 'admin') { return champs.then(function () { return counts; }); }
     return Promise.all([
