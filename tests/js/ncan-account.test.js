@@ -121,11 +121,11 @@ function account(replies, store) {
   return sandbox.NCAN;
 }
 
-test('each role has its own page to land on', () => {
+test('everyone lands on My NCAN, which has the club tools for staff', () => {
   const N = account([], {});
-  assert.equal(N.home({ role: 'admin' }), '/admin/');
-  assert.equal(N.home({ role: 'committee' }), '/admin/');
-  assert.equal(N.home({ role: 'coach' }), '/admin/');
+  assert.equal(N.home({ role: 'admin' }), '/me/');
+  assert.equal(N.home({ role: 'committee' }), '/me/');
+  assert.equal(N.home({ role: 'coach' }), '/me/');
   assert.equal(N.home({ role: 'family' }), '/me/');
   assert.equal(N.home(null), '/me/');
 });

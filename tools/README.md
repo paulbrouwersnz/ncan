@@ -1087,8 +1087,9 @@ Signed in, `/sign-in/` sends people on to the page named after `#/next`, for
 example `/sign-in/#/next/athlete/%23/sam-brown` (the page's own `#` written `%23`;
 `NCAN.nextFromHash` and `NCAN.signInLink`), kept after the `#` so it never reaches
 a server or its logs (a page of this site only,
-`NCAN.safeNext`) or to their own page (`NCAN.home`): staff (coaches, the
-committee and administrators) to `/admin/` and families to `/athletes/`. The emailed link comes back to `/sign-in/`, which does the same.
+`NCAN.safeNext`) or to their own page (`NCAN.home`): My NCAN (`/me/`) for
+everyone, families and staff alike (staff find their club tools there, below
+their own athletes). The emailed link comes back to `/sign-in/`, which does the same.
 Pages that need signing in keep their own sign-in box, which brings people back
 to that page. `/admin/` is the staff tools page: cards linking to the
 tools, written from `partials/staff-tools.json` by `sync-partials.py`, each

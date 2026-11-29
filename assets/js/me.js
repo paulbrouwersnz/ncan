@@ -1,5 +1,5 @@
 /*
-  me.js - My NCAN (/me/), where families land after signing in.
+  me.js - My NCAN (/me/), where everyone lands after signing in.
 
   First, My athletes:
 
