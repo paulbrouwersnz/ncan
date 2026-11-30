@@ -2,11 +2,13 @@
   'use strict';
 
   /* The record book ---------------------------------------------------
-     Everything is read from assets/data/records.json, which is the only
-     place the records live. Edit that file to change what appears here;
-     nothing is duplicated into this page. */
+     The records are kept on the club's server (the ncan-api project's
+     ncan/records.py) and read from GET /v1/records: the current records,
+     with holders named in the style the committee chooses. The committee
+     ratifies new records there; nothing about them is kept on the website. */
 
-  var DATA_URL = '/assets/data/records.json';
+  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var DATA_URL = (local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1') + '/records';
   var out = document.getElementById('records-out');
   var status = document.getElementById('records-status');
   var updated = document.getElementById('records-updated');
@@ -320,8 +322,7 @@
   }
 
   if (!window.fetch) {
-    status.textContent = 'This browser cannot load the records. '
-      + 'The data is at ' + DATA_URL + '.';
+    status.textContent = 'This browser cannot load the records. Please try another browser.';
     return;
   }
 
@@ -332,7 +333,7 @@
     })
     .then(function (data) {
       all = data.records || [];
-      if (!all.length) { throw new Error('no records in the file'); }
+      if (!all.length) { throw new Error('no records yet'); }
 
       (data.grades || []).forEach(function (g) {
         var opt = document.createElement('option');

@@ -87,6 +87,10 @@ test('club records: same meeting, event, grade, gender and performance', () => {
   // no grade (an adult): never a children's record
   assert.equal(R.isClubRecord(res({ grade: null }), keys), false);
   assert.deepEqual(R.recordKeys(records, null), {});
+  // the record book's own "meet" (GET /v1/records), with or without a source
+  const book = [{ grade: 11, gender: 'girls', event: '60m', performance: '8.10', source: null, meet: 80271 }];
+  assert.equal(R.isClubRecord(res(), R.recordKeys(book, 80271)), true);
+  assert.equal(R.isClubRecord(res(), R.recordKeys(book, 111)), false);
 });
 
 test('suggested highlights: records, then medals, new PBs and first times', () => {
