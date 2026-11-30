@@ -303,3 +303,15 @@ test('jobStep: the progress panel while a video or a link with its clip is made'
   assert.strictEqual(SC.jobStep('link', 'send', 9, 9).percent, 100);
   assert.strictEqual(SC.jobStep('link', 'record', 0, 0).percent, 0);
 });
+
+test('a chosen file: a photo or a video, by its type or the ending of its name', () => {
+  assert.equal(SC.fileKind({ type: 'video/quicktime', name: 'IMG_0001.MOV' }), 'video');
+  assert.equal(SC.fileKind({ type: 'image/jpeg', name: 'a.jpg' }), 'image');
+  // some Android gallery and file apps give no type
+  assert.equal(SC.fileKind({ type: '', name: 'VID_20261130.mp4' }), 'video');
+  assert.equal(SC.fileKind({ type: 'application/octet-stream', name: 'clip.3gp' }), 'video');
+  assert.equal(SC.fileKind({ type: '', name: 'PXL_20261130.jpg' }), 'image');
+  assert.equal(SC.fileKind({ type: '', name: 'notes.txt' }), null);
+  assert.equal(SC.fileKind({ type: 'application/pdf', name: 'odd.mp4' }), null);    // a stated type wins
+  assert.equal(SC.fileKind(null), null);
+});
