@@ -33,8 +33,8 @@ test('meetings get the theme that suits them', () => {
   assert.equal(theme('AC Christmas Cracker Meet', '2025-12-29', 'Twilight'), 'christmas');
   assert.equal(theme('South Island Colgate Games', '2027-01-15', 'Colgate Games'), 'colgate');
   assert.equal(theme('AC Senior Interclub, Opening Day', '2026-10-17', 'Interclub'), 'spring');     // no Season opener theme: the season's
-  assert.equal(theme('NCAN Club Championships', '2027-03-20', 'Championships'), 'club-champs');
-  assert.equal(theme('International Track Meet', '2027-02-21', 'Championships'), 'international');
+  assert.equal(theme('NCAN Club Championships', '2027-03-20', 'Championships'), 'singlet');      // the club's own meeting
+  assert.equal(theme('International Track Meet', '2027-02-21', 'Championships'), 'champs');
   assert.equal(theme('NZ Track and Field Championships', '2027-03-11', 'Championships'), 'national');
   assert.equal(theme('South Island Secondary Schools Championships', '2026-03-14', 'School'), 'south-island');
   assert.equal(theme('Canterbury Children\'s Championships', '2027-03-06', 'Championships'), 'childrens');
@@ -107,7 +107,7 @@ test('every theme in every layout keeps the crest, the title and ncan.nz', () =>
       });
     });
   });
-  assert.ok(L.THEMES.length >= 40);
+  assert.ok(L.THEMES.length >= 35);
 });
 
 test('a photo goes under the theme\'s colour; the scoreboard has its own background', () => {

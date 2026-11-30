@@ -551,25 +551,8 @@
       return C(x + p[0] * s * 0.55, y + p[1] * s * 0.55, s * 0.75, '#D7262B');
     }).join('') + C(x, y, s * 0.38, '#141414');
   }
-  function laurel(x, y, c) {
-    var s = '';
-    [-1, 1].forEach(function (sd) {
-      for (var i = 0; i < 5; i++) {
-        var cx = x + sd * (18 - i * 1.5), cy = y + 28 - i * 9;
-        s += '<ellipse cx="' + r1(cx) + '" cy="' + cy + '" rx="3" ry="6.5" fill="' + c + '" transform="rotate(' + sd * (30 - i * 10) + ' ' + r1(cx) + ' ' + cy + ')"/>';
-      }
-    });
-    return s;
-  }
-  function peaks(c) {
-    return P('220,62 250,22 268,40 288,10 312,44 330,30 330,62', c) + P('282,18 288,10 294,18', '#fff');
-  }
   function baton(x, y, c) { return R(x, y, 7, 30, c, 1, 'rx="3" transform="rotate(30 ' + x + ' ' + y + ')"'); }
   function ring(x, y, c, inner) { return C(x, y, 13, 'none', 1, 'stroke="' + c + '" stroke-width="1.5"') + inner; }
-  function waves(y, c, w, o) {
-    return '<path d="M240 ' + y + ' q15 -12 30 0 t30 0 t30 0" fill="none" stroke="' + c + '" stroke-width="' + w + '"' +
-      (o ? ' opacity="' + o + '"' : '') + '/>';
-  }
   /* Easter: a soft cream-to-mint spring background with a border of hand-painted eggs
      standing in a band of grass and daisies. The scene knows the layout, so the eggs never
      sit under words:
@@ -1024,6 +1007,192 @@
       '<rect width="1200" height="630" fill="url(#sp-calm)"/></g>';
     return SUMMER;
   }
+  /* Winter: a straight country road running away to a range of mountains deep in snow,
+     under a clear blue winter sky. The mountains are nearly all white, with blue shadows
+     down their ridges and gullies, and layers of snowy foothills in front. Dark conifers
+     gather where the road meets the foothills; the verges are dusted with snow, with
+     white marker posts along both sides. The road runs off to the right of middle and
+     the left is washed pale, so the dark words stay clear. Drawn on a 1200 x 630 grid and
+     halved; seeded, so every card gets the same road. */
+  var WINTER = null;
+  function winterRoad() {
+    if (WINTER) { return WINTER; }
+    var rnd = fwRng(20260721), HZ = 392, VX = 832;      // the horizon (the road's end), and where the road meets it
+    var stops = function (list) {
+      return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
+    };
+    var line = function (pts) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + r1(p[0]) + ' ' + r1(p[1]); }).join(''); };
+    // a range across the card: the outline of its peaks, rough between them
+    var range = function (base, peaks, rough) {
+      var pts = [];
+      for (var x = -20; x <= 1220; x += 8) {
+        var y = base;
+        peaks.forEach(function (p) { y = Math.min(y, p[1] + Math.pow(Math.abs(x - p[0]) / p[2], 1.25) * 60); });
+        pts.push([x, y + (rnd() - 0.5) * rough]);
+      }
+      return pts;
+    };
+    var top = function (pts, x) { return pts[Math.max(0, Math.min(pts.length - 1, Math.round((x + 20) / 8)))][1]; };
+    // shadowed gullies: from points along a range's top, blue streaks running down and to the right
+    var gullies = function (pts, n, len, bottom) {
+      var d = '';
+      for (var i = 0; i < n; i++) {
+        // a gully runs down the slope it starts on: left of a peak to the lower left, right of it to the lower right
+        var x = 40 + rnd() * 1140, y = top(pts, x) + 4, l = len * (0.5 + rnd()), w = 3 + rnd() * 9;
+        var lean = (top(pts, x - 12) < top(pts, x + 12) ? 1 : -1) * (0.35 + rnd() * 0.5);
+        var ey = Math.min(bottom, y + l), ex = x + (ey - y) * lean;
+        d += 'M' + r1(x) + ' ' + r1(y) + 'Q' + r1(x + w) + ' ' + r1((y + ey) / 2) + ' ' + r1(ex + w * 0.4) + ' ' + r1(ey) + 'L' + r1(ex - w * 0.6) + ' ' + r1(ey) +
+             'Q' + r1(x - w * 0.2) + ' ' + r1((y + ey) / 2) + ' ' + r1(x) + ' ' + r1(y) + 'Z';
+      }
+      return d;
+    };
+    var back = range(HZ - 60, [[250, 190, 150], [660, 64, 170], [1000, 140, 150], [1190, 170, 140]], 5);
+    var mid = range(HZ - 20, [[160, 270, 130], [480, 262, 160], [880, 250, 150], [1140, 262, 160]], 4);
+    var low = range(HZ, [[300, 340, 120], [700, 330, 140], [1050, 340, 120]], 3);
+    var mount = function (pts, fill) { return '<path d="' + line(pts) + 'L1220 ' + (HZ + 2) + 'L-20 ' + (HZ + 2) + 'Z" fill="' + fill + '"/>'; };
+    // trees where the road meets the foothills. A conifer is a trunk with tiers of foliage:
+    // each tier a row of overlapping clumps, widest at the bottom and ragged at the edges,
+    // with lighter clumps where the light catches the top left and a dusting of snow on top
+    // snow lying on a branch or a bush: a thin dome
+    var dome = function (x, y, a, b) { return 'M' + r1(x - a) + ' ' + r1(y) + 'a' + r1(a) + ' ' + r1(b) + ' 0 0 1 ' + r1(2 * a) + ' 0Z'; };
+    var dark = '', lit = '', snowy = '', trunks = '', blob = function (x, y, r) {
+      return 'M' + r1(x - r) + ' ' + r1(y) + 'a' + r1(r) + ' ' + r1(r) + ' 0 1 0 ' + r1(2 * r) + ' 0a' + r1(r) + ' ' + r1(r) + ' 0 1 0 ' + r1(-2 * r) + ' 0';
+    };
+    var conifer = function (x, base, h, w) {
+      trunks += 'M' + r1(x - h * 0.018) + ' ' + r1(base) + 'L' + r1(x - h * 0.008) + ' ' + r1(base - h) + 'L' + r1(x + h * 0.008) + ' ' + r1(base - h) + 'L' + r1(x + h * 0.018) + ' ' + r1(base) + 'Z';
+      var N = Math.max(5, Math.round(h / 9));
+      for (var t = 0; t < N; t++) {
+        var f = t / (N - 1), y = base - h * 0.1 - f * h * 0.88, hw = w * Math.pow(1 - f * 0.92, 0.85) * (0.7 + rnd() * 0.6);
+        var r = Math.max(1.6, 1.4 + hw * 0.22), n = Math.max(2, Math.round(hw * 2 / (r * 1.1)));
+        for (var k = 0; k <= n; k++) {
+          var bx = x - hw + (2 * hw) * k / n + (rnd() - 0.5) * r, by = y + (rnd() - 0.5) * r * 0.8 + Math.abs(bx - x) / (hw + 1) * r * 0.6;
+          var rr = r * (0.75 + rnd() * 0.5);
+          dark += blob(bx, by, rr);
+          if (bx < x && rnd() < 0.35) { lit += blob(bx - rr * 0.25, by - rr * 0.3, rr * 0.5); }
+          if (rnd() < 0.3) { snowy += dome(bx, by - rr * 0.55, rr * 0.8, rr * 0.35); }
+        }
+      }
+    };
+    // a rounded shrub: a solid dome textured with small leafy clumps, lighter on the upper
+    // left, with a little snow on the crown
+    var shrubs = '', shrubLight = '', shrubDark = '';
+    var shrub = function (x, base, w, h) {
+      shrubs += 'M' + r1(x - w) + ' ' + r1(base) + 'C' + r1(x - w) + ' ' + r1(base - h * 1.1) + ' ' + r1(x + w) + ' ' + r1(base - h * 1.1) + ' ' + r1(x + w) + ' ' + r1(base) + 'Z';
+      for (var k = 0; k < Math.round(w * h / 18); k++) {         // leafy texture inside the dome
+        var a = rnd() * Math.PI, d = Math.sqrt(rnd()) * 0.92, bx = x - Math.cos(a) * w * d, by = base - Math.sin(a) * h * d * 0.95, rr = 1.6 + rnd() * 2.2;
+        if (bx < x - w * 0.1 && by < base - h * 0.3 && rnd() < 0.6) { shrubLight += blob(bx, by, rr); } else { shrubDark += blob(bx, by, rr); }
+      }
+      for (var sn = 0; sn < 5; sn++) {                                // a little snow on the crown
+        var sa = Math.PI * (0.3 + 0.4 * rnd()), sx = x - Math.cos(sa) * w * 0.7, sy = base - Math.sin(sa) * h * 0.86;
+        snowy += dome(sx, sy, 4 + rnd() * 5, 1.6 + rnd() * 1.4);
+      }
+    };
+    // a low, dark hedge along the horizon behind them, so the trees stand on something
+    for (var hx = 690; hx < 1200; hx += 7) { if (hx < 826 || hx > 840) { dark += blob(hx, HZ - 3 - rnd() * 3, 4 + rnd() * 3); } }
+    [[712, 30, 9], [730, 46, 12], [752, 38, 10], [776, 58, 14], [800, 42, 11], [856, 62, 14], [880, 48, 12], [905, 74, 16], [928, 52, 12],
+     [1050, 96, 20], [1085, 132, 26], [1122, 110, 22], [1160, 150, 30], [1196, 124, 26]].forEach(function (c) { conifer(c[0], HZ + 2, c[1], c[2]); });
+    shrub(960, HZ + 6, 34, 22); shrub(1010, HZ + 8, 26, 18);
+    shrub(1110, HZ + 60, 70, 34); shrub(1185, HZ + 66, 60, 40);
+    var trees = '<path d="' + trunks + '" fill="#2A2420"/><path d="' + dark + '" fill="#18291F"/><path d="' + lit + '" fill="#26402F"/>';
+    var bushes = '<path d="' + shrubs + '" fill="#564A30"/><path d="' + shrubDark + '" fill="#463C27"/><path d="' + shrubLight + '" fill="#6E6244"/><path d="' + snowy + '" fill="#F3F6FA" opacity=".92"/>';
+    // the road: edges meeting at the horizon, white edge lines, a dashed centre line growing towards us
+    var along = function (xEnd, t) { return [VX + (xEnd - VX) * t, HZ + (630 - HZ) * t]; };
+    var road = 'M' + (VX - 4) + ' ' + HZ + 'L' + (VX + 4) + ' ' + HZ + 'L1180 630L470 630Z';
+    var edge = function (xEnd, w) {
+      var a = along(xEnd, 0), b = along(xEnd, 1);
+      return 'M' + r1(a[0]) + ' ' + r1(a[1]) + 'L' + r1(a[0] + 0.6) + ' ' + r1(a[1]) + 'L' + r1(b[0] + w) + ' ' + r1(b[1]) + 'L' + r1(b[0]) + ' ' + r1(b[1]) + 'Z';
+    };
+    var dashes = '';
+    for (var k = 0; k < 18; k++) {
+      var t0 = Math.pow(k / 18, 1.8), t1 = Math.pow((k + 0.5) / 18, 1.8), w0 = 0.6 + 8 * t0, w1 = 0.6 + 8 * t1;
+      var a = along(828, t0), b = along(828, t1);
+      dashes += 'M' + r1(a[0] - w0 / 2) + ' ' + r1(a[1]) + 'L' + r1(a[0] + w0 / 2) + ' ' + r1(a[1]) + 'L' + r1(b[0] + w1 / 2) + ' ' + r1(b[1]) + 'L' + r1(b[0] - w1 / 2) + ' ' + r1(b[1]) + 'Z';
+    }
+    // white marker posts with a red band, along both verges, smaller into the distance
+    var posts = '', bands = '';
+    for (var f = 1; f <= 9; f++) {
+      var tt = Math.pow(f / 9, 1.9), ph = 3 + 40 * tt, pw = 0.8 + 5 * tt;
+      [[400, -1], [1260, 1]].forEach(function (side) {
+        var p = along(side[0], tt);
+        if (p[0] < -10 || p[0] > 1210) { return; }
+        posts += 'M' + r1(p[0]) + ' ' + r1(p[1]) + 'h' + r1(pw) + 'v' + r1(-ph) + 'h' + r1(-pw) + 'Z';
+        bands += 'M' + r1(p[0]) + ' ' + r1(p[1] - ph * 0.86) + 'h' + r1(pw) + 'v' + r1(ph * 0.12) + 'h' + r1(-pw) + 'Z';
+      });
+    }
+    // the verges: snow with grass showing through, in streaks running towards us
+    var grass = '';
+    for (var j = 0; j < 46; j++) {
+      var ty = Math.pow(rnd(), 1.5), gy = HZ + 6 + ty * (630 - HZ - 6), left = rnd() < 0.5;
+      var gx = left ? rnd() * (VX - (VX - 470) * ty - 20) : VX + (1180 - VX) * ty + 30 + rnd() * 300, gl = 20 + ty * 140;
+      grass += '<ellipse cx="' + r1(gx) + '" cy="' + r1(gy) + '" rx="' + r1(gl) + '" ry="' + r1(1.5 + ty * 6) + '"/>';
+    }
+    WINTER = '<g transform="scale(.5)"><defs>' +
+      '<linearGradient id="wr-sky" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#3E74C4', 1], [0.6, '#7FA7DC', 1], [1, '#B9CFEA', 1]]) + '</linearGradient>' +
+      '<linearGradient id="wr-snow" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#F3F7FC', 1], [1, '#DDE7F3', 1]]) + '</linearGradient>' +
+      '<linearGradient id="wr-field" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#E3EAF1', 1], [1, '#F6F8FA', 1]]) + '</linearGradient>' +
+      '<linearGradient id="wr-road" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#5C636C', 1], [1, '#2F353C', 1]]) + '</linearGradient>' +
+      '<linearGradient id="wr-calm" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#F4F8FC', 0.88], [0.42, '#F4F8FC', 0.6], [0.6, '#F4F8FC', 0]]) + '</linearGradient>' +
+      '<filter id="wr-soft" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630"><feGaussianBlur stdDeviation="3"/></filter>' +
+      '</defs>' +
+      '<rect width="1200" height="630" fill="url(#wr-sky)"/>' +
+      // the snow-covered range, its shadowed gullies, then the foothills in front
+      mount(back, 'url(#wr-snow)') + '<path d="' + gullies(back, 90, 150, HZ - 30) + '" fill="#8EA6C6" opacity=".5" filter="url(#wr-soft)"/>' +
+      mount(mid, '#F1F5FA') + '<path d="' + gullies(mid, 30, 60, HZ - 10) + '" fill="#9DB3D0" opacity=".5" filter="url(#wr-soft)"/>' +
+      mount(low, '#E9EFF6') + '<path d="' + gullies(low, 18, 30, HZ) + '" fill="#A8BCD6" opacity=".45" filter="url(#wr-soft)"/>' +
+      trees +
+      // the paddocks and verges
+      '<rect y="' + (HZ - 1) + '" width="1200" height="' + (631 - HZ) + '" fill="url(#wr-field)"/>' +
+      '<g fill="#7C8A64" opacity=".4" filter="url(#wr-soft)">' + grass + '</g>' +
+      bushes +
+      '<path d="' + road + '" fill="url(#wr-road)"/>' +
+      '<path d="' + edge(480, 9) + edge(1166, 9) + '" fill="#F4F4EE"/>' +
+      '<path d="' + dashes + '" fill="#F4F4EE"/>' +
+      '<path d="' + posts + '" fill="#FFFFFF"/><path d="' + bands + '" fill="#D23A2E"/>' +
+      '<rect width="1200" height="630" fill="url(#wr-calm)"/></g>';
+    return WINTER;
+  }
+  /* Children's: a confetti cannon has just gone off from the bottom left corner, sending a
+     fan of confetti and a few curling streamers up towards the top right, in muted rainbow
+     colours on the sunny yellow. Pieces near the cannon are few (so the logo stays clear)
+     and spread wider as they fly. Drawn on a 1200 x 630 grid and halved; seeded, so every
+     card gets the same burst. */
+  var CONFETTI = null;
+  function confettiBurst() {
+    if (CONFETTI) { return CONFETTI; }
+    var rnd = fwRng(20260301), OX = -60, OY = 700;
+    var MUTED = ['#D9776B', '#E39A5B', '#7FB07A', '#5F9EC0', '#8C7FC0', '#C482A8', '#FFF6DA'];
+    var AIM = Math.atan2(0 - OY, 1240 - OX);      // towards the top right corner
+    var groups = MUTED.map(function () { return ''; });
+    for (var i = 0; i < 420; i++) {
+      var d = 260 + Math.pow(rnd(), 0.75) * 1300, spread = 0.12 + 0.3 * Math.min(1, d / 900);
+      var a = AIM + (rnd() - 0.5) * 2 * spread, x = OX + Math.cos(a) * d, y = OY + Math.sin(a) * d;
+      if (x < -10 || x > 1210 || y < -10 || y > 640) { continue; }
+      var c = Math.floor(rnd() * MUTED.length), kind = rnd(), turn = r1(rnd() * 180), k = 0.8 + rnd() * 0.6;
+      if (kind < 0.55) {            // a paper strip, turning as it flies
+        groups[c] += '<rect x="' + r1(x - 3 * k) + '" y="' + r1(y - 7 * k) + '" width="' + r1(6 * k) + '" height="' + r1(14 * k * (0.4 + rnd() * 0.6)) + '" rx="1" transform="rotate(' + turn + ' ' + r1(x) + ' ' + r1(y) + ')"/>';
+      } else if (kind < 0.85) {     // a round dot
+        groups[c] += '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="' + r1(3.4 * k) + '"/>';
+      } else {                      // a little curl
+        groups[c] += '<path d="M' + r1(x - 6 * k) + ' ' + r1(y) + 'q' + r1(3 * k) + ' ' + r1(-6 * k) + ' ' + r1(6 * k) + ' 0t' + r1(6 * k) + ' 0" fill="none" stroke-width="' + r1(2.4 * k) + '" stroke-linecap="round" transform="rotate(' + turn + ' ' + r1(x) + ' ' + r1(y) + ')"/>';
+      }
+    }
+    // streamers: long ribbons curling out along the burst
+    var streamers = '';
+    [[-0.1, 1100, 0], [0.06, 980, 3], [-0.2, 860, 5], [0.16, 760, 1]].forEach(function (st) {
+      var a = AIM + st[0], d = 'M' + r1(OX + Math.cos(a) * 200) + ' ' + r1(OY + Math.sin(a) * 200);
+      for (var t = 1; t <= 8; t++) {
+        var dist = 200 + (st[1] - 200) * t / 8, wob = Math.sin(t * 1.7 + st[2]) * 26;
+        d += 'L' + r1(OX + Math.cos(a) * dist - Math.sin(a) * wob) + ' ' + r1(OY + Math.sin(a) * dist + Math.cos(a) * wob);
+      }
+      streamers += '<path d="' + d + '" fill="none" stroke="' + MUTED[st[2]] + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>';
+    });
+    CONFETTI = '<g transform="scale(.5)">' +
+      '<radialGradient id="cf-puff" gradientUnits="userSpaceOnUse" cx="' + OX + '" cy="' + OY + '" r="420"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".45"/>' +
+        '<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
+      '<rect width="1200" height="630" fill="url(#cf-puff)"/>' + streamers +
+      groups.map(function (g, i) { return '<g fill="' + MUTED[i] + '" stroke="' + MUTED[i] + '">' + g + '</g>'; }).join('') + '</g>';
+    return CONFETTI;
+  }
   /* Autumn (Leaves): looking low across a forest floor deep in fallen leaves, with the sun
      breaking through dark trunks and a golden canopy, and a big leaf falling in front.
      The leaves lie in perspective (small and soft far back, big and blurred up close).
@@ -1144,11 +1313,51 @@
       '<rect width="1200" height="630" fill="url(#nzf-calm)"/></g>';
     return NZ_FLAG;
   }
+  /* The South Island, for the South Island championships: its outline from rough
+     coastline points (longitude, latitude), from Farewell Spit round the Marlborough
+     Sounds, down the east coast past Banks Peninsula and Otago, round Fiordland and back
+     up the West Coast, with Stewart Island below and Christchurch marked. Drawn in the top
+     right corner on the corner-picture grid (330 x 173). */
+  function southIsland(c, dot) {
+    var COAST = [[172.65, -40.52], [173.1, -40.5], [172.85, -40.62], [172.95, -40.85], [173.3, -41.25], [173.6, -41.05], [173.9, -40.85],
+      [174.3, -41.0], [174.05, -41.3], [174.28, -41.73], [173.95, -42.1], [173.7, -42.42], [173.3, -42.85], [172.75, -43.2],
+      [172.72, -43.55], [173.1, -43.72], [173.05, -43.88], [172.75, -43.92], [172.35, -43.88], [171.75, -44.1], [171.25, -44.4],
+      [170.97, -45.1], [170.75, -45.6], [170.72, -45.88], [170.2, -46.15], [169.8, -46.45], [169.1, -46.62], [168.35, -46.6],
+      [167.6, -46.25], [166.6, -46.15], [166.6, -45.75], [166.9, -45.4], [167.2, -45.0], [167.6, -44.7], [168.1, -44.3],
+      [168.6, -43.97], [169.0, -43.85], [169.9, -43.3], [170.9, -42.7], [171.2, -42.45], [171.45, -41.75], [172.1, -41.25],
+      [172.2, -40.78], [172.65, -40.52]];
+    var K = 9, X0 = 262, Y0 = 2, COS = Math.cos(43.5 * Math.PI / 180);
+    var at = function (p) { return [X0 + (p[0] - 166.6) * COS * K, Y0 + (-40.5 - p[1]) * K]; };
+    var d = COAST.map(function (p, i) { var q = at(p); return (i ? 'L' : 'M') + r1(q[0]) + ' ' + r1(q[1]); }).join('') + 'Z';
+    var stewart = at([167.95, -46.95]), chch = at([172.63, -43.53]);
+    return '<path d="' + d + '" fill="' + c + '" stroke="' + c + '" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<ellipse cx="' + r1(stewart[0]) + '" cy="' + r1(stewart[1]) + '" rx="2.4" ry="1.7" fill="' + c + '"/>' +
+      '<circle cx="' + r1(chch[0]) + '" cy="' + r1(chch[1]) + '" r="1.6" fill="' + dot + '"/>' +
+      '<circle cx="' + r1(chch[0]) + '" cy="' + r1(chch[1]) + '" r="3" fill="none" stroke="' + dot + '" stroke-width=".7"/>';
+  }
+  /* Combined events: five rings, each with a little athlete pictogram drawn on a 20 x 20
+     grid round its centre: a hurdler over a hurdle, a shot putter with the shot at the
+     neck, a javelin thrower drawing back, a high jumper arched over the bar, and a long
+     jumper in flight over the sand. */
   function combined(c) {
-    return ring(252, 22, c, R(244, 24, 16, 2, c) + L(246, 24, 246, 32, c, 1.5) + L(258, 24, 258, 32, c, 1.5)) +
-      ring(284, 22, c, C(284, 22, 6, c)) + ring(316, 22, c, L(306, 30, 326, 14, c, 2)) +
-      ring(268, 48, c, L(259, 44, 277, 44, c, 1.5) + L(260, 44, 260, 56, c, 1.5) + L(276, 44, 276, 56, c, 1.5)) +
-      ring(300, 48, c, '<path d="M292 54 q8 -14 16 0" fill="none" stroke="' + c + '" stroke-width="1.8"/>');
+    var line = 'fill="none" stroke="' + c + '" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"';
+    var head = function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="1.6" fill="' + c + '"/>'; };
+    var at = function (x, y, inner) { return '<g transform="translate(' + x + ' ' + y + ')">' + inner + '</g>'; };
+    var hurdles = head(3.5, -6.5) +
+      '<path d="M2.6 -4.6L-1 0.4M-1 0.4L6.5 -0.6M-1 0.4L-4.5 -1.2L-6.5 1.4M2.6 -4.6L7 -4.2M2.6 -4.6L-0.5 -6L-2.8 -4.4" ' + line + '/>' +
+      '<path d="M0.5 2.2H8M1.5 2.2V8M7 2.2V8" ' + line + '/>';
+    var shot = head(-2.4, -6.8) + '<circle cx="2.4" cy="-6.6" r="1.7" fill="' + c + '"/>' +
+      '<path d="M-1.8 -4.9L-1.4 1.4M-1.4 1.4L-4.8 8M-1.4 1.4L3 8M-1.8 -4.9L2.4 -3L1.6 -5.2M-1.8 -4.9L-6.2 -4" ' + line + '/>';
+    var javelin = head(-0.5, -5.6) +
+      '<path d="M-0.8 -3.8L-2.8 1.6M-2.8 1.6L1.2 8M-2.8 1.6L-6.4 7.2M-0.8 -3.8L2.8 -2.4M-0.8 -3.8L-4.6 -3.2L-7 -4" ' + line + '/>' +
+      '<path d="M-8 -3.6L7 -7.8" fill="none" stroke="' + c + '" stroke-width="1" stroke-linecap="round"/>';
+    var high = '<path d="M-9 0H9M-9 -1.5V8M9 -1.5V8" ' + line + '/>' + head(3.6, 2.8) +
+      '<path d="M2.8 1Q-0.8 -6.6 -5 -1.8M-5 -1.8L-7.2 1.6M-5 -1.8L-7.6 -0.6M2.6 1.2L4.4 4.8" ' + line + '/>';
+    var longJump = head(-1.5, -6.6) +
+      '<path d="M-1.8 -4.8L-2.4 0.4M-2.4 0.4L3 0.2L6.8 1.4M-2.4 0.4L2.4 1.8L6 3.4M-1.8 -4.8L3.8 -6.4" ' + line + '/>' +
+      '<path d="M-8 7.2H8" ' + line + '/>' + [[-5, 9], [-2, 9.4], [1, 9], [4, 9.4]].map(function (g) { return '<circle cx="' + g[0] + '" cy="' + g[1] + '" r=".55" fill="' + c + '"/>'; }).join('');
+    return ring(252, 22, c, at(252, 22, hurdles)) + ring(284, 22, c, at(284, 22, shot)) + ring(316, 22, c, at(316, 22, javelin)) +
+      ring(268, 48, c, at(268, 48, high)) + ring(300, 48, c, at(300, 48, longJump));
   }
 
   // the club singlet: bottle green, the white sweep up across the chest to the bottom
@@ -1209,26 +1418,20 @@
       eyebrow: 'SUMMER SERIES', strip: 'sand', art: '', scene: summerPohutukawa },
     { id: 'autumn', name: 'Autumn (Leaves)', group: 'Seasons', bg: '#5A2E14', band: '#6E3A1C', accent: '#F2A93B', soft: '#F1DCCB', text: '#FFFFFF',
       eyebrow: 'MEETING RESULTS', art: '', scene: autumnLeaves },
-    { id: 'winter', artBox: [240, 0, 330, 64], name: 'Winter', group: 'Seasons', bg: '#1C3550', band: '#264463', accent: '#BFE3FF', soft: '#CFDDEB', text: '#FFFFFF',
-      eyebrow: 'WINTER SERIES', art: peaks('#3D5D80') + [[250, 12], [262, 30], [318, 8], [244, 40]].map(function (p) { return C(p[0], p[1], 2, '#fff', 0.8); }).join('') },
+    { id: 'winter', name: 'Winter', group: 'Seasons', bg: '#E8EFF7', band: '#FFFFFF', accent: '#1F5FAF', soft: '#3C5675', text: '#13294B', light: true,
+      eyebrow: 'WINTER SERIES', art: '', scene: winterRoad },
 
-    { id: 'club-champs', name: 'Club championships', group: 'Championships', bg: '#141414', band: '#222222', accent: '#D4AF37', soft: '#CFCFCF', text: '#FFFFFF',
-      eyebrow: 'CLUB CHAMPIONSHIPS', art: laurel(292, 8, '#D4AF37') },
     { id: 'champs', artBox: [262, 0, 292, 152], name: 'Canterbury championships', group: 'Championships', bg: '#2B2B2B', band: '#3A3A3A', accent: '#E8443A', soft: '#D8D8D8', text: '#FFFFFF',
       eyebrow: 'CHAMPIONSHIPS', art: R(262, 0, 16, 152, '#E8443A') + R(284, 0, 8, 152, '#E8443A', 0.6) },
-    { id: 'south-island', artBox: [240, 0, 330, 64], name: 'South Island championships', group: 'Championships', bg: '#183A4A', band: '#22495C', accent: '#7FD1C7', soft: '#CCE3EA', text: '#FFFFFF',
-      eyebrow: 'SOUTH ISLAND CHAMPIONSHIPS', art: peaks('#2C5D72') },
+    { id: 'south-island', artBox: [258, 0, 326, 64], name: 'South Island championships', group: 'Championships', bg: '#183A4A', band: '#22495C', accent: '#7FD1C7', soft: '#CCE3EA', text: '#FFFFFF',
+      eyebrow: 'SOUTH ISLAND CHAMPIONSHIPS', art: southIsland('#7FD1C7', '#FFFFFF') },
     { id: 'national', name: 'National championships', group: 'Championships', bg: '#0A0A0A', band: '#1C1C1C', accent: '#C9CED6', soft: '#A9AEB6', text: '#FFFFFF',
       eyebrow: 'NATIONAL CHAMPIONSHIPS', art: R(262, 26, 16, 22, '#C9CED6') + R(282, 12, 16, 36, '#E5E7EA') + R(302, 32, 16, 16, '#9DA3AB') },
-    { id: 'oceania', artBox: [238, 0, 330, 50], name: 'Oceania', group: 'Championships', bg: '#003B5C', band: '#0A4C72', accent: '#4FD1C5', soft: '#C6E3F0', text: '#FFFFFF',
-      eyebrow: 'OCEANIA CHAMPIONSHIPS', art: waves(30, '#4FD1C5', 3) + waves(44, '#4FD1C5', 2, 0.6) },
-    { id: 'international', name: 'International', group: 'Championships', bg: '#06142E', band: '#0D2247', accent: '#3DD6F5', soft: '#B5C8E8', text: '#FFFFFF',
-      eyebrow: 'INTERNATIONAL MEET', art: [256, 276, 296, 316].map(function (x) { return C(x, 14, 3, '#fff'); }).join('') + R(250, 18, 72, 2, '#3DD6F5') },
 
     { id: 'colgate', name: 'Colgate Games', group: 'Special events', bg: '#E4002B', band: '#C70026', accent: '#FFFFFF', soft: '#FFD9DF', text: '#FFFFFF',
       eyebrow: 'COLGATE GAMES', art: '', badge: '/assets/img/colgate-games.png' },     // the event's logo, used with its organisers' OK
     { id: 'childrens', name: 'Children’s', group: 'Special events', bg: '#FFD84D', band: '#FFE57F', accent: '#1F3A93', soft: '#3B4A7A', text: '#14234F', light: true,
-      eyebrow: 'GAME ON', art: '' },
+      eyebrow: 'GAME ON', art: '', scene: confettiBurst },
     { id: 'teddy', name: 'Teddy', group: 'Special events', bg: '#D8F0FF', band: '#FFFFFF', accent: '#0E7A45', soft: '#2D5A45', text: '#0B3B2E', light: true,
       eyebrow: 'CONGRATULATIONS EVERYONE!', art: '', scene: teddySky, mascot: true },   // Teddy in the layouts in TEDDY_AT
     { id: 'combined', artBox: [238, 0, 330, 62], name: 'Combined events', group: 'Special events', bg: '#232A5C', band: '#2E3672', accent: '#FFB547', soft: '#CBD0F0', text: '#FFFFFF',
@@ -1247,9 +1450,6 @@
     { id: 'throws', name: 'Throws', group: 'Event types', bg: '#3A2A1E', band: '#4A372A', accent: '#F2B33D', soft: '#E5D6C6', text: '#FFFFFF',
       eyebrow: 'THROWS', art: L(270, 52, 318, 4, '#F2B33D', 1.5) + L(270, 52, 330, 30, '#F2B33D', 1.5) +
         '<path d="M300 22 A40 40 0 0 1 308 40" fill="none" stroke="#F2B33D" stroke-dasharray="3 3"/>' + C(270, 52, 4, '#F2B33D') },
-    { id: 'indoor', name: 'Indoor', group: 'Event types', bg: '#2A1B3D', band: '#3A2853', accent: '#FF6B6B', soft: '#DCD0EC', text: '#FFFFFF',
-      eyebrow: 'INDOOR', art: '<path d="M240 40 Q285 0 330 40" fill="none" stroke="#FF6B6B" stroke-width="2"/>' +
-        [255, 270, 285, 300, 315].map(function (x) { return L(x, 40, x, 52, '#FF6B6B', 1); }).join('') },
     { id: 'masters', name: 'Masters', group: 'Event types', bg: '#4A1942', band: '#5C2453', accent: '#E3A869', soft: '#E5CFE0', text: '#FFFFFF',
       eyebrow: 'MASTERS', art: C(292, 26, 20, 'none', 1, 'stroke="#E3A869" stroke-width="3"') + C(292, 26, 12, '#E3A869', 0.5) },
     { id: 'schools', name: 'Schools', group: 'Event types', bg: '#13315C', band: '#1C4378', accent: '#F2C14E', soft: '#C8D6EA', text: '#FFFFFF',
@@ -1399,23 +1599,18 @@
     var occ = occasion(d);
     if (occ) { return pick(occ, 'occasion'); }
     if (/colgate/i.test(name) || type === 'colgate games') { return pick('colgate', 'special'); }
-    if (/club champ|ncan champ|north canterbury champ/i.test(name)) { return pick('club-champs', 'special'); }
     if (/\bncan\b|north canterbury a/i.test(name)) { return pick('singlet', 'special'); }     // the club's own meetings
-    if (/international|sir graeme douglas|porritt/i.test(name)) { return pick('international', 'special'); }
-    if (/oceania/i.test(name)) { return pick('oceania', 'special'); }
     if (/all abilities|halberg|for everyone|inclusi/i.test(name)) { return pick('everyone', 'special'); }
     if (/champ/i.test(name) || type === 'championships') {
       if (/children/i.test(name)) { return pick('childrens', 'level'); }
-      if (/\bnz\b|new zealand|national|nzss/i.test(name)) { return pick('national', 'level'); }
+      if (/\bnz\b|new zealand|\bnational|nzss/i.test(name)) { return pick('national', 'level'); }     // not 'international'
       if (/south island|\bsi\b/i.test(name)) { return pick('south-island', 'level'); }
-      if (/indoor/i.test(name)) { return pick('indoor', 'kind'); }
       return pick('champs', 'level');
     }
     if (/throw/i.test(name)) { return pick('throws', 'kind'); }
     if (/quadrathon|combined|heptathlon|decathlon|pentathlon|pentath/i.test(name) || type === 'quadrathon') { return pick('combined', 'kind'); }
     if (/steeple/i.test(name) && !/relay/i.test(name)) { return pick('steeplechase', 'kind'); }
     if (/relay/i.test(name) || type === 'relays') { return pick('relays', 'kind'); }
-    if (/indoor/i.test(name)) { return pick('indoor', 'kind'); }
     var course = courseOf(meeting);
     if (course === 'cross-country') { return pick('cross-country', 'kind'); }
     if (course === 'road') { return pick('road', 'kind'); }
@@ -1429,12 +1624,12 @@
     return pick('club', 'none');
   }
   var LAYOUT_FOR = {
-    twilight: 'scoreboard', international: 'scoreboard', indoor: 'scoreboard', 'guy-fawkes': 'scoreboard',
+    twilight: 'scoreboard', 'guy-fawkes': 'scoreboard',
     'new-year': 'ticket', christmas: 'ticket', 'christmas-green': 'ticket', 'christmas-gold': 'ticket', 'canterbury-anniversary': 'ticket',
     colgate: 'poster', childrens: 'poster', teddy: 'poster', summer: 'poster',
     halloween: 'big-number', combined: 'big-number', throws: 'big-number',
     'cross-country': 'race-bib', road: 'race-bib', trail: 'race-bib', relays: 'race-bib', steeplechase: 'race-bib',
-    'club-champs': 'podium', champs: 'podium', 'south-island': 'podium', national: 'podium', oceania: 'podium'
+    champs: 'podium', 'south-island': 'podium', national: 'podium'
   };
   function featureFor(counts) {
     counts = counts || {};
