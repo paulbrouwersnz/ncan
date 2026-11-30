@@ -2976,6 +2976,18 @@
       li.appendChild(document.createTextNode(': the club’s championship results and placings'));
       links.appendChild(li);
     }
+    // club records the athlete holds now (the API lists them: club_records)
+    var held = athlete.club_records || [];
+    if (held.length) {
+      var lr = text('li');
+      var a3 = text('a', null, held.length === 1 ? 'A club record' : held.length + ' club records');
+      a3.href = '/records/';
+      lr.appendChild(a3);
+      lr.appendChild(document.createTextNode(': ' + held.map(function (r) {
+        return 'Grade ' + r.grade + ' ' + r.event + ' (' + r.performance + ')';
+      }).join(', ')));
+      links.appendChild(lr);
+    }
     links.hidden = !links.children.length;
   }
 
