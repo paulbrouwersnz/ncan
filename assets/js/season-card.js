@@ -1605,24 +1605,57 @@
       v.currentTime = Math.max(0, t);
     });
   }
+  /* A video, read and ready to draw from. It's put on the page, out of sight (in the
+     dialog's #sc-videos): Safari on an iPhone may never load a video that isn't on the
+     page. Ready once its size and length are known and it has a frame to draw: from
+     loading, or else from a jump to its start, which loads a frame without playing
+     (an iPhone may not play a video it can't see). */
   function videoOf(url) {
     return new Promise(function (ok, no) {
       var v = document.createElement('video');
       v.muted = true; v.playsInline = true; v.preload = 'auto';
-      v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-      var done = function () {
-        if (!isFinite(v.duration) || !(v.duration > 0) || !v.videoWidth) { no(new Error('length')); return; }
+      v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('aria-hidden', 'true');
+      var host = el('sc-videos') || document.body;
+      host.appendChild(v);
+      var over = false, nudged = false;
+      var finish = function (err) {
+        if (over) { return; }
+        over = true;
+        clearTimeout(late); clearInterval(poll);
+        if (err) { v.removeAttribute('src'); if (v.parentNode) { v.parentNode.removeChild(v); } no(err); return; }
         ok(v);
       };
-      var late = setTimeout(function () { no(new Error('play')); }, 20000);
-      v.addEventListener('loadeddata', function () { clearTimeout(late); done(); }, { once: true });
-      v.addEventListener('error', function () { clearTimeout(late); no(new Error('play')); }, { once: true });
+      var check = function () {
+        if (over || v.readyState < 1) { return; }
+        if (!isFinite(v.duration) || !(v.duration > 0) || !v.videoWidth) {
+          if (v.readyState >= 2) { finish(new Error('length')); }
+          return;
+        }
+        if (v.readyState >= 2 && !v.seeking) { finish(); return; }
+        if (!nudged) {                          // size and length known, no frame yet: jump to the start
+          nudged = true;
+          try { v.currentTime = Math.min(0.05, v.duration / 2); } catch (e) { /* the timer will say */ }
+        }
+      };
+      var late = setTimeout(function () { finish(new Error('play')); }, 45000);
+      var poll = setInterval(check, 250);
+      ['loadedmetadata', 'loadeddata', 'canplay', 'durationchange', 'seeked'].forEach(function (k) {
+        v.addEventListener(k, check);
+      });
+      v.addEventListener('error', function () { finish(new Error('play')); }, { once: true });
       v.src = url;
       v.load();
       // some phones load nothing of a video until it plays: a muted moment of play, at once paused
       var p = v.play();
-      if (p && p.then) { p.then(function () { v.pause(); }, function () {}); }
+      if (p && p.then) { p.then(function () { v.pause(); check(); }, function () {}); }
     });
+  }
+  function forget(v) {
+    if (!v) { return; }
+    v.pause();
+    v.removeAttribute('src');
+    try { v.load(); } catch (e) { /* gone anyway */ }
+    if (v.parentNode) { v.parentNode.removeChild(v); }
   }
   function dropClip() {
     if (ui.video && ui.video.job) { ui.video.job.stopped = true; }
@@ -1630,7 +1663,7 @@
     if (!ui.clip) { videoShow(); return; }
     stopClip();
     if (ui.clip.audio && ui.clip.audio.ctx.close) { ui.clip.audio.ctx.close(); }
-    ui.clip.video.removeAttribute('src'); ui.clip.scan.removeAttribute('src');
+    forget(ui.clip.video); forget(ui.clip.scan);
     URL.revokeObjectURL(ui.clip.url);
     ui.clip = null;
     clipShow();
@@ -1638,9 +1671,16 @@
   function useVideo(file) {
     var url = URL.createObjectURL(file), n = ++ui.seq;
     stopClip();
-    say('Reading the video…');
-    Promise.all([videoOf(url), videoOf(url)]).then(function (two) {
-      if (n !== ui.seq) { URL.revokeObjectURL(url); return; }
+    // said beside the photo button, where they're looking
+    el('sc-photo-said').textContent = 'Reading the video… a long one can take a little while on a phone.';
+    // one at a time: the second copy (for the strip of frames) once the first is ready
+    var first = null;
+    videoOf(url).then(function (v) {
+      first = v;
+      return videoOf(url);
+    }).then(function (second) {
+      var two = [first, second];
+      if (n !== ui.seq) { forget(first); forget(second); URL.revokeObjectURL(url); return; }
       dropClip();
       if (ui.picked) { URL.revokeObjectURL(ui.picked.url); ui.picked = null; }
       ui.clip = { url: url, name: file.name || 'video', video: two[0], scan: two[1], duration: two[0].duration, cover: 0,
@@ -1654,6 +1694,7 @@
       usePhoto();
       strip(ui.clip);
     }, function (e) {
+      forget(first);
       URL.revokeObjectURL(url);
       if (n !== ui.seq) { return; }
       say('');
