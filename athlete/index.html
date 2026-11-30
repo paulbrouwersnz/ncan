@@ -125,14 +125,8 @@
         <p class="eyebrow">Athletics</p>
         <h2 id="track-heading">Track and field</h2>
       </div>
-
-    <div class="ath-sub" id="summary" role="region" aria-labelledby="summary-heading">
-      <div class="wrap">
-        <div class="section-head section-head--wide" data-reveal>
-          <h3 class="ath-sub__title" id="summary-heading">Personal bests</h3>
-          <p class="lede">The best mark in each event. The filters change every track and field part.</p>
-        </div>
-
+      <!-- one filter bar for every track and field part: personal bests, charts and results -->
+      <div class="wrap ath-track-filters">
         <div class="ath-filters" data-reveal>
           <div class="records-bar champs-bar">
             <div class="records-filters">
@@ -152,14 +146,6 @@
                 <input type="checkbox" id="ath-wind">
                 <label for="ath-wind">Wind-legal only</label>
               </p>
-              <p class="records-field ath-check" id="ath-early-field" hidden>
-                <input type="checkbox" id="ath-early">
-                <label for="ath-early">Show early-season distances</label>
-              </p>
-              <p class="records-field ath-check" id="ath-infer-field" hidden>
-                <input type="checkbox" id="ath-infer">
-                <label for="ath-infer">Infer unrecorded throw weights from age grade</label>
-              </p>
             </div>
             <div class="records-actions">
               <button type="button" class="btn btn--ghost" id="ath-clear">Clear filters</button>
@@ -168,9 +154,17 @@
           <p class="cal-filter__label" id="ath-events-label">Events</p>
           <div class="cal-filter__chips" id="ath-events" role="group" aria-labelledby="ath-events-label"></div>
         </div>
+        <p class="records-status" id="ath-status" role="status">Loading&hellip;</p>
+      </div>
+
+    <div class="ath-sub" id="summary" role="region" aria-labelledby="summary-heading">
+      <div class="wrap">
+        <div class="section-head section-head--wide" data-reveal>
+          <h3 class="ath-sub__title" id="summary-heading">Personal bests</h3>
+          <p class="lede">The best mark in each event, for the results the filters show.</p>
+        </div>
 
         <div id="ath-signin" hidden></div>
-        <p class="records-status" id="ath-status" role="status">Loading&hellip;</p>
         <div class="ath-pbs" id="ath-pbs"></div>
       </div>
     </div>
@@ -196,7 +190,18 @@
         <!-- settings for every chart (assets/js/athlete.js); the enlarged chart has its own copies -->
         <div class="ath-chart-controls" id="ath-chart-controls">
         <div class="ath-chart-switches" id="ath-chart-switches" hidden></div>
+        <!-- the less used settings, closed until opened (the choice is kept on this device) -->
+        <details class="ath-options" id="ath-options">
+          <summary>Chart options</summary>
         <div class="ath-checks">
+        <p class="records-field ath-check" id="ath-early-field" hidden>
+          <input type="checkbox" id="ath-early">
+          <label for="ath-early">Show early-season distances</label>
+        </p>
+        <p class="records-field ath-check" id="ath-infer-field" hidden>
+          <input type="checkbox" id="ath-infer">
+          <label for="ath-infer">Infer unrecorded throw weights from age grade</label>
+        </p>
         <p class="records-field ath-check" id="ath-spread-field" hidden>
           <input type="checkbox" id="ath-spread">
           <label for="ath-spread">Spread out results from the same day (heats and finals)</label>
@@ -218,6 +223,7 @@
           </span>
         </p>
         </div>
+        </details>
         </div>
         <div class="ath-charts" id="ath-charts"></div>
         <details class="ath-wind-help" id="ath-wind-help" hidden>
@@ -252,7 +258,7 @@
           <h3 class="ath-sub__title" id="results-heading">All results</h3>
           <p class="lede">By season, newest first. Each mark links to the official result.</p>
         </div>
-        <!-- the table's own bar: grouping, plus the same filters as the top of the page, kept in step -->
+        <!-- the table's own bar: grouping only (the filters at the top of Track and field apply) -->
         <div class="records-bar champs-bar" data-reveal>
           <div class="records-filters">
             <p class="records-field">
@@ -263,38 +269,8 @@
                 <option value="event">By event</option>
               </select>
             </p>
-            <p class="records-field">
-              <label for="ath-season-2">Season</label>
-              <select id="ath-season-2"><option value="">All seasons</option></select>
-            </p>
-            <p class="records-field">
-              <label for="ath-event-2">Event</label>
-              <select id="ath-event-2"><option value="">All events</option></select>
-            </p>
-            <p class="records-field">
-              <label for="ath-team-2">Representing</label>
-              <select id="ath-team-2">
-                <option value="">Anyone</option>
-                <option value="club">North Canterbury</option>
-                <option value="rep">Other teams</option>
-              </select>
-            </p>
-            <div class="ath-checks">
-              <p class="records-field ath-check">
-                <input type="checkbox" id="ath-wind-2">
-                <label for="ath-wind-2">Wind-legal only</label>
-              </p>
-              <p class="records-field ath-check" id="ath-early-field-2" hidden>
-                <input type="checkbox" id="ath-early-2">
-                <label for="ath-early-2">Show early-season distances</label>
-              </p>
-            </div>
-          </div>
-          <div class="records-actions">
-            <button type="button" class="btn btn--ghost" id="ath-clear-2">Clear filters</button>
           </div>
         </div>
-        <p class="records-status" id="ath-status-2" role="status"></p>
         <div id="ath-table"></div>
 
         <p class="records-note" id="ath-updated"></p>

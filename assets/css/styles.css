@@ -1451,6 +1451,12 @@ table.schedule.champs-table { min-width: 0; }
 .ath-about__more li + li { margin-top: .5rem; }
 .ath-missing { margin: 1.2rem 0 0; max-width: 46rem; font-size: .9rem; color: var(--text-soft); }
 #oos-stats { margin: 0 0 1.5rem; }
+/* one filter bar for every track and field part; Chart options closed until opened */
+.ath-track-filters { margin-top: 1.2rem; }
+.ath-options { margin: .8rem 0 0; }
+.ath-options > summary { cursor: pointer; font-weight: 700; color: var(--heading); font-size: .95rem; }
+.ath-options[hidden] { display: none; }
+.ath-key:not(.ath-zoom__key) li.is-unused { display: none; }
 .ath-point-link { cursor: pointer; }
 .ath-point-link:focus { outline: none; }
 .ath-point-link:focus-visible .ath-point,

@@ -884,6 +884,18 @@
     var help = $('ath-wind-help');
     if (help) { help.hidden = !canAdj; }
     windKey(document.querySelector('main .ath-key'), canAdj && WIND_ADJ);
+    keyInUse(out);
+  }
+  // the page's chart key lists only the kinds of mark these charts have (the enlarged
+  // chart's copy keeps them all, and greys out those its chart hasn't)
+  function keyInUse(out) {
+    var used = {};
+    Array.prototype.forEach.call(out.querySelectorAll('[data-key]'), function (g) {
+      (g.getAttribute('data-key') || '').split(' ').forEach(function (k) { if (k) { used[k] = 1; } });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('main .ath-key:not(.ath-zoom__key) li[data-key]'), function (li) {
+      li.classList.toggle('is-unused', !used[li.dataset.key]);
+    });
   }
   // Timeline / By season and As run / Wind adjusted above the page's charts
   function pageSwitches(canSeason, canAdj) {
@@ -2498,41 +2510,14 @@
 
   /* Everything ----------------------------------------------------------- */
 
-  // the table's Event list says which events the chips leave on
-  function syncEventSelect() {
-    var sel = $('ath-event-2');
-    var names = byEvent(athlete.results).map(function (g) { return g.name; });
-    var on = names.filter(function (n) { return !eventsOff[n]; });
-    var some = sel.querySelector('option[value="__some"]');
-    if (on.length === names.length) {
-      sel.value = '';
-    } else if (on.length === 1) {
-      sel.value = on[0];
-    } else {
-      if (!some) {
-        some = text('option', null, '');
-        some.value = '__some';
-        some.disabled = true;
-        sel.appendChild(some);
-      }
-      some.textContent = on.length + ' events';
-      sel.value = '__some';
-    }
-    if (some && sel.value !== '__some') { some.remove(); }
-  }
-
   function render() {
     var rs = shown();
     var groups = byEvent(rs);
     var f = filters();
-    $('ath-clear').disabled = $('ath-clear-2').disabled = !isFiltered(f);
-    $('ath-status').textContent = $('ath-status-2').textContent = rs.length === athlete.results.length
+    $('ath-clear').disabled = !isFiltered(f);
+    $('ath-status').textContent = rs.length === athlete.results.length
       ? ''
       : 'Showing ' + rs.length + ' of ' + athlete.results.length + ' results.';
-    $('ath-season-2').value = $('ath-season').value;
-    $('ath-team-2').value = $('ath-team').value;
-    $('ath-wind-2').checked = $('ath-wind').checked;
-    syncEventSelect();
     renderStats(rs);
     // personal bests per event, and for a throw per weight; the charts the same
     // when "a separate chart for each throwing weight" is ticked
@@ -2541,20 +2526,27 @@
     renderTable(rs, groups);
   }
 
+  // Chart options: the settings few people need, closed until opened; open or closed is
+  // kept on this device. Hidden when none of them applies to this athlete.
+  function optionsSetUp() {
+    var box = $('ath-options');
+    if (!box) { return; }
+    box.hidden = !box.querySelector('.ath-check:not([hidden])');
+    try { box.open = localStorage.getItem('ncan-athlete-options') === '1'; } catch (e) { /* closed */ }
+    box.addEventListener('toggle', function () {
+      try { localStorage.setItem('ncan-athlete-options', box.open ? '1' : '0'); } catch (e) { /* not kept */ }
+    });
+  }
+
   function setUp() {
     var seasons = {};
     athlete.results.forEach(function (r) { seasons[r.season] = 1; });
     Object.keys(seasons).sort().reverse().forEach(function (s) {
-      ['ath-season', 'ath-season-2'].forEach(function (id) {
-        var o = text('option', null, s); o.value = s; $(id).appendChild(o);
-      });
+      var o = text('option', null, s); o.value = s; $('ath-season').appendChild(o);
     });
     if (!athlete.results.some(function (r) { return !r.club; })) {
-      $('ath-team').disabled = $('ath-team-2').disabled = true;
+      $('ath-team').disabled = true;
     }
-    byEvent(athlete.results).forEach(function (g) {
-      var o = text('option', null, g.name); o.value = g.name; $('ath-event-2').appendChild(o);
-    });
 
     var chips = $('ath-events');
     byEvent(athlete.results).forEach(function (g) {
@@ -2571,29 +2563,14 @@
       chips.appendChild(b);
     });
 
-    // the top bar holds the filters; the table's bar copies its changes across
+    // one filter bar, at the top of Track and field, for personal bests, charts and results
     ['ath-season', 'ath-team', 'ath-wind'].forEach(function (id) { $(id).addEventListener('change', render); });
-    [['ath-season-2', 'ath-season'], ['ath-team-2', 'ath-team']].forEach(function (pair) {
-      $(pair[0]).addEventListener('change', function () { $(pair[1]).value = $(pair[0]).value; render(); });
-    });
-    $('ath-wind-2').addEventListener('change', function () { $('ath-wind').checked = $('ath-wind-2').checked; render(); });
 
     function setChips() {
       Array.prototype.forEach.call(chips.children, function (b) {
         b.setAttribute('aria-pressed', eventsOff[b.textContent] ? 'false' : 'true');
       });
     }
-    // one event from the list switches every other chip off; All events turns them all on
-    $('ath-event-2').addEventListener('change', function () {
-      var pick = $('ath-event-2').value;
-      eventsOff = {};
-      if (pick) {
-        byEvent(athlete.results).forEach(function (g) { if (g.name !== pick) { eventsOff[g.name] = true; } });
-      }
-      setChips();
-      render();
-    });
-
     function clearAll() {
       $('ath-season').value = ''; $('ath-team').value = ''; $('ath-wind').checked = false;
       eventsOff = {};
@@ -2601,7 +2578,6 @@
       render();
     }
     $('ath-clear').addEventListener('click', clearAll);
-    $('ath-clear-2').addEventListener('click', clearAll);
 
     // "Show seasons": the winter bands and season names (season-best rings always show)
     if (SEASONS) {
@@ -2956,19 +2932,17 @@
       var onlyEarly = json.results.length && json.results.every(function (r) { return r.early; });
       if (onlyEarly) { early = true; }
       if (!onlyEarly && json.results.some(function (r) { return r.early; })) {
-        ['', '-2'].forEach(function (n) {
-          $('ath-early-field' + n).hidden = false;
-          $('ath-early' + n).checked = early;
-          $('ath-early' + n).addEventListener('change', function () {
-            try { localStorage.setItem('ncan-athlete-early', this.checked ? '1' : '0'); } catch (e) { /* not kept */ }
-            location.reload();
-          });
+        $('ath-early-field').hidden = false;
+        $('ath-early').checked = early;
+        $('ath-early').addEventListener('change', function () {
+          try { localStorage.setItem('ncan-athlete-early', this.checked ? '1' : '0'); } catch (e) { /* not kept */ }
+          location.reload();
         });
       }
       if (!early) { athlete.results = json.results.filter(function (r) { return !r.early; }); }
       // the wind-legal filter only means something if there is a wind-assisted mark
       if (!athlete.results.some(windy)) {
-        ['ath-wind', 'ath-wind-2'].forEach(function (id) { $(id).parentNode.hidden = true; });
+        $('ath-wind').parentNode.hidden = true;
       }
       describe();
       var first = json.name.split(' ')[0];
@@ -2992,6 +2966,7 @@
       }
       renderSources();
       setUp();
+      optionsSetUp();
       zoomSetUp();
       cardSetUp();
       render();
