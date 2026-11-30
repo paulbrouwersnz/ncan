@@ -4571,6 +4571,44 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
    (/athletes/) and /admin/shared/ (shared-charts.js) */
 .btn--small { padding: .35rem .85rem; font-size: .85rem; }
 .share-list { list-style: none; margin: 0; padding: 0; max-width: 52rem; }
+/* Club records (/admin/records/, records-admin.js): proposals, flags, the claim form */
+.rec-list { max-width: 56rem; }
+.rec-card { padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+.rec-card__what { margin: 0 0 .2rem; color: var(--text); overflow-wrap: anywhere; }
+.rec-card__what b { color: var(--heading); }
+.rec-card__meta, .rec-card__compared, .rec-card__state, .rec-card__note { margin: .15rem 0 0; font-size: .92rem;
+  color: var(--text-soft); overflow-wrap: anywhere; }
+.rec-card__compared { color: var(--text); font-weight: 600; }
+.rec-card__note { font-style: italic; }
+.rec-card--ratified .rec-card__state { color: var(--link); font-weight: 600; }
+.rec-flags { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.rec-flag { margin: 0; padding: .45rem .7rem; border-radius: var(--radius-sm); font-size: .9rem; line-height: 1.45;
+  background: var(--surface-strong); color: var(--text); }
+.rec-flag b { margin-right: .3rem; color: var(--heading); }
+.rec-flag--warn { background: var(--surface-warm); }
+.rec-flag--look { background: var(--surface-warm); box-shadow: inset 3px 0 0 var(--yellow-500, #FFC629); }
+#rec-changed .rec-flag { margin: 0 0 .5rem; max-width: 56rem; }
+.rec-confirm { display: grid; gap: .3rem; margin: .7rem 0 0; font-size: .92rem; }
+.rec-check { display: flex; gap: .5rem; align-items: baseline; }
+.rec-why { flex: 1 1 16rem; margin: 0; }
+.rec-why label { display: block; }
+.rec-why input { width: 100%; }
+.rec-show { margin: .6rem 0 1rem; font-size: .92rem; }
+.rec-claim, .rec-names { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; max-width: 60rem; }
+.rec-claim .records-field, .rec-names .records-field { margin: 0; }
+.rec-claim__person { display: contents; }
+.rec-claim__person[hidden] { display: none; }
+.rec-claim__go { margin: 0; }
+.rec-claim textarea { width: 100%; min-width: 14rem; }
+.rec-book { list-style: none; margin: .6rem 0 2rem; padding: 0; max-width: 60rem; }
+.rec-book__row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; padding: .55rem 0;
+  border-bottom: 1px solid var(--line); font-size: .92rem; }
+.rec-book__row > span { flex: 1 1 24rem; min-width: 0; overflow-wrap: anywhere; }
+.rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
+.rec-edit .records-field { margin: 0; }
+#rec-book h3 { margin: 2rem 0 .6rem; }
+/* the records page: an assumed weight under the mark */
+.records-perf__note { display: block; font-size: .78rem; font-weight: 400; color: var(--text-soft); }
 .share-row { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .share-row__thumb { flex: 0 0 120px; display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
 .share-row__thumb img { display: block; width: 120px; height: auto; }

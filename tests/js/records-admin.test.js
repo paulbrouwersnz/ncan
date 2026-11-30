@@ -1,0 +1,62 @@
+// Tests for assets/js/records-admin.js: the wording on Club records (/admin/records/)
+// and the claim form's checks. Made-up data only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const A = require('../../assets/js/records-admin.js');
+
+const EVENTS = {
+  events: [{ name: '60m', kind: 'time' }, { name: '4 x 100m Relay', kind: 'time', relay: true }],
+  grades: { 9: { girls: ['60m', '4 x 100m Relay'], boys: ['60m'] } }
+};
+
+test('how a proposal stands against the record', () => {
+  const rec = [{ mark: '9.80', date: '2019-01-30' }];
+  assert.equal(A.comparedText({ compared: 'better', record: rec }), 'Beats the record (9.80, 30 January 2019)');
+  assert.equal(A.comparedText({ compared: 'equal', record: rec }), 'Equals the record (9.80, 30 January 2019)');
+  assert.equal(A.comparedText({ compared: 'first', record: [] }), 'The first record in this event');
+});
+
+test('flags: those needing a look first, each explained', () => {
+  const f = A.flagLabels(['own_record', 'wind_aided', 'implausible']);
+  assert.deepEqual(f.map((x) => [x[0], x[1], x[3]]), [
+    ['Check the mark', 'look', 'implausible'], ['Wind-aided', 'warn', 'wind_aided'], ['Their own record', 'info', 'own_record']]);
+  assert.match(f[1][2], /2\.0 metres a second/);
+  assert.deepEqual(A.flagLabels(null), []);
+});
+
+test('who does what next', () => {
+  assert.equal(A.nextStep({ state: 'proposed' }, 'a@x'), 'ratify');
+  assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'a@x'), 'theirs');
+  assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'b@x'), 'second');
+  assert.equal(A.nextStep({ state: 'ratified' }, 'a@x'), null);
+});
+
+test('the claim form', () => {
+  const ok = { grade: '9', gender: 'girls', event: '60m', mark: '9.75', wind: '+1.1', date: '2017-02-11',
+    meeting: ' Interclub ', venue: '', url: 'https://results.example/2017.pdf', first: 'Dee', surname: 'Dunn' };
+  const [body, why] = A.claimBody(ok, EVENTS);
+  assert.equal(why, null);
+  assert.deepEqual(body, { grade: 9, gender: 'girls', event: '60m', mark: '9.75', wind: '+1.1', date: '2017-02-11',
+    meeting: 'Interclub', venue: null, url: 'https://results.example/2017.pdf',
+    holders: [{ first_name: 'Dee', surname: 'Dunn' }] });
+  for (const [change, words] of [[{ grade: '' }, 'grade'], [{ event: '100m' }, 'event'], [{ mark: 'fast' }, 'mark'],
+    [{ wind: 'gusty' }, 'wind'], [{ url: 'http://x.example' }, 'https'], [{ surname: '' }, 'surname'],
+    [{ gender: 'boys', event: '4 x 100m Relay' }, 'event']]) {
+    const [b, w] = A.claimBody(Object.assign({}, ok, change), EVENTS);
+    assert.equal(b, null, JSON.stringify(change));
+    assert.match(w.toLowerCase(), new RegExp(words), JSON.stringify(change));
+  }
+  // a relay: the team, or its runners one per line
+  const [relay] = A.claimBody(Object.assign({}, ok, { event: '4 x 100m Relay', team: 'NCAN A' }), EVENTS);
+  assert.deepEqual(relay.holders, [{ recorded: 'NCAN A' }]);
+  const [four] = A.claimBody(Object.assign({}, ok, { event: '4 x 100m Relay', team: 'A One\nB Two, C Three\nD Four' }), EVENTS);
+  assert.equal(four.holders.length, 4);
+  assert.deepEqual(A.eventsFor(EVENTS, 9, 'boys'), ['60m']);
+  assert.deepEqual(A.eventsFor(EVENTS, 12, 'boys'), []);
+});
+
+test('names as staff see them', () => {
+  assert.equal(A.holderName({ first_name: 'Dee', surname: 'Dunn', recorded: 'D Dunn' }), 'Dee Dunn');
+  assert.equal(A.holderName({ first_name: null, surname: 'Dunn', recorded: 'D. Dunn' }), 'D. Dunn');
+  assert.equal(A.prettyDate('2026-11-30 14:05'), '30 November 2026');
+});

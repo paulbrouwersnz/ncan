@@ -11,6 +11,11 @@
             though they have entrants, or confirmed and changed since (as the
             review on /club-champs/ opens them)
 
+  for the committee and admins:
+
+    records GET /v1/records/waiting - {waiting}: proposed club records this
+                                      person can ratify or second
+
   and for an admin, also:
 
     review  GET /v1/admin/review  - what the last collect couldn't settle, less
@@ -56,6 +61,8 @@
     { key: 'champs', words: 'Club champs to confirm',
       href: function (c) { return c.champsSeason ? '/club-champs/#/season/' + encodeURIComponent(c.champsSeason) + '/champs-review' : '/club-champs/#champs-review'; },
       said: function (n) { return plural(n, 'club champs Saturday', 'club champs Saturdays') + ' to confirm'; } },
+    { key: 'records', href: '/admin/records/', words: 'Records to ratify',
+      said: function (n) { return plural(n, 'club record waits', 'club records wait') + ' for you to ratify'; } },
     { key: 'review', href: '/admin/review/', words: 'Needs a look',
       said: function (n) { return plural(n, 'thing', 'things') + ' to look at'; } },
     { key: 'recaps', href: '/admin/recaps/', words: 'Recaps to review',
@@ -101,9 +108,13 @@
       counts.champs = r.waiting || 0;
       counts.champsSeason = r.season;
     }, quiet);
-    if (!who || who.role !== 'admin') { return champs.then(function () { return counts; }); }
+    var committee = who && (who.role === 'committee' || who.role === 'admin');
+    var records = committee ? N.get('/records/waiting').then(function (r) { counts.records = (r && r.waiting) || 0; }, quiet)
+      : Promise.resolve();
+    if (!who || who.role !== 'admin') { return Promise.all([champs, records]).then(function () { return counts; }); }
     return Promise.all([
       champs,
+      records,
       N.get('/admin/review').then(function (r) {
         var done = appliedKeys(storage, r.collect);
         counts.review = (r.items || []).filter(function (i) { return done.indexOf(i.key) === -1; }).length;

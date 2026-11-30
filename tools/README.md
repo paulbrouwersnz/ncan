@@ -185,7 +185,7 @@ they type.
 `assets/js/staff-counts.js` fills the count badges and puts a
 "Waiting for you" strip above the boxes when anything needs doing: for all
 staff, club champs Saturdays to confirm (the newest season with a programme);
-for admins also things to look at, recaps three seasons old, and clip space
+for the committee and admins, club records to ratify; for admins also things to look at, recaps three seasons old, and clip space
 past 80%.
 Live shares get a badge only. Tests: `tests/js/staff-counts.test.js`.
 
@@ -871,6 +871,21 @@ the "Club record" chips in meeting recaps. The record book is kept on the
 club's server, where the committee agrees each new record: see "Children's club
 records" in the ncan-api project's `docs/DATA.md` and the `ncan records`
 commands. Nothing about records is kept in this repository.
+
+**Club records** (`/admin/records/`, `assets/js/records-admin.js`, on My NCAN under
+Results and meetings) is where new records are agreed. Results that beat or equal
+a record are proposed after each collect, with labels for a wind-aided mark, a
+throw whose weight wasn't published, a record the athlete already holds, and
+anything that needs a look first. Coaches see them, add notes and claim older
+records and relays with a link to the official results. The committee ratifies:
+one member ratifies and a different one seconds it, or one ratifies it alone with
+the date of the committee meeting where it was agreed and minuted. The committee
+also declines (with a reason), corrects a record or its holders' first names and
+surnames, chooses how holders are named on `/records/`, and undoes the last
+change. "Records to ratify" shows in What's waiting for the committee and admins.
+On `/records/`, a ratified wind-aided mark shows a "w", and a throw ratified
+without its weight says the usual weight was assumed. Tests:
+`tests/js/records-admin.test.js`.
 
 ## Children's club championships
 

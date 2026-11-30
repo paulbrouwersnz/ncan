@@ -1,0 +1,472 @@
+/*
+  records-admin.js - Club records (/admin/records/): new children's club records,
+  for coaches, the committee and administrators.
+
+  The record book and the proposals are kept on the club's server (the ncan-api
+  project's ncan/records.py and ncan/record_claims.py):
+
+    GET  /v1/records/proposals[?all=1]       proposed and claimed records, the
+                                             record each would replace, flags
+    POST /v1/records/claims                  claim a record (any date, with a link)
+    POST /v1/records/claims/{id}/note        a note (coaches and above)
+    POST /v1/records/claims/{id}/ratify      ratify, second, or ratify alone with
+                                             the committee meeting's date
+    POST /v1/records/claims/{id}/decline     with the reason
+    POST /v1/records/{record id}             correct a record or its holders' names
+    POST /v1/records/settings                how holders are named on /records/
+    POST /v1/records/undo                    the record book back a version
+    (the committee's proposals also carry `book`: the current records with their
+    holders' first names and surnames, to correct one)
+
+  Coaches see the proposals, add notes and claim records; the committee (and
+  admins) ratify, decline and correct. Two committee members ratify each record:
+  one ratifies, a different one seconds. One can ratify alone by giving the date
+  of the committee meeting where it was agreed and minuted.
+
+  The wording helpers are kept apart from the page so the Node tests can check
+  them (tests/js/records-admin.test.js). No athlete data is in this file.
+*/
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  root.NCANRecordsAdmin = api;
+}(this, function () {
+  'use strict';
+
+  var FLAGS = {
+    wind_aided: ['Wind-aided', 'warn', 'A following wind over 2.0 metres a second helps a sprinter or jumper ' +
+      'enough to make the mark unfair to compare, so World Athletics and Athletics NZ don’t accept such marks as ' +
+      'records in the 200m and shorter, the hurdles, long jump and triple jump. The committee can still ratify it; ' +
+      'the records page then shows it as wind-aided.'],
+    weight_unproven: ['Weight not established', 'warn', 'The results don’t say which implement was thrown, so this ' +
+      'is compared with the record for the usual weight for the grade. Ratified, the records page says the weight ' +
+      'was assumed until someone adds evidence of it.'],
+    own_record: ['Their own record', 'info', 'This equals a record the same athlete already holds, perhaps in less ' +
+      'wind. Ratified, it replaces their earlier performance rather than listing them twice.'],
+    other_grade: ['Another grade’s race', 'look', 'They ran in another grade’s race. Check which grade the record ' +
+      'belongs to before ratifying.'],
+    changed: ['Result changed', 'look', 'Its result has changed since it was proposed (a correction, or the meeting ' +
+      'read again). Check the official result before ratifying.'],
+    implausible: ['Check the mark', 'look', 'This beats the record by so much that it’s more likely a misread ' +
+      'result than a record. Check the official result before ratifying.']
+  };
+  var STATES = { proposed: 'Waiting for the committee', awaiting: 'Waiting for a second committee member',
+    ratified: 'Ratified', declined: 'Declined', withdrawn: 'Withdrawn' };
+
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  function prettyDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    if (!m) { return iso || ''; }
+    var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+      'October', 'November', 'December'];
+    return +m[3] + ' ' + months[+m[2] - 1] + ' ' + m[1];
+  }
+
+  // a holder as staff see them: first name and surname, or the name as recorded
+  function holderName(h) {
+    if (!h) { return ''; }
+    if (h.first_name && h.surname) { return h.first_name + ' ' + h.surname; }
+    return h.recorded || h.surname || h.first_name || '';
+  }
+  function holders(list) { return (list || []).map(holderName).join(', '); }
+
+  // how a proposal stands against the record: "Beats the record (9.80, 2019)"
+  function comparedText(p) {
+    var rec = (p.record || [])[0];
+    var was = rec ? ' (' + rec.mark + ', ' + prettyDate(rec.date) + ')' : '';
+    if (p.compared === 'first') { return 'The first record in this event'; }
+    if (p.compared === 'equal') { return 'Equals the record' + was; }
+    if (p.compared === 'worse') { return 'A record set on or before its date now beats it'; }
+    return 'Beats the record' + was;
+  }
+
+  // [[label, kind, explanation]] for a proposal's flags, those needing a look first
+  function flagLabels(flags) {
+    var order = ['other_grade', 'changed', 'implausible', 'wind_aided', 'weight_unproven', 'own_record'];
+    return order.filter(function (f) { return (flags || []).indexOf(f) !== -1; }).map(function (f) {
+      var x = FLAGS[f];
+      return [x[0], x[1], x[2], f];
+    });
+  }
+
+  // the record events for a grade and gender, from config/records/events.json
+  function eventsFor(events, grade, gender) {
+    return ((((events || {}).grades || {})[String(grade)] || {})[gender] || []).slice();
+  }
+  function isRelay(events, name) {
+    return ((events || {}).events || []).some(function (e) { return e.name === name && e.relay; });
+  }
+
+  // the form's values -> [body, null] or [null, what's wrong]
+  function claimBody(v, events) {
+    var grade = parseInt(v.grade, 10);
+    if (!(grade >= 7 && grade <= 14)) { return [null, 'Choose the grade.']; }
+    if (v.gender !== 'girls' && v.gender !== 'boys') { return [null, 'Choose girls or boys.']; }
+    if (eventsFor(events, grade, v.gender).indexOf(v.event) === -1) { return [null, 'Choose the event.']; }
+    var mark = String(v.mark || '').trim();
+    if (!/^\d+([.:]\d+)*m?$/.test(mark)) { return [null, 'The mark: a time or distance, e.g. 12.41, 1:06.65 or 4.81.']; }
+    var wind = String(v.wind || '').trim();
+    if (wind && !/^[+-]?\d+(\.\d+)?$/.test(wind)) { return [null, 'The wind: a number like 1.2 or -0.4, or leave it empty.']; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) { return [null, 'Give the date.']; }
+    if (!String(v.meeting || '').trim()) { return [null, 'Give the meeting.']; }
+    if (!/^https:\/\/\S+\.\S+/.test(String(v.url || '').trim())) {
+      return [null, 'Give the https address of the official results.'];
+    }
+    var people;
+    if (isRelay(events, v.event)) {
+      people = String(v.team || '').split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean)
+        .map(function (s) { return { recorded: s }; });
+      if (!people.length || people.length > 6) { return [null, 'Give the team, or its runners (up to 6).']; }
+    } else {
+      var first = String(v.first || '').trim(), surname = String(v.surname || '').trim();
+      if (!surname) { return [null, 'Give the athlete’s surname (and first name, if known).']; }
+      people = [{ first_name: first || null, surname: surname }];
+    }
+    return [{ grade: grade, gender: v.gender, event: v.event, mark: mark, wind: wind || null, date: v.date,
+      meeting: String(v.meeting).trim(), venue: String(v.venue || '').trim() || null,
+      url: String(v.url).trim(), holders: people }, null];
+  }
+
+  // what this committee member does next with a proposal: 'ratify', 'second', 'theirs' or null
+  function nextStep(p, me) {
+    if (p.state === 'proposed') { return 'ratify'; }
+    if (p.state === 'awaiting') { return (p.first || {}).by === me ? 'theirs' : 'second'; }
+    return null;
+  }
+
+  // ------------------------------------------------------------ the page
+
+  function start(win) {
+    var doc = win.document, N = win.NCAN;
+    var $ = function (id) { return doc.getElementById(id); };
+    var data = null, who = null, book = [];
+
+    function el(tag, cls, words) {
+      var e = doc.createElement(tag);
+      if (cls) { e.className = cls; }
+      if (words !== undefined && words !== null) { e.textContent = words; }
+      return e;
+    }
+    function button(words, cls, onClick) {
+      var b = el('button', cls || 'btn btn--ghost btn--sm', words);
+      b.type = 'button';
+      b.addEventListener('click', function () { onClick(b); });
+      return b;
+    }
+    function field(labelText, input, cls) {
+      var p = el('p', cls || 'records-field');
+      var l = el('label', null, labelText);
+      l.htmlFor = input.id;
+      p.appendChild(l);
+      p.appendChild(input);
+      return p;
+    }
+    function input(id, type, extra) {
+      var i = el('input');
+      i.id = id;
+      i.type = type || 'text';
+      Object.keys(extra || {}).forEach(function (k) { i.setAttribute(k, extra[k]); });
+      return i;
+    }
+    function send(path, body, said, then) {
+      said.textContent = 'Saving…';
+      return N.send(path, body).then(function (r) {
+        if (r.status >= 400) { said.textContent = (r.body && r.body.error) || 'That didn’t work (' + r.status + ').'; return; }
+        said.textContent = '';
+        if (then) { then(r.body); }
+      }, function (e) { said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+    }
+    var committee = function () { return data && data.can_ratify; };
+
+    // one proposal
+    function card(p) {
+      var li = el('li', 'rec-card rec-card--' + p.state);
+      var head = el('p', 'rec-card__what');
+      head.appendChild(el('b', null, p.event + ', grade ' + p.grade + ' ' + p.gender + ': ' + p.performance));
+      head.appendChild(doc.createTextNode(' by ' + holders(p.holders)));
+      li.appendChild(head);
+      var meta = el('p', 'rec-card__meta');
+      meta.appendChild(doc.createTextNode(prettyDate(p.date) + ', ' + [p.meeting, p.venue].filter(Boolean).join(', ') + '. '));
+      if (p.evidence && p.evidence.url) {
+        var a = el('a', null, p.evidence.kind === 'result' ? 'The official result' : 'The evidence');
+        a.href = p.evidence.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        meta.appendChild(a);
+        meta.appendChild(doc.createTextNode('. '));
+      }
+      meta.appendChild(doc.createTextNode(p.origin === 'claim' ? 'Claimed by ' + ((p.created || {}).by || 'staff') + '.' :
+        'From the collected results.'));
+      li.appendChild(meta);
+      if (p.state === 'proposed' || p.state === 'awaiting') {
+        li.appendChild(el('p', 'rec-card__compared', comparedText(p) + (p.race_grade && p.race_grade !== p.grade ?
+          ' Ran in the grade ' + p.race_grade + ' race.' : '')));
+      }
+      var flags = flagLabels(p.flags);
+      if (flags.length) {
+        var ul = el('ul', 'rec-flags');
+        flags.forEach(function (f) {
+          var item = el('li', 'rec-flag rec-flag--' + f[1]);
+          item.appendChild(el('b', null, f[0] + (f[3] === 'wind_aided' && p.wind != null ? ' ' + (p.wind > 0 ? '+' : '') + p.wind : '')));
+          item.appendChild(doc.createTextNode(' ' + f[2]));
+          ul.appendChild(item);
+        });
+        li.appendChild(ul);
+      }
+      var state = el('p', 'rec-card__state', STATES[p.state] || p.state);
+      if (p.state === 'awaiting' && p.first) { state.textContent += ': ratified by ' + p.first.by + ' on ' + prettyDate(p.first.at) + '.'; }
+      if (p.state === 'ratified' && p.ratified) {
+        state.textContent += p.ratified.how === 'meeting' ? ' at the committee meeting of ' + prettyDate(p.ratified.meeting) +
+          ' (' + p.ratified.by + ').' : ' by ' + p.ratified.by + ', seconded by ' + p.ratified.second + '.';
+      }
+      if (p.state === 'declined' && p.declined) { state.textContent += ' by ' + p.declined.by + ': ' + p.declined.why; }
+      if (p.state === 'withdrawn' && p.withdrawn) { state.textContent += ': ' + p.withdrawn.why; }
+      li.appendChild(state);
+      (p.notes || []).forEach(function (n) {
+        li.appendChild(el('p', 'rec-card__note', '“' + n.text + '” ' + n.by + ', ' + prettyDate(n.at)));
+      });
+      if (p.state === 'proposed' || p.state === 'awaiting') { li.appendChild(actions(p, flags)); }
+      return li;
+    }
+
+    function actions(p, flags) {
+      var box = el('div', 'rec-acts');
+      var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
+      var row = el('div', 'share-row__acts');
+      box.appendChild(row);
+      var after = function () { load(); };
+      // notes: anyone on staff
+      var noteRow = el('div', 'share-row__why');
+      noteRow.hidden = true;
+      var note = input('note-' + p.id, 'text', { maxlength: '600' });
+      noteRow.appendChild(field('A note for the committee', note, 'rec-why'));
+      noteRow.appendChild(button('Add the note', 'btn btn--sm', function () {
+        send('/records/claims/' + p.id + '/note', { text: note.value }, said, after);
+      }));
+      row.appendChild(button('Add a note', null, function () { noteRow.hidden = !noteRow.hidden; if (!noteRow.hidden) { note.focus(); } }));
+      if (committee()) {
+        var step = nextStep(p, who.email);
+        // what the committee confirms first: wind, weight, or a look
+        var checks = [];
+        function tick(id, words) {
+          var c = input('chk-' + id + '-' + p.id, 'checkbox');
+          var l = el('label', 'rec-check');
+          l.appendChild(c);
+          l.appendChild(doc.createTextNode(' ' + words));
+          checks.push([id, c]);
+          return l;
+        }
+        var confirm = el('div', 'rec-confirm');
+        flags.forEach(function (f) {
+          if (f[3] === 'wind_aided') { confirm.appendChild(tick('wind_aided', 'We accept a wind-aided mark.')); }
+          if (f[3] === 'weight_unproven') { confirm.appendChild(tick('weight_unproven', 'We accept it without evidence of the weight thrown.')); }
+        });
+        if ((p.needs_a_look || []).length) { confirm.appendChild(tick('anyway', 'We’ve looked at what needed a look.')); }
+        function body(extra) {
+          var b = extra || {};
+          checks.forEach(function (c) { b[c[0]] = c[1].checked; });
+          return b;
+        }
+        if (checks.length) { box.insertBefore(confirm, row); }
+        if (step === 'ratify' || step === 'second') {
+          row.insertBefore(button(step === 'ratify' ? 'Ratify' : 'Second it', 'btn btn--sm', function () {
+            send('/records/claims/' + p.id + '/ratify', body(), said, after);
+          }), row.firstChild);
+        } else if (step === 'theirs') {
+          box.insertBefore(el('p', 'mem-help', 'You ratified this: a different committee member needs to second it.'), row);
+        }
+        var aloneRow = el('div', 'share-row__why');
+        aloneRow.hidden = true;
+        var when = input('met-' + p.id, 'date');
+        aloneRow.appendChild(field('The committee meeting where it was agreed and minuted', when, 'rec-why'));
+        aloneRow.appendChild(button('Ratify it', 'btn btn--sm', function () {
+          send('/records/claims/' + p.id + '/ratify', body({ meeting_date: when.value }), said, after);
+        }));
+        row.appendChild(button('Ratify at a committee meeting', null, function () { aloneRow.hidden = !aloneRow.hidden; }));
+        var whyRow = el('div', 'share-row__why');
+        whyRow.hidden = true;
+        var why = input('why-' + p.id, 'text', { maxlength: '300' });
+        whyRow.appendChild(field('Why it’s declined', why, 'rec-why'));
+        whyRow.appendChild(button('Decline it', 'btn btn--sm', function () {
+          send('/records/claims/' + p.id + '/decline', { why: why.value }, said, after);
+        }));
+        row.appendChild(button('Decline', null, function () { whyRow.hidden = !whyRow.hidden; if (!whyRow.hidden) { why.focus(); } }));
+        box.appendChild(aloneRow);
+        box.appendChild(whyRow);
+      }
+      box.appendChild(noteRow);
+      box.appendChild(said);
+      return box;
+    }
+
+    function drawProposals() {
+      var out = $('rec-out');
+      out.textContent = '';
+      var all = data.proposals || [];
+      var open = all.filter(function (p) { return p.state === 'proposed' || p.state === 'awaiting'; });
+      var mine = committee() ? open.filter(function (p) { var s = nextStep(p, who.email); return s === 'ratify' || s === 'second'; }).length : 0;
+      $('rec-sum').textContent = (open.length ? plural(open.length, 'record waits', 'records wait') + ' for the committee' +
+        (committee() ? ', ' + mine + ' for you' : '') + '.' : 'Nothing waits for the committee.') +
+        (data.results_start ? ' Proposals come from the results collected since ' + prettyDate(data.results_start) +
+          '; anything older, and relays, are claimed below.' : '');
+      if (!all.length) { out.appendChild(el('p', 'mem-help', 'No proposed records.')); return; }
+      var ul = el('ul', 'share-list rec-list');
+      all.forEach(function (p) { ul.appendChild(card(p)); });
+      out.appendChild(ul);
+      var ch = $('rec-changed');
+      ch.textContent = '';
+      (data.changed || []).forEach(function (c) {
+        ch.appendChild(el('p', 'rec-flag rec-flag--look', 'Record ' + c.record + ': ' + c.text + ' Check it, and correct it below if need be.'));
+      });
+    }
+
+    // the claim form: grade and gender choose the events
+    function setUpClaim() {
+      var f = $('rec-claim');
+      function fillEvents() {
+        var sel = $('claim-event');
+        var was = sel.value;
+        sel.textContent = '';
+        sel.appendChild(el('option', null, 'Choose…')).value = '';
+        eventsFor(data.events, $('claim-grade').value, $('claim-gender').value).forEach(function (e) {
+          var o = el('option', null, e);
+          o.value = e;
+          sel.appendChild(o);
+        });
+        sel.value = was;
+        var relay = isRelay(data.events, sel.value);
+        $('claim-person').hidden = relay;
+        $('claim-team-row').hidden = !relay;
+      }
+      ['claim-grade', 'claim-gender', 'claim-event'].forEach(function (id) { $(id).addEventListener('change', fillEvents); });
+      fillEvents();
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = {};
+        ['grade', 'gender', 'event', 'mark', 'wind', 'date', 'meeting', 'venue', 'url', 'first', 'surname', 'team']
+          .forEach(function (k) { v[k] = $('claim-' + k).value; });
+        var got = claimBody(v, data.events);
+        if (!got[0]) { $('claim-status').textContent = got[1]; return; }
+        send('/records/claims', got[0], $('claim-status'), function () {
+          f.reset();
+          fillEvents();
+          $('claim-status').textContent = 'Claimed: it’s waiting for the committee above.';
+          load();
+        });
+      });
+    }
+
+    // the record book: the committee corrects a record, names the holders, undoes
+    function drawBook() {
+      var list = $('rec-book-list');
+      list.textContent = '';
+      var q = $('rec-book-find').value.trim().toLowerCase();
+      var shown = book.filter(function (r) {
+        return !q || [r.event, 'grade ' + r.grade, r.gender, holders(r.holders), r.date].join(' ').toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 30);
+      shown.forEach(function (r) {
+        var li = el('li', 'rec-book__row');
+        li.appendChild(el('span', null, r.id + '  Grade ' + r.grade + ' ' + r.gender + ', ' + r.event + ': ' +
+          r.performance + ', ' + holders(r.holders) + ', ' + prettyDate(r.date)));
+        li.appendChild(button('Correct', null, function () { editor(r, li); }));
+        list.appendChild(li);
+      });
+      $('rec-book-sum').textContent = q ? 'Showing ' + shown.length + ' (the first 30 that match).' : 'Find a record to correct it.';
+    }
+    function editor(r, li) {
+      var old = li.querySelector('.rec-edit');
+      if (old) { li.removeChild(old); return; }
+      var box = el('div', 'rec-edit');
+      var mark = input('ed-mark-' + r.id, 'text', { value: r.performance.replace(/\s*\(.*\)$/, '') });
+      var wind = input('ed-wind-' + r.id, 'text', { value: (/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '' });
+      var date = input('ed-date-' + r.id, 'date', { value: r.date });
+      box.appendChild(field('Mark', mark));
+      box.appendChild(field('Wind', wind));
+      box.appendChild(field('Date', date));
+      var names = (r.holders || []).map(function (h, i) {
+        var a = input('ed-first-' + r.id + '-' + i, 'text', { value: h.first_name || '' });
+        var b = input('ed-sur-' + r.id + '-' + i, 'text', { value: h.surname || '' });
+        box.appendChild(field('First name (recorded as ' + h.recorded + ')', a));
+        box.appendChild(field('Surname', b));
+        return [a, b];
+      });
+      var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
+      box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
+      var said = el('p', 'access-status');
+      box.appendChild(button('Save the correction', 'btn btn--sm', function () {
+        var set = {};
+        if (mark.value.trim() !== r.performance.replace(/\s*\(.*\)$/, '')) { set.mark = mark.value.trim(); }
+        if (wind.value.trim() !== ((/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '')) { set.wind = wind.value.trim(); }
+        if (date.value !== r.date) { set.date = date.value; }
+        var body = { set: set, why: why.value };
+        if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
+        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });
+      }));
+      box.appendChild(said);
+      li.appendChild(box);
+    }
+    function setUpBook() {
+      $('rec-book').hidden = false;
+      $('rec-book-find').addEventListener('input', drawBook);
+      var names = $('rec-names');
+      names.value = data.names || 'initial';
+      $('rec-names-save').addEventListener('click', function () {
+        send('/records/settings', { names: names.value, why: $('rec-names-why').value }, $('rec-names-status'), function () {
+          $('rec-names-status').textContent = 'Saved: the records page shows the new style within five minutes.';
+        });
+      });
+      $('rec-undo').addEventListener('click', function () {
+        send('/records/undo', { since: data.version }, $('rec-undo-status'), function (b) {
+          $('rec-undo-status').textContent = 'The record book is back to how it was (saved as version ' + b.version + ').';
+          load();
+        });
+      });
+      drawBook();
+    }
+
+    function load() {
+      return N.get('/records/proposals' + ($('rec-all').checked ? '?all=1' : '')).then(function (r) {
+        data = r;
+        book = data.book || [];
+        $('rec-main').hidden = false;
+        drawProposals();
+        if (committee() && !$('rec-book').hidden) { drawBook(); }
+        var last = (data.history || [])[0];
+        $('rec-undo-what').textContent = last ? 'The last change: ' + last.note + ' (' + last.saved_by + ', ' + last.saved_at + ').' : '';
+      }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
+    }
+
+    N.me().then(function (me) {
+      who = me;
+      N.account($('account'), me);
+      if (!me) {
+        $('admin-status').textContent = '';
+        $('admin-signin').hidden = false;
+        N.signIn($('admin-signin'), 'Club records are looked after by club coaches, the committee and administrators. Sign in with your email address.');
+        return;
+      }
+      if (!N.atLeast(me, 'coach')) {
+        $('admin-status').textContent = 'This page is for club coaches, the committee and administrators. ';
+        var a = el('a', null, 'Go to your own page');
+        a.href = N.home(me);
+        $('admin-status').appendChild(a);
+        $('admin-status').appendChild(doc.createTextNode('.'));
+        return;
+      }
+      $('admin-status').hidden = true;
+      $('rec-all').addEventListener('change', load);
+      load().then(function () {
+        if (!data) { return; }
+        setUpClaim();
+        if (committee()) { setUpBook(); }
+      });
+    }, function () { $('admin-status').textContent = 'The club’s server could not be reached.'; });
+    return true;
+  }
+
+  return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
+    flagLabels: flagLabels, eventsFor: eventsFor, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    start: start };
+}));

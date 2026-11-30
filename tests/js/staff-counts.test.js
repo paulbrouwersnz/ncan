@@ -93,6 +93,15 @@ test('families are asked nothing; coaches only about club champs', async () => {
   assert.deepEqual(asked, []);
   await C.start(win, { role: 'coach' }, null);
   assert.deepEqual(asked, ['/club-champs/waiting']);
+  // the committee: club records to ratify too
+  asked.length = 0;
+  win.NCAN.get = (p) => { asked.push(p); return Promise.resolve(p === '/records/waiting' ? { waiting: 3 } : {}); };
+  assert.deepEqual(await C.load(win, { role: 'committee' }), { records: 3 });
+  assert.deepEqual(asked, ['/club-champs/waiting', '/records/waiting']);
+  const [item] = C.waiting({ records: 3 });
+  assert.deepEqual([item.words, item.count, item.href, item.said],
+    ['Records to ratify', 3, '/admin/records/', '3 club records wait for you to ratify']);
+  assert.deepEqual(C.badges({ records: 1 }), { 'admin-count-records': ['1', '1 club record waits for you to ratify'] });
 });
 
 test('club champs: the Saturdays to confirm, linked to that season’s review', () => {
