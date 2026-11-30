@@ -832,7 +832,7 @@
       var tbody = el('tbody');
       shown.forEach(function (r) {
         var tr = el('tr');
-        BOOK_COLS.forEach(function (c) { tr.appendChild(el('td', null, c.cell(r))); });
+        BOOK_COLS.forEach(function (c) { var td = el('td', null, c.cell(r)); td.setAttribute('data-label', c.head); tr.appendChild(td); });
         var td = el('td', 'rec-book-table__act');
         var eb = button('Edit', null, function () { editor(r, tr, eb); });
         eb.setAttribute('aria-expanded', 'false');
@@ -861,11 +861,13 @@
       var next = row.nextElementSibling;
       if (next && next.className === 'rec-book-table__edit') {
         next.parentNode.removeChild(next);
+        row.classList.remove('is-editing');
         toggle.textContent = 'Edit';
         toggle.setAttribute('aria-expanded', 'false');
         return;
       }
       toggle.textContent = 'Cancel';
+      row.classList.add('is-editing');
       toggle.setAttribute('aria-expanded', 'true');
       var editRow = el('tr', 'rec-book-table__edit');
       var cell = el('td');
