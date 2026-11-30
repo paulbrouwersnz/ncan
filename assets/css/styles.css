@@ -4942,8 +4942,7 @@ table.schedule.mship-table { min-width: 0; }
 /* Athlete page: two main sections (track and field; out of stadia), each with subsections */
 .ath-part__head { margin-bottom: 1.6rem; }
 .ath-sub[hidden] { display: none; }
-.ath-sub + .ath-sub { margin-top: 3.5rem; }
-.ath-sub + .ath-sub > .wrap { padding-top: 3rem; border-top: 1px solid var(--line); }
+/* Results, Personal bests and Charts show one at a time, straight under the switch: no rule above them */
 .ath-sub__title { margin: 0 0 .6rem; font-size: clamp(1.35rem, 2.4vw, 1.7rem); color: var(--heading); }
 .ath-sub__title--plain { margin-top: 1.5rem; }
 
