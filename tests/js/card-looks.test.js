@@ -44,10 +44,10 @@ test('meetings get the theme that suits them', () => {
   assert.equal(theme('Kennett Cup Steeples', '2026-08-15', ''), 'steeplechase');
   assert.equal(theme('Canterbury Children\'s Relays and Steeplechase', '2026-02-27', 'Relays'), 'relays');
   assert.equal(theme('NZ Cross Country Championships', '2026-08-01', 'Cross country'), 'national');
-  assert.equal(theme('Bottle Lake Hill Assault', '2026-05-09', 'Cross country'), 'cross-country');
+  assert.equal(theme('Bottle Lake Hill Assault', '2026-05-09', 'Cross country'), 'autumn');     // no cross country theme: the season's
   assert.equal(theme('AC Twilight Meet 3', '2026-11-19', 'Twilight'), 'twilight');
   assert.equal(theme('NZ Masters Games, Dunedin 2026', '2026-02-07', 'Masters'), 'waitangi');   // the holiday wins
-  assert.equal(theme('NZ Masters Games, Dunedin 2026', '2026-02-12', 'Masters'), 'masters');
+  assert.equal(theme('NZ Masters Games, Dunedin 2026', '2026-02-12', 'Masters'), 'summer');      // no Masters theme: the season's
   assert.equal(theme('AC Senior Interclub 3', '2026-10-24', 'Interclub'), 'spring');
   assert.equal(theme('Canterbury Children\'s Interclub', '2027-02-20', 'Interclub'), 'childrens');
   assert.equal(theme('Something', null, ''), 'club');
@@ -107,7 +107,7 @@ test('every theme in every layout keeps the crest, the title and ncan.nz', () =>
       });
     });
   });
-  assert.ok(L.THEMES.length >= 35);
+  assert.ok(L.THEMES.length >= 30);
 });
 
 test('a photo goes under the theme\'s colour; the scoreboard has its own background', () => {

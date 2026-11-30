@@ -1193,6 +1193,128 @@
       groups.map(function (g, i) { return '<g fill="' + MUTED[i] + '" stroke="' + MUTED[i] + '">' + g + '</g>'; }).join('') + '</g>';
     return CONFETTI;
   }
+  /* Twilight: the sun setting behind layered hills on the right, the sky running from
+     deep indigo overhead through violet and rose to a gold glow at the horizon, thin
+     clouds lit from below, and the first few stars coming out faintly up in the dark (none
+     near the sun). The left is darkened so the words stay clear. Drawn on a 1200 x 630
+     grid and halved; seeded, so every card gets the same evening. */
+  var TWILIGHT = null;
+  function twilightSky() {
+    if (TWILIGHT) { return TWILIGHT; }
+    var rnd = fwRng(20261120), SX = 1040, SY = 292, HZ = 296;     // the sun sets in the open top right, clear of the words
+    var stops = function (list) {
+      return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
+    };
+    var dot = function (x, y, r) { return 'M' + r1(x - r) + ' ' + r1(y) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; };
+    // faint stars, only in the darker sky well away from the sun
+    var faint = '', bright = '';
+    for (var i = 0; i < 160; i++) {
+      var x = rnd() * 1200, y = Math.pow(rnd(), 1.6) * 190, far = Math.hypot(x - SX, (y - SY) * 1.4);
+      if (far < 380) { continue; }
+      if (rnd() < 0.12) { bright += dot(x, y, r1(1.3 + rnd() * 0.6)); } else { faint += dot(x, y, r1(0.6 + rnd() * 0.7)); }
+    }
+    // a hill line across the card, gently rolling
+    var hills = function (base, amp, seed) {
+      var d = 'M-20 ' + base;
+      for (var x = -20; x <= 1220; x += 20) {
+        d += 'L' + x + ' ' + r1(base - amp * (0.55 + 0.45 * Math.sin(x / 170 + seed) * Math.sin(x / 61 + seed * 2)) - rnd() * 3);
+      }
+      return d + 'L1220 640L-20 640Z';
+    };
+    // thin clouds near the horizon, lit warm from below
+    var clouds = '';
+    [[760, 236, 220, 7, '#F2A35E', 0.55], [1090, 214, 150, 6, '#F6B26B', 0.5], [900, 186, 260, 5, '#E58A7A', 0.4],
+     [1150, 262, 110, 5, '#FFC47A', 0.6], [600, 262, 160, 4, '#E9926A', 0.35], [1000, 150, 190, 4, '#C9728A', 0.3]].forEach(function (c) {
+      clouds += '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="' + c[2] + '" ry="' + c[3] + '" fill="' + c[4] + '" opacity="' + c[5] + '"/>' +
+                '<ellipse cx="' + (c[0] + 10) + '" cy="' + (c[1] + c[3] * 0.6) + '" rx="' + r1(c[2] * 0.8) + '" ry="' + r1(c[3] * 0.5) + '" fill="#FFE2B0" opacity="' + r1(c[5] * 50) / 100 + '"/>';
+    });
+    var box = 'filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630"';
+    TWILIGHT = '<g transform="scale(.5)"><defs>' +
+      '<linearGradient id="tw-sky" x1="0" y1="0" x2="0" y2="1">' +
+        stops([[0, '#0E1236', 1], [0.16, '#2A2458', 1], [0.27, '#5A3570', 1], [0.36, '#A44E6E', 1], [0.41, '#E27A54', 1], [0.45, '#F7A64C', 1], [0.5, '#FFD08A', 1], [1, '#FFD08A', 1]]) + '</linearGradient>' +
+      '<radialGradient id="tw-glow" gradientUnits="userSpaceOnUse" cx="' + SX + '" cy="' + SY + '" r="520">' +
+        stops([[0, '#FFF2C8', 0.95], [0.08, '#FFD27A', 0.75], [0.3, '#F7934A', 0.35], [0.65, '#C4546A', 0.12], [1, '#7A3A6A', 0]]) + '</radialGradient>' +
+      '<radialGradient id="tw-sun" cx=".5" cy=".5" r=".5">' + stops([[0, '#FFFDF2', 1], [0.6, '#FFF0C0', 1], [0.85, '#FFD27A', 0.9], [1, '#FFB347', 0]]) + '</radialGradient>' +
+      '<linearGradient id="tw-calm" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#0B0E2A', 0.82], [0.4, '#0B0E2A', 0.5], [0.6, '#0B0E2A', 0]]) + '</linearGradient>' +
+      '<filter id="tw-soft" ' + box + '><feGaussianBlur stdDeviation="6"/></filter>' +
+      '<filter id="tw-twinkle" ' + box + '><feGaussianBlur stdDeviation=".8"/></filter>' +
+      '</defs>' +
+      '<rect width="1200" height="630" fill="url(#tw-sky)"/>' +
+      '<rect width="1200" height="630" fill="url(#tw-glow)"/>' +
+      '<path d="' + faint + '" fill="#E6E9FF" opacity=".45"/>' +
+      '<g filter="url(#tw-twinkle)"><path d="' + bright + '" fill="#FFFFFF"/></g><path d="' + bright + '" fill="#FFFFFF" opacity=".7"/>' +
+      '<g filter="url(#tw-soft)">' + clouds + '</g>' +
+      '<circle cx="' + SX + '" cy="' + SY + '" r="62" fill="url(#tw-sun)"/>' +
+      '<circle cx="' + SX + '" cy="' + SY + '" r="36" fill="#FFF8E0"/>' +
+      // hills: far ones hazy and warm, near ones dark
+      '<path d="' + hills(HZ, 26, 1) + '" fill="#7A4A6A" opacity=".85"/>' +
+      '<path d="' + hills(HZ + 40, 44, 3) + '" fill="#45304F"/>' +
+      '<path d="' + hills(HZ + 120, 56, 5) + '" fill="#251B33"/>' +
+      '<path d="' + hills(HZ + 220, 46, 7) + '" fill="#140F1F"/>' +
+      '<rect width="1200" height="630" fill="url(#tw-calm)"/></g>';
+    return TWILIGHT;
+  }
+  /* Trail and hill: a topographic map across the whole card. The terrain is a few uneven
+     peaks, a long ridge, a saddle and a valley, roughened a little, and its contour lines
+     are traced with marching squares, so they crowd on steep slopes and open out on gentle
+     ones. Every fifth line is heavier (an index contour), and a dotted trail winds up
+     through it. The left is darkened so the words stay clear. Drawn on a 1200 x 630 grid
+     and halved. */
+  var TOPO = null;
+  function topoMap() {
+    if (TOPO) { return TOPO; }
+    // [x, y, height, spread x, spread y, turn]: peaks, a ridge, a saddle, a valley
+    var FEATURES = [[1020, 150, 1.0, 150, 110, 0.4], [1090, 400, 0.8, 120, 190, -0.3], [640, 90, 0.62, 230, 80, 0.15],
+                    [330, 470, 0.58, 210, 120, -0.5], [130, 130, 0.42, 140, 150, 0], [760, 430, -0.35, 130, 80, 0.6], [520, 300, 0.3, 160, 90, 1.1]];
+    var height = function (x, y) {
+      var h = 0.06 * Math.sin(x / 53 + y / 71) + 0.05 * Math.sin(x / 37 - y / 29) + 0.03 * Math.sin(x / 19 + y / 23);
+      FEATURES.forEach(function (f) {
+        var c = Math.cos(f[5]), sn = Math.sin(f[5]), dx = x - f[0], dy = y - f[1];
+        var u = (dx * c + dy * sn) / f[3], v = (-dx * sn + dy * c) / f[4];
+        h += f[2] * Math.exp(-(u * u + v * v) / 2);
+      });
+      return h;
+    };
+    var STEP = 12, NX = Math.ceil(1200 / STEP) + 1, NY = Math.ceil(630 / STEP) + 1, H = [];
+    for (var j = 0; j < NY; j++) { H.push([]); for (var i = 0; i < NX; i++) { H[j].push(height(i * STEP, j * STEP)); } }
+    // marching squares: for each level, the segments where the terrain crosses it in each cell
+    var trace = function (lv) {
+      var d = '';
+      var cut = function (x0, y0, h0, x1, y1, h1) { var t = (lv - h0) / (h1 - h0); return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]; };
+      for (var j = 0; j < NY - 1; j++) {
+        for (var i = 0; i < NX - 1; i++) {
+          var x = i * STEP, y = j * STEP, a = H[j][i], b = H[j][i + 1], c = H[j + 1][i + 1], e = H[j + 1][i], pts = [];
+          if ((a < lv) !== (b < lv)) { pts.push(cut(x, y, a, x + STEP, y, b)); }
+          if ((b < lv) !== (c < lv)) { pts.push(cut(x + STEP, y, b, x + STEP, y + STEP, c)); }
+          if ((c < lv) !== (e < lv)) { pts.push(cut(x + STEP, y + STEP, c, x, y + STEP, e)); }
+          if ((e < lv) !== (a < lv)) { pts.push(cut(x, y + STEP, e, x, y, a)); }
+          for (var k = 0; k + 1 < pts.length; k += 2) {
+            d += 'M' + r1(pts[k][0]) + ' ' + r1(pts[k][1]) + 'L' + r1(pts[k + 1][0]) + ' ' + r1(pts[k + 1][1]);
+          }
+        }
+      }
+      return d;
+    };
+    var thin = '', bold = '';
+    for (var n = 0; n < 20; n++) {
+      var lv = -0.2 + n * 0.065;
+      if (n % 5 === 0) { bold += trace(lv); } else { thin += trace(lv); }
+    }
+    var trail = 'M560 640C600 560 680 540 700 480C720 420 640 380 700 330C760 280 900 320 950 260C985 215 960 185 1020 150';
+    TOPO = '<g transform="scale(.5)"><defs>' +
+      '<radialGradient id="tp-light" gradientUnits="userSpaceOnUse" cx="900" cy="200" r="800"><stop offset="0" stop-color="#4A5C38"/>' +
+        '<stop offset="1" stop-color="#2C3922"/></radialGradient>' +
+      '<linearGradient id="tp-calm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#202B18" stop-opacity=".8"/>' +
+        '<stop offset=".42" stop-color="#202B18" stop-opacity=".45"/><stop offset=".62" stop-color="#202B18" stop-opacity="0"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="1200" height="630" fill="url(#tp-light)"/>' +
+      '<path d="' + thin + '" fill="none" stroke="#E9C46A" stroke-width="1.4" stroke-linecap="round" opacity=".32"/>' +
+      '<path d="' + bold + '" fill="none" stroke="#E9C46A" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>' +
+      '<path d="' + trail + '" fill="none" stroke="#F4E3B0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 12" opacity=".85"/>' +
+      '<path d="M1020 138L1032 158H1008Z" fill="#F4E3B0" opacity=".9"/>' +
+      '<rect width="1200" height="630" fill="url(#tp-calm)"/></g>';
+    return TOPO;
+  }
   /* Autumn (Leaves): looking low across a forest floor deep in fallen leaves, with the sun
      breaking through dark trunks and a golden canopy, and a big leaf falling in front.
      The leaves lie in perspective (small and soft far back, big and blurred up close).
@@ -1442,7 +1564,7 @@
     { id: 'interclub', name: 'Interclub', group: 'Event types', bg: '#0B3B2E', band: '#0F4C39', accent: '#FFC629', soft: '#B8D4C8', text: '#FFFFFF',
       eyebrow: 'INTERCLUB', art: ['#FFC629', '#FFFFFF', '#0072B5', '#E8443A'].map(function (c, i) { return R(262 + i * 15, 0, 10, 52, c, 0.9); }).join('') },
     { id: 'twilight', name: 'Twilight', group: 'Event types', bg: '#1B1F4B', band: '#272C63', accent: '#FF9F43', soft: '#C6C9EE', text: '#FFFFFF',
-      eyebrow: 'TWILIGHT MEET', art: P('308,0 330,0 258,94 230,94', '#fff', 'opacity=".07"') + P('275,0 292,0 198,94 176,94', '#fff', 'opacity=".05"') + C(316, 8, 4, '#fff') },
+      eyebrow: 'TWILIGHT MEET', art: '', scene: twilightSky },
     { id: 'relays', name: 'Relays', group: 'Event types', bg: '#0E3F6E', band: '#174F85', accent: '#FF8A3D', soft: '#C9DCF0', text: '#FFFFFF',
       eyebrow: 'RELAYS', art: baton(268, 4, '#FF8A3D') + baton(292, 6, '#FFD34D') + baton(316, 8, '#fff') },
     { id: 'steeplechase', name: 'Steeplechase', group: 'Event types', bg: '#0D4B5C', band: '#165C6F', accent: '#7EE0F2', soft: '#CDE7EE', text: '#FFFFFF',
@@ -1450,18 +1572,8 @@
     { id: 'throws', name: 'Throws', group: 'Event types', bg: '#3A2A1E', band: '#4A372A', accent: '#F2B33D', soft: '#E5D6C6', text: '#FFFFFF',
       eyebrow: 'THROWS', art: L(270, 52, 318, 4, '#F2B33D', 1.5) + L(270, 52, 330, 30, '#F2B33D', 1.5) +
         '<path d="M300 22 A40 40 0 0 1 308 40" fill="none" stroke="#F2B33D" stroke-dasharray="3 3"/>' + C(270, 52, 4, '#F2B33D') },
-    { id: 'masters', name: 'Masters', group: 'Event types', bg: '#4A1942', band: '#5C2453', accent: '#E3A869', soft: '#E5CFE0', text: '#FFFFFF',
-      eyebrow: 'MASTERS', art: C(292, 26, 20, 'none', 1, 'stroke="#E3A869" stroke-width="3"') + C(292, 26, 12, '#E3A869', 0.5) },
-    { id: 'schools', name: 'Schools', group: 'Event types', bg: '#13315C', band: '#1C4378', accent: '#F2C14E', soft: '#C8D6EA', text: '#FFFFFF',
-      eyebrow: 'SCHOOLS ATHLETICS', art: [30, 60, 90, 120].map(function (y) { return L(0, y, 330, y, '#fff', 1, 0.06); }).join('') + star(300, 24, 9, '#F2C14E') },
-    { id: 'cross-country', name: 'Cross country', group: 'Event types', bg: '#3B2F25', band: '#4A3B2E', accent: '#FF4FA3', soft: '#E2D6C8', text: '#FFFFFF',
-      eyebrow: 'CROSS COUNTRY', art: [[262, 20], [286, 34], [310, 18]].map(function (p) { return C(p[0], p[1], 5, '#FF4FA3'); }).join('') },
-    { id: 'road', name: 'Road', group: 'Event types', bg: '#25282B', band: '#33373B', accent: '#FFD34D', soft: '#C9CDD1', text: '#FFFFFF',
-      eyebrow: 'ROAD RACE', art: L(250, 40, 330, 40, '#FFD34D', 3, 1, 'stroke-dasharray="14 9"') },
     { id: 'trail', name: 'Trail and hill', group: 'Event types', bg: '#35432A', band: '#435436', accent: '#E9C46A', soft: '#D6DEC9', text: '#FFFFFF',
-      eyebrow: 'TRAIL RUN', art: [0, 1, 2, 3].map(function (i) {
-        return '<ellipse cx="292" cy="30" rx="' + (14 + i * 11) + '" ry="' + (9 + i * 7) + '" fill="none" stroke="#E9C46A" opacity=".3"/>';
-      }).join('') }
+      eyebrow: 'TRAIL RUN', art: '', scene: topoMap }
   ];
   var BY_ID = {};
   THEMES.forEach(function (t) { BY_ID[t.id] = t; });
@@ -1612,12 +1724,8 @@
     if (/steeple/i.test(name) && !/relay/i.test(name)) { return pick('steeplechase', 'kind'); }
     if (/relay/i.test(name) || type === 'relays') { return pick('relays', 'kind'); }
     var course = courseOf(meeting);
-    if (course === 'cross-country') { return pick('cross-country', 'kind'); }
-    if (course === 'road') { return pick('road', 'kind'); }
     if (course === 'trail') { return pick('trail', 'kind'); }
     if (/twilight|friday night lights/i.test(name) || type === 'twilight') { return pick('twilight', 'kind'); }
-    if (/masters/i.test(name) || type === 'masters') { return pick('masters', 'kind'); }
-    if (/school|aims/i.test(name) || type === 'school') { return pick('schools', 'kind'); }
     if (/children/i.test(name)) { return pick('childrens', 'kind'); }
     var sn = season(d);
     if (sn) { return pick(sn, 'season'); }
@@ -1628,7 +1736,7 @@
     'new-year': 'ticket', christmas: 'ticket', 'christmas-green': 'ticket', 'christmas-gold': 'ticket', 'canterbury-anniversary': 'ticket',
     colgate: 'poster', childrens: 'poster', teddy: 'poster', summer: 'poster',
     halloween: 'big-number', combined: 'big-number', throws: 'big-number',
-    'cross-country': 'race-bib', road: 'race-bib', trail: 'race-bib', relays: 'race-bib', steeplechase: 'race-bib',
+    trail: 'race-bib', relays: 'race-bib', steeplechase: 'race-bib',
     champs: 'podium', 'south-island': 'podium', national: 'podium'
   };
   function featureFor(counts) {
