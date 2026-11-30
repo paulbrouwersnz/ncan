@@ -41,6 +41,31 @@
     var p = String(iso || '').split('-');
     return p.length === 3 ? +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0] : '';
   }
+  /* PBs. parkrun's own PB? mark (r.pb) is a course PB: the fastest at that course so far.
+     An overall PB (r.best) is the fastest at any course so far, worked out here: parkrun
+     (5 km) and junior parkrun (2 km) each on their own. The first run counts, as it does
+     at parkrun. */
+  function markBests(results) {
+    [false, true].forEach(function (junior) {
+      var best = Infinity;
+      results.filter(function (r) { return !r.junior === !junior; }).sort(oldest).forEach(function (r) {
+        r.best = r.seconds < best;
+        if (r.best) { best = r.seconds; }
+      });
+    });
+  }
+  function pbWords(r) {
+    return r.best ? 'overall PB' : r.pb ? 'course PB' : '';
+  }
+  // a five-pointed star's path, point up, at (x, y): `out` its points' reach
+  function starPath(x, y, out) {
+    var d = '';
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? out * 0.45 : out;
+      d += (i ? 'L' : 'M') + (x + rad * Math.cos(a)).toFixed(1) + ',' + (y + rad * Math.sin(a)).toFixed(1);
+    }
+    return d + 'Z';
+  }
   function fastest(rs) { return rs.reduce(function (b, r) { return !b || r.seconds < b.seconds ? r : b; }, null); }
   function oldest(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }
 
@@ -51,7 +76,8 @@
     var by = {};
     results.forEach(function (r) { (by[r.event] = by[r.event] || []).push(r); });
     var courses = Object.keys(by).map(function (e) {
-      return { event: e, junior: by[e][0].junior, runs: by[e].length, best: fastest(by[e]) };
+      return { event: e, junior: by[e][0].junior, runs: by[e].length, best: fastest(by[e]),
+               latest: by[e].reduce(function (b, r) { return !b || r.date > b.date ? r : b; }, null) };
     }).sort(function (a, b) { return b.runs - a.runs || a.event.localeCompare(b.event); });
     var aged = results.filter(function (r) { return typeof r.age_grade === 'number'; });
     return {
@@ -170,6 +196,7 @@
   function ageSpec(rs) {
     return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
              lines: [{ name: 'Age grade', colour: 0, line: true, runs: rs.slice().sort(oldest) }],
+             overallOnly: true,   // overall PBs only: a course PB isn't much on this chart
              value: function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
              label: function (v) { return Math.round(v) + '%'; }, lower: false,
              note: 'Age grade compares a time with the best for that age and gender: higher is better, whatever the age.' };
@@ -221,13 +248,18 @@
           points: runs.map(function (r) { return X(r.date).toFixed(1) + ',' + Y(spec.value(r)).toFixed(1); }).join(' ') }));
       }
       runs.forEach(function (r) {
-        var dot = svg('circle', { cx: X(r.date), cy: Y(spec.value(r)), r: r.pb ? 5.5 : 3.5,
-          class: 'parkrun-dot parkrun-dot--' + line.colour + (r.pb ? ' parkrun-dot--pb' : '') });
-        dot.appendChild(svg('title', null, r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)) + (r.pb ? ' (PB)' : '')));
+        // an overall PB a star, a course PB a ringed dot (both yellow-edged), the rest a dot
+        var cls2 = 'parkrun-dot parkrun-dot--' + line.colour, coursePb = r.pb && !spec.overallOnly;
+        var dot = r.best
+          ? svg('path', { d: starPath(X(r.date), Y(spec.value(r)), 8.5), class: cls2 + ' parkrun-dot--best' })
+          : svg('circle', { cx: X(r.date), cy: Y(spec.value(r)), r: coursePb ? 5.5 : 3.5,
+                            class: cls2 + (coursePb ? ' parkrun-dot--pb' : '') });
+        var said = r.best || coursePb ? pbWords(r) : '';
+        dot.appendChild(svg('title', null, r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)) + (said ? ' (' + said + ')' : '')));
         if (opts.pick) {
           dot.setAttribute('tabindex', '0');
           dot.setAttribute('role', 'button');
-          dot.setAttribute('aria-label', r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)));
+          dot.setAttribute('aria-label', r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)) + (said ? ', ' + said : ''));
           var go = function () { opts.pick(r, dot); };
           dot.addEventListener('click', go);
           // pointing (or tabbing) only picks it in the enlarged chart; on the page, a
@@ -281,13 +313,22 @@
       }
       key.appendChild(li);
     });
-    if (shown(spec).some(function (r) { return r.pb; })) {
-      var pb = el('li', 'parkrun-key__pb');
-      pb.appendChild(el('span', 'parkrun-key__mark parkrun-key__mark--pb'));
-      pb.appendChild(document.createTextNode('A new parkrun PB at the time'));
-      pb.dataset.words = 'A new parkrun PB at the time';
-      key.appendChild(pb);
-    }
+    var marks = function (cls, words) {
+      var li = el('li', 'parkrun-key__pb');
+      var m = el('span', 'parkrun-key__mark ' + cls);
+      if (cls === 'parkrun-key__mark--best') {
+        m.dataset.shape = 'star';
+        var s = svg('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' });
+        s.appendChild(svg('path', { d: starPath(10, 10.8, 8.6) }));
+        m.appendChild(s);
+      }
+      li.appendChild(m);
+      li.appendChild(document.createTextNode(words));
+      li.dataset.words = words;
+      key.appendChild(li);
+    };
+    if (shown(spec).some(function (r) { return r.best; })) { marks('parkrun-key__mark--best', 'A new overall PB at the time'); }
+    if (!spec.overallOnly && shown(spec).some(function (r) { return r.pb && !r.best; })) { marks('parkrun-key__mark--pb', 'A new course PB at the time'); }
     return key;
   }
 
@@ -419,7 +460,10 @@
       return;
     }
     box.appendChild(el('p', 'ath-zoom__mark', clock(r.seconds)));
-    if (r.pb) { box.appendChild(el('p', 'ath-zoom__tags', 'A new parkrun PB at the time')); }
+    if (r.best || r.pb) {
+      box.appendChild(el('p', 'ath-zoom__tags', r.best && r.pb ? 'A new overall PB at the time, and a course PB'
+        : r.best ? 'A new overall PB at the time' : 'A new course PB at the time'));
+    }
     var dl = el('dl', 'ath-zoom__facts');
     [['Course', r.event + (r.junior ? ' (2 km)' : '')], ['Date', day(r.date)], ['Pace', paceText(pace(r))],
      ['Run', r.run ? '#' + r.run : ''], ['Place', r.pos ? String(r.pos) : ''],
@@ -566,13 +610,21 @@
     return n + s;
   }
   // the tab's lede: the latest result, e.g. "Latest: Riverside parkrun, 6 Dec 2026: 22:15,
-  // 12th, 61.4% age grade. A new PB."
+  // 12th, 61.4% age grade. A new overall PB."
   function latestWords(r) {
     if (!r) { return 'No parkrun results yet.'; }
     var bits = [r.time || clock(r.seconds)];
     if (r.pos) { bits.push(ordinal(r.pos)); }
     if (typeof r.age_grade === 'number') { bits.push(r.age_grade.toFixed(1) + '% age grade'); }
-    return 'Latest: ' + r.event + ', ' + day(r.date) + ': ' + bits.join(', ') + '.' + (r.pb ? ' A new PB.' : '');
+    return 'Latest: ' + r.event + ', ' + day(r.date) + ': ' + bits.join(', ') + '.' + (pbWords(r) ? ' A new ' + pbWords(r) + '.' : '');
+  }
+
+  // the run's results page at parkrun: the course's results link (".../riverlution/results/")
+  // and the run's number; only parkrun's own https addresses
+  function runUrl(r) {
+    var u = r && r.event_url;
+    if (!u || !r.run || !/^https:\/\/www\.parkrun\.[a-z.]+\/[^?#]*results\/$/.test(u)) { return ''; }
+    return u + r.run + '/';
   }
 
   // the athlete page's parkrun tab
@@ -583,8 +635,16 @@
     out.textContent = '';
     var rs = data.results || [];
     var first = (name || '').split(' ')[0] || 'This athlete';
+    markBests(rs);
     var sum = summary(rs);
-    $('parkrun-lede').textContent = latestWords(sum.latest);
+    var lede = $('parkrun-lede'), link = runUrl(sum.latest);
+    lede.textContent = latestWords(sum.latest);
+    if (link) {   // "Latest" links to that run's results at parkrun
+      lede.textContent = lede.textContent.replace(/^Latest/, '');
+      var a = el('a', null, 'Latest');
+      a.href = link; a.target = '_blank'; a.rel = 'noopener';
+      lede.insertBefore(a, lede.firstChild);
+    }
     if ('id' in data && data.id) {
       var up = updater(data, first);
       if (message) { up.querySelector('.parkrun-update__said').textContent = message + ' ' + up.querySelector('.parkrun-update__said').textContent; }
@@ -625,34 +685,51 @@
   /* Each course: its parkruns, best time and when. Each heading sorts the table (again to
      turn it round), as on the results table; most parkruns first to start with. */
   var courseSort = { key: 'parkruns', dir: -1 };
-  var COURSE_COLS = {
-    Course: function (co) { return co.event.toLowerCase(); },
-    parkruns: function (co) { return co.runs; },
-    Best: function (co) { return co.best ? co.best.seconds : Infinity; },
-    On: function (co) { return co.best ? co.best.date : ''; }
-  };
+  // [key, heading, what it sorts by]: Best and On, then the latest run there and its day
+  var COURSE_COLS = [
+    ['Course', 'Course', function (co) { return co.event.toLowerCase(); }],
+    ['parkruns', 'parkruns', function (co) { return co.runs; }],
+    ['Best', 'Best', function (co) { return co.best ? co.best.seconds : Infinity; }],
+    ['BestOn', 'On', function (co) { return co.best ? co.best.date : ''; }],
+    ['Latest', 'Latest', function (co) { return co.latest ? co.latest.seconds : Infinity; }],
+    ['LatestOn', 'On', function (co) { return co.latest ? co.latest.date : ''; }]
+  ];
+  // a time linking to parkrun's results for that day, when there's a link
+  function runCell(r) {
+    var td = el('td');
+    var link = r && r.event_url ? r.event_url.replace(/results\/?$/, 'results/') + (r.run ? r.run + '/' : '') : '';
+    if (link) {
+      var a = el('a', null, clock(r.seconds));
+      a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.title = 'parkrun’s results for that day';
+      td.appendChild(a);
+    } else if (r) { td.textContent = clock(r.seconds); }
+    return td;
+  }
   function courseTable(wrap, courses) {
     wrap.textContent = '';
-    var by = COURSE_COLS[courseSort.key];
+    var by = COURSE_COLS.filter(function (c) { return c[0] === courseSort.key; })[0][2];
     var rows = courses.slice().sort(function (a, b) {
       var x = by(a), y = by(b);
       return (x < y ? -1 : x > y ? 1 : 0) * courseSort.dir || a.event.localeCompare(b.event);
     });
     var table = el('table', 'schedule parkrun-courses');
-    table.setAttribute('aria-label', 'Best time at each parkrun course');
+    table.setAttribute('aria-label', 'Best and latest time at each parkrun course');
     var head = el('tr');
-    Object.keys(COURSE_COLS).forEach(function (w) {
+    COURSE_COLS.forEach(function (col) {
+      var w = col[0];
       var th = el('th');
       th.scope = 'col';
       var on = courseSort.key === w;
       if (on) { th.setAttribute('aria-sort', courseSort.dir > 0 ? 'ascending' : 'descending'); }
-      var b = el('button', 'ath-sort' + (on ? ' is-active' : ''), w);
+      var b = el('button', 'ath-sort' + (on ? ' is-active' : ''), col[1]);
+      if (w === 'BestOn') { b.setAttribute('aria-label', 'Best on'); }
+      if (w === 'LatestOn') { b.setAttribute('aria-label', 'Latest on'); }
       b.type = 'button';
       b.appendChild(el('span', 'ath-sort__arrow', on ? (courseSort.dir > 0 ? '▲' : '▼') : '↕'));
       b.addEventListener('click', function () {
         // a new column starts the way that reads best: names A to Z, the fastest first,
         // the most parkruns and the newest first
-        courseSort = on ? { key: w, dir: -courseSort.dir } : { key: w, dir: w === 'Course' || w === 'Best' ? 1 : -1 };
+        courseSort = on ? { key: w, dir: -courseSort.dir } : { key: w, dir: w === 'Course' || w === 'Best' || w === 'Latest' ? 1 : -1 };
         courseTable(wrap, courses);
         var again = wrap.querySelector('.ath-sort.is-active');
         if (again) { again.focus(); }
@@ -668,15 +745,10 @@
       cname.scope = 'row';
       tr.appendChild(cname);
       tr.appendChild(el('td', null, String(co.runs)));
-      var best = el('td');
-      if (co.best && co.best.event_url) {
-        var a = el('a', null, clock(co.best.seconds));
-        a.href = co.best.event_url.replace(/results\/?$/, 'results/') + (co.best.run ? co.best.run + '/' : '');
-        a.target = '_blank'; a.rel = 'noopener'; a.title = 'parkrun’s results for that day';
-        best.appendChild(a);
-      } else if (co.best) { best.textContent = clock(co.best.seconds); }
-      tr.appendChild(best);
+      tr.appendChild(runCell(co.best));
       tr.appendChild(el('td', null, co.best ? day(co.best.date) : ''));
+      tr.appendChild(runCell(co.latest));
+      tr.appendChild(el('td', null, co.latest ? day(co.latest.date) : ''));
       body.appendChild(tr);
     });
     table.appendChild(body);

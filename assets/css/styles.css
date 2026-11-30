@@ -5379,6 +5379,11 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-key li { display: inline-flex; align-items: center; gap: .4rem; }
 .parkrun-key__mark { width: .8rem; height: .8rem; border-radius: 50%; background: var(--pr); display: inline-block; }
 .parkrun-key__mark--pb { background: var(--bg); border: 2.5px solid #f2c230; }
+/* an overall PB: a star, yellow-edged, over its course's colour */
+.parkrun-dot--best { stroke: #f2c230; stroke-width: 2; stroke-linejoin: round; }
+.parkrun-key__mark--best { background: none; border-radius: 0; width: 1rem; height: 1rem; }
+.parkrun-key__mark--best svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.parkrun-key__mark--best path { fill: var(--bg); stroke: #f2c230; stroke-width: 2.2; stroke-linejoin: round; }
 /* a course picked in the key: the others fade */
 .parkrun-series { transition: opacity .15s; }
 .parkrun-chart__svg.is-keying .parkrun-series:not(.is-lit) { opacity: .12; }
