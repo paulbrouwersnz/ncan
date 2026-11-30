@@ -1315,98 +1315,115 @@
       '<rect width="1200" height="630" fill="url(#tp-calm)"/></g>';
     return TOPO;
   }
-  /* Steeplechase: a blue track sweeping round a bend, seen low from the side, white lane
-     lines curving away, with the wide green infield inside the bend and trees along the
-     far side under a soft evening sky. The water jump stands in the infield, off the
-     lanes; it is the theme's corner picture (steepleArt), so words keep clear of it. The
-     left is darkened so the words stay clear. Drawn on a 1200 x 630 grid and halved. */
+  /* Steeplechase: a 400 m track seen from up in the stand beside the home straight, every
+     part in one true perspective. The track is measured in metres (36.5 m bends, eight
+     1.22 m lanes, 84.39 m straights) on the ground plane and projected through a single
+     camera, so the lanes, the sealed apron inside the right bend, the water pit and its
+     barrier all recede
+     together. The water jump (a 3.66 m pit, deep at the barrier and rising to track level,
+     with the 0.914 m barrier at its start) stands on the sealed apron inside the bend; it
+     is the theme's corner picture (art), so words keep clear of it, and the track is the
+     background (scene), seen from high enough that the horizon is above the card. The
+     left is darkened so the words stay clear. */
   var STEEPLE = null;
-  function steepleJump() {
+  function steepleGeo() {
     if (STEEPLE) { return STEEPLE; }
-    var rnd = fwRng(20260815), HZ = 70;
+    // the camera: at the origin, CAM m up in the stand, looking along +z; F the focal length, HZ the horizon (1200 x 630 grid)
+    var CAM = 16, F = 3000, HZ = -525, MID = 540;      // looking down from high in the stand: the horizon is above the card
+    var proj = function (x, z, y) { return [MID + F * x / z, HZ + F * (CAM - (y || 0)) / z]; };
+    var P = function (p) { return r1(p[0]) + ' ' + r1(p[1]); };
+    var poly = function (pts) { return pts.map(function (q, i) { return (i ? 'L' : 'M') + P(q); }).join('') + 'Z'; };
+    // the track: the straights run across the view; the right bend round (CX, CZ), the left one 84.39 m to its left
+    var CX = -12.6, CZ = 84.7, STRAIGHT = 84.39, R0 = 36.5, LANE = 1.22;
+    // a point r metres out from the inside of the track, at u (0 to 1 round the whole oval): the near straight left
+    // to right, the right bend, the far straight right to left, the left bend
+    var oval = function (r, u) {
+      var L = Math.PI * r, total = 2 * L + 2 * STRAIGHT, d = u * total, a;
+      if (d < STRAIGHT) { return [CX - STRAIGHT + d, CZ - r]; }
+      d -= STRAIGHT; if (d < L) { a = -Math.PI / 2 + d / r; return [CX + r * Math.cos(a), CZ + r * Math.sin(a)]; }
+      d -= L; if (d < STRAIGHT) { return [CX - d, CZ + r]; }
+      d -= STRAIGHT; a = Math.PI / 2 + d / r; return [CX - STRAIGHT + r * Math.cos(a), CZ + r * Math.sin(a)];
+    };
+    var ring = function (r, n) {
+      var pts = [];
+      for (var i = 0; i <= n; i++) { var g = oval(r, i / n); pts.push(proj(g[0], g[1])); }
+      return pts;
+    };
+    var lanes = '';
+    for (var l = 0; l <= 8; l++) { lanes += poly(ring(R0 + l * LANE, 360)).replace(/Z$/, ''); }
+    // the right bend, as an arc round its centre from angle a0 to a1, r metres out
+    var arc = function (r, a0, a1, n) {
+      var pts = [];
+      for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; pts.push(proj(CX + r * Math.cos(a), CZ + r * Math.sin(a))); }
+      return pts;
+    };
+    // the sealed apron inside the right bend, where the steeplechase lane runs, 24 m to 36.5 m out
+    var apron = arc(R0, -Math.PI / 2, Math.PI / 2, 90).concat(arc(24, Math.PI / 2, -Math.PI / 2, 90));
+    var steepleLane = poly(arc(27.5, -Math.PI * 0.45, Math.PI * 0.45, 80)).replace(/Z$/, '') + poly(arc(31.2, -Math.PI * 0.45, Math.PI * 0.45, 80)).replace(/Z$/, '');
+    // the water jump: centred on the steeplechase lane, at angle AP round the right bend
+    var AP = -0.581, RC = 29.35, W = 3.66, LEN = 3.66;
+    var cAt = function (along, out, y) {        // along the running direction from the barrier, out from the centre of the bend
+      var a = AP + along / RC, r = RC + out;
+      return proj(CX + r * Math.cos(a), CZ + r * Math.sin(a), y);
+    };
+    var rim = 0.25, pool = [cAt(0, -W / 2), cAt(LEN, -W / 2), cAt(LEN, W / 2), cAt(0, W / 2)];
+    var water = [cAt(rim, -W / 2 + rim), cAt(LEN - rim, -W / 2 + rim), cAt(LEN - rim, W / 2 - rim), cAt(rim, W / 2 - rim)];
+    // the barrier: a 0.127 m square beam with its top at 0.914 m, across the lane at the pit's start, in black and white stripes
+    var H = 0.914, T = 0.127, N = 7, faces = { white: '', black: '', top: '' }, legs = '';
+    for (var s = 0; s < N; s++) {
+      var o0 = -W / 2 + W * s / N, o1 = -W / 2 + W * (s + 1) / N, k = s % 2 ? 'black' : 'white';
+      faces[k] += poly([cAt(-0.06, o0, H), cAt(-0.06, o1, H), cAt(-0.06, o1, H - T), cAt(-0.06, o0, H - T)]);
+      faces.top += poly([cAt(-0.06, o0, H), cAt(-0.06, o1, H), cAt(-0.06 - T, o1, H), cAt(-0.06 - T, o0, H)]);
+    }
+    // its legs: two uprights near the ends, each on a foot reaching back along the approach
+    [-W / 2 + 0.3, W / 2 - 0.3].forEach(function (o) {
+      legs += poly([cAt(-0.1, o - 0.05, H - T), cAt(-0.1, o + 0.05, H - T), cAt(-0.1, o + 0.05, 0), cAt(-0.1, o - 0.05, 0)]) +
+              poly([cAt(-0.1, o - 0.05, 0.08), cAt(-0.1, o + 0.05, 0.08), cAt(-1.2, o + 0.05, 0), cAt(-1.2, o - 0.05, 0)]) +
+              poly([cAt(-0.1, o - 0.04, H * 0.55), cAt(-0.1, o + 0.04, H * 0.55), cAt(-0.9, o + 0.04, 0), cAt(-0.9, o - 0.04, 0)]);
+    });
+    // the barrier mirrored in the water, just beyond it
+    var refl = '';
+    for (var m = 1; m < N; m += 2) {
+      var q0 = -W / 2 + W * m / N, q1 = -W / 2 + W * (m + 1) / N;
+      refl += poly([cAt(0.35, q0), cAt(0.35, q1), cAt(0.8, q1), cAt(0.8, q0)]);
+    }
+    var ripples = '';
+    [[1.2, -0.8, 0.5], [2.1, 0.6, 0.6], [2.8, -0.2, 0.45], [1.7, 1.2, 0.4]].forEach(function (r) {
+      var a = cAt(r[0], r[1] - r[2]), b = cAt(r[0] - 0.12, r[1]), c = cAt(r[0], r[1] + r[2]);
+      ripples += 'M' + P(a) + 'Q' + P(b) + ' ' + P(c);
+    });
+    // the pit's bounds on the card, for the words to keep clear of (corner-picture grid: the 1200 grid / (2 x 600 / 330))
+    var all = pool.concat([cAt(-1.2, -W / 2, 0), cAt(-0.06, -W / 2, H), cAt(-0.06, W / 2, H), cAt(-1.2, W / 2, 0)]);
+    var xs = all.map(function (q) { return q[0]; }), ys = all.map(function (q) { return q[1]; }), G = 1200 / 330;
+    var box = [Math.floor(Math.min.apply(null, xs) / G) - 2, Math.max(0, Math.floor(Math.min.apply(null, ys) / G) - 2),
+               Math.ceil(Math.max.apply(null, xs) / G) + 2, Math.ceil(Math.max.apply(null, ys) / G) + 2];
     var stops = function (list) {
       return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
     };
-    // the bend: ellipses round a centre off the right; the track lies between the inner and outer, the infield inside
-    var CX = 1500, CY = 90;
-    var ell = function (rx, ry) { return 'M' + (CX - rx) + ' ' + CY + 'a' + rx + ' ' + ry + ' 0 1 0 ' + (2 * rx) + ' 0a' + rx + ' ' + ry + ' 0 1 0 ' + (-2 * rx) + ' 0Z'; };
-    var IN = [820, 330], OUT = [1560, 700], lanes = '';
-    for (var l = 0; l <= 8; l++) {
-      var t = l / 8, rx = IN[0] + (OUT[0] - IN[0]) * t, ry = IN[1] + (OUT[1] - IN[1]) * t;
-      lanes += '<path d="' + ell(rx, ry) + '" fill="none" stroke="#FFFFFF" stroke-width="' + r1(2 + t * 3.5) + '" opacity=".9"/>';
-    }
-    // the far side: a line of trees, rounded and pointed, with a few pines on the right
-    var trees = 'M-10 ' + HZ;
-    for (var x = -10; x <= 1210; x += 9) {
-      var tall = x > 980 && (Math.floor(x / 9) % 5 === 0) ? 30 + rnd() * 16 : 10 + 7 * Math.sin(x / 47) + rnd() * 6;
-      trees += 'L' + x + ' ' + r1(HZ - tall);
-    }
-    trees += 'L1210 ' + HZ + 'Z';
-    STEEPLE = '<g transform="scale(.5)"><defs>' +
-      '<linearGradient id="st-sky" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#8FA6C4', 1], [1, '#F0D7BC', 1]]) + '</linearGradient>' +
-      '<linearGradient id="st-track" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#3E74C8', 1], [1, '#1E57B0', 1]]) + '</linearGradient>' +
-      '<linearGradient id="st-grass" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#6FA556', 1], [1, '#4F8A3E', 1]]) + '</linearGradient>' +
+    var TRACK = '#2F68BF', SEALED = '#2B61B3';
+    var scene = '<g transform="scale(.5)"><defs>' +
+      '<linearGradient id="st-grass" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#5E8F4A', 1], [1, '#4C8A3B', 1]]) + '</linearGradient>' +
       '<linearGradient id="st-calm" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#082F3B', 0.85], [0.42, '#082F3B', 0.55], [0.6, '#082F3B', 0]]) + '</linearGradient>' +
-      '<clipPath id="st-ground"><rect y="' + HZ + '" width="1200" height="' + (630 - HZ) + '"/></clipPath>' +
       '</defs>' +
-      '<rect width="1200" height="' + (HZ + 2) + '" fill="url(#st-sky)"/>' +
-      '<path d="' + trees + '" fill="#3A4A3C"/>' +
-      '<g clip-path="url(#st-ground)">' +
-        '<rect y="' + HZ + '" width="1200" height="' + (630 - HZ) + '" fill="#4F8A3E"/>' +
-        '<path d="' + ell(OUT[0], OUT[1]) + ell(IN[0], IN[1]) + '" fill="url(#st-track)" fill-rule="evenodd"/>' +
-        '<path d="' + ell(IN[0], IN[1]) + '" fill="url(#st-grass)"/>' + lanes +
-      '</g>' +
+      '<rect width="1200" height="630" fill="url(#st-grass)"/>' +
+      '<path d="' + poly(ring(R0 + 8 * LANE, 360)) + poly(ring(R0, 360)) + '" fill="' + TRACK + '" fill-rule="evenodd"/>' +
+      '<path d="' + poly(apron) + '" fill="' + SEALED + '"/>' +
+      '<path d="' + lanes + '" fill="none" stroke="#FFFFFF" stroke-width="2.2" opacity=".9"/>' +
+      '<path d="' + steepleLane + '" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".75"/>' +
       '<rect width="1200" height="630" fill="url(#st-calm)"/></g>';
+    var art = '<g transform="scale(' + r1(1000 / G) / 1000 + ')"><defs><linearGradient id="sta-water" gradientUnits="userSpaceOnUse" x1="' + P(cAt(0, 0)).replace(' ', '" y1="') +
+        '" x2="' + P(cAt(LEN, 0)).replace(' ', '" y2="') + '"><stop offset="0" stop-color="#245C78"/><stop offset=".55" stop-color="#6FA6BE"/>' +
+        '<stop offset="1" stop-color="#C7DFE8"/></linearGradient><clipPath id="sta-pool"><path d="' + poly(water) + '"/></clipPath></defs>' +
+      '<path d="' + poly(pool) + '" fill="#C4C1B9" stroke="#8E8B84" stroke-width="1.2"/>' +
+      '<path d="' + poly(water) + '" fill="url(#sta-water)"/>' +
+      '<g clip-path="url(#sta-pool)"><path d="' + refl + '" fill="#13232B" opacity=".2"/>' +
+        '<path d="' + ripples + '" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".55" stroke-linecap="round"/></g>' +
+      '<path d="' + legs + '" fill="#23272C"/>' +
+      '<path d="' + faces.top + '" fill="#D9D9D4"/><path d="' + faces.white + '" fill="#F4F4F0"/><path d="' + faces.black + '" fill="#1E2226"/></g>';
+    STEEPLE = { scene: scene, art: art, box: box };
     return STEEPLE;
   }
-  /* The water jump, standing in the infield, in the top right corner on the corner-picture
-     grid (330 x 173): a short blue approach off the track leads to the heavy barrier,
-     striped black and white in perspective on its angled legs, at the far edge of the pool;
-     the water slopes from deep by the barrier to shallow at the near end, where a blue
-     landing strip leads on. The barrier's stripes are mirrored in the water, with a few
-     ripples. */
-  function steepleArt() {
-    var pt = function (p) { return r1(p[0]) + ' ' + r1(p[1]); };
-    var quad = function (a, b, c, d) { return 'M' + pt(a) + 'L' + pt(b) + 'L' + pt(c) + 'L' + pt(d) + 'Z'; };
-    var lerp = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-    var A = [258, 33], B = [316, 27], C = [324, 52], D = [265, 58];       // far left, far right, near right, near left
-    var a2 = lerp(A, C, 0.05), b2 = lerp(B, D, 0.05), c2 = lerp(C, A, 0.04), d2 = lerp(D, B, 0.04);
-    // the approach (behind the barrier) and the landing strip (in front of the pool), both track blue
-    var approach = quad([257, 26], [316, 20], B, A), landing = quad(D, C, [326, 60], [266, 66]);
-    var L0 = [256, 16], L1 = [316, 10], TH = 4, N = 9, white = '', black = '', refl = '';
-    for (var s = 0; s < N; s++) {
-      var p0 = lerp(L0, L1, s / N), p1 = lerp(L0, L1, (s + 1) / N), th0 = TH * (1 - 0.2 * s / N), th1 = TH * (1 - 0.2 * (s + 1) / N);
-      var face = quad(p0, p1, [p1[0], p1[1] + th1], [p0[0], p0[1] + th0]);
-      if (s % 2) { black += face; } else { white += face; }
-      if (s % 2) {        // the stripe mirrored in the water, just below the far edge
-        var q0 = lerp(a2, b2, s / N), q1 = lerp(a2, b2, (s + 1) / N);
-        refl += quad(q0, q1, [q1[0], q1[1] + th1 * 0.8], [q0[0], q0[1] + th0 * 0.8]);
-      }
-    }
-    // each leg: an upright down to the pool's far edge
-    var leg = function (t) {
-      var p = lerp(L0, L1, t), foot = lerp(A, B, t)[1], x = p[0], y = p[1] + TH;
-      // the upright, and a short foot along the ground at its base
-      return quad([x - 0.8, y], [x + 0.8, y], [x + 0.8, foot], [x - 0.8, foot]) +
-             quad([x - 3.5, foot - 0.4], [x + 3.5, foot - 1.1], [x + 3.5, foot + 0.3], [x - 3.5, foot + 1]);
-    };
-    var legs = leg(0.08) + leg(0.92);
-    var ripples = '';
-    [[0.3, 0.45, 5], [0.62, 0.6, 6], [0.45, 0.8, 7], [0.78, 0.35, 4]].forEach(function (r) {
-      var q = lerp(lerp(a2, b2, r[0]), lerp(d2, c2, r[0]), r[1]);
-      ripples += 'M' + r1(q[0] - r[2]) + ' ' + r1(q[1]) + 'q' + r1(r[2]) + ' -1.2 ' + r1(2 * r[2]) + ' 0';
-    });
-    return '<defs><linearGradient id="sta-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6C86"/>' +
-        '<stop offset=".5" stop-color="#7FAFC2"/><stop offset="1" stop-color="#CBE2EA"/></linearGradient>' +
-        '<clipPath id="sta-pool"><path d="' + quad(a2, b2, c2, d2) + '"/></clipPath></defs>' +
-      '<path d="' + approach + landing + '" fill="#2E66BE"/>' +
-      '<path d="' + quad(A, B, C, D) + '" fill="#C2BFB7" stroke="#8E8B84" stroke-width=".6"/>' +
-      '<path d="' + quad(a2, b2, c2, d2) + '" fill="url(#sta-water)"/>' +
-      '<g clip-path="url(#sta-pool)"><path d="' + refl + '" fill="#13232B" opacity=".18"/>' +
-        '<path d="' + ripples + '" fill="none" stroke="#FFFFFF" stroke-width=".5" opacity=".6" stroke-linecap="round"/></g>' +
-      '<path d="' + legs + '" fill="#23272C"/>' +
-      '<path d="' + white + '" fill="#F4F4F0"/><path d="' + black + '" fill="#1E2226"/>';
-  }
+  function steepleJump() { return steepleGeo().scene; }
   /* Autumn (Leaves): looking low across a forest floor deep in fallen leaves, with the sun
      breaking through dark trunks and a golden canopy, and a big leaf falling in front.
      The leaves lie in perspective (small and soft far back, big and blurred up close).
@@ -1659,8 +1676,8 @@
       eyebrow: 'TWILIGHT MEET', art: '', scene: twilightSky },
     { id: 'relays', name: 'Relays', group: 'Event types', bg: '#0E3F6E', band: '#174F85', accent: '#FF8A3D', soft: '#C9DCF0', text: '#FFFFFF',
       eyebrow: 'RELAYS', art: baton(268, 4, '#FF8A3D') + baton(292, 6, '#FFD34D') + baton(316, 8, '#fff') },
-    { id: 'steeplechase', artBox: [252, 6, 328, 68], name: 'Steeplechase', group: 'Event types', bg: '#0D4B5C', band: '#165C6F', accent: '#7EE0F2', soft: '#CDE7EE', text: '#FFFFFF',
-      eyebrow: 'STEEPLECHASE', art: steepleArt(), scene: steepleJump },
+    { id: 'steeplechase', artBox: steepleGeo().box, name: 'Steeplechase', group: 'Event types', bg: '#0D4B5C', band: '#165C6F', accent: '#7EE0F2', soft: '#CDE7EE', text: '#FFFFFF',
+      eyebrow: 'STEEPLECHASE', art: steepleGeo().art, scene: steepleJump },
     { id: 'throws', name: 'Throws', group: 'Event types', bg: '#3A2A1E', band: '#4A372A', accent: '#F2B33D', soft: '#E5D6C6', text: '#FFFFFF',
       eyebrow: 'THROWS', art: L(270, 52, 318, 4, '#F2B33D', 1.5) + L(270, 52, 330, 30, '#F2B33D', 1.5) +
         '<path d="M300 22 A40 40 0 0 1 308 40" fill="none" stroke="#F2B33D" stroke-dasharray="3 3"/>' + C(270, 52, 4, '#F2B33D') },
