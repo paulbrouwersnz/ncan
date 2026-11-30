@@ -115,10 +115,11 @@
     return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
   }
 
+  /* a relay: its team name, its runners, or "NCAN A: A One, B Two, C Three, D Four" */
   function athleteText(record) {
-    var names = record.athletes || [];
-    if (names.length <= 1) { return names[0] || ''; }
-    return names.join(', ');
+    var names = (record.athletes || []).join(', ');
+    if (record.team) { return names ? record.team + ': ' + names : record.team; }
+    return names;
   }
 
   function matches(record, grade, gender, needle) {
@@ -131,6 +132,12 @@
     return hay.indexOf(needle) !== -1;
   }
 
+  function weightText(w) {
+    var m = /^([\d.]+)kg$/.exec(w || '');
+    if (!m) { return w; }
+    return Number(m[1]) < 1 ? Math.round(Number(m[1]) * 1000) + ' g' : Number(m[1]) + ' kg';
+  }
+
   function buildRow(record) {
     var tr = document.createElement('tr');
 
@@ -140,11 +147,19 @@
 
     var who = text('td', null, athleteText(record));
     who.setAttribute('data-label', 'Athlete');
-    if ((record.athletes || []).length > 1) { who.className = 'records-team'; }
+    if ((record.athletes || []).length > 1 || record.team) { who.className = 'records-team'; }
     tr.appendChild(who);
 
     var perf = text('td', 'records-perf', record.performance);
     perf.setAttribute('data-label', 'Result');
+    // ratified knowing the wind was over +2.0
+    if (record.wind_aided) {
+      perf.appendChild(text('span', 'records-perf__note', 'wind-aided, over the +2.0 limit.'));
+    }
+    if (record.weight_assumed) {
+      perf.appendChild(text('span', 'records-perf__note', 'weight assumed: the usual ' + weightText(record.weight_assumed) +
+        ' for grade ' + record.grade + '; not shown in the results'));
+    }
     tr.appendChild(perf);
 
     // the date carries the link to the official results, when we have one
@@ -344,6 +359,10 @@
 
       if (data.updated) {
         updated.textContent = 'Records last updated ' + prettyDate(data.updated) + '.';
+      }
+      if (all.some(function (r) { return r.wind_aided; })) {
+        updated.textContent += ' Wind-aided: a following wind over 2.0 metres a second helps too much for the mark ' +
+          'to be generally accepted as a record; the club committee chose to ratify it.';
       }
 
       [gradeSel, genderSel].forEach(function (el) {

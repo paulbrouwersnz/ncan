@@ -106,7 +106,7 @@ class ThePage(unittest.TestCase):
         self.assertNotIn('Needs a look', committee)
         self.assertEqual(seen(ME, 'admin'), [t['title'] for g in DATA['groups']
                                              for t in DATA['tools'] if t['group'] == g['name']])
-        self.assertEqual((len(seen(ME, 'coach')), len(seen(ME, 'committee')), len(seen(ME, 'admin'))), (6, 7, 19))
+        self.assertEqual((len(seen(ME, 'coach')), len(seen(ME, 'committee')), len(seen(ME, 'admin'))), (7, 8, 20))
 
     def test_admin_only_boxes_say_so(self):
         # in a group coaches see, an admin's box is marked and labelled
@@ -132,7 +132,7 @@ class ThePage(unittest.TestCase):
         self.assertIn('href is missing', out)
 
     def test_count_badges(self):
-        for count in ('review', 'recaps', 'shares', 'champs'):
+        for count in ('review', 'recaps', 'shares', 'champs', 'records'):
             self.assertIn('id="admin-count-%s"' % count, ME)
 
     def test_apply_is_stable(self):
