@@ -118,6 +118,18 @@
     }
     return null;
   }
+  /* 'video', 'image' or null for a chosen file: by its type, or, when a phone's gallery
+     or file app gives none (some Android ones do), by the ending of its name */
+  var VIDEO_ENDS = /\.(mp4|m4v|mov|webm|3gp|3g2|mkv|avi)$/i, IMAGE_ENDS = /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i;
+  function fileKind(file) {
+    var type = String((file && file.type) || ''), name = String((file && file.name) || '');
+    if (/^video\//.test(type)) { return 'video'; }
+    if (/^image\//.test(type)) { return 'image'; }
+    if (type && type !== 'application/octet-stream') { return null; }
+    if (VIDEO_ENDS.test(name)) { return 'video'; }
+    if (IMAGE_ENDS.test(name)) { return 'image'; }
+    return null;
+  }
   function videoLength(clipLength) { return VIDEO.lead + Math.max(0, +clipLength || 0) + VIDEO.tail; }
   function videoShape(id) { return VIDEO.shapes[id] ? id : 'card'; }
   // the story: the card in the middle, the season under it, the club's address at the foot
@@ -1484,8 +1496,9 @@
     el('sc-file').addEventListener('change', function () {
       var file = this.files && this.files[0];
       if (!file) { return; }
-      if (/^video\//.test(file.type)) { useVideo(file); return; }
-      if (!/^image\//.test(file.type)) { el('sc-photo-said').textContent = 'That isn’t a photo or a video: choose a JPEG, PNG or WebP photo, or a video.'; return; }
+      var kind = fileKind(file);
+      if (kind === 'video') { useVideo(file); return; }
+      if (kind !== 'image') { el('sc-photo-said').textContent = 'That isn’t a photo or a video: choose a JPEG, PNG or WebP photo, or a video.'; return; }
       dropClip();
       if (ui.picked) { URL.revokeObjectURL(ui.picked.url); }
       ui.picked = { url: URL.createObjectURL(file), focus: null };
@@ -2633,5 +2646,5 @@
            CLIP: CLIP, CLIP_LOOKS: CLIP_LOOKS, clipLook: clipLook, clipWindow: clipWindow, clipTime: clipTime, clipCorner: clipCorner,
            clipOver: clipOver, VIDEO: VIDEO, videoType: videoType, videoLength: videoLength, videoShape: videoShape,
            storyLayout: storyLayout, storyLine: storyLine, videoName: videoName, videoProgress: videoProgress, videoReady: videoReady,
-           linkProgress: linkProgress, jobStep: jobStep };
+           linkProgress: linkProgress, jobStep: jobStep, fileKind: fileKind };
 }));
