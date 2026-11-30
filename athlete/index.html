@@ -97,14 +97,11 @@
         </nav>
         <p class="eyebrow eyebrow--light" id="ath-eyebrow">North Canterbury athlete</p>
         <h1 id="page-heading">Athlete results</h1>
-        <p class="lede" id="ath-lede">
-          Track and field, cross country and road results from published meetings, for North Canterbury
-          and for teams our athletes have represented.
-        </p>
+        <!-- the athlete's latest meeting and new PBs this season (assets/js/athlete.js) -->
+        <p class="lede" id="ath-lede"></p>
         <div class="btn-row">
           <a class="btn btn--accent" href="#track">Track &amp; field</a>
           <a class="btn btn--ghost-light" href="#out-of-stadia">Cross country &amp; road</a>
-          <a class="btn btn--ghost-light" href="/athletes/">All athletes</a>
           <!-- for the people who may change the page's settings (assets/js/athlete.js) -->
           <a class="btn btn--ghost-light" href="/athlete/settings/" id="ath-settings-link" hidden>Page settings</a>
         </div>
@@ -118,7 +115,6 @@
         <p class="eyebrow">At a glance</p>
         <h2 id="glance-heading" class="visually-hidden">Totals</h2>
         <dl class="stats__grid ath-stats" id="ath-stats"></dl>
-        <p class="records-note" id="glance-note"></p>
       </div>
     </section>
 
@@ -134,11 +130,7 @@
       <div class="wrap">
         <div class="section-head section-head--wide" data-reveal>
           <h3 class="ath-sub__title" id="summary-heading">Personal bests</h3>
-          <p class="lede">
-            The best mark in each event for the results shown. The filters below change every
-            track and field section, and the totals above. Club championship results are on the
-            <a href="/club-champs/">club championships</a> page.
-          </p>
+          <p class="lede">The best mark in each event. The filters change every track and field part.</p>
         </div>
 
         <div class="ath-filters" data-reveal>
@@ -188,12 +180,7 @@
       <div class="wrap">
         <div class="section-head section-head--wide" data-reveal>
           <h3 class="ath-sub__title" id="progress-heading">Progression</h3>
-          <p class="lede">
-            One chart per event, higher on the chart is always better, so times run the other way
-            up. A throw&rsquo;s line breaks where the implement weight changes, labelled with the
-            weight; a hurdles line breaks where the grade changes, as the hurdles get higher.
-            Personal bests for throws are for each weight.
-          </p>
+          <p class="lede">One chart per event: higher is always better, so times run the other way up.</p>
         </div>
         <ul class="ath-key" aria-label="Chart key">
           <li data-key="pb"><span class="ath-key__mark ath-key__mark--pb"></span> Personal best</li>
@@ -263,11 +250,7 @@
       <div class="wrap">
         <div class="section-head section-head--wide" data-reveal>
           <h3 class="ath-sub__title" id="results-heading">All results</h3>
-          <p class="lede">
-            By season, newest first, or grouped by event. Each season&rsquo;s band has a
-            <strong>Season card</strong>: a collector card of the season to save and share, with a photo or a short video clip that plays when the card is tapped, and can be saved as a video. Each mark links to the official result. Place is the
-            place in the whole race or competition, out of everyone who recorded a result.
-          </p>
+          <p class="lede">By season, newest first. Each mark links to the official result.</p>
         </div>
         <!-- the table's own bar: grouping, plus the same filters as the top of the page, kept in step -->
         <div class="records-bar champs-bar" data-reveal>
@@ -314,12 +297,6 @@
         <p class="records-status" id="ath-status-2" role="status"></p>
         <div id="ath-table"></div>
 
-        <p class="records-note">
-          These pages draw mainly on <a href="https://live.athletic.net">AthleticLIVE</a> (athletic.net),
-          where Athletics Canterbury, school and national meetings have published results since 2024.
-          Results from before then, and athletes who only competed before then, are missing. The club
-          would love to hear about any sources for missing or earlier results.
-        </p>
         <p class="records-note" id="ath-updated"></p>
       </div>
     </div>
@@ -331,13 +308,9 @@
         <div class="section-head section-head--wide">
           <p class="eyebrow">Out of Stadia</p>
           <h2 id="out-of-stadia-heading">Cross country, road and relays</h2>
-          <p class="lede">
-            By season, newest first. Cross country times depend on the course and the conditions, so they
-            aren&rsquo;t compared as personal bests: the place in the race tells more. A relay shows
-            the runner&rsquo;s own leg and their team&rsquo;s place. Grades are cross country and road
-            grades: two-year junior grades by age on 31&nbsp;December, and Masters by age on the day.
-          </p>
+          <p class="lede">By season, newest first, with the place in each race.</p>
         </div>
+        <dl class="stats__grid ath-stats" id="oos-stats"></dl>
         <h3 class="ath-sub__title ath-sub__title--plain">Results</h3>
         <div class="table-wrap">
           <table class="schedule ath-table ath-offtrack" id="offtrack-table">
@@ -360,33 +333,44 @@
         <div class="section-head section-head--wide">
           <p class="eyebrow">Where the results come from</p>
           <h2 id="ath-sources-heading">Results sources</h2>
-          <p class="lede">
-            Every meeting these results come from, track and field, cross country, road and relays,
-            newest first. Open one for the official results and what was done there.
-            <span aria-hidden="true">&#9997;&#65039;</span> marks a meeting entered manually from the
-            results the organisers published; the rest come from AthleticLIVE.
-          </p>
+          <p class="lede">Every meeting these results come from, newest first.</p>
         </div>
         <div id="ath-sources-list"></div>
       </div>
     </section>
 
-    <section class="section section--tint" aria-labelledby="optout-heading">
+    <!-- About these results: the longer explanations, out of the way of the results (S8) -->
+    <section class="section section--slim ath-about" aria-labelledby="about-heading">
       <div class="wrap">
-        <div class="section-head section-head--wide">
-          <p class="eyebrow">Your page</p>
-          <h2 id="optout-heading">Something missing, or rather not shown?</h2>
-          <p class="lede">
-            These pages are built from results already published by the meetings. If a result is
-            missing or wrong, or you would rather your page &ndash; or your child&rsquo;s &ndash; not be
-            shown, tell us and we will fix or remove it. Athletes 16 and over can ask for themselves;
-            for younger athletes, a parent or caregiver.
-          </p>
-          <div class="btn-row">
-            <a class="btn" href="/#contact">Contact the club</a>
-            <a class="btn btn--ghost" href="/safeguarding/">Child safeguarding</a>
-          </div>
-        </div>
+        <details class="ath-about__more">
+          <summary><h2 id="about-heading">About these results</h2></summary>
+          <ul>
+            <li><strong>Where they come from.</strong> Mainly <a href="https://live.athletic.net">AthleticLIVE</a>
+              (athletic.net), where Athletics Canterbury, school and national meetings have published results
+              since 2024. Results from before then are missing; the club would love to hear about any sources
+              for them. <span aria-hidden="true">&#9997;&#65039;</span> marks a meeting entered by hand from
+              the results the organisers published.</li>
+            <li><strong>Personal bests</strong> are the best mark in each event for the results shown; for
+              throws, for each implement weight. Club championship results are on the
+              <a href="/club-champs/">club championships</a> page.</li>
+            <li><strong>Charts.</strong> A throw&rsquo;s line breaks where the implement weight changes,
+              labelled with the weight; a hurdles line breaks where the grade changes, as the hurdles
+              get higher.</li>
+            <li><strong>Place</strong> is the place in the whole race or competition, out of everyone who
+              recorded a result. A relay shows the runner&rsquo;s own leg and their team&rsquo;s place.</li>
+            <li><strong>Season cards</strong> are collector cards of a season to save and share, with a photo
+              or a short video clip that plays when the card is tapped.</li>
+            <li><strong>Cross country and road</strong> times depend on the course and the conditions, so they
+              aren&rsquo;t compared as personal bests. Their grades are two-year junior grades by age on
+              31&nbsp;December, and Masters by age on the day.</li>
+          </ul>
+        </details>
+        <!-- Something missing? (S9): a line, not a section -->
+        <p class="ath-missing">
+          Something missing or wrong, or would you rather a page wasn&rsquo;t shown? Athletes 16 and over can ask for
+          themselves; for younger athletes, a parent or caregiver.
+          <a href="/#contact">Contact the club</a> &middot; <a href="/safeguarding/">Child safeguarding</a>
+        </p>
       </div>
     </section>
 
