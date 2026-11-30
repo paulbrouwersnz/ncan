@@ -272,12 +272,20 @@
     return compareEvents(a.event, b.event) || (a.grade - b.grade) || (genderOrder(a) - genderOrder(b)) ||
       String(a.date).localeCompare(String(b.date));
   }
+  // the furthest beyond the record standing on its date first (margin: a fraction of that
+  // record, so events compare); an event's first record, with nothing to beat, last
+  function byBest(a, b) {
+    var m = function (p) { return typeof p.margin === 'number' ? p.margin : -Infinity; };
+    var x = m(a), y = m(b);
+    return x === y ? 0 : y > x ? 1 : -1;
+  }
   function looks(p) { return (p.needs_a_look || []).length ? 0 : 1; }
   var SORTS = {
     page: ['As the records page (grade, girls then boys, event)', null],
     event: ['By event, in track order', byEvent],
-    newest: ['Newest result first', function (a, b) { return String(b.date).localeCompare(String(a.date)); }],
-    oldest: ['Oldest result first', function (a, b) { return String(a.date).localeCompare(String(b.date)); }],
+    newest: ['Newest first', function (a, b) { return String(b.date).localeCompare(String(a.date)); }],
+    oldest: ['Oldest first', function (a, b) { return String(a.date).localeCompare(String(b.date)); }],
+    best: ['Best first (furthest beyond the record)', byBest],
     mine: ['Yours to act on first', null],
     look: ['Needs a look first', function (a, b) { return looks(a) - looks(b); }]
   };
@@ -397,6 +405,10 @@
       }, function (e) { said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
     }
     var committee = function () { return data && data.can_ratify; };
+    // a proposal a club administrator can ratify alone: one from before this season
+    var earlier = function (p) {
+      return !!(data && data.can_ratify_alone && data.season_start && String(p.date) < data.season_start);
+    };
 
     // one proposal
     function card(p) {
@@ -460,7 +472,7 @@
               'saying so, rather than ratifying it twice.'
             : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
               ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
-              'right, correct the record under The record book if it’s the book’s, then decline this one, saying so.'));
+              'right, edit the record under The record book if it’s the book’s, then decline this one, saying so.'));
         }
       }
       var flags = flagLabels(p.flags);
@@ -478,7 +490,9 @@
       if (p.state === 'awaiting' && p.first) { state.textContent += ': ratified by ' + p.first.by + ' on ' + prettyDate(p.first.at) + '.'; }
       if (p.state === 'ratified' && p.ratified) {
         state.textContent += p.ratified.how === 'meeting' ? ' at the committee meeting of ' + prettyDate(p.ratified.meeting) +
-          ' (' + p.ratified.by + ').' : ' by ' + p.ratified.by + ', seconded by ' + p.ratified.second + '.';
+          ' (' + p.ratified.by + ').' : p.ratified.how === 'admin'
+          ? ' by ' + p.ratified.by + ', a club administrator, alone (a record from an earlier season).'
+          : ' by ' + p.ratified.by + ', seconded by ' + p.ratified.second + '.';
       }
       if (p.state === 'declined' && p.declined) { state.textContent += ' by ' + p.declined.by + ': ' + p.declined.why; }
       if (p.state === 'withdrawn' && p.withdrawn) { state.textContent += ': ' + p.withdrawn.why; }
@@ -536,6 +550,13 @@
           }), row.firstChild);
         } else if (step === 'theirs') {
           box.insertBefore(el('p', 'mem-help', 'You ratified this: a different committee member needs to second it.'), row);
+        }
+        // a club administrator ratifies a record from an earlier season alone
+        if (step && earlier(p)) {
+          var alone = button('Ratify alone (earlier season)', step === 'theirs' ? 'btn btn--sm' : null, function () {
+            send('/records/claims/' + p.id + '/ratify', body({ alone: true }), said, after);
+          });
+          row.insertBefore(alone, step === 'theirs' ? row.firstChild : row.firstChild.nextSibling);
         }
         var aloneRow = el('div', 'share-row__why');
         aloneRow.hidden = true;
@@ -662,7 +683,7 @@
       var ch = $('rec-changed');
       ch.textContent = '';
       (data.changed || []).forEach(function (c) {
-        ch.appendChild(el('p', 'rec-flag rec-flag--look', 'Record ' + c.record + ': ' + c.text + ' Check it, and correct it below if need be.'));
+        ch.appendChild(el('p', 'rec-flag rec-flag--look', 'Record ' + c.record + ': ' + c.text + ' Check it, and edit it below if need be.'));
       });
     }
 
@@ -742,25 +763,114 @@
     }
 
     // the record book: the committee corrects a record, names the holders, undoes
+    var bookSort = { key: 'grade', dir: 1 }, bookPage = 0;
+    // how many records a page shows: the number box, kept on this device
+    function bookPer() {
+      var n = Math.round(Number($('rec-book-per').value));
+      return n >= 1 ? Math.min(n, 1000) : 25;
+    }
+    var byText = function (f) {
+      return function (a, b) { return String(f(a) || '').localeCompare(String(f(b) || ''), 'en', { sensitivity: 'base', numeric: true }); };
+    };
+    var BOOK_COLS = [
+      { key: 'grade', head: 'Grade', cmp: function (a, b) { return a.grade - b.grade; }, cell: function (r) { return String(r.grade); } },
+      { key: 'gender', head: 'Girls or boys', cmp: function (a, b) { return genderOrder(a) - genderOrder(b); },
+        cell: function (r) { return r.gender === 'girls' ? 'Girls' : r.gender === 'boys' ? 'Boys' : r.gender; } },
+      { key: 'event', head: 'Event', cmp: function (a, b) { return compareEvents(a.event, b.event); }, cell: function (r) { return r.event; } },
+      { key: 'mark', head: 'Mark', cmp: function (a, b) { return (parseFloat(a.performance) || 0) - (parseFloat(b.performance) || 0); },
+        cell: function (r) { return r.performance; } },
+      { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return whoHolds(r); } },
+      { key: 'date', head: 'Date', cmp: byText(function (r) { return r.date; }), cell: function (r) { return prettyDate(r.date); }, dir: -1 },
+      { key: 'meeting', head: 'Meeting', cmp: byText(function (r) { return r.meeting; }),
+        cell: function (r) { return [r.meeting, placeText(r)].filter(Boolean).join(', '); } }
+    ];
     function drawBook() {
-      var list = $('rec-book-list');
-      list.textContent = '';
+      var wrap = $('rec-book-list');
+      wrap.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
       var shown = book.filter(function (r) {
-        return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date].join(' ').toLowerCase().indexOf(q) !== -1;
-      }).slice(0, 30);
-      shown.forEach(function (r) {
-        var li = el('li', 'rec-book__row');
-        li.appendChild(el('span', null, r.id + '  Grade ' + r.grade + ' ' + r.gender + ', ' + r.event + ': ' +
-          r.performance + ', ' + whoHolds(r) + ', ' + prettyDate(r.date)));
-        li.appendChild(button('Correct', null, function () { editor(r, li); }));
-        list.appendChild(li);
+        return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
+          .join(' ').toLowerCase().indexOf(q) !== -1;
       });
-      $('rec-book-sum').textContent = q ? 'Showing ' + shown.length + ' (the first 30 that match).' : 'Find a record to correct it.';
+      var col = BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
+      shown.sort(function (a, b) { return col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b); });
+      $('rec-book-sum').textContent = (q ? shown.length + ' of ' + plural(book.length, 'record', 'records') + ' match.'
+        : plural(book.length, 'record', 'records') + '.') + ' Choose Edit to change one.';
+      if (!shown.length) { wrap.appendChild(el('p', 'mem-help', 'No records match.')); return; }
+      var per = bookPer(), pages = Math.ceil(shown.length / per);
+      bookPage = Math.max(0, Math.min(bookPage, pages - 1));
+      var from = bookPage * per, all = shown.length;
+      shown = shown.slice(from, from + per);
+      var table = el('table', 'schedule');
+      table.setAttribute('aria-label', 'The record book');
+      var head = el('tr');
+      BOOK_COLS.forEach(function (c) {
+        var th = el('th');
+        th.scope = 'col';
+        var on = c.key === bookSort.key;
+        if (on) { th.setAttribute('aria-sort', bookSort.dir > 0 ? 'ascending' : 'descending'); }
+        var sb = el('button', 'ath-sort' + (on ? ' is-active' : ''), c.head);
+        sb.type = 'button';
+        sb.appendChild(el('span', 'ath-sort__arrow', on ? (bookSort.dir > 0 ? '▲' : '▼') : '↕'));
+        sb.addEventListener('click', function () {
+          if (on) { bookSort.dir = -bookSort.dir; } else { bookSort.key = c.key; bookSort.dir = c.dir || 1; }
+          bookPage = 0;
+          drawBook();
+          var again = wrap.querySelector('.ath-sort.is-active');
+          if (again) { again.focus(); }
+        });
+        th.appendChild(sb);
+        head.appendChild(th);
+      });
+      var last = el('th');
+      last.scope = 'col';
+      last.appendChild(el('span', 'visually-hidden', 'Edit'));
+      head.appendChild(last);
+      var thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = el('tbody');
+      shown.forEach(function (r) {
+        var tr = el('tr');
+        BOOK_COLS.forEach(function (c) { tr.appendChild(el('td', null, c.cell(r))); });
+        var td = el('td', 'rec-book-table__act');
+        var eb = button('Edit', null, function () { editor(r, tr, eb); });
+        eb.setAttribute('aria-expanded', 'false');
+        td.appendChild(eb);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      if (pages > 1) {
+        var bar = el('div', 'rec-pager rec-pager--end');
+        var go = function (i) { bookPage = i; drawBook(); $('rec-book-heading').scrollIntoView({ block: 'start' }); };
+        var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(bookPage - 1); });
+        prev.disabled = bookPage === 0;
+        var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(bookPage + 1); });
+        next.disabled = bookPage === pages - 1;
+        bar.appendChild(prev);
+        bar.appendChild(el('p', 'rec-pager__where', 'Records ' + (from + 1) + '–' + (from + shown.length) + ' of ' + all +
+          ' (page ' + (bookPage + 1) + ' of ' + pages + ')'));
+        bar.appendChild(next);
+        wrap.appendChild(bar);
+      }
     }
-    function editor(r, li) {
-      var old = li.querySelector('.rec-edit');
-      if (old) { li.removeChild(old); return; }
+    // the editor opens in a row under the record's own; its Edit button reads Cancel while open
+    function editor(r, row, toggle) {
+      var next = row.nextElementSibling;
+      if (next && next.className === 'rec-book-table__edit') {
+        next.parentNode.removeChild(next);
+        toggle.textContent = 'Edit';
+        toggle.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      toggle.textContent = 'Cancel';
+      toggle.setAttribute('aria-expanded', 'true');
+      var editRow = el('tr', 'rec-book-table__edit');
+      var cell = el('td');
+      cell.colSpan = BOOK_COLS.length + 1;
+      editRow.appendChild(cell);
       var box = el('div', 'rec-edit');
       var mark = input('ed-mark-' + r.id, 'text', { value: r.performance.replace(/\s*\(.*\)$/, '') });
       var wind = input('ed-wind-' + r.id, 'text', { value: (/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '' });
@@ -787,7 +897,7 @@
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
       box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
       var said = el('p', 'access-status');
-      box.appendChild(button('Save the correction', 'btn btn--sm', function () {
+      box.appendChild(button('Save the changes', 'btn btn--sm', function () {
         var set = {};
         if (mark.value.trim() !== r.performance.replace(/\s*\(.*\)$/, '')) { set.mark = mark.value.trim(); }
         if (wind.value.trim() !== ((/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '')) { set.wind = wind.value.trim(); }
@@ -800,7 +910,9 @@
         send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });
       }));
       box.appendChild(said);
-      li.appendChild(box);
+      cell.appendChild(box);
+      row.parentNode.insertBefore(editRow, row.nextSibling);
+      mark.focus();
     }
     function drawPlaces() {
       var ul = $('rec-places');
@@ -835,7 +947,18 @@
     }
     function setUpBook() {
       $('rec-book').hidden = false;
-      $('rec-book-find').addEventListener('input', drawBook);
+      $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
+      var per = $('rec-book-per');
+      try {
+        var kept = win.localStorage.getItem('ncan-records-book-per');
+        if (kept && Number(kept) >= 1) { per.value = kept; }
+      } catch (e) { /* not kept */ }
+      per.addEventListener('input', function () {
+        if (!(Number(per.value) >= 1)) { return; }
+        bookPage = 0;
+        try { win.localStorage.setItem('ncan-records-book-per', String(bookPer())); } catch (e) { /* not kept */ }
+        drawBook();
+      });
       var names = $('rec-names');
       names.value = data.names || 'initial';
       $('rec-names-save').addEventListener('click', function () {

@@ -66,6 +66,10 @@ test('sorting the proposals', () => {
   assert.equal(ids('oldest'), 'ebcadf');
   assert.equal(ids('mine'), 'ecbadf');      // the one they ratified waits for someone else
   assert.equal(ids('look'), 'cdebaf');
+  // best first: furthest beyond the record; an event's first record (no margin) after those that beat one
+  const best = [P('a', 9, 'boys', '60m', '2025-03-01', { margin: 0.01 }), P('b', 9, 'girls', '60m', '2024-11-01'),
+    P('c', 9, 'girls', '200m', '2025-02-01', { margin: 0.05 }), P('d', 9, 'girls', '100m', '2025-02-01', { margin: 0 })];
+  assert.equal(A.sortProposals(best, 'best', 'me@x').map((p) => p.id).join(''), 'cadb');
   assert.ok(A.compareEvents('Shot Put 1 kg', 'Shot Put 1.5 kg') < 0);
   assert.ok(A.compareEvents('Discus 500 g', 'Shot Put 1 kg') < 0);
   assert.ok(A.compareEvents('80m Hurdle', '1500m') < 0);
