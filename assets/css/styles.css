@@ -5402,7 +5402,7 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-rules li + li { margin-top: .3rem; }
 .parkrun-ok { max-width: 46rem; margin: 0 0 1rem; }
 .parkrun-ok label { font-weight: 600; }
-.parkrun-courses { margin-top: .5rem; }
+/* (no margin of its own: the table sits flush in its rounded box) */
 .parkrun-now, .parkrun-check { margin: 0 0 .8rem; }
 
 /* My NCAN membership: the family's own GameDay profile */
