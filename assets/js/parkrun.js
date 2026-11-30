@@ -26,6 +26,8 @@
   else { root.NCANParkrun = api; }
 }(this, function () {
   'use strict';
+  // course names compare by letter, so Ōrākei sits with the Os rather than after Z
+  var NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var COLOURS = 8;          // course colours; more courses than that share them again
@@ -78,7 +80,7 @@
     var courses = Object.keys(by).map(function (e) {
       return { event: e, junior: by[e][0].junior, runs: by[e].length, best: fastest(by[e]),
                latest: by[e].reduce(function (b, r) { return !b || r.date > b.date ? r : b; }, null) };
-    }).sort(function (a, b) { return b.runs - a.runs || a.event.localeCompare(b.event); });
+    }).sort(function (a, b) { return b.runs - a.runs || NAMES.compare(a.event, b.event); });
     var aged = results.filter(function (r) { return typeof r.age_grade === 'number'; });
     return {
       runs: results.length, fives: fives.length, juniors: juniors.length, courses: courses,
@@ -94,7 +96,7 @@
   function series(results) {
     var by = {};
     results.forEach(function (r) { (by[r.event] = by[r.event] || []).push(r); });
-    var names = Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length || a.localeCompare(b); });
+    var names = Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length || NAMES.compare(a, b); });
     var many = names.filter(function (n) { return by[n].length > 1; });
     var once = names.filter(function (n) { return by[n].length === 1; });
     var out = many.map(function (n, i) {
@@ -786,7 +788,8 @@
     var by = COURSE_COLS.filter(function (c) { return c[0] === courseSort.key; })[0][2];
     var rows = courses.slice().sort(function (a, b) {
       var x = by(a), y = by(b);
-      return (x < y ? -1 : x > y ? 1 : 0) * courseSort.dir || a.event.localeCompare(b.event);
+      var c = typeof x === 'string' ? NAMES.compare(x, y) : (x < y ? -1 : x > y ? 1 : 0);
+      return c * courseSort.dir || NAMES.compare(a.event, b.event);
     });
     var table = el('table', 'schedule parkrun-courses');
     table.setAttribute('aria-label', 'Best and latest time at each parkrun course');
