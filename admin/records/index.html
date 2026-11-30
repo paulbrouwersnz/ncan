@@ -132,17 +132,24 @@
             </ul>
           </details>
           <form class="rec-claim" id="rec-claim" novalidate autocomplete="off">
-            <p class="records-field"><label for="claim-grade">Grade</label>
-              <select id="claim-grade"><option value="">Choose&hellip;</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></p>
-            <p class="records-field"><label for="claim-gender">Girls or boys</label>
-              <select id="claim-gender"><option value="">Choose&hellip;</option><option value="girls">Girls</option><option value="boys">Boys</option></select></p>
-            <p class="records-field"><label for="claim-event">Event</label><select id="claim-event"></select></p>
-            <p class="records-field"><label for="claim-mark">Mark</label><input id="claim-mark" type="text" placeholder="12.41 or 4.81" maxlength="20"></p>
-            <p class="records-field"><label for="claim-wind">Wind</label><input id="claim-wind" type="text" placeholder="+1.2, if given" maxlength="6"></p>
-            <p class="records-field"><label for="claim-date">Date</label><input id="claim-date" type="date"></p>
-            <p class="records-field records-field--grow"><label for="claim-meeting">Meeting</label><input id="claim-meeting" type="text" maxlength="120" placeholder="Interclub"></p>
-            <p class="records-field records-field--grow"><label for="claim-venue">Venue</label><input id="claim-venue" type="text" maxlength="120" placeholder="Ng&amacr; Puna Wai, Christchurch"></p>
-            <p class="records-field records-field--grow"><label for="claim-url">Official results</label><input id="claim-url" type="url" maxlength="500" placeholder="https://"></p>
+            <div class="rec-claim__row">
+              <p class="records-field records-field--grow rec-claim__meeting"><label for="claim-meeting">Meeting</label><input id="claim-meeting" type="text" maxlength="120" list="claim-meetings" placeholder="Start typing to choose one we know, or type a new one"><datalist id="claim-meetings"></datalist></p>
+              <p class="records-field"><label for="claim-date">Date</label><input id="claim-date" type="date"></p>
+            </div>
+            <p class="mem-help rec-claim__known" id="claim-known" role="status"></p>
+            <div class="rec-claim__row">
+              <p class="records-field records-field--grow"><label for="claim-venue">Venue</label><input id="claim-venue" type="text" maxlength="120" placeholder="Ng&amacr; Puna Wai, Christchurch"></p>
+              <p class="records-field records-field--grow rec-claim__url"><label for="claim-url">Official results</label><input id="claim-url" type="url" maxlength="500" placeholder="https://"></p>
+            </div>
+            <div class="rec-claim__row">
+              <p class="records-field"><label for="claim-grade">Grade</label>
+                <select id="claim-grade"><option value="">Choose&hellip;</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></p>
+              <p class="records-field"><label for="claim-gender">Girls or boys</label>
+                <select id="claim-gender"><option value="">Choose&hellip;</option><option value="girls">Girls</option><option value="boys">Boys</option></select></p>
+              <p class="records-field"><label for="claim-event">Event</label><select id="claim-event"></select></p>
+              <p class="records-field"><label for="claim-mark">Mark</label><input id="claim-mark" type="text" placeholder="12.41 or 4.81" maxlength="20"></p>
+              <p class="records-field"><label for="claim-wind">Wind</label><input id="claim-wind" type="text" placeholder="+1.2, if given" maxlength="6"></p>
+            </div>
             <span class="rec-claim__person" id="claim-person">
               <p class="records-field"><label for="claim-first">First name</label><input id="claim-first" type="text" maxlength="40"></p>
               <p class="records-field"><label for="claim-surname">Surname</label><input id="claim-surname" type="text" maxlength="60"></p>

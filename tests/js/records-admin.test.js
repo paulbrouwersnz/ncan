@@ -59,6 +59,14 @@ test('the claim form', () => {
   assert.deepEqual(A.eventsFor(EVENTS, 12, 'boys'), []);
 });
 
+test('meetings to choose from', () => {
+  const c = A.meetingChoices([
+    { name: 'Interclub', date: '2019-01-30', venue: 'Nga Puna Wai', url: 'https://r.example/1', from: 'records' },
+    { name: 'Interclub', date: '2024-11-02', venue: null, url: 'https://x.anet.live/meets/7000', from: 'results' }]);
+  assert.deepEqual(Object.keys(c), ['Interclub, 30 January 2019 (Nga Puna Wai)', 'Interclub, 2 November 2024']);
+  assert.equal(c['Interclub, 2 November 2024'].from, 'results');
+});
+
 test('names as staff see them', () => {
   assert.equal(A.holderName({ first_name: 'Dee', surname: 'Dunn', recorded: 'D Dunn' }), 'Dee Dunn');
   assert.equal(A.holderName({ first_name: null, surname: 'Dunn', recorded: 'D. Dunn' }), 'D. Dunn');

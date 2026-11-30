@@ -139,6 +139,16 @@
     return [body, null];
   }
 
+  // the meetings a claim can choose from, as the list shows them: {label: meeting}
+  function meetingChoices(meetings) {
+    var out = {};
+    (meetings || []).forEach(function (m) {
+      var label = m.name + ', ' + prettyDate(m.date) + (m.venue ? ' (' + m.venue + ')' : '');
+      if (!out[label]) { out[label] = m; }
+    });
+    return out;
+  }
+
   // what this committee member does next with a proposal: 'ratify', 'second', 'theirs' or null
   function nextStep(p, me) {
     if (p.state === 'proposed') { return 'ratify'; }
@@ -353,6 +363,28 @@
       }
       ['claim-grade', 'claim-gender', 'claim-event'].forEach(function (id) { $(id).addEventListener('change', fillEvents); });
       fillEvents();
+      // a meeting we know: choosing it fills in its date, venue and results link (all
+      // still changeable); a meeting typed in is just kept as text on the claim
+      var choices = meetingChoices(data.meetings);
+      var list = $('claim-meetings');
+      list.textContent = '';
+      Object.keys(choices).forEach(function (label) {
+        var o = el('option');
+        o.value = label;
+        list.appendChild(o);
+      });
+      $('claim-meeting').addEventListener('input', function () {
+        var m = choices[$('claim-meeting').value];
+        if (!m) { $('claim-known').textContent = ''; return; }
+        $('claim-meeting').value = m.name;
+        $('claim-date').value = m.date || '';
+        $('claim-venue').value = m.venue || '';
+        $('claim-url').value = m.url || '';
+        $('claim-known').textContent = m.from === 'results'
+          ? 'From Results sources: filled in its date and results link. Its records are proposed after each collect, ' +
+            'so only a relay from it is claimed here.'
+          : 'From the record book: filled in its date, venue and results link. Change any that differ.';
+      });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var v = {};
@@ -487,6 +519,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, meetingChoices: meetingChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
