@@ -92,7 +92,13 @@
     return { lo: a, hi: b, ticks: ticks };
   }
 
-  var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, COLOURS: COLOURS };
+  // seconds per kilometre: a junior parkrun is 2 km, a parkrun 5 km
+  function pace(r) { return r.seconds / (r.junior ? 2 : 5); }
+  // 291.6 -> "4:52 /km"
+  function paceText(s) { return clock(Math.round(s)) + ' /km'; }
+
+  var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, pace: pace,
+                  paceText: paceText, COLOURS: COLOURS };
   if (typeof document === 'undefined') { return helpers; }
 
   /* The page ------------------------------------------------------------------ */
@@ -127,8 +133,19 @@
              label: clock, lower: true,
              note: 'Faster is higher. A line for each course run more than once; the others are points only, as times on different courses aren’t quite alike.' };
   }
+  // pace, min/km: parkrun and junior parkrun on one chart, as their distances differ
+  function paceSpec(rs) {
+    var five = rs.filter(function (r) { return !r.junior; }).sort(oldest);
+    var two = rs.filter(function (r) { return r.junior; }).sort(oldest);
+    var lines = [];
+    if (five.length) { lines.push({ name: 'parkrun 5 km', colour: 0, line: true, runs: five }); }
+    if (two.length) { lines.push({ name: 'junior parkrun 2 km', colour: 1, line: true, runs: two }); }
+    return { title: 'parkrun pace (min/km)', event: 'parkrun pace', lines: lines, value: pace,
+             label: function (v) { return clock(Math.round(v)); }, lower: true,
+             note: 'Minutes per kilometre: faster is higher. Pace puts parkrun (5 km) and junior parkrun (2 km) on one chart.' };
+  }
   function ageSpec(rs) {
-    return { title: 'Age grade, 5 km', event: 'parkrun age grade',
+    return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
              lines: [{ name: 'Age grade', colour: 0, line: true, runs: rs.slice().sort(oldest) }],
              value: function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
              label: function (v) { return Math.round(v) + '%'; }, lower: false,
@@ -305,10 +322,25 @@
       try { localStorage.setItem('ncan-chart-shape', shape.value); } catch (e) { /* not kept */ }
     });
     $('parkrun-zoom-close').addEventListener('click', function () { d.close(); });
+    // Left and Right move between results in date order (only the lit course's, when one is
+    // picked in the key), as on the enlarged track charts
+    d.addEventListener('keydown', function (e) {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || /INPUT|SELECT/.test(e.target.tagName)) { return; }
+      var pts = zoomOrder();
+      if (!pts.length) { return; }
+      var at = -1;
+      pts.forEach(function (p, i) { if (p.r === zoom.at) { at = i; } });
+      var n = at < 0 ? (e.key === 'ArrowRight' ? 0 : pts.length - 1)
+        : Math.max(0, Math.min(pts.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1)));
+      e.preventDefault();
+      pts[n].g.focus();
+      zoomPick(pts[n].r, pts[n].g);
+    });
     d.addEventListener('close', function () { if (zoom.from) { zoom.from.focus(); } });
     $('parkrun-zoom-download').addEventListener('click', zoomDownload);
     $('parkrun-zoom-share').addEventListener('click', function () {
-      window.NCANAthleteShare.open({ facts: zoomFacts, image: zoomImage, back: $('parkrun-zoom-share') });
+      window.NCANAthleteShare.open({ facts: zoomFacts, image: zoomImage, back: $('parkrun-zoom-share'),
+                                      shape: $('parkrun-zoom-shape') });
     });
     zoom.dlg = d;
     return d;
@@ -329,6 +361,14 @@
     var at = zoom.at && s.ncanPoints.filter(function (p) { return p.r === zoom.at; })[0];
     if (at) { zoomPick(at.r, at.g); } else { zoomDetails(null); }
   }
+  // the enlarged chart's points in date order: the lit course's only, when one is lit
+  function zoomOrder() {
+    var s = document.querySelector('#parkrun-zoom-chart svg');
+    if (!s || !s.ncanPoints) { return []; }
+    var lit = s.classList.contains('is-keying') ? s.querySelector('.parkrun-series.is-lit') : null;
+    return s.ncanPoints.filter(function (p) { return !lit || lit.contains(p.g); })
+      .slice().sort(function (a, b) { return a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : 0; });
+  }
   function zoomPick(r, dot) {
     zoom.at = r;
     Array.prototype.forEach.call(document.querySelectorAll('#parkrun-zoom-chart .parkrun-dot.is-selected'), function (x) {
@@ -342,13 +382,13 @@
     var box = $('parkrun-zoom-details');
     box.textContent = '';
     if (!r) {
-      box.appendChild(el('p', 'ath-zoom__prompt', 'Point at or tap a result for its details.'));
+      box.appendChild(el('p', 'ath-zoom__prompt', 'Point at or tap a result for its details, or use the left and right arrow keys.'));
       return;
     }
     box.appendChild(el('p', 'ath-zoom__mark', clock(r.seconds)));
     if (r.pb) { box.appendChild(el('p', 'ath-zoom__tags', 'A new parkrun PB at the time')); }
     var dl = el('dl', 'ath-zoom__facts');
-    [['Course', r.event + (r.junior ? ' (2 km)' : '')], ['Date', day(r.date)],
+    [['Course', r.event + (r.junior ? ' (2 km)' : '')], ['Date', day(r.date)], ['Pace', paceText(pace(r))],
      ['Run', r.run ? '#' + r.run : ''], ['Place', r.pos ? String(r.pos) : ''],
      ['Age grade', typeof r.age_grade === 'number' ? r.age_grade.toFixed(2) + '%' : '']].forEach(function (f) {
       if (!f[1]) { return; }
@@ -437,6 +477,14 @@
       .then(function () { b.disabled = false; });
   }
 
+  // "2026-12-01T09:50:00" (the server's time, New Zealand) -> "9:50am, 01/12/2026"
+  function ranAt(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso || ''));
+    if (!m) { return ''; }
+    var h = +m[4];
+    return (h % 12 || 12) + ':' + m[5] + (h < 12 ? 'am' : 'pm') + ', ' + m[3] + '/' + m[2] + '/' + m[1];
+  }
+
   function stat(dl, value, words) {
     var d = el('div', 'stat');
     d.appendChild(el('dt', null, value));
@@ -453,9 +501,12 @@
     var said = el('p', 'parkrun-update__said');
     said.setAttribute('role', 'status');
     var left = function (d) {
-      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.'; }
-      if (d.pulls_left === 0) { return 'No more updates today: try again tomorrow.'; }
-      return d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today.';
+      var ran = ranAt(d.fetched);
+      var last = ran ? 'Last retrieved ' + ran + '.' : '';
+      var now = !d.switched_on ? 'Getting parkrun results isn’t switched on just now.'
+        : d.pulls_left === 0 ? 'No more updates today: try again tomorrow.'
+        : d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today.';
+      return [last, now].filter(Boolean).join(' ');
     };
     b.disabled = !data.switched_on || data.pulls_left === 0;
     said.textContent = left(data);
@@ -502,8 +553,8 @@
 
     var fives = rs.filter(function (r) { return !r.junior; }), juniors = rs.filter(function (r) { return r.junior; });
     var charts = el('div', 'parkrun-charts');
-    [timesSpec(fives, '5 km times', 'parkrun 5 km times'), ageSpec(fives),
-     timesSpec(juniors, 'Junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
+    [timesSpec(fives, 'parkrun 5 km times', 'parkrun 5 km times'), paceSpec(rs), ageSpec(fives),
+     timesSpec(juniors, 'junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
       var c = card(spec);
       if (c) { charts.appendChild(c); }
     });

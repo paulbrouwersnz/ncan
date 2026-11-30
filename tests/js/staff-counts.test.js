@@ -104,6 +104,15 @@ test('families are asked nothing; coaches only about club champs', async () => {
   assert.deepEqual(C.badges({ records: 1 }), { 'admin-count-records': ['1', '1 club record waits for you to ratify'] });
 });
 
+test('parkrun: problems on the club’s side, for admins', async () => {
+  const win = { NCAN: { get: (p) => Promise.resolve(p === '/admin/parkrun' ? { waiting: 2 } : {}) } };
+  assert.equal((await C.load(win, { role: 'admin' })).parkrun, 2);
+  const [item] = C.waiting({ parkrun: 1 });
+  assert.deepEqual([item.words, item.count, item.href, item.said],
+    ['parkrun problems', 1, '/admin/parkrun/', '1 parkrun problem to look at']);
+  assert.deepEqual(C.badges({ parkrun: 2 }), { 'admin-count-parkrun': ['2', '2 parkrun problems to look at'] });
+});
+
 test('club champs: the Saturdays to confirm, linked to that season’s review', () => {
   const [item] = C.waiting({ champs: 1, champsSeason: '2026-27' });
   assert.deepEqual([item.words, item.count, item.href, item.said],

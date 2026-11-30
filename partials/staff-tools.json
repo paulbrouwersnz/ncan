@@ -21,7 +21,7 @@
      "blurb": "Every correction made on the website, with undo, and taking an athlete off the site."},
     {"title": "Athlete addresses", "href": "/admin/addresses/", "lowest": "admin", "group": "Athletes",
      "blurb": "Each athlete page’s addresses: add one, choose the primary, or retire one."},
-    {"title": "parkrun", "href": "/admin/parkrun/", "lowest": "admin", "group": "Athletes",
+    {"title": "parkrun", "href": "/admin/parkrun/", "lowest": "admin", "group": "Athletes", "count": "parkrun",
      "blurb": "Getting parkrun results for athlete pages: the User-Agent parkrun asked for, and the daily limit."},
     {"title": "Results sources", "href": "/results-sources/", "lowest": "coach", "group": "Results and meetings",
      "blurb": "The meetings the athlete pages are built from. Add a meeting once its results are complete."},
