@@ -296,21 +296,12 @@
 
   /* Summary ------------------------------------------------------------- */
 
-  // Totals for every result the season and team filters show - track and field
-  // (the event chips too), and cross country, road and relay legs. A finished race
-  // counts at its length (timed or "Untimed"), jumps and throws their marks.
+  // Totals: track and field for every result the filters show (the event chips too),
+  // and cross country, road and relay legs apart, in their own section. A finished
+  // race counts at its length (timed or "Untimed"), jumps and throws their marks.
   // Empty ones are left out.
   var JUMPS = /^(long jump|triple jump|high jump|pole vault)/i;
   var THROWS = /^(shot put|discus|javelin|hammer|vortex|weight throw|turbo jav)/i;
-  function offTrackShown() {
-    var f = filters();
-    return (athlete.offTrack || []).filter(function (r) {
-      if (f.season && r.season !== f.season) { return false; }
-      if (f.team === 'club' && !r.club) { return false; }
-      if (f.team === 'rep' && r.club) { return false; }
-      return true;
-    });
-  }
   // 1st, 2nd and 3rd places, each in a block of its own with its medal; all three
   // once there's any podium, so the row reads the same from athlete to athlete
   var MEDALS = [['🥇', '1st place', '1st places'], ['🥈', '2nd place', '2nd places'], ['🥉', '3rd place', '3rd places']];
@@ -344,16 +335,18 @@
     dl.appendChild(div);
   }
 
+  // At a glance: track and field only, as the filters show it. Cross country, road and
+  // relays have totals of their own, in their section (renderOffStats).
   function renderStats(track) {
-    var dl = $('ath-stats');
+    $('glance').hidden = !athlete.results.length;
+    statsInto($('ath-stats'), track);
+  }
+  function renderOffStats(list) {
+    statsInto($('oos-stats'), list);
+  }
+  // the totals, and a row of podium places when there are any, into a <dl>
+  function statsInto(dl, rs) {
     dl.textContent = '';
-    var away = offTrackShown();
-    var rs = track.concat(away);
-    $('glance').hidden = !rs.length && !(athlete.offTrack || []).length && !athlete.results.length;
-    $('glance-note').textContent = away.length
-      ? 'Track and field, with ' + away.length + ' cross country, road and relay result' +
-        (away.length === 1 ? '' : 's') + '. The filters below narrow these too.'
-      : (athlete.offTrack || []).length ? 'The filters below narrow these too.' : '';
     var t = { run: 0, walked: 0, jumped: 0, thrown: 0 }, meets = {}, seasons = {}, relays = {};
     var places = [0, 0, 0];
     rs.forEach(function (r) {
@@ -2446,6 +2439,7 @@
     var table = $('offtrack-table');
     Array.prototype.slice.call(table.tBodies).forEach(function (b) { b.remove(); });
     $('out-of-stadia').hidden = !list.length;
+    if (list.length) { renderOffStats(list); }
     // a band per season, newest first; each season's races newest first
     bySeasonOf(list).forEach(function (s) {
       var body = document.createElement('tbody');
@@ -2773,13 +2767,22 @@
     bits.push(athlete.gender === 'girls' ? (adult ? 'Women' : 'Girls')
       : athlete.gender === 'boys' ? (adult ? 'Men' : 'Boys') : 'North Canterbury');
     $('ath-eyebrow').textContent = bits.join(' · ');
-    var events = byEvent(athlete.results).length;
-    var total = athlete.everything.length;
-    events = byEvent(athlete.everything).length;
-    $('ath-lede').textContent = total + ' result' + (total === 1 ? '' : 's') +
-      ' in ' + events + ' event' + (events === 1 ? '' : 's') +
-      ', from published track and field results, for North Canterbury and any team ' + name.split(' ')[0] + ' represented while a member of NCAN.';
+    $('ath-lede').textContent = latestLine();
     if (athlete.updated) { $('ath-updated').textContent = 'Last updated ' + longDate(athlete.updated) + '.'; }
+  }
+
+  // The heading's line about this athlete: their latest meeting (track and field,
+  // cross country, road or relays), and how many new personal bests this season.
+  //   "Latest: Twilight Meet, 22 November 2026 · 2 new PBs this season"
+  function latestLine() {
+    var all = (athlete.everything || []).concat(athlete.offTrack || []);
+    if (!all.length) { return ''; }
+    var last = all.reduce(function (a, r) { return !a || r.date > a.date ? r : a; }, null);
+    var words = 'Latest: ' + last.meeting + ', ' + longDate(last.date);
+    var season = SEASONS ? SEASONS.seasonOf(new Date().toISOString().slice(0, 10)) : '';
+    var pbs = newPb.filter(function (r) { return seasonKey(r) === season; }).length;
+    if (pbs) { words += ' · ' + pbs + ' new PB' + (pbs === 1 ? '' : 's') + ' this season'; }
+    return words;
   }
 
   function missing(message) {
@@ -2969,15 +2972,13 @@
       }
       describe();
       var first = json.name.split(' ')[0];
-      var oosWords = offTrack.length + ' cross country, road and relay result' + (offTrack.length === 1 ? '' : 's');
       // no track and field results: a member with no results yet, or one who only
       // runs cross country and road
       if (!json.results.length) {
-        $('ath-lede').textContent = offTrack.length
-          ? oosWords + ' from published meetings, for North Canterbury and any team ' + first +
-            ' represented while a member of NCAN. No track and field results yet.'
-          : first + ' is registered with the club for ' + json.season + ', with no published ' +
+        if (!offTrack.length) {
+          $('ath-lede').textContent = first + ' is registered with the club for ' + json.season + ', with no published ' +
             'results yet. Results appear here a few days after a meeting publishes them.';
+        }
         ['track', 'summary', 'progress', 'all-results'].forEach(function (x) { $(x).hidden = true; });
         jump('#track', false);
         // cross country and road results still have share cards: the card dialog's controls
@@ -2985,14 +2986,9 @@
         if (offTrack.length) {
           athlete.everything = [];
           renderSources();
-          renderStats([]);
-          $('glance-note').textContent = 'Cross country, road and relay results.';
           setTimeout(function () { goTo(here.section, true); }, 0);
         }
         return;
-      }
-      if (offTrack.length) {
-        $('ath-lede').textContent += ' Also ' + oosWords + ': see below.';
       }
       renderSources();
       setUp();
