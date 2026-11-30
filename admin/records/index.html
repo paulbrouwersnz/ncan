@@ -121,6 +121,16 @@
         <div class="wrap">
           <h2 id="rec-claim-heading">Claim a record</h2>
           <p class="mem-help">For a record the collected results can&rsquo;t show: one from before they begin, a relay, or a meeting typed in another way. Link the official results. A meeting on AthleticLIVE since the collected results begin belongs on <a href="/results-sources/">Results sources</a> instead: add it there and its records are proposed after the next collect. A claim never adds a meeting or a result.</p>
+          <details class="rec-rules" id="rec-relay-rules">
+            <summary>Relay records: how to handle them</summary>
+            <ul>
+              <li><strong>Always claimed here.</strong> The collected results leave track relays out, so a relay record is never proposed by itself, even from a meeting on Results sources.</li>
+              <li><strong>Grade: the oldest runner&rsquo;s.</strong> A team with any grade 10 runner is a grade 10 team, so younger runners can run up but nobody runs down. Claim it in that grade.</li>
+              <li><strong>All four runners club members</strong> that season. A composite team with another club&rsquo;s runner isn&rsquo;t a club record.</li>
+              <li><strong>Who&rsquo;s listed:</strong> the team name (&ldquo;NCAN A&rdquo;) and the four runners in running order. Reserves who didn&rsquo;t run aren&rsquo;t listed. Either the team name or the runners can be left out where the old records don&rsquo;t say.</li>
+              <li><strong>The committee checks</strong> the grade and the runners against the official results before ratifying, and can fill in missing names later by correcting the record.</li>
+            </ul>
+          </details>
           <form class="rec-claim" id="rec-claim" novalidate autocomplete="off">
             <p class="records-field"><label for="claim-grade">Grade</label>
               <select id="claim-grade"><option value="">Choose&hellip;</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></p>
@@ -137,7 +147,30 @@
               <p class="records-field"><label for="claim-first">First name</label><input id="claim-first" type="text" maxlength="40"></p>
               <p class="records-field"><label for="claim-surname">Surname</label><input id="claim-surname" type="text" maxlength="60"></p>
             </span>
-            <p class="records-field records-field--grow" id="claim-team-row" hidden><label for="claim-team">The team, or its runners (one per line)</label><textarea id="claim-team" rows="3"></textarea></p>
+            <div class="rec-relay" id="claim-relay" hidden>
+              <p class="records-field records-field--grow"><label for="claim-team">Team name (optional)</label><input id="claim-team" type="text" maxlength="40" placeholder="NCAN A"></p>
+              <div class="rec-leg">
+                <span class="rec-leg__n">Runner 1</span>
+                <p class="records-field"><label for="claim-leg1-first">First name</label><input id="claim-leg1-first" type="text" maxlength="40"></p>
+                <p class="records-field"><label for="claim-leg1-surname">Surname</label><input id="claim-leg1-surname" type="text" maxlength="60"></p>
+              </div>
+              <div class="rec-leg">
+                <span class="rec-leg__n">Runner 2</span>
+                <p class="records-field"><label for="claim-leg2-first">First name</label><input id="claim-leg2-first" type="text" maxlength="40"></p>
+                <p class="records-field"><label for="claim-leg2-surname">Surname</label><input id="claim-leg2-surname" type="text" maxlength="60"></p>
+              </div>
+              <div class="rec-leg">
+                <span class="rec-leg__n">Runner 3</span>
+                <p class="records-field"><label for="claim-leg3-first">First name</label><input id="claim-leg3-first" type="text" maxlength="40"></p>
+                <p class="records-field"><label for="claim-leg3-surname">Surname</label><input id="claim-leg3-surname" type="text" maxlength="60"></p>
+              </div>
+              <div class="rec-leg">
+                <span class="rec-leg__n">Runner 4</span>
+                <p class="records-field"><label for="claim-leg4-first">First name</label><input id="claim-leg4-first" type="text" maxlength="40"></p>
+                <p class="records-field"><label for="claim-leg4-surname">Surname</label><input id="claim-leg4-surname" type="text" maxlength="60"></p>
+              </div>
+              <p class="mem-help rec-relay__help">Give the team name, the runners in running order, or both: either can be left out where the old records don&rsquo;t say.</p>
+            </div>
             <p class="rec-claim__go"><button type="submit" class="btn">Claim the record</button></p>
           </form>
           <p class="access-status" id="claim-status" role="status"></p>

@@ -115,10 +115,11 @@
     return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
   }
 
+  /* a relay: its team name, its runners, or "NCAN A: A One, B Two, C Three, D Four" */
   function athleteText(record) {
-    var names = record.athletes || [];
-    if (names.length <= 1) { return names[0] || ''; }
-    return names.join(', ');
+    var names = (record.athletes || []).join(', ');
+    if (record.team) { return names ? record.team + ': ' + names : record.team; }
+    return names;
   }
 
   function matches(record, grade, gender, needle) {
@@ -146,7 +147,7 @@
 
     var who = text('td', null, athleteText(record));
     who.setAttribute('data-label', 'Athlete');
-    if ((record.athletes || []).length > 1) { who.className = 'records-team'; }
+    if ((record.athletes || []).length > 1 || record.team) { who.className = 'records-team'; }
     tr.appendChild(who);
 
     var perf = text('td', 'records-perf', record.performance);

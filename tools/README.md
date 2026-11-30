@@ -877,7 +877,10 @@ Results and meetings) is where new records are agreed. Results that beat or equa
 a record are proposed after each collect, with labels for a wind-aided mark, a
 throw whose weight wasn't published, a record the athlete already holds, and
 anything that needs a look first. Coaches see them, add notes and claim older
-records and relays with a link to the official results. The committee ratifies:
+records and relays with a link to the official results (a relay: its team name, its
+four runners in running order, or both; the page's "Relay records" notes give the
+committee's rules: the oldest runner's grade, all four club members that season, no
+reserves). The committee ratifies:
 one member ratifies and a different one seconds it, or one ratifies it alone with
 the date of the committee meeting where it was agreed and minuted. The committee
 also declines (with a reason), corrects a record or its holders' first names and

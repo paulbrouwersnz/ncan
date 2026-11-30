@@ -70,6 +70,11 @@
     return h.recorded || h.surname || h.first_name || '';
   }
   function holders(list) { return (list || []).map(holderName).join(', '); }
+  function whoHolds(x) {
+    var names = holders(x.holders);
+    if (x.team) { return names ? x.team + ': ' + names : x.team; }
+    return names;
+  }
 
   // how a proposal stands against the record: "Beats the record (9.80, 2019)"
   function comparedText(p) {
@@ -113,19 +118,25 @@
     if (!/^https:\/\/\S+\.\S+/.test(String(v.url || '').trim())) {
       return [null, 'Give the https address of the official results.'];
     }
-    var people;
+    var people, team = null;
     if (isRelay(events, v.event)) {
-      people = String(v.team || '').split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean)
-        .map(function (s) { return { recorded: s }; });
-      if (!people.length || people.length > 6) { return [null, 'Give the team, or its runners (up to 6).']; }
+      // the team name and the runners are each optional, but not both
+      team = String(v.team || '').trim() || null;
+      people = (v.runners || []).map(function (r) {
+        return { first_name: String(r.first || '').trim() || null, surname: String(r.surname || '').trim() || null };
+      }).filter(function (r) { return r.first_name || r.surname; });
+      if (people.some(function (r) { return !r.surname; })) { return [null, 'Give each runner’s surname (and first name, if known).']; }
+      if (!team && !people.length) { return [null, 'Give the relay team’s name, its runners, or both.']; }
     } else {
       var first = String(v.first || '').trim(), surname = String(v.surname || '').trim();
       if (!surname) { return [null, 'Give the athlete’s surname (and first name, if known).']; }
       people = [{ first_name: first || null, surname: surname }];
     }
-    return [{ grade: grade, gender: v.gender, event: v.event, mark: mark, wind: wind || null, date: v.date,
+    var body = { grade: grade, gender: v.gender, event: v.event, mark: mark, wind: wind || null, date: v.date,
       meeting: String(v.meeting).trim(), venue: String(v.venue || '').trim() || null,
-      url: String(v.url).trim(), holders: people }, null];
+      url: String(v.url).trim(), holders: people };
+    if (team) { body.team = team; }
+    return [body, null];
   }
 
   // what this committee member does next with a proposal: 'ratify', 'second', 'theirs' or null
@@ -184,7 +195,7 @@
       var li = el('li', 'rec-card rec-card--' + p.state);
       var head = el('p', 'rec-card__what');
       head.appendChild(el('b', null, p.event + ', grade ' + p.grade + ' ' + p.gender + ': ' + p.performance));
-      head.appendChild(doc.createTextNode(' by ' + holders(p.holders)));
+      head.appendChild(doc.createTextNode(' by ' + whoHolds(p)));
       li.appendChild(head);
       var meta = el('p', 'rec-card__meta');
       meta.appendChild(doc.createTextNode(prettyDate(p.date) + ', ' + [p.meeting, p.venue].filter(Boolean).join(', ') + '. '));
@@ -338,7 +349,7 @@
         sel.value = was;
         var relay = isRelay(data.events, sel.value);
         $('claim-person').hidden = relay;
-        $('claim-team-row').hidden = !relay;
+        $('claim-relay').hidden = !relay;
       }
       ['claim-grade', 'claim-gender', 'claim-event'].forEach(function (id) { $(id).addEventListener('change', fillEvents); });
       fillEvents();
@@ -347,6 +358,9 @@
         var v = {};
         ['grade', 'gender', 'event', 'mark', 'wind', 'date', 'meeting', 'venue', 'url', 'first', 'surname', 'team']
           .forEach(function (k) { v[k] = $('claim-' + k).value; });
+        v.runners = [1, 2, 3, 4].map(function (n) {
+          return { first: $('claim-leg' + n + '-first').value, surname: $('claim-leg' + n + '-surname').value };
+        });
         var got = claimBody(v, data.events);
         if (!got[0]) { $('claim-status').textContent = got[1]; return; }
         send('/records/claims', got[0], $('claim-status'), function () {
@@ -364,12 +378,12 @@
       list.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
       var shown = book.filter(function (r) {
-        return !q || [r.event, 'grade ' + r.grade, r.gender, holders(r.holders), r.date].join(' ').toLowerCase().indexOf(q) !== -1;
+        return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date].join(' ').toLowerCase().indexOf(q) !== -1;
       }).slice(0, 30);
       shown.forEach(function (r) {
         var li = el('li', 'rec-book__row');
         li.appendChild(el('span', null, r.id + '  Grade ' + r.grade + ' ' + r.gender + ', ' + r.event + ': ' +
-          r.performance + ', ' + holders(r.holders) + ', ' + prettyDate(r.date)));
+          r.performance + ', ' + whoHolds(r) + ', ' + prettyDate(r.date)));
         li.appendChild(button('Correct', null, function () { editor(r, li); }));
         list.appendChild(li);
       });
@@ -385,6 +399,11 @@
       box.appendChild(field('Mark', mark));
       box.appendChild(field('Wind', wind));
       box.appendChild(field('Date', date));
+      var team = null;
+      if (r.relay) {
+        team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
+        box.appendChild(field('Team name (optional)', team));
+      }
       var names = (r.holders || []).map(function (h, i) {
         var a = input('ed-first-' + r.id + '-' + i, 'text', { value: h.first_name || '' });
         var b = input('ed-sur-' + r.id + '-' + i, 'text', { value: h.surname || '' });
@@ -400,6 +419,7 @@
         if (mark.value.trim() !== r.performance.replace(/\s*\(.*\)$/, '')) { set.mark = mark.value.trim(); }
         if (wind.value.trim() !== ((/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '')) { set.wind = wind.value.trim(); }
         if (date.value !== r.date) { set.date = date.value; }
+        if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
         var body = { set: set, why: why.value };
         if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
         send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });

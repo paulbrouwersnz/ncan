@@ -46,11 +46,15 @@ test('the claim form', () => {
     assert.equal(b, null, JSON.stringify(change));
     assert.match(w.toLowerCase(), new RegExp(words), JSON.stringify(change));
   }
-  // a relay: the team, or its runners one per line
-  const [relay] = A.claimBody(Object.assign({}, ok, { event: '4 x 100m Relay', team: 'NCAN A' }), EVENTS);
-  assert.deepEqual(relay.holders, [{ recorded: 'NCAN A' }]);
-  const [four] = A.claimBody(Object.assign({}, ok, { event: '4 x 100m Relay', team: 'A One\nB Two, C Three\nD Four' }), EVENTS);
-  assert.equal(four.holders.length, 4);
+  // a relay: the team name and the runners are each optional, but not both
+  const relayed = Object.assign({}, ok, { event: '4 x 100m Relay' });
+  const [team] = A.claimBody(Object.assign({}, relayed, { team: 'NCAN A', runners: [] }), EVENTS);
+  assert.deepEqual([team.team, team.holders], ['NCAN A', []]);
+  const legs = [{ first: 'Ann', surname: 'One' }, { first: '', surname: 'Two' }, { first: '', surname: '' }, { first: 'Di', surname: 'Four' }];
+  const [runners] = A.claimBody(Object.assign({}, relayed, { team: '', runners: legs }), EVENTS);
+  assert.deepEqual([runners.team, runners.holders.map((h) => h.surname)], [undefined, ['One', 'Two', 'Four']]);
+  assert.match(A.claimBody(Object.assign({}, relayed, { team: '', runners: [] }), EVENTS)[1], /team’s name, its runners, or both/);
+  assert.match(A.claimBody(Object.assign({}, relayed, { runners: [{ first: 'Ann', surname: '' }] }), EVENTS)[1], /surname/);
   assert.deepEqual(A.eventsFor(EVENTS, 9, 'boys'), ['60m']);
   assert.deepEqual(A.eventsFor(EVENTS, 12, 'boys'), []);
 });

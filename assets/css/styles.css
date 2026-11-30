@@ -4599,7 +4599,17 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-claim__person { display: contents; }
 .rec-claim__person[hidden] { display: none; }
 .rec-claim__go { margin: 0; }
-.rec-claim textarea { width: 100%; min-width: 14rem; }
+.rec-relay { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; }
+.rec-relay[hidden] { display: none; }
+.rec-relay .records-field { margin: 0; }
+.rec-relay__help { flex-basis: 100%; margin: 0; }
+.rec-leg { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: flex-end; }
+.rec-leg .records-field { margin: 0; }
+.rec-leg__n { flex: 0 0 5.5rem; padding-bottom: .55rem; font-weight: 700; color: var(--heading); font-size: .9rem; }
+.rec-rules { max-width: 56rem; margin: 0 0 1.4rem; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); }
+.rec-rules summary { cursor: pointer; font-weight: 700; color: var(--heading); }
+.rec-rules ul { margin: .6rem 0 .2rem; padding-left: 1.2rem; display: grid; gap: .4rem; font-size: .95rem; }
 .rec-book { list-style: none; margin: .6rem 0 2rem; padding: 0; max-width: 60rem; }
 .rec-book__row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; padding: .55rem 0;
   border-bottom: 1px solid var(--line); font-size: .92rem; }
