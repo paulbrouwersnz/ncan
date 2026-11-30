@@ -1278,7 +1278,12 @@
   /* Sharing the enlarged chart publicly (POST /v1/athletes/<address>/shares). The image is
      made here with the name as chosen and shown before anything leaves the device; then it's
      uploaded and the API gives back a public link. A share is never changed afterwards. */
-  var share = { canvas: null, style: 'full', busy: false, seq: 0, url: '' };
+  var share = { canvas: null, style: 'full', busy: false, seq: 0, url: '', source: null };
+  // what's being shared: the enlarged chart, or another chart that brings its own facts and
+  // image (the parkrun charts, parkrun.js, through NCANAthleteShare.open)
+  function shareSrc() {
+    return share.source || { facts: zoomFacts, image: zoomImage, back: $('ath-zoom-share') };
+  }
 
   // only the athlete's GameDay contacts and admins, and not while the club has paused sharing
   /* The share usage badges ([data-share-usage]: in the Share dialog, the PB card's
@@ -1318,12 +1323,17 @@
   }
 
   function shareOpen() {
-    var d = $('ath-share');
-    if (!d || !d.showModal || !shareCan()) { return; }
     if (!zoom.card || !zoom.card.querySelector('svg.ath-chart__svg')) {
       $('ath-zoom-said').textContent = 'There are no marks in these dates to share.';
       return;
     }
+    shareOpenWith(null);
+  }
+  // source: {facts() -> {event, from, to, range, view, wind}, image(name, scale) -> Promise<canvas>, back}
+  function shareOpenWith(source) {
+    var d = $('ath-share');
+    if (!d || !d.showModal || !shareCan()) { return; }
+    share.source = source;
     var IMG = window.NCANChartImage, who = NCAN.athlete.name || '';
     share.style = 'full';
     share.url = '';
@@ -1349,12 +1359,13 @@
     box.classList.add('is-busy');
     sayShare(said, 'Making the image…');
     shareButtons();
-    zoomImage(who).then(function (canvas) {
+    var src = shareSrc();
+    src.image(who).then(function (canvas) {
       if (n !== share.seq) { return; }
       share.canvas = canvas;
       img.src = canvas.toDataURL('image/png');
-      img.alt = 'The image that will be shared: ' + who + ', ' + IMG.subtitle(zoomFacts().event, zoomFacts().range,
-        zoomFacts().from, zoomFacts().to) + '.';
+      var f = src.facts();
+      img.alt = 'The image that will be shared: ' + who + ', ' + IMG.subtitle(f.event, f.range, f.from, f.to) + '.';
       img.hidden = false;
       sayShare(said, '');
     }).catch(function () {
@@ -1399,7 +1410,7 @@
   function shareCreate() {
     var go = $('ath-share-go'), said = $('ath-share-said');
     if (go.disabled) { return; }
-    var IMG = window.NCANChartImage, f = zoomFacts(), style = share.style;
+    var IMG = window.NCANChartImage, src = shareSrc(), f = src.facts(), style = share.style;
     var hint = 'Try fewer dates.', size = 0;
     share.busy = true;
     go.classList.add('is-busy');
@@ -1408,7 +1419,7 @@
     blobOf(share.canvas).then(function (blob) {
       // a very busy chart: made again a little smaller, to fit the API's limit
       if (blob && blob.size > IMG.SHARE_MAX) {
-        return zoomImage(IMG.shownName(NCAN.athlete.name, style), 1.25).then(blobOf);
+        return src.image(IMG.shownName(NCAN.athlete.name, style), 1.25).then(blobOf);
       }
       return blob;
     }).then(function (blob) {
@@ -1471,7 +1482,8 @@
 
   function shareSetUp() {
     var d = $('ath-share'), b = $('ath-zoom-share');
-    if (!d || !b) { return; }
+    if (!d || !b || d.ncanReady) { return; }
+    d.ncanReady = true;
     b.addEventListener('click', shareOpen);
     Array.prototype.forEach.call(d.querySelectorAll('[data-share-close]'), function (c) {
       c.addEventListener('click', function () { d.close(); });
@@ -1480,7 +1492,8 @@
     d.addEventListener('close', function () {
       share.seq++;
       share.canvas = null;
-      if (!share.busy) { (b.hidden ? $('ath-zoom-close') : b).focus(); }
+      var back = shareSrc().back;
+      if (!share.busy) { (share.source ? back : b.hidden ? $('ath-zoom-close') : b).focus(); }
     });
     Array.prototype.forEach.call(d.querySelectorAll('#ath-share-names input'), function (r) {
       r.addEventListener('change', function () { if (r.checked) { share.style = r.value; shareDraw(); } });
@@ -1492,6 +1505,12 @@
       navigator.share({ title: 'Chart from North Canterbury Athletic Club', url: share.url }).catch(function () { /* closed */ });
     });
   }
+
+  // other charts on the page (parkrun.js) share through the same dialog and limits
+  window.NCANAthleteShare = {
+    can: function () { return shareCan() && !usageFull(); },
+    open: function (source) { shareSetUp(); shareOpenWith(source); }
+  };
 
   /* A PB card: drawn here from the result, shown, then saved (share sheet or download).
      The athlete's GameDay contacts and admins can also make a public link of it, through
@@ -2889,7 +2908,7 @@
       tabsOn.parkrun = true;
       $('tab-parkrun').hidden = false;
       $('parkrun').hidden = false;
-      NCANParkrun.render(d, athlete.name);
+      NCANParkrun.render(d, athlete.name, current);
       if (wanted || (location.hash === '#/' + current + '/parkrun')) { showTab('parkrun', '', false); }
     }, function () { /* none, or not theirs: no tab */ });
   }
