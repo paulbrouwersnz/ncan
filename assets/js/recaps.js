@@ -52,12 +52,11 @@
     return p;
   }
 
-  /* Club records from the site's own records file, once ----------------------- */
+  /* The club records (GET /v1/records), once --------------------------------- */
   var records = null;
   function loadRecords() {
     if (!records) {
-      records = fetch('/assets/data/records.json').then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) { return (j && j.records) || []; }, function () { return []; });
+      records = NCAN.get('/records').then(function (j) { return (j && j.records) || []; }, function () { return []; });
     }
     return records;
   }

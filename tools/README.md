@@ -75,8 +75,6 @@ these need packages installed with `pip install`:
 | `build-gallery.py`, `gallery-photos.py` | `Pillow` |
 | `build-icons.py` | `Pillow`, and Microsoft Edge or Google Chrome |
 | `build-share-image.py` | Microsoft Edge or Google Chrome |
-| `import-records.py` | `openpyxl` |
-| `verify-records.py` | `pypdf` |
 
 `refresh-library-inventory.js` is not run from here. It is pasted into the
 browser's console on the Athletics NZ eLearning library (see below).
@@ -94,7 +92,6 @@ browser's console on the Athletics NZ eLearning library (see below).
 | added AGM papers to `assets/docs/agm/` | `build-agm-list.py` |
 | a club championships Saturday has finished | add its meeting on the results sources page, then confirm it under "Review results" on the club champs page |
 | a meeting's results are out, or a family asks for a page to be removed | in the private ncan-api project: `ncan add-meeting` / `ncan opt-out`, then `ncan collect` |
-| new records to check against official results | `verify-records.py` |
 | changed the logo (`assets/img/logo.svg`) | `build-icons.py`, `build-share-image.py`, and redo `assets/img/logo-dark.svg` (the logo with `#164724` as `#3A8F5C` and white as `#0c1813`) |
 | it's November (`security.txt` expires on 17 November each year) | move the `Expires` date in `.well-known/security.txt` on a year |
 | added characters the site's fonts may not have (e.g. a new macron) | `build-fonts.py` |
@@ -868,27 +865,12 @@ one; and how many years of past events the feeds keep.
 
 ## Children's club records
 
-### `import-records.py`
-One-off importer from the club's `NCAN Records.xlsx` into
-`assets/data/records.json`. After that the JSON is edited by hand and is the
-source of truth, so it refuses to overwrite an existing file without `--force`.
-
-```bash
-python tools/import-records.py "C:/path/NCAN Records.xlsx" --report
-```
-
-### `verify-records.py`
-Checks records in `records.json` against the official Canterbury Children's
-Athletics result PDFs and writes a `source` link only where the athlete and
-mark are found together. Never overwrites a source added by hand, or a record
-marked `checked_by` a person.
-
-```bash
-python tools/verify-records.py --report     # see what it would do
-python tools/verify-records.py --apply
-```
-
-Options: `--cache` (folder for downloaded PDFs), `--refetch`, `--limit`.
+The records page (`/records/`) holds no records itself. It reads them from the
+club's API (`https://api.ncan.nz/v1/records`), with no sign-in needed, and so do
+the "Club record" chips in meeting recaps. The record book is kept on the
+club's server, where the committee agrees each new record: see "Children's club
+records" in the ncan-api project's `docs/DATA.md` and the `ncan records`
+commands. Nothing about records is kept in this repository.
 
 ## Children's club championships
 

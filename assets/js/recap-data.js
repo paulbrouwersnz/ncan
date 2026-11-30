@@ -2,7 +2,7 @@
   recap-data.js - the pure parts of meeting recaps (issue #300, phase 1): reading the
   page's address, grouping a meeting's results by event, the highlights suggested to
   the maker (new PBs, medals, club records and first-time events), matching club
-  records from assets/data/records.json, the names check, and the 1200 x 630 preview
+  records from the club's record book (GET /v1/records), the names check, and the 1200 x 630 preview
   card laid out as plain shapes and words (as pb-card.js does), so the Node tests can
   check all of it without a browser (tests/js/recap-data.test.js).
 
@@ -145,10 +145,10 @@
   }
 
   /* Club records ----------------------------------------------------------------
-     A result is a club record when assets/data/records.json has a record set at
-     this meeting (its source is this meeting's AthleticLIVE address, ".../meets/N"
-     or a result in it) for the same event, grade and gender, with the same
-     performance as the result's mark. */
+     A result is a club record when the record book (GET /v1/records) has a record
+     set at this meeting (its "meet", or a source that is this meeting's AthleticLIVE
+     address, ".../meets/N" or a result in it) for the same event, grade and gender,
+     with the same performance as the result's mark. */
   function meetOf(url) {
     var m = /\/meets\/(\d+)(?:[/?#]|$)/.exec(url || '');
     return m ? +m[1] : null;
@@ -168,7 +168,8 @@
     if (!meet) { return keys; }
     var list = records && records.records ? records.records : records;
     (list || []).forEach(function (rec) {
-      if (rec && rec.source && meetOf(rec.source) === +meet && rec.grade) {
+      var at = rec && rec.meet != null ? +rec.meet : meetOf(rec && rec.source);
+      if (rec && at === +meet && rec.grade) {
         keys[recordKey(rec.grade, rec.gender, rec.event, rec.performance)] = true;
       }
     });
