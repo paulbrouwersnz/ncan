@@ -3003,11 +3003,62 @@
       var li = text('li', 'ath-season-tile');
       li.appendChild(text('h3', 'ath-season-tile__name', seasonName(s.season) + ' season'));
       li.appendChild(text('p', 'ath-season-tile__line', seasonCounts(s.season)));
-      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season, 'Season card')); }
+      var shared = seasonShares[s.season];
+      if (shared) { li.classList.add('has-shared'); li.appendChild(sharedSeasonCard(s.season, shared)); }
+      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season, shared ? 'Make a season card' : 'Season card')); }
       else { li.appendChild(text('p', 'ath-season-tile__wait', 'Its season card can be made once the season is over.')); }
       list.appendChild(li);
     });
     $('seasons').hidden = !all.length;
+  }
+
+  /* A season's card as it was shared, with its photo or clip (the committee's Q9):
+     only when a public link to it is still working, and only for the people who may
+     share (GET /v1/athletes/<address>/shares answers no one else). The newest such
+     card of each season; the others keep the plain card drawn from the results. */
+  var seasonShares = {};
+  function loadSeasonShares() {
+    if (!SEASONS || !SEASONS.sharedCards || !NCAN.athlete || !NCAN.athlete.slug) { return; }
+    var slug = NCAN.athlete.slug;
+    NCAN.get('/athletes/' + encodeURIComponent(slug) + '/shares').then(function (r) {
+      if (!NCAN.athlete || NCAN.athlete.slug !== slug) { return; }
+      seasonShares = SEASONS.sharedCards(r && r.shares);
+      if (athlete) { renderSeasons(); }
+    }, function () { /* not theirs to share (or signed out): the tab as it was */ });
+  }
+  document.addEventListener('ncan:shared', function (e) {
+    if (e.detail && e.detail.view === 'season-card') { loadSeasonShares(); }
+  });
+  // the shared card's image, opening its public link (which plays the clip, if it has one)
+  function sharedSeasonCard(season, s) {
+    var fig = text('figure', 'ath-season-shared' + (s.clip ? ' has-clip' : ''));
+    var a = text('a', 'ath-season-shared__link');
+    a.href = s.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    var img = document.createElement('img');
+    img.className = 'ath-season-shared__img';
+    img.src = s.image;
+    img.alt = 'The ' + seasonName(season) + ' season card, as shared' + (s.clip ? ', with a clip' : '');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    if (s.width && s.height) { img.width = s.width; img.height = s.height; }
+    a.appendChild(img);
+    if (s.clip) {
+      var play = text('span', 'ath-season-shared__play', '▶');
+      play.setAttribute('aria-hidden', 'true');
+      a.appendChild(play);
+    }
+    fig.appendChild(a);
+    var cap = text('figcaption', 'ath-season-shared__cap',
+      'Shared publicly' + (s.clip ? ', with a clip' : '') + (s.at ? ' on ' + longDate(String(s.at).slice(0, 10)) : '') + '. ');
+    var open = text('a', '', 'Open the link');
+    open.href = s.url;
+    open.target = '_blank';
+    open.rel = 'noopener';
+    cap.appendChild(open);
+    fig.appendChild(cap);
+    return fig;
   }
 
   function describe() {
@@ -3147,6 +3198,7 @@
         meeting_places: json.meeting_places || {} };
       cardTracks(json.track_colours);
       document.dispatchEvent(new CustomEvent('ncan:athlete', { detail: NCAN.athlete }));
+      loadSeasonShares();   // the Seasons tab's shared cards, for the people who may share
       // Page settings (who can see the page, its photo, shared links; admins' tools), for
       // the people who may change any of them: the athlete's contacts, admins, and coaches
       // (who may remove a photo). Everyone else never sees the button.

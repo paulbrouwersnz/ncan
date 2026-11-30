@@ -9,7 +9,8 @@
   the By season view's maths (each date's day within its season, and each
   season's colour), and the maths for the zoomed chart: its date range chips (All results, This
   season, Last season, Last 12 months, Pick dates) and its #/<athlete>/chart/<event>
-  address.
+  address. And which season cards have been shared publicly (sharedCards), for
+  the Seasons tab.
 
   Dates are 'YYYY-MM-DD' text, compared as text, so time zones never matter.
   Kept apart from athlete.js so the Node tests can check it
@@ -227,7 +228,20 @@
     return out;
   }
 
-  return { seasonOf: seasonOf, bounds: bounds, spans: spans, boundaries: boundaries, label: label,
+  // The Seasons tab's shared cards: from an athlete's shares (GET /v1/athletes/<address>/shares,
+  // newest first), each season's newest season card that is still public, by season name.
+  // Removed shares, and other kinds (charts, PB cards), are left out.
+  function sharedCards(shares) {
+    var out = {};
+    (shares || []).forEach(function (s) {
+      if (!s || s.removed || s.view !== 'season-card' || !s.url || !s.image || !s.from) { return; }
+      var season = seasonOf(s.from);
+      if (!out[season] || String(s.at || '') > String(out[season].at || '')) { out[season] = s; }
+    });
+    return out;
+  }
+
+  return { seasonOf: seasonOf, bounds: bounds, sharedCards: sharedCards, spans: spans, boundaries: boundaries, label: label,
            bests: bests, RANGES: RANGES, range: range, inRange: inRange, slug: slug, step: step,
            nextDay: nextDay, SEASON_DAYS: SEASON_DAYS, dayOfSeason: dayOfSeason, seasonMonths: seasonMonths,
            SEASON_COLOURS: SEASON_COLOURS, seasonColour: seasonColour,

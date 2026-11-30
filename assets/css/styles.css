@@ -1513,6 +1513,12 @@ table.schedule.champs-table { min-width: 0; }
 .ath-season-tile__name { font-size: 1.1rem; margin: 0; }
 .ath-season-tile__line { margin: .3rem 0 .8rem; color: var(--text-soft); }
 .ath-season-tile__wait { margin: 0; font-size: .9rem; color: var(--text-soft); }
+.ath-season-shared { margin: 0 0 .8rem; }
+.ath-season-shared__link { position: relative; display: block; border-radius: .5rem; overflow: hidden; border: 1px solid var(--line-strong); background: var(--line); }
+.ath-season-shared__img { display: block; width: 100%; height: auto; }
+.ath-season-shared__link:hover .ath-season-shared__img { opacity: .92; }
+.ath-season-shared__play { position: absolute; left: .5rem; bottom: .5rem; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .6); color: #fff; font-size: .85rem; line-height: 1; padding-left: .15rem; }
+.ath-season-shared__cap { margin-top: .4rem; font-size: .9rem; color: var(--text-soft); }
 .ath-point-link { cursor: pointer; }
 .ath-point-link:focus { outline: none; }
 .ath-point-link:focus-visible .ath-point,
