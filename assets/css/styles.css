@@ -274,6 +274,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+.btn[hidden] { display: none; }   /* a button shown only to some (Page settings) */
 /* stacked: the buttons take the width of the widest one, so they line up */
 .btn-row--stack { flex-direction: column; align-items: stretch; }
 

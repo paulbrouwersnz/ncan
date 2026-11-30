@@ -1,6 +1,7 @@
 /*
   athlete-photo.js - the athlete's own photo behind the athlete page's heading
-  (/athlete/), and "Profile and header photo" for the people who may change it.
+  (/athlete/, and its Page settings, /athlete/settings/), and "Profile and header
+  photo" on Page settings for the people who may change it.
   The same photo is the athlete's round profile photo on My athletes (/me/),
   centred on the same focus point; the editor shows that circle too.
 
@@ -41,8 +42,11 @@
 
   var section = document.getElementById('ath-photo') || document.getElementById('me-photo');
   var route = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)/.exec(location.hash);
-  if (!section || (section.id === 'ath-photo' && !route)) { return; }
-  var own = section.id === 'me-photo';     // the signed-in person's own photo (/me/)
+  // the athlete page itself (/athlete/) has no editor, only the photo behind its heading:
+  // the editor is on the athlete's Page settings (/athlete/settings/)
+  var showOnly = !section && !!route && !!document.querySelector('.page-head');
+  if (!showOnly && (!section || (section.id === 'ath-photo' && !route))) { return; }
+  var own = !!section && section.id === 'me-photo';     // the signed-in person's own photo (/me/)
   var $ = function (x) { return document.getElementById(x); };
 
   var ASPECT = 2;            // width : height of the crop
@@ -457,6 +461,7 @@
     if (who) { return; }
     who = detail;
     showOwn();
+    if (showOnly) { return; }
     render0();
     $('photo-file').addEventListener('change', function () {
       if (this.files && this.files[0]) { startCrop(this.files[0]); }
