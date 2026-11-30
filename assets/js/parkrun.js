@@ -237,8 +237,9 @@
       body.appendChild(tr);
     });
     table.appendChild(body);
+    // the heading above the table's box, not inside it
+    out.appendChild(el('h3', 'ath-sub__title ath-sub__title--plain', 'Each course'));
     var wrap = el('div', 'table-wrap');
-    wrap.appendChild(el('h3', 'ath-sub__title ath-sub__title--plain', 'Each course'));
     wrap.appendChild(table);
     out.appendChild(wrap);
     if (data.profile) {
