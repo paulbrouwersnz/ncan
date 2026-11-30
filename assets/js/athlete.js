@@ -2820,6 +2820,7 @@
     if (!tabsOn) { return; }
     if (!tabsOn[tab]) { tab = 'overview'; }
     if (tab === 'track' && VIEWS.indexOf(view) !== -1) { viewNow = view; }
+    var moved = tab !== tabNow;      // another tab, not just Results, Personal bests or Charts
     tabNow = tab;
     Array.prototype.forEach.call(document.querySelectorAll('.ath-panel'), function (p) {
       p.classList.toggle('is-off', p.dataset.tab !== tab);
@@ -2843,9 +2844,10 @@
     }
     if (chosen) {
       keep('ncan-athlete-tab', tab);
-      // scrolled down past the tabs: back up to the top of the new tab
+      // another tab, scrolled down past the tabs: back up to its top. Results, Personal
+      // bests or Charts stays where it is, the switch under the pointer.
       var top = $('tabs-top').getBoundingClientRect().top;
-      if (top < 0) { window.scrollBy(0, top - ($('site-header') ? $('site-header').offsetHeight : 0)); }
+      if (moved && top < 0) { window.scrollBy(0, top - ($('site-header') ? $('site-header').offsetHeight : 0)); }
     }
   }
   // the tab to open with: the one in the address; Overview once when there are new
