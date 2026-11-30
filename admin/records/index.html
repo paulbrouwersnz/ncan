@@ -110,7 +110,12 @@
         <div class="wrap">
           <h2 id="rec-proposals-heading">Waiting for the committee</h2>
           <p class="mem-help" id="rec-sum" role="status"></p>
-          <p class="rec-show"><label><input type="checkbox" id="rec-all"> Show decided and withdrawn ones too</label></p>
+          <div class="rec-show">
+            <p class="records-field"><label for="rec-sort">Sort by</label><select id="rec-sort"></select></p>
+            <p class="records-field"><label for="rec-group">Show</label><select id="rec-group"></select></p>
+            <p class="rec-show__all"><label><input type="checkbox" id="rec-all"> Show decided and withdrawn ones too</label></p>
+            <div class="rec-seasons" id="rec-seasons" hidden></div>
+          </div>
           <div id="rec-changed"></div>
           <div id="rec-out"></div>
           <p class="access-status" id="rec-status" role="status"></p>
@@ -356,6 +361,7 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/wind-adjust.js"></script>
   <script src="/assets/js/records-admin.js"></script>
   <script>NCANRecordsAdmin.start(window);</script>
 

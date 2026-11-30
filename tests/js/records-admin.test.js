@@ -35,6 +35,62 @@ test('a proposal that looks like the record itself', () => {
   assert.equal(A.sameAsRecord(Object.assign({}, p, { mark: '1:06.65', record: [Object.assign({}, rec, { mark: '1.06.65' })] })), 1);
 });
 
+test('the wind-adjusted estimate, as the athlete pages give it', () => {
+  const W = require('../../assets/js/wind-adjust.js');
+  const events = { events: [{ name: '100m', kind: 'time', results: ['100m'] },
+    { name: '80m Hurdle', kind: 'time', results: ['80m Hurdles'] },
+    { name: 'Long Jump', kind: 'distance', results: ['Long Jump'] },
+    { name: 'High Jump', kind: 'distance', results: ['High Jump'] }] };
+  assert.match(A.windWords(W, events, '100m', '15.36', 2.3), /^wind adjusted ≈ 15\.\d\d$/);
+  assert.equal(A.windWords(W, events, '100m', '15.36', 2.3).slice(-5), String(W.estimate('100m', 15.36, 2.3).value.toFixed(2)));
+  assert.match(A.windWords(W, events, '80m Hurdle', '14.55', 1.9), /^wind adjusted ≈ 14\.\d\d$/);   // looked up as "80m Hurdles"
+  assert.match(A.windWords(W, events, 'Long Jump', '4.81m', 3.0), /m \(rough\)$/);
+  assert.equal(A.windWords(W, events, 'High Jump', '1.40m', 2.0), '');        // no wind rule
+  assert.equal(A.windWords(W, events, '100m', '15.36', null), '');             // no reading
+  assert.equal(A.windWords(null, events, '100m', '15.36', 2.3), '');           // the script not loaded
+});
+
+test('sorting the proposals', () => {
+  const P = (id, grade, gender, event, date, more) => Object.assign({ id, grade, gender, event, date, state: 'proposed' }, more || {});
+  const list = [
+    P('a', 9, 'boys', 'Long Jump', '2025-03-01'),
+    P('b', 9, 'girls', '200m', '2024-11-01'),
+    P('c', 9, 'girls', '60m', '2025-02-01', { needs_a_look: ['implausible'] }),
+    P('d', 7, 'girls', '100m', '2026-10-17', { state: 'awaiting', first: { by: 'me@x' } }),
+    P('e', 9, 'girls', '60m', '2023-01-01'),
+    P('f', 8, 'girls', '100m', '2024-01-01', { state: 'declined' })];
+  const ids = (how) => A.sortProposals(list, how, 'me@x').map((p) => p.id).join('');
+  assert.equal(ids('page'), 'decbaf');      // grade, girls then boys, 60m before 200m, oldest first; decided last
+  assert.equal(ids('event'), 'ecdbaf');     // 60m, 100m, 200m, Long Jump
+  assert.equal(ids('newest'), 'dacbef');
+  assert.equal(ids('oldest'), 'ebcadf');
+  assert.equal(ids('mine'), 'ecbadf');      // the one they ratified waits for someone else
+  assert.equal(ids('look'), 'cdebaf');
+  assert.ok(A.compareEvents('Shot Put 1 kg', 'Shot Put 1.5 kg') < 0);
+  assert.ok(A.compareEvents('Discus 500 g', 'Shot Put 1 kg') < 0);
+  assert.ok(A.compareEvents('80m Hurdle', '1500m') < 0);
+});
+
+test('seasons: April to March', () => {
+  assert.equal(A.seasonOf('2026-11-07'), '2026/27');
+  assert.equal(A.seasonOf('2026-03-15'), '2025/26');
+  assert.equal(A.seasonOf('2026-04-01'), '2026/27');
+  assert.equal(A.seasonOf('1999-12-01'), '1999/00');
+  assert.deepEqual(A.seasonsOf([{ date: '2024-11-02' }, { date: '2025-03-01' }, { date: '2026-10-17' }, { date: '2024-12-07' }]),
+    ['2026/27', '2024/25']);
+});
+
+test('one group at a time', () => {
+  const P = (id, grade, gender, event, state) => ({ id, grade, gender, event, date: '2025-01-01', state: state || 'proposed' });
+  const list = [P('a', 9, 'boys', 'Long Jump'), P('b', 9, 'girls', '200m'), P('c', 7, 'girls', '60m'),
+    P('d', 9, 'girls', '60m', 'declined'), P('e', 12, 'girls', 'Discus 750 g')];
+  const show = (how) => A.groupsOf(list, how).map((g) => g.label + ':' + g.items.map((p) => p.id).join('') + ':' + g.waiting);
+  assert.deepEqual(show('grade'), ['Grade 7:c:1', 'Grade 9:abd:2', 'Grade 12:e:1']);
+  assert.deepEqual(show('gradegender'), ['Grade 7 girls:c:1', 'Grade 9 girls:bd:1', 'Grade 9 boys:a:1', 'Grade 12 girls:e:1']);
+  assert.deepEqual(show('event'), ['60m:cd:1', '200m:b:1', 'Discus 750 g:e:1', 'Long Jump:a:1']);
+  assert.deepEqual(show('all'), [':abcde:0']);
+});
+
 test('who does what next', () => {
   assert.equal(A.nextStep({ state: 'proposed' }, 'a@x'), 'ratify');
   assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'a@x'), 'theirs');
