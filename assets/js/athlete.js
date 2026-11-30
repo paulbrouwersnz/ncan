@@ -53,7 +53,7 @@
   var TODAY = isoOf(new Date());
   // what the last drawing of the charts used, for the enlarged chart
   var CHART = { groups: [], pbOf: {}, sbOf: {} };
-  var CHARTS_FIRST = 3;     // charts shown before Show all charts
+  var CHARTS_FIRST = 4;     // charts shown before Show all charts
   var chartsAll = false;    // Show all charts pressed (for this visit)
   var eventsOff = {};    // events switched off with the chips
 
@@ -875,7 +875,7 @@
     // Hide empty months: only months with no result for any event shown, so the charts still line up
     var hide = HIDE_EMPTY && SEASONS ? SEASONS.emptyMonths(all.map(function (r) { return r.date; })) : null;
     var canSeason = false, canAdj = false;
-    // the three events with the most starts, then Show all charts; events picked with
+    // the four events with the most starts, then Show all charts; events picked with
     // the chips show exactly those
     var picked = Object.keys(eventsOff).some(function (k) { return eventsOff[k]; });
     var top = groups.slice().sort(function (a, b) { return b.results.length - a.results.length; }).slice(0, CHARTS_FIRST);
