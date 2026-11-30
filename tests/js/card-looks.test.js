@@ -374,7 +374,11 @@ test('Summer comes as Pōhutukawa (keeping the summer id) and Beach', () => {
 });
 
 test('Matariki, Season finale and Easter are full-card scenes', () => {
-  for (const [id, mark] of [['matariki', 'mt-sky'], ['season-finale', 'ff-calm'], ['easter', 'ea-clip']]) {
+  // Matariki: the sky is the scene, and the nine stars are the corner picture, so words keep clear of them
+  const mt = L.THEMES.find((x) => x.id === 'matariki');
+  assert.equal((mt.art.match(/url\(#mtc-core\)/g) || []).length, 9);
+  assert.ok(mt.scene().includes('id="mt-sky"') && !mt.scene().includes('mt-core'));
+  for (const [id, mark] of [['season-finale', 'ff-calm'], ['easter', 'ea-clip']]) {
     const t = L.THEMES.find((x) => x.id === id);
     assert.equal(t.art, '', id);
     assert.ok(typeof t.scene() === 'string' && t.scene().includes('id="' + mark + '"'), id);

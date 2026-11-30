@@ -875,11 +875,37 @@
       '<rect width="1200" height="630" fill="url(#hw-calm)"/></g>';
     return SPOOKY;
   }
-  /* Matariki: the nine stars of the cluster shining in a deep navy winter sky, each a
-     bright four-point sparkle with a soft halo ring, among hundreds of faint stars and a
-     little warm dust. Laid out like the cluster itself (Matariki in the middle, the
-     others round her). Drawn on a 1200 x 630 grid and halved; the left side is darkened
-     so the words stay clear. Seeded, so every card gets the same sky. */
+  /* Matariki: a deep navy winter sky with hundreds of faint stars and a little warm dust,
+     glowing softly behind the top right corner (drawn on a 1200 x 630 grid and halved;
+     seeded, so every card gets the same sky). The nine stars of the cluster are the
+     theme's corner picture (matarikiStars), so words keep clear of them. */
+  /* The nine stars of Matariki, in the top right corner on the corner-picture grid (330 x
+     173): each a bright four-point sparkle with a soft halo and ring, laid out like the
+     cluster, Matariki herself the brightest. */
+  function matarikiStars() {
+    // [x, y, size]
+    var NINE = [[288, 30, 1.25], [273, 21, 1], [300, 18, 0.95], [308, 33, 1.05], [298, 45, 0.85],
+                [277, 42, 0.9], [266, 33, 0.7], [289, 12, 0.8], [312, 48, 0.65]];
+    var spike = function (x, y, len, w, a) {
+      var c = Math.cos(a), s = Math.sin(a);
+      return 'M' + r1(x - c * len) + ' ' + r1(y - s * len) + 'L' + r1(x - s * w) + ' ' + r1(y + c * w) +
+             'L' + r1(x + c * len) + ' ' + r1(y + s * len) + 'L' + r1(x + s * w) + ' ' + r1(y - c * w) + 'Z';
+    };
+    var halos = '', rings = '', spikes = '', cores = '';
+    NINE.forEach(function (p) {
+      var x = p[0], y = p[1], k = p[2];
+      halos += '<circle cx="' + x + '" cy="' + y + '" r="' + r1(7 * k) + '" fill="url(#mtc-halo)"/>';
+      rings += '<circle cx="' + x + '" cy="' + y + '" r="' + r1(3.2 * k) + '" fill="none" stroke="#9FB8FF" stroke-width="' + r1(0.3 * k) + '" opacity=".3"/>';
+      spikes += spike(x, y, 9 * k, 0.32 * k, 0) + spike(x, y, 9 * k, 0.32 * k, Math.PI / 2) +
+                spike(x, y, 3 * k, 0.2 * k, Math.PI / 4) + spike(x, y, 3 * k, 0.2 * k, -Math.PI / 4);
+      cores += '<circle cx="' + x + '" cy="' + y + '" r="' + r1(1.6 * k) + '" fill="url(#mtc-core)"/>';
+    });
+    return '<defs><radialGradient id="mtc-halo"><stop offset="0" stop-color="#CFE0FF" stop-opacity=".6"/>' +
+        '<stop offset=".3" stop-color="#7FA2F0" stop-opacity=".2"/><stop offset="1" stop-color="#4A6BC8" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="mtc-core"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F2F7FF"/>' +
+        '<stop offset="1" stop-color="#BFD3FF" stop-opacity="0"/></radialGradient></defs>' +
+      halos + rings + '<path d="' + spikes + '" fill="#F4F8FF"/>' + cores;
+  }
   var MT_SKY = null;
   function matarikiSky() {
     if (MT_SKY) { return MT_SKY; }
@@ -892,24 +918,6 @@
       if (r > 1.8) { mid += dot(x, y, r); } else { faint += dot(x, y, r); }
     }
     for (var j = 0; j < 60; j++) { warm += dot(rnd() * 1200, rnd() * 630, r1(0.8 + rnd() * 1.4)); }
-    // a long thin spike of light, as a narrow diamond
-    var spike = function (x, y, len, w, a) {
-      var c = Math.cos(a), s = Math.sin(a);
-      return 'M' + r1(x - c * len) + ' ' + r1(y - s * len) + 'L' + r1(x - s * w) + ' ' + r1(y + c * w) +
-             'L' + r1(x + c * len) + ' ' + r1(y + s * len) + 'L' + r1(x + s * w) + ' ' + r1(y - c * w) + 'Z';
-    };
-    // the nine stars: [x, y, size], Matariki herself the brightest, near the middle
-    var NINE = [[892, 300, 1.25], [760, 222, 1], [1010, 190, 0.95], [1080, 330, 1.05], [990, 440, 0.85],
-                [800, 410, 0.9], [700, 330, 0.7], [902, 140, 0.8], [1110, 470, 0.65]];
-    var halos = '', rings = '', spikes = '', cores = '';
-    NINE.forEach(function (p) {
-      var x = p[0], y = p[1], k = p[2];
-      halos += '<circle cx="' + x + '" cy="' + y + '" r="' + r1(70 * k) + '" fill="url(#mt-halo)"/>';
-      rings += '<circle cx="' + x + '" cy="' + y + '" r="' + r1(30 * k) + '" fill="none" stroke="#9FB8FF" stroke-width="' + r1(2.4 * k) + '" opacity=".22"/>';
-      spikes += spike(x, y, 92 * k, 2.6 * k, 0) + spike(x, y, 92 * k, 2.6 * k, Math.PI / 2) +
-                spike(x, y, 30 * k, 1.6 * k, Math.PI / 4) + spike(x, y, 30 * k, 1.6 * k, -Math.PI / 4);
-      cores += '<circle cx="' + x + '" cy="' + y + '" r="' + r1(14 * k) + '" fill="url(#mt-core)"/>';
-    });
     var stops = function (list) {
       return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
     };
@@ -917,22 +925,15 @@
     MT_SKY = '<g transform="scale(.5)"><defs>' +
       '<radialGradient id="mt-sky" gradientUnits="userSpaceOnUse" cx="900" cy="300" r="900">' +
         stops([[0, '#13254F', 1], [0.45, '#0A1838', 1], [1, '#030814', 1]]) + '</radialGradient>' +
-      '<radialGradient id="mt-halo">' + stops([[0, '#CFE0FF', 0.55], [0.25, '#7FA2F0', 0.18], [1, '#4A6BC8', 0]]) + '</radialGradient>' +
-      '<radialGradient id="mt-core">' + stops([[0, '#FFFFFF', 1], [0.35, '#F2F7FF', 1], [0.6, '#BFD3FF', 0.7], [1, '#8FB0FF', 0]]) + '</radialGradient>' +
-      '<radialGradient id="mt-glow" gradientUnits="userSpaceOnUse" cx="900" cy="310" r="380">' + stops([[0, '#3A5FB8', 0.32], [1, '#3A5FB8', 0]]) + '</radialGradient>' +
+      '<radialGradient id="mt-glow" gradientUnits="userSpaceOnUse" cx="1060" cy="120" r="320">' + stops([[0, '#3A5FB8', 0.32], [1, '#3A5FB8', 0]]) + '</radialGradient>' +
       '<linearGradient id="mt-calm" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#030814', 0.85], [0.4, '#030814', 0.5], [0.58, '#030814', 0]]) + '</linearGradient>' +
       '<filter id="mt-soft" ' + box + '><feGaussianBlur stdDeviation="1.6"/></filter>' +
-      '<filter id="mt-bloom" ' + box + '><feGaussianBlur stdDeviation="5"/></filter>' +
       '</defs>' +
       '<rect width="1200" height="630" fill="url(#mt-sky)"/>' +
       '<rect width="1200" height="630" fill="url(#mt-glow)"/>' +
       '<path d="' + faint + '" fill="#C9D6F2" opacity=".55"/>' +
       '<g filter="url(#mt-soft)"><path d="' + mid + '" fill="#EEF3FF"/></g><path d="' + mid + '" fill="#FFFFFF" opacity=".8"/>' +
       '<path d="' + warm + '" fill="#E8C98A" opacity=".6"/>' +
-      halos + rings +
-      '<path d="' + spikes + '" fill="#AFC6FF" opacity=".7" filter="url(#mt-bloom)"/>' +
-      '<path d="' + spikes + '" fill="#F4F8FF"/>' +
-      cores +
       '<rect width="1200" height="630" fill="url(#mt-calm)"/></g>';
     return MT_SKY;
   }
@@ -1270,7 +1271,7 @@
     { id: 'kings-birthday', name: 'King’s Birthday weekend', group: 'Occasions', bg: '#3B1F6B', band: '#4A2A82', accent: '#E9C46A', soft: '#DCD0F0', text: '#FFFFFF',
       eyebrow: 'KING’S BIRTHDAY WEEKEND', art: crown(290, 2, 0.5) },
     { id: 'matariki', name: 'Matariki', group: 'Occasions', bg: '#071230', band: '#122450', accent: '#F5D67A', soft: '#C3CEE8', text: '#FFFFFF',
-      eyebrow: 'MATARIKI', art: '', scene: matarikiSky },
+      eyebrow: 'MATARIKI', art: matarikiStars(), scene: matarikiSky },
     { id: 'halloween', name: 'Halloween', group: 'Occasions', bg: '#141A18', band: '#222B28', accent: '#FF8C1A', soft: '#D9DED8', text: '#FFFFFF',
       eyebrow: 'SPOOKY RESULTS', art: '', scene: haunted },
     { id: 'guy-fawkes', name: 'Guy Fawkes', group: 'Occasions', bg: '#141B3D', band: '#1F2856', accent: '#FF5E5E', soft: '#C8CEEE', text: '#FFFFFF',
