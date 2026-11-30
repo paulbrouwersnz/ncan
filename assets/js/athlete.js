@@ -2886,6 +2886,13 @@
         meeting_places: json.meeting_places || {} };
       cardTracks(json.track_colours);
       document.dispatchEvent(new CustomEvent('ncan:athlete', { detail: NCAN.athlete }));
+      // Page settings (who can see the page, its photo, shared links; admins' tools), for
+      // the people who may change any of them: the athlete's contacts, admins, and coaches
+      // (who may remove a photo). Everyone else never sees the button.
+      if (json.can_change_photo || json.can_remove_photo) {
+        $('ath-settings-link').href = '/athlete/settings/#/' + current;
+        $('ath-settings-link').hidden = false;
+      }
       // cross country, road and relay legs have a section of their own: the
       // track sections (PBs, charts, filters, the results table) never see them
       var offTrack = json.results.filter(function (r) { return r.oos; });

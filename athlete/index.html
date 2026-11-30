@@ -105,6 +105,8 @@
           <a class="btn btn--accent" href="#track">Track &amp; field</a>
           <a class="btn btn--ghost-light" href="#out-of-stadia">Cross country &amp; road</a>
           <a class="btn btn--ghost-light" href="/athletes/">All athletes</a>
+          <!-- for the people who may change the page's settings (assets/js/athlete.js) -->
+          <a class="btn btn--ghost-light" href="/athlete/settings/" id="ath-settings-link" hidden>Page settings</a>
         </div>
         <p class="account-line" id="account" hidden></p>
       </div>
@@ -385,172 +387,6 @@
             <a class="btn btn--ghost" href="/safeguarding/">Child safeguarding</a>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Who can see this page: for the athlete's contacts from the membership
-         system, and club administrators (assets/js/athlete-access.js) -->
-    <section class="section" id="ath-access" aria-labelledby="access-heading" hidden>
-      <div class="wrap">
-        <div class="section-head section-head--wide">
-          <p class="eyebrow">Sharing</p>
-          <h2 id="access-heading">Who can see this page</h2>
-          <p class="lede" id="access-lede">
-            The contacts the club has in its membership system can see this page. You can let others
-            see it too, such as a grandparent or another carer: add their email address, and they can
-            sign in with it. Nobody is emailed when you add them. People you add can see the page,
-            but can&rsquo;t add anyone else.
-          </p>
-        </div>
-        <div id="access-out"></div>
-        <form class="access-add" id="access-add" novalidate>
-          <p class="records-field records-field--grow">
-            <label for="access-email">Add an email address</label>
-            <input type="email" id="access-email" autocomplete="off" placeholder="name@example.com">
-          </p>
-          <button type="submit" class="btn btn--accent">Let them see this page</button>
-        </form>
-        <p class="access-status" id="access-status" role="status"></p>
-      </div>
-    </section>
-
-    <!-- Profile and header photo: the athlete's own photo behind the heading and in
-         their round profile photo (My athletes, /me/), for the people
-         who manage who sees this page, and coaches to remove one
-         (assets/js/athlete-photo.js) -->
-    <section class="section section--tint" id="ath-photo" aria-labelledby="photo-heading" hidden>
-      <div class="wrap">
-        <div class="section-head section-head--wide">
-          <p class="eyebrow">Profile and header photo</p>
-          <h2 id="photo-heading">A photo of the athlete</h2>
-          <p class="lede">
-            A photo of the athlete, shown behind the heading at the top of this page and as their round
-            profile photo on My athletes. Only the people who can see the page see it. The photo is cropped and made smaller here, on your device, which also
-            leaves out where and when it was taken.
-          </p>
-        </div>
-        <p class="photo-now" id="photo-now"></p>
-        <div class="btn-row photo-actions" id="photo-actions" hidden>
-          <div class="photo-edit__avatar" id="photo-now-avatar" aria-hidden="true"></div>
-          <button type="button" class="btn btn--ghost" id="photo-edit-open">Edit photo</button>
-        </div>
-        <div class="photo-edit" id="photo-edit" hidden>
-          <p class="mem-help">
-            Choose which part of the photo stays in view as the heading gets narrower or wider, or click
-            the photo to pick a point yourself. The heading at the top of the page changes as you choose;
-            the narrow box shows a phone, and the circle the profile photo, centred on the same point.
-          </p>
-          <div class="photo-edit__row">
-            <fieldset class="anchor-grid" id="photo-edit-anchor"><legend>Keep in view</legend></fieldset>
-            <div class="photo-edit__full" id="photo-edit-full" title="Click to pick the point to keep in view">
-              <img id="photo-edit-img" alt="The photo now on this page">
-              <span class="photo-edit__dot" id="photo-edit-dot" aria-hidden="true"></span>
-            </div>
-            <div class="photo-edit__phone" id="photo-edit-phone" aria-hidden="true"></div>
-            <div class="photo-edit__avatar" id="photo-edit-avatar" aria-hidden="true"></div>
-          </div>
-          <p class="photo-edit__status" id="photo-edit-status" role="status"></p>
-          <div class="btn-row">
-            <button type="button" class="btn btn--accent" id="photo-edit-save" disabled>Save</button>
-            <button type="button" class="btn btn--ghost" id="photo-edit-cancel">Cancel</button>
-          </div>
-        </div>
-        <div id="photo-choose">
-          <p class="records-field">
-            <label for="photo-file" id="photo-file-label">Choose a photo</label>
-            <input type="file" id="photo-file" accept="image/*">
-          </p>
-          <div class="photo-crop" id="photo-crop" hidden>
-            <p class="mem-help">
-              Drag the frame to choose the part to show, and zoom to make it smaller. Click on the
-              athlete to keep them in view on a phone, where less of the photo shows, and at the centre
-              of their round profile photo. The heading at the top of the page shows how it will look.
-            </p>
-            <div class="photo-crop__stage">
-              <canvas id="photo-canvas" tabindex="0" aria-label="The photo, with the part to show framed. Arrow keys move the frame."></canvas>
-            </div>
-            <p class="records-field photo-crop__zoom">
-              <label for="photo-zoom">Zoom</label>
-              <input type="range" id="photo-zoom" step="1" style="direction: rtl">
-            </p>
-            <div class="photo-edit__row">
-              <fieldset class="anchor-grid" id="photo-crop-anchor"><legend>Keep in view</legend></fieldset>
-              <div class="photo-edit__avatar" id="photo-crop-avatar" aria-hidden="true"></div>
-            </div>
-            <p class="records-field ath-check">
-              <input type="checkbox" id="photo-confirm">
-              <label for="photo-confirm">I have the right to share this photo, and it shows
-                <span id="photo-confirm-name">the athlete</span> suitably.</label>
-            </p>
-            <div class="btn-row">
-              <button type="button" class="btn btn--accent" id="photo-save" disabled>Use this photo</button>
-              <button type="button" class="btn btn--ghost" id="photo-cancel">Cancel</button>
-            </div>
-          </div>
-        </div>
-        <div class="access-add" id="photo-remove-row" hidden>
-          <p class="records-field records-field--grow">
-            <label for="photo-why">Why remove it (optional)</label>
-            <input type="text" id="photo-why" maxlength="200" autocomplete="off">
-          </p>
-          <button type="button" class="btn btn--ghost" id="photo-remove">Remove the photo</button>
-        </div>
-        <p class="access-status" id="photo-status" role="status"></p>
-      </div>
-    </section>
-
-    <!-- Shared links: how many public links this athlete has, for the people who may
-         share for them, with Manage (the list and Remove are on /my/shares/); the API
-         answers nobody else (assets/js/shared-charts.js) -->
-    <section class="section section--slim" id="ath-shares" aria-labelledby="shares-heading" hidden>
-      <div class="wrap">
-        <h2 class="visually-hidden" id="shares-heading">Shared links</h2>
-        <p class="ath-shares-line">
-          <span id="ath-shares-count"></span>
-          <span aria-hidden="true">&middot;</span>
-          <a href="/my/shares/" data-share-manage>Manage<span class="visually-hidden"> shared links</span></a>
-        </p>
-        <p class="share-usage" data-share-usage hidden></p>
-        <p class="mem-help" id="ath-shares-note"></p>
-      </div>
-    </section>
-
-    <!-- Manage this athlete: club administrators only; the API answers nobody else
-         (assets/js/athlete-manage.js) -->
-    <section class="section" id="ath-manage" aria-labelledby="manage-heading" hidden>
-      <div class="wrap">
-        <div class="section-head section-head--wide">
-          <p class="eyebrow">For club administrators</p>
-          <h2 id="manage-heading">Manage this athlete</h2>
-          <p class="lede">
-            The athletic.net numbers this page is made from. AthleticLIVE sometimes gives an athlete a
-            second number, after a change of school or club, or at a school meeting. Check each against
-            its athletic.net bio, add one that&rsquo;s missing, or take out one that isn&rsquo;t this
-            athlete. Changes can be undone on the <a href="/admin/corrections/">Club admin</a> page.
-          </p>
-        </div>
-        <div id="manage-out"></div>
-        <form class="mem-add" id="manage-add" novalidate autocomplete="off">
-          <p class="records-field records-field--grow">
-            <label for="manage-number">Add a number</label>
-            <input type="text" id="manage-number" placeholder="e.g. 25967353, their athletic.net bio address, or 900000002">
-          </p>
-          <p class="records-field records-field--grow">
-            <label for="manage-why">Why</label>
-            <input type="text" id="manage-why" maxlength="200" placeholder="e.g. same athlete at a school meeting">
-          </p>
-          <button type="submit" class="btn btn--accent">Add the number</button>
-        </form>
-        <p class="mem-help" id="manage-add-help"></p>
-        <p class="access-status" id="manage-status" role="status"></p>
-        <h3 class="ath-sub__title ath-sub__title--plain manage-mem-title">Club memberships</h3>
-        <p class="mem-help">
-          Each season&rsquo;s paid registrations in GameDay, as of the last members import: the club
-          membership type, and their Athletics Canterbury and Athletics NZ registrations, each with the
-          date it was ordered.
-          Changes an admin made on the <a href="/admin/membership/">Club admin</a> page are noted.
-        </p>
-        <div id="manage-membership"></div>
       </div>
     </section>
 
@@ -1128,11 +964,7 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
-  <script src="/assets/js/athlete-access.js" defer></script>
-  <script src="/assets/js/form-lock.js" defer></script>
-  <script src="/assets/js/anchor-grid.js" defer></script>
   <script src="/assets/js/athlete-photo.js" defer></script>
-  <script src="/assets/js/athlete-manage.js" defer></script>
   <script src="/assets/js/meeting-links.js"></script>
   <script src="/assets/js/athlete-seasons.js"></script>
   <script src="/assets/js/wind-adjust.js"></script>

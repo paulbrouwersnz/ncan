@@ -1,0 +1,75 @@
+/*
+  athlete-settings.js - an athlete's Page settings (/athlete/settings/#/sam-brown).
+
+  The settings that used to sit under the athlete page's results, on a page of their
+  own, reached by the Page settings button on the athlete page:
+
+  - Who can see this page (athlete-access.js), for the athlete's contacts and admins;
+  - Profile and header photo (athlete-photo.js), for them, and coaches to remove one;
+  - Shared links (shared-charts.js), for the people who may share for the athlete;
+  - Manage this athlete (athlete-manage.js), for club administrators only.
+
+  Each of those asks the club's API itself and stays hidden for anyone it doesn't
+  answer. This file loads the athlete (GET /v1/athletes/<address>, as the athlete
+  page does) for the heading, the way back, and the photo and shared links
+  (the ncan:athlete event, NCAN.athlete), and says when there's nothing here for
+  the person signed in, or asks them to sign in.
+*/
+(function () {
+  'use strict';
+
+  var $ = function (x) { return document.getElementById(x); };
+  var route = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)/.exec(location.hash);
+  var id = route ? route[1] : '';
+
+  function say(words) { $('set-status').textContent = words || ''; }
+
+  if (!id) {
+    say('No athlete given. Open their page from the athletes page, then Page settings.');
+    return;
+  }
+
+  NCAN.me().then(function (who) { NCAN.account($('account'), who); }, function () { /* signed out: below */ });
+
+  NCAN.get('/athletes/' + id).then(function (json) {
+    // an address that has moved (a corrected name, two numbers joined) or an old number
+    if (json.same_as) {
+      location.replace('/athlete/settings/#/' + (json.slug || json.same_as));
+      location.reload();
+      return;
+    }
+    var slug = json.slug || id;
+    if (slug !== id && window.history && history.replaceState) {
+      history.replaceState(null, '', '#/' + slug);
+    }
+    var name = json.name, first = name.split(' ')[0];
+    var page = '/athlete/#/' + slug;
+    document.title = name + ': page settings — North Canterbury Athletic Club';
+    $('page-heading').textContent = name;
+    $('crumb-athlete').textContent = name;
+    $('crumb-athlete').href = page;
+    $('set-back').href = page;
+    $('set-back').textContent = 'Back to ' + first + '’s page';
+    $('set-lede').textContent = 'Who can see ' + first + '’s page, the photo behind its heading, and its shared links.';
+    NCAN.athlete = { slug: slug, name: name, photo: json.photo || null,
+      can_change_photo: !!json.can_change_photo, can_remove_photo: !!json.can_remove_photo,
+      can_share: !!json.can_share, share_usage: json.share_usage || null };
+    document.dispatchEvent(new CustomEvent('ncan:athlete', { detail: NCAN.athlete }));
+    if (json.can_change_photo || json.can_remove_photo) {
+      $('set-state').hidden = true;
+    } else {
+      say('There’s nothing here for you to change. ' + first + '’s contacts in the club’s membership ' +
+          'system, and club administrators, can change who sees the page and its photo.');
+    }
+  }).catch(function (err) {
+    if (err.status === 401) {
+      say('');
+      $('set-signin').hidden = false;
+      NCAN.signIn($('set-signin'));
+    } else if (err.status === 404) {
+      say('There is no page for this athlete that you can see.');
+    } else {
+      say('Sorry, this page could not be loaded. Please try again later.');
+    }
+  });
+}());
