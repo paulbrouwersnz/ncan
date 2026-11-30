@@ -50,6 +50,36 @@ test('the wind-adjusted estimate, as the athlete pages give it', () => {
   assert.equal(A.windWords(null, events, '100m', '15.36', 2.3), '');           // the script not loaded
 });
 
+test('sorting the proposals', () => {
+  const P = (id, grade, gender, event, date, more) => Object.assign({ id, grade, gender, event, date, state: 'proposed' }, more || {});
+  const list = [
+    P('a', 9, 'boys', 'Long Jump', '2025-03-01'),
+    P('b', 9, 'girls', '200m', '2024-11-01'),
+    P('c', 9, 'girls', '60m', '2025-02-01', { needs_a_look: ['implausible'] }),
+    P('d', 7, 'girls', '100m', '2026-10-17', { state: 'awaiting', first: { by: 'me@x' } }),
+    P('e', 9, 'girls', '60m', '2023-01-01'),
+    P('f', 8, 'girls', '100m', '2024-01-01', { state: 'declined' })];
+  const ids = (how) => A.sortProposals(list, how, 'me@x').map((p) => p.id).join('');
+  assert.equal(ids('page'), 'decbaf');      // grade, girls then boys, 60m before 200m, oldest first; decided last
+  assert.equal(ids('event'), 'ecdbaf');     // 60m, 100m, 200m, Long Jump
+  assert.equal(ids('newest'), 'dacbef');
+  assert.equal(ids('oldest'), 'ebcadf');
+  assert.equal(ids('mine'), 'ecbadf');      // the one they ratified waits for someone else
+  assert.equal(ids('look'), 'cdebaf');
+  assert.ok(A.compareEvents('Shot Put 1 kg', 'Shot Put 1.5 kg') < 0);
+  assert.ok(A.compareEvents('Discus 500 g', 'Shot Put 1 kg') < 0);
+  assert.ok(A.compareEvents('80m Hurdle', '1500m') < 0);
+});
+
+test('seasons: April to March', () => {
+  assert.equal(A.seasonOf('2026-11-07'), '2026/27');
+  assert.equal(A.seasonOf('2026-03-15'), '2025/26');
+  assert.equal(A.seasonOf('2026-04-01'), '2026/27');
+  assert.equal(A.seasonOf('1999-12-01'), '1999/00');
+  assert.deepEqual(A.seasonsOf([{ date: '2024-11-02' }, { date: '2025-03-01' }, { date: '2026-10-17' }, { date: '2024-12-07' }]),
+    ['2026/27', '2024/25']);
+});
+
 test('who does what next', () => {
   assert.equal(A.nextStep({ state: 'proposed' }, 'a@x'), 'ratify');
   assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'a@x'), 'theirs');

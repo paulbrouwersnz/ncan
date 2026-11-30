@@ -876,7 +876,10 @@ commands. Nothing about records is kept in this repository.
 Results and meetings) is where new records are agreed. Results that beat or equal
 a record are proposed after each collect, with labels for a wind-aided mark, a
 throw whose weight wasn't published, a record the athlete already holds, and
-anything that needs a look first. Coaches see them, add notes and claim older
+anything that needs a look first, each beside the current record (with the
+wind-adjusted estimate where there's a wind reading); they can be sorted (as the records
+page, by event, newest or oldest first, yours to act on first, needs a look first)
+and seasons hidden, both remembered on the device. Coaches see them, add notes and claim older
 records and relays with a link to the official results (a relay: its team name, its
 four runners in running order, or both; the page's "Relay records" notes give the
 committee's rules: the oldest runner's grade, all four club members that season, no

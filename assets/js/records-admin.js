@@ -226,6 +226,90 @@
     return 'wind adjusted ≈ ' + text + (e.rough ? ' (rough)' : '');
   }
 
+  /* Events in the records page's order (records.js): sprints by distance, hurdles,
+     relays, distance, walks, throws (discus, shot put ...), jumps; implements lightest first. */
+  var GROUPS = ['Sprints', 'Hurdles', 'Relays', 'Distance', 'Walks', 'Throws', 'Jumps', 'Other'];
+  var SUB_ORDER = { Throws: ['discus', 'shot put', 'javelin', 'hammer'],
+    Jumps: ['long jump', 'high jump', 'triple jump', 'pole vault'] };
+  function groupOf(event) {
+    var e = String(event || '').toLowerCase(), m;
+    if (e.indexOf('relay') !== -1) { return 'Relays'; }
+    if (e.indexOf('hurdle') !== -1) { return 'Hurdles'; }
+    if (e.indexOf('walk') !== -1) { return 'Walks'; }
+    if (e.indexOf('steeple') !== -1) { return 'Distance'; }
+    if (/jump|vault/.test(e)) { return 'Jumps'; }
+    if (/discus|shot put|javelin|hammer/.test(e)) { return 'Throws'; }
+    m = /^(\d+(?:\.\d+)?)\s*m\b/.exec(e);
+    if (m) { return Number(m[1]) <= 400 ? 'Sprints' : 'Distance'; }
+    return 'Other';
+  }
+  function subIndex(group, event) {
+    var list = SUB_ORDER[group] || [], s = String(event).toLowerCase();
+    for (var i = 0; i < list.length; i += 1) { if (s.indexOf(list[i]) !== -1) { return i; } }
+    return list.length;
+  }
+  function distanceOf(event) {
+    var m = /(\d+(?:\.\d+)?)\s*m\b/.exec(String(event).toLowerCase());
+    return m ? Number(m[1]) : 0;
+  }
+  function weightOf(event) {
+    var m = /(\d+(?:\.\d+)?)\s*(kg|g)\b/i.exec(String(event));
+    return m ? Number(m[1]) * (m[2].toLowerCase() === 'kg' ? 1000 : 1) : 0;
+  }
+  function compareEvents(a, b) {
+    var ga = groupOf(a), gb = groupOf(b);
+    if (ga !== gb) { return GROUPS.indexOf(ga) - GROUPS.indexOf(gb); }
+    return (subIndex(ga, a) - subIndex(gb, b)) || (distanceOf(a) - distanceOf(b)) ||
+      (weightOf(a) - weightOf(b)) || String(a).localeCompare(String(b));
+  }
+  var GENDER = { girls: 0, boys: 1 };
+  function genderOrder(p) { return GENDER[p.gender] || 0; }
+  function byRecordsPage(a, b) {
+    return (a.grade - b.grade) || (genderOrder(a) - genderOrder(b)) || compareEvents(a.event, b.event) ||
+      String(a.date).localeCompare(String(b.date));
+  }
+  function byEvent(a, b) {
+    return compareEvents(a.event, b.event) || (a.grade - b.grade) || (genderOrder(a) - genderOrder(b)) ||
+      String(a.date).localeCompare(String(b.date));
+  }
+  function looks(p) { return (p.needs_a_look || []).length ? 0 : 1; }
+  var SORTS = {
+    page: ['As the records page (grade, girls then boys, event)', null],
+    event: ['By event, in track order', byEvent],
+    newest: ['Newest result first', function (a, b) { return String(b.date).localeCompare(String(a.date)); }],
+    oldest: ['Oldest result first', function (a, b) { return String(a.date).localeCompare(String(b.date)); }],
+    mine: ['Yours to act on first', null],
+    look: ['Needs a look first', function (a, b) { return looks(a) - looks(b); }]
+  };
+  // '2026-11-07' -> '2026/27': a season runs April to March, as the collected results count it
+  function seasonOf(date) {
+    var m = /^(\d{4})-(\d{2})/.exec(date || '');
+    if (!m) { return ''; }
+    var start = +m[2] >= 4 ? +m[1] : +m[1] - 1;
+    return start + '/' + String((start + 1) % 100).padStart(2, '0');
+  }
+  // the seasons the proposals come from, newest first
+  function seasonsOf(list) {
+    var seen = {};
+    (list || []).forEach(function (p) { var s = seasonOf(p.date); if (s) { seen[s] = true; } });
+    return Object.keys(seen).sort().reverse();
+  }
+
+  // the proposals in the chosen order; those decided or withdrawn always last
+  function sortProposals(list, how, me) {
+    var open = function (p) { return p.state === 'proposed' || p.state === 'awaiting' ? 0 : 1; };
+    var first = (SORTS[how] || SORTS.page)[1];
+    if (how === 'mine') {
+      first = function (a, b) {
+        var act = function (p) { var s = nextStep(p, me); return s === 'ratify' || s === 'second' ? 0 : 1; };
+        return act(a) - act(b);
+      };
+    }
+    return (list || []).slice().sort(function (a, b) {
+      return (open(a) - open(b)) || (first ? first(a, b) : 0) || byRecordsPage(a, b);
+    });
+  }
+
   // what this committee member does next with a proposal: 'ratify', 'second', 'theirs' or null
   function nextStep(p, me) {
     if (p.state === 'proposed') { return 'ratify'; }
@@ -440,6 +524,33 @@
       return box;
     }
 
+    // seasons hidden from the list, remembered on this device: {'2023/24': true}
+    var hidden = {};
+    try { hidden = JSON.parse(win.localStorage.getItem('ncan-records-hidden-seasons') || '{}') || {}; } catch (e) { hidden = {}; }
+    function drawSeasons(all) {
+      var box = $('rec-seasons');
+      box.textContent = '';
+      var seasons = seasonsOf(all);
+      box.hidden = seasons.length < 2;
+      if (box.hidden) { return; }
+      box.appendChild(el('span', 'rec-seasons__label', 'Seasons'));
+      seasons.forEach(function (s) {
+        var l = el('label', 'rec-check');
+        var c = el('input');
+        c.type = 'checkbox';
+        c.id = 'season-' + s.replace('/', '-');
+        c.checked = !hidden[s];
+        c.addEventListener('change', function () {
+          if (c.checked) { delete hidden[s]; } else { hidden[s] = true; }
+          try { win.localStorage.setItem('ncan-records-hidden-seasons', JSON.stringify(hidden)); } catch (e) { /* not kept */ }
+          drawProposals();
+        });
+        l.appendChild(c);
+        l.appendChild(doc.createTextNode(' ' + s + ' (' + all.filter(function (p) { return seasonOf(p.date) === s; }).length + ')'));
+        box.appendChild(l);
+      });
+    }
+
     function drawProposals() {
       var out = $('rec-out');
       out.textContent = '';
@@ -451,8 +562,14 @@
         (data.results_start ? ' Proposals come from the results collected since ' + prettyDate(data.results_start) +
           '; anything older, and relays, are claimed below.' : '');
       if (!all.length) { out.appendChild(el('p', 'mem-help', 'No proposed records.')); return; }
+      drawSeasons(all);
+      var shown = all.filter(function (p) { return !hidden[seasonOf(p.date)]; });
+      if (shown.length !== all.length) {
+        $('rec-sum').textContent += ' Showing ' + shown.length + ' of ' + all.length + ' (some seasons hidden).';
+      }
+      if (!shown.length) { out.appendChild(el('p', 'mem-help', 'None in the seasons ticked.')); return; }
       var ul = el('ul', 'share-list rec-list');
-      all.forEach(function (p) { ul.appendChild(card(p)); });
+      sortProposals(shown, $('rec-sort').value, who.email).forEach(function (p) { ul.appendChild(card(p)); });
       out.appendChild(ul);
       var ch = $('rec-changed');
       ch.textContent = '';
@@ -679,6 +796,22 @@
       }
       $('admin-status').hidden = true;
       $('rec-all').addEventListener('change', load);
+      // the order: each person's own choice, remembered on this device
+      var sort = $('rec-sort');
+      Object.keys(SORTS).forEach(function (k) {
+        if (k === 'mine' && !N.atLeast(me, 'committee')) { return; }
+        var o = el('option', null, SORTS[k][0]);
+        o.value = k;
+        sort.appendChild(o);
+      });
+      try {
+        var kept = win.localStorage.getItem('ncan-records-sort');
+        if (kept && SORTS[kept] && (kept !== 'mine' || N.atLeast(me, 'committee'))) { sort.value = kept; }
+      } catch (e) { /* not kept */ }
+      sort.addEventListener('change', function () {
+        try { win.localStorage.setItem('ncan-records-sort', sort.value); } catch (e) { /* not kept */ }
+        if (data) { drawProposals(); }
+      });
       load().then(function () {
         if (!data) { return; }
         setUpClaim();
@@ -689,6 +822,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
