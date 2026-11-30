@@ -66,3 +66,11 @@ test('the axis takes round steps either side', () => {
   assert.ok(ax.ticks.length >= 3 && ax.ticks.length <= 8);
   assert.strictEqual((ax.ticks[1] - ax.ticks[0]) % 30, 0);
 });
+
+test('every course gets its own colour, however many', () => {
+  [1, 2, 12, 13, 30, 60, 72, 100].forEach((n) => {
+    const cs = Array.from({ length: n }, (_, i) => P.shade(i, n));
+    assert.strictEqual(new Set(cs).size, n, n + ' courses');
+    assert.strictEqual(cs[0], 'var(--accent)');
+  });
+});

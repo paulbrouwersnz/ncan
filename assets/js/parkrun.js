@@ -30,12 +30,19 @@
   var NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  // a course's colour: in the key's order (most runs first) the colours step round the
-  // colour wheel from green through blue, purple and red to orange, missing out the
-  // yellow kept for PBs, so each course has its own and neighbours in the key are akin
+  // a course's colour, unique to it: in the key's order (most runs first) the first is the
+  // club's green (the --accent the athlete charts draw with, so it follows dark mode too),
+  // then the colours step round the colour wheel from there through blue, purple and red
+  // to orange, missing out the yellow kept for PBs. Up to 12 courses take one lap; with
+  // more, each further lap is a lighter, darker or richer shade, with no more than 12 hues
+  // a lap while the 6 shades last, so neighbouring colours stay apart however many courses
+  var SHADES = [[58, 38], [70, 56], [45, 26], [85, 46], [38, 64], [65, 30]];
   function shade(i, n) {
-    var h = n > 1 ? 155 + 235 * i / (n - 1) : 155;
-    return 'hsl(' + Math.round(h % 360) + ', 58%, 38%)';
+    if (!i) { return 'var(--accent)'; }
+    var laps = Math.min(SHADES.length, Math.ceil(n / 12)), per = Math.ceil(n / laps);
+    var lap = Math.floor(i / per), j = i % per, sl = SHADES[lap];
+    var h = 161 + 229 * j / Math.max(1, Math.min(per, n - lap * per) - 1);
+    return 'hsl(' + Math.round(h % 360) + ', ' + sl[0] + '%, ' + sl[1] + '%)';
   }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
