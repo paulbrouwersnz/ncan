@@ -937,50 +937,72 @@
       '<rect width="1200" height="630" fill="url(#mt-calm)"/></g>';
     return MT_SKY;
   }
-  /* Summer: two seaside scenes under a deep blue sky, both drawn on a 1200 x 630 grid and
-     halved, with the left side darkened a little so the words stay clear. Seeded, so
-     every card gets the same picture.
-     Pohutukawa: a pohutukawa in full crimson flower on the right, over a turquoise sea
-     with a bush-covered headland and a strip of pale sand.
-     Beach: a long pale beach (like Waikuku) curving away to the north, white surf lines
-     rolling in over turquoise water, and harakeke (flax) and grass in the foreground. */
-  var SUMMER = {};
-  var summerStops = function (list) {
-    return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
-  };
-  var summerDot = function (x, y, r) { return 'M' + r1(x - r) + ' ' + r1(y) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; };
+  /* Summer: a pohutukawa in full crimson flower reaching in from the right, over a
+     turquoise sea with a bush-covered headland and a strip of pale sand, under a deep blue
+     sky. The trunk is just beyond the right edge: three limbs come in from it and fork
+     into thinner branches, carrying a dense crown of dark glossy leaves and brush flowers.
+     Nothing of the tree reaches below the sea line, so the sand stays clear. Drawn on a
+     1200 x 630 grid and halved, with the left side darkened a little so the words stay
+     clear. Seeded, so every card gets the same tree. */
+  var SUMMER = null;
   function summerPohutukawa() {
-    if (SUMMER.pohutukawa) { return SUMMER.pohutukawa; }
-    var rnd = fwRng(20261224), dot = summerDot;
-    // the tree: clumps of dark glossy leaves, each with a cluster of crimson brush flowers
-    var leaves = '', leafHi = '', red = '', redHi = '', stamenTips = '';
-    var clumps = [];
-    for (var i = 0; i < 46; i++) {
-      var y = -20 + rnd() * 660, spread = 150 + 80 * Math.sin((y / 630) * Math.PI);
-      clumps.push([1210 - rnd() * spread, y, 30 + rnd() * 34]);
-    }
-    clumps.forEach(function (c) {
-      for (var k = 0; k < 9; k++) {
-        var a = rnd() * Math.PI * 2, d = rnd() * c[2], lx = c[0] + Math.cos(a) * d, ly = c[1] + Math.sin(a) * d, ang = r1(rnd() * 180);
-        var e = '<ellipse cx="' + r1(lx) + '" cy="' + r1(ly) + '" rx="' + r1(9 + rnd() * 7) + '" ry="' + r1(4 + rnd() * 3) + '" transform="rotate(' + ang + ' ' + r1(lx) + ' ' + r1(ly) + ')"/>';
-        if (rnd() < 0.3) { leafHi += e; } else { leaves += e; }
+    if (SUMMER) { return SUMMER; }
+    var rnd = fwRng(20261224), LOW = 470;      // the lowest any part of the tree may reach (the sea starts at 448)
+    var stops = function (list) {
+      return list.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>'; }).join('');
+    };
+    var dot = function (x, y, r) { return 'M' + r1(x - r) + ' ' + r1(y) + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; };
+    // the branches: each limb grows a little, then forks; a branch heading too low turns up
+    var limbs = [], spots = [];
+    var grow = function (x, y, ang, len, w, depth) {
+      var a = ang + (rnd() - 0.5) * 0.35, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+      if (ey > LOW - 40) { a -= 0.5; ex = x + Math.cos(a) * len; ey = Math.min(y + Math.sin(a) * len, LOW - 40); }
+      var mx = (x + ex) / 2 + (rnd() - 0.5) * len * 0.25, my = (y + ey) / 2 + (rnd() - 0.5) * len * 0.25;
+      limbs.push({ d: 'M' + r1(x) + ' ' + r1(y) + 'Q' + r1(mx) + ' ' + r1(my) + ' ' + r1(ex) + ' ' + r1(ey), w: w });
+      spots.push([mx, my, depth]); spots.push([ex, ey, depth]);
+      if (depth === 0) { return; }
+      var kids = 2;
+      for (var k = 0; k < kids; k++) {
+        grow(ex, ey, a + (k - (kids - 1) / 2) * (0.55 + rnd() * 0.25), len * (0.7 + rnd() * 0.12), w * 0.64, depth - 1);
       }
-      if (rnd() < 0.72) {          // a flower cluster: a puff of fine red threads with pale tips
-        var fx = c[0] + (rnd() - 0.5) * c[2], fy = c[1] - c[2] * 0.4 * rnd(), fr = 14 + rnd() * 16;
-        for (var t = 0; t < 34; t++) {
-          var ta = rnd() * Math.PI * 2, tr = fr * (0.4 + rnd() * 0.6), tx = fx + Math.cos(ta) * tr, ty = fy + Math.sin(ta) * tr * 0.8;
+    };
+    grow(1250, 60, Math.PI + 0.1, 160, 30, 3);
+    grow(1250, 220, Math.PI - 0.08, 170, 34, 3);
+    grow(1250, 380, Math.PI + 0.3, 150, 30, 3);
+    // the crown: a dark mass round every branch, then leaves, light on the upper left of each clump
+    var mass = '', leaves = '', light = '', red = '', redGlow = '', tips = '';
+    spots.forEach(function (s) {
+      var r = 30 + (3 - s[2]) * 8;
+      if (s[1] + r > LOW) { r = LOW - s[1]; }
+      if (r < 12) { return; }
+      mass += dot(s[0], s[1], r1(r));
+      for (var k = 0; k < 9; k++) {
+        var a = rnd() * Math.PI * 2, d = rnd() * r * 0.9, lx = s[0] + Math.cos(a) * d, ly = s[1] + Math.sin(a) * d, lr = r1(6 + rnd() * 4);
+        if (ly + lr > LOW) { continue; }
+        if (Math.cos(a) < 0 && Math.sin(a) < 0 && rnd() < 0.7) { light += dot(lx, ly, lr); } else { leaves += dot(lx, ly, lr); }
+      }
+      if (s[2] <= 1 && rnd() < 0.55) {          // a flower cluster: a puff of fine red threads with pale tips
+        var fx = s[0] + (rnd() - 0.5) * r * 0.8, fy = s[1] - r * 0.5 * rnd(), fr = 13 + rnd() * 12;
+        if (fy + fr > LOW) { return; }
+        redGlow += dot(fx, fy, r1(fr * 0.7));
+        for (var t = 0; t < 22; t++) {
+          var ta = rnd() * Math.PI * 2, tr = fr * (0.45 + rnd() * 0.55), tx = fx + Math.cos(ta) * tr, ty = fy + Math.sin(ta) * tr * 0.85;
           red += 'M' + r1(fx) + ' ' + r1(fy) + 'L' + r1(tx) + ' ' + r1(ty);
-          if (rnd() < 0.5) { stamenTips += dot(tx, ty, 1.3); }
+          if (t % 2) { tips += dot(tx, ty, 1.3); }
         }
-        redHi += dot(fx, fy, r1(fr * 0.55));
       }
     });
-    var branches = 'M1200 640C1150 540 1130 470 1080 400M1120 520C1070 470 1040 430 1010 300M1100 420C1060 330 1080 220 1060 120' +
-                   'M1080 330C1120 260 1160 210 1200 190M1060 180C1040 120 1050 60 1070 0';
-    SUMMER.pohutukawa = '<g transform="scale(.5)"><defs>' +
-      '<linearGradient id="sp-sky" x1="0" y1="0" x2="0" y2="1">' + summerStops([[0, '#0F5BC4', 1], [0.6, '#3E8EE8', 1], [1, '#8FC3F2', 1]]) + '</linearGradient>' +
-      '<linearGradient id="sp-sea" x1="0" y1="0" x2="0" y2="1">' + summerStops([[0, '#0E7FA0', 1], [0.5, '#18A7B5', 1], [1, '#3FC4C0', 1]]) + '</linearGradient>' +
-      '<linearGradient id="sp-calm" x1="0" y1="0" x2="1" y2="0">' + summerStops([[0, '#06264F', 0.78], [0.4, '#06264F', 0.45], [0.6, '#06264F', 0]]) + '</linearGradient>' +
+    // the thick limbs show again over the leaves near the edge, where they come in from the trunk
+    var thick = limbs.filter(function (l) { return l.w > 18; }).map(function (l) {
+      return '<path d="' + l.d + '" stroke-width="' + r1(l.w * 0.8) + '"/>';
+    }).join('');
+    var wood = limbs.map(function (l) {
+      return '<path d="' + l.d + '" stroke-width="' + r1(Math.max(2.5, l.w)) + '"/>';
+    }).join('');
+    SUMMER = '<g transform="scale(.5)"><defs>' +
+      '<linearGradient id="sp-sky" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#0F5BC4', 1], [0.6, '#3E8EE8', 1], [1, '#8FC3F2', 1]]) + '</linearGradient>' +
+      '<linearGradient id="sp-sea" x1="0" y1="0" x2="0" y2="1">' + stops([[0, '#0E7FA0', 1], [0.5, '#18A7B5', 1], [1, '#3FC4C0', 1]]) + '</linearGradient>' +
+      '<linearGradient id="sp-calm" x1="0" y1="0" x2="1" y2="0">' + stops([[0, '#06264F', 0.78], [0.4, '#06264F', 0.45], [0.6, '#06264F', 0]]) + '</linearGradient>' +
       '<filter id="sp-far" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630"><feGaussianBlur stdDeviation="2.5"/></filter>' +
       '</defs>' +
       '<rect width="1200" height="630" fill="url(#sp-sky)"/>' +
@@ -991,123 +1013,16 @@
       '<path d="M0 470H1200M0 490H1200M0 512H1200" stroke="#FFFFFF" stroke-width="1.4" opacity=".18" stroke-dasharray="40 26 12 30"/>' +
       '<path d="M0 536C300 528 700 526 1200 532V630H0Z" fill="#E9D8B4"/><path d="M0 536C300 528 700 526 1200 532" stroke="#FFFFFF" stroke-width="4" opacity=".8"/>' +
       '<path d="M0 575C400 566 800 568 1200 578V630H0Z" fill="#D9C39A" opacity=".7"/>' +
-      '<path d="' + branches + '" stroke="#3A2A1E" stroke-width="14" fill="none" stroke-linecap="round"/>' +
-      '<g fill="#1F4A2A">' + leaves + '</g><g fill="#4C7F3E">' + leafHi + '</g>' +
-      '<path d="' + redHi + '" fill="#B5121B" opacity=".55"/>' +
+      // the tree: the dark crown, the branches through it, then leaves and flowers over them
+      '<g id="sp-tree"><path d="' + mass + '" fill="#173D22"/>' +
+      '<g stroke="#3A2A1E" fill="none" stroke-linecap="round">' + wood + '</g>' +
+      '<path d="' + leaves + '" fill="#2B5A31"/><path d="' + light + '" fill="#5A8A45"/>' +
+      '<g stroke="#3A2A1E" fill="none" stroke-linecap="round">' + thick + '</g>' +
+      '<path d="' + redGlow + '" fill="#B5121B" opacity=".6"/>' +
       '<path d="' + red + '" stroke="#D7192A" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
-      '<path d="' + stamenTips + '" fill="#FF6A5C"/>' +
+      '<path d="' + tips + '" fill="#FF6A5C"/></g>' +
       '<rect width="1200" height="630" fill="url(#sp-calm)"/></g>';
-    return SUMMER.pohutukawa;
-  }
-  function summerBeach() {
-    if (SUMMER.beach) { return SUMMER.beach; }
-    var rnd = fwRng(20260115);
-    // surf: broken white lines rolling in towards the beach, closer together and fainter far off
-    var surf = '';
-    for (var i = 0; i < 10; i++) {
-      var t = i / 9, y = 358 + t * t * 200, x0 = 300 + t * 60, x1 = 760 + t * 300;
-      var d = 'M' + r1(x0) + ' ' + r1(y);
-      for (var x = x0; x < x1; x += 40) { d += 'L' + r1(x + 40) + ' ' + r1(y + (x + 40 - x0) * (0.03 + 0.05 * t) + Math.sin(x / 70 + i) * (0.6 + t * 1.6)); }
-      surf += '<path d="' + d + '" stroke-width="' + r1(1.2 + t * 5) + '" opacity="' + r1(45 + t * 45) / 100 +
-        '" stroke-dasharray="' + r1(60 + rnd() * 120) + ' ' + r1(8 + rnd() * 20) + ' ' + r1(30 + rnd() * 60) + ' ' + r1(6 + rnd() * 12) + '"/>';
-    }
-    // harakeke: long blades in clumps, arching out, with a few tall flower stalks
-    var blades = '', light = '', stalks = '';
-    var clump = function (cx, base, h, n) {
-      for (var b = 0; b < n; b++) {
-        var lean = (rnd() - 0.5) * 1.9, len = h * (0.55 + rnd() * 0.5), w = 7 + rnd() * 6;
-        var tx = cx + Math.sin(lean) * len, ty = base - Math.cos(lean) * len * 0.9, mx = cx + Math.sin(lean) * len * 0.45, my = base - len * 0.62;
-        var blade = 'M' + r1(cx - w) + ' ' + base + 'Q' + r1(mx - w * 0.6) + ' ' + r1(my) + ' ' + r1(tx) + ' ' + r1(ty) + 'Q' + r1(mx + w * 0.7) + ' ' + r1(my) + ' ' + r1(cx + w) + ' ' + base + 'Z';
-        if (rnd() < 0.35) { light += blade; } else { blades += blade; }
-      }
-      if (rnd() < 0.8) {
-        var sx = cx + (rnd() - 0.5) * 30, top = base - h * (1.35 + rnd() * 0.3);
-        stalks += 'M' + r1(sx) + ' ' + base + 'Q' + r1(sx + 10) + ' ' + r1((base + top) / 2) + ' ' + r1(sx + 6) + ' ' + r1(top);
-        for (var f = 0; f < 6; f++) {
-          var fy = top + f * 14, fx = sx + 6 + (f % 2 ? 6 : -6);
-          stalks += 'M' + r1(sx + 6) + ' ' + r1(fy) + 'L' + r1(fx) + ' ' + r1(fy - 8);
-        }
-      }
-    };
-    clump(760, 670, 170, 15); clump(1130, 660, 200, 17); clump(640, 690, 140, 12);
-    SUMMER.beach = '<g transform="scale(.5)"><defs>' +
-      '<linearGradient id="sb-sky" x1="0" y1="0" x2="0" y2="1">' + summerStops([[0, '#1257C2', 1], [0.55, '#3C8CE6', 1], [1, '#A6D2F4', 1]]) + '</linearGradient>' +
-      '<linearGradient id="sb-sea" x1="0" y1="0" x2="1" y2="1">' + summerStops([[0, '#0B5F92', 1], [0.45, '#1395AE', 1], [1, '#4FD0C6', 1]]) + '</linearGradient>' +
-      '<linearGradient id="sb-sand" x1="0" y1="0" x2="1" y2="1">' + summerStops([[0, '#F4E9D0', 1], [1, '#DCC69A', 1]]) + '</linearGradient>' +
-      '<linearGradient id="sb-grass" x1="0" y1="0" x2="0" y2="1">' + summerStops([[0, '#7E9A3E', 1], [1, '#4F6A26', 1]]) + '</linearGradient>' +
-      '<linearGradient id="sb-calm" x1="0" y1="0" x2="1" y2="0">' + summerStops([[0, '#06264F', 0.78], [0.4, '#06264F', 0.45], [0.6, '#06264F', 0]]) + '</linearGradient>' +
-      '<filter id="sb-far" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630"><feGaussianBlur stdDeviation="2"/></filter>' +
-      '</defs>' +
-      '<rect width="1200" height="630" fill="url(#sb-sky)"/>' +
-      '<path d="M0 348H1200V630H0Z" fill="url(#sb-sea)"/>' +
-      // the far coast and the long beach curving towards it
-      '<g filter="url(#sb-far)"><path d="M420 350C560 336 760 330 1000 334L1200 336V352H420Z" fill="#41603F" opacity=".75"/></g>' +
-      '<path d="M1200 350C1050 350 900 352 760 356C900 372 1020 410 1100 470C1140 500 1180 540 1200 560Z" fill="url(#sb-sand)"/>' +
-      '<path d="M760 356C900 372 1020 410 1100 470C1140 500 1180 540 1200 560V600C1150 540 1080 480 990 430C900 392 820 372 700 362Z" fill="#E9F7F4" opacity=".6"/>' +
-      '<g stroke="#FFFFFF" fill="none" stroke-linecap="round">' + surf + '</g>' +
-      // the grassy rise and the flax in front
-      '<path d="M600 630C660 590 760 566 880 560C980 556 1060 566 1120 590C1160 606 1190 620 1200 630Z" fill="url(#sb-grass)"/>' +
-      '<path d="M880 630C900 600 930 580 980 574C1020 580 1040 604 1050 630Z" fill="#A9B56A" opacity=".6"/>' +
-      '<path d="' + stalks + '" stroke="#3E3220" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-      '<path d="' + blades + '" fill="#3F6B2A"/><path d="' + light + '" fill="#8BA63E"/>' +
-      '<rect width="1200" height="630" fill="url(#sb-calm)"/></g>';
-    return SUMMER.beach;
-  }
-  /* Season finale: a chequered finish flag filling the card, rippling in the wind and
-     running away into the distance on the right. Each square is a little four-sided shape
-     on a bent, receding grid, and is shaded by the slope of the ripple under it, so the
-     folds catch the light. A dark vignette and a darkened left side keep the words clear.
-     Drawn once, then reused. */
-  var FINALE = null;
-  function finishFlag() {
-    if (FINALE) { return FINALE; }
-    var COLS = 15, ROWS = 7, SUB = 3;     // squares, and each split 3 x 3 so it can bend
-    // (u, v) on the flag (0 to 1 each way) to the card, on the 1200 x 630 grid
-    var phase = function (u, v) { return u * 10.5 + v * 2.4; };
-    var at = function (u, v) {
-      var x = -140 + 1500 * (1 - Math.pow(1 - u, 1.55));
-      var h = 1050 * (1 - 0.62 * u), wave = 46 * Math.sin(phase(u, v)) * (1 - 0.45 * u);
-      var y = 300 - 120 * u + (v - 0.5) * h + wave + 30 * Math.sin(u * 4 + 1) * (v - 0.5);
-      return r1(x) + ',' + r1(y);
-    };
-    var mix = function (a, b, t) {
-      var h = function (c, i) { return parseInt(c.substr(1 + i * 2, 2), 16); };
-      var out = '#';
-      for (var i = 0; i < 3; i++) { var n = Math.round(h(a, i) + (h(b, i) - h(a, i)) * t); out += (n < 16 ? '0' : '') + n.toString(16); }
-      return out;
-    };
-    var black = '', white = {};
-    for (var c = 0; c < COLS; c++) {
-      for (var r = 0; r < ROWS; r++) {
-        for (var i = 0; i < SUB; i++) {
-          for (var j = 0; j < SUB; j++) {
-            var u0 = (c + i / SUB) / COLS, u1 = (c + (i + 1) / SUB) / COLS, v0 = (r + j / SUB) / ROWS, v1 = (r + (j + 1) / SUB) / ROWS;
-            var pts = at(u0, v0) + ' ' + at(u1, v0) + ' ' + at(u1, v1) + ' ' + at(u0, v1);
-            // light from the slope of the ripple: facing the light is bright, the far side of a fold dark
-            var lit = 0.5 + 0.5 * Math.cos(phase((u0 + u1) / 2, (v0 + v1) / 2) + 0.9);
-            if ((c + r) % 2) {
-              var bc = mix('#0C1013', '#3A444A', lit * 0.8);
-              black += '<polygon points="' + pts + '" fill="' + bc + '" stroke="' + bc + '" stroke-width="1.2"/>';
-            } else {
-              var col = mix('#5E676C', '#F2F4F4', 0.25 + lit * 0.75);
-              white[col] = (white[col] || '') + 'M' + pts.replace(/ /g, 'L') + 'Z';
-            }
-          }
-        }
-      }
-    }
-    var whites = Object.keys(white).map(function (k) { return '<path d="' + white[k] + '" fill="' + k + '" stroke="' + k + '" stroke-width="1.2" stroke-linejoin="round"/>'; }).join('');
-    FINALE = '<g transform="scale(.5)"><defs>' +
-      '<radialGradient id="ff-vig" gradientUnits="userSpaceOnUse" cx="760" cy="300" r="760">' +
-        '<stop offset=".45" stop-color="#05080A" stop-opacity="0"/><stop offset="1" stop-color="#05080A" stop-opacity=".8"/></radialGradient>' +
-      '<linearGradient id="ff-calm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05080A" stop-opacity=".82"/>' +
-        '<stop offset=".42" stop-color="#05080A" stop-opacity=".55"/><stop offset=".62" stop-color="#05080A" stop-opacity="0"/></linearGradient>' +
-      '</defs>' +
-      '<rect width="1200" height="630" fill="#0C1013"/>' +
-      '<g>' + black + '</g>' + whites +
-      '<rect width="1200" height="630" fill="url(#ff-vig)"/>' +
-      '<rect width="1200" height="630" fill="url(#ff-calm)"/></g>';
-    return FINALE;
+    return SUMMER;
   }
   /* Autumn (Leaves): looking low across a forest floor deep in fallen leaves, with the sun
      breaking through dark trunks and a golden canopy, and a big leaf falling in front.
@@ -1286,22 +1201,16 @@
     { id: 'christmas-gold', name: 'Christmas (Gold)', group: 'Occasions', bg: '#F3D98A', band: '#FFF4D2', accent: '#1E6B38', soft: '#4A5A2A', text: '#0B3D1E', light: true,
       eyebrow: 'MERRY CHRISTMAS', art: '', scene: xmasGold },
 
-    { id: 'season-opener', name: 'Season opener', group: 'Seasons', bg: '#1F5E3A', band: '#2A7348', accent: '#FFB7D0', soft: '#CDE8D4', text: '#FFFFFF',
-      eyebrow: 'SEASON OPENER', art: [[262, 14], [290, 24], [306, 10], [276, 34], [314, 36]].map(function (p) { return C(p[0], p[1], 5, '#FFB7D0', 0.85); }).join('') },
     { id: 'spring', name: 'Spring (Daffodils)', group: 'Seasons', bg: '#0B3B2E', band: '#0F4C39', accent: '#FFC629', soft: '#DCEBE3', text: '#FFFFFF',
       eyebrow: 'MEETING RESULTS', art: '', scene: daffodils },
     { id: 'spring-blossom', name: 'Spring (Blossoms)', group: 'Seasons', bg: '#0B3B2E', band: '#0F4C39', accent: '#FFC629', soft: '#DCEBE3', text: '#FFFFFF',
       eyebrow: 'MEETING RESULTS', art: '', scene: sakura },
-    { id: 'summer', name: 'Summer (Pōhutukawa)', group: 'Seasons', bg: '#0B3E7A', band: '#14508F', accent: '#FFD23F', soft: '#D9F0FB', text: '#FFFFFF',
+    { id: 'summer', name: 'Summer', group: 'Seasons', bg: '#0B3E7A', band: '#14508F', accent: '#FFD23F', soft: '#D9F0FB', text: '#FFFFFF',
       eyebrow: 'SUMMER SERIES', strip: 'sand', art: '', scene: summerPohutukawa },
-    { id: 'summer-beach', name: 'Summer (Beach)', group: 'Seasons', bg: '#0B3E7A', band: '#14508F', accent: '#FFD23F', soft: '#D9F0FB', text: '#FFFFFF',
-      eyebrow: 'SUMMER SERIES', strip: 'sand', art: '', scene: summerBeach },
     { id: 'autumn', name: 'Autumn (Leaves)', group: 'Seasons', bg: '#5A2E14', band: '#6E3A1C', accent: '#F2A93B', soft: '#F1DCCB', text: '#FFFFFF',
       eyebrow: 'MEETING RESULTS', art: '', scene: autumnLeaves },
     { id: 'winter', artBox: [240, 0, 330, 64], name: 'Winter', group: 'Seasons', bg: '#1C3550', band: '#264463', accent: '#BFE3FF', soft: '#CFDDEB', text: '#FFFFFF',
       eyebrow: 'WINTER SERIES', art: peaks('#3D5D80') + [[250, 12], [262, 30], [318, 8], [244, 40]].map(function (p) { return C(p[0], p[1], 2, '#fff', 0.8); }).join('') },
-    { id: 'season-finale', name: 'Season finale', group: 'Seasons', bg: '#111111', band: '#222222', accent: '#FFC629', soft: '#CFCFCF', text: '#FFFFFF',
-      eyebrow: 'SEASON FINALE', art: '', scene: finishFlag },
 
     { id: 'club-champs', name: 'Club championships', group: 'Championships', bg: '#141414', band: '#222222', accent: '#D4AF37', soft: '#CFCFCF', text: '#FFFFFF',
       eyebrow: 'CLUB CHAMPIONSHIPS', art: laurel(292, 8, '#D4AF37') },
@@ -1490,7 +1399,6 @@
     var occ = occasion(d);
     if (occ) { return pick(occ, 'occasion'); }
     if (/colgate/i.test(name) || type === 'colgate games') { return pick('colgate', 'special'); }
-    if (/opening day/i.test(name)) { return pick('season-opener', 'special'); }
     if (/club champ|ncan champ|north canterbury champ/i.test(name)) { return pick('club-champs', 'special'); }
     if (/\bncan\b|north canterbury a/i.test(name)) { return pick('singlet', 'special'); }     // the club's own meetings
     if (/international|sir graeme douglas|porritt/i.test(name)) { return pick('international', 'special'); }
@@ -1523,7 +1431,7 @@
   var LAYOUT_FOR = {
     twilight: 'scoreboard', international: 'scoreboard', indoor: 'scoreboard', 'guy-fawkes': 'scoreboard',
     'new-year': 'ticket', christmas: 'ticket', 'christmas-green': 'ticket', 'christmas-gold': 'ticket', 'canterbury-anniversary': 'ticket',
-    colgate: 'poster', childrens: 'poster', teddy: 'poster', 'season-opener': 'poster', 'season-finale': 'poster', summer: 'poster',
+    colgate: 'poster', childrens: 'poster', teddy: 'poster', summer: 'poster',
     halloween: 'big-number', combined: 'big-number', throws: 'big-number',
     'cross-country': 'race-bib', road: 'race-bib', trail: 'race-bib', relays: 'race-bib', steeplechase: 'race-bib',
     'club-champs': 'podium', champs: 'podium', 'south-island': 'podium', national: 'podium', oceania: 'podium'

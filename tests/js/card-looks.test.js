@@ -32,7 +32,7 @@ test('a date suggests the holiday it falls on', () => {
 test('meetings get the theme that suits them', () => {
   assert.equal(theme('AC Christmas Cracker Meet', '2025-12-29', 'Twilight'), 'christmas');
   assert.equal(theme('South Island Colgate Games', '2027-01-15', 'Colgate Games'), 'colgate');
-  assert.equal(theme('AC Senior Interclub, Opening Day', '2026-10-17', 'Interclub'), 'season-opener');
+  assert.equal(theme('AC Senior Interclub, Opening Day', '2026-10-17', 'Interclub'), 'spring');     // no Season opener theme: the season's
   assert.equal(theme('NCAN Club Championships', '2027-03-20', 'Championships'), 'club-champs');
   assert.equal(theme('International Track Meet', '2027-02-21', 'Championships'), 'international');
   assert.equal(theme('NZ Track and Field Championships', '2027-03-11', 'Championships'), 'national');
@@ -364,21 +364,25 @@ test('words never run over a corner picture', () => {
   });
 });
 
-test('Summer comes as Pōhutukawa (keeping the summer id) and Beach', () => {
-  const p = L.THEMES.find((t) => t.id === 'summer'), b = L.THEMES.find((t) => t.id === 'summer-beach');
-  assert.equal(p.name, 'Summer (Pōhutukawa)');
-  assert.equal(b.name, 'Summer (Beach)');
-  assert.equal(b.group, p.group);
-  assert.ok(p.scene().includes('id="sp-sky"') && b.scene().includes('id="sb-sky"') && !b.scene().includes('sp-'));
-  assert.equal(L.season(at('2027-01-10')), 'summer');      // summer meetings still suggest the pohutukawa
+test('Summer is the pohutukawa, with nothing of the tree in the sand', () => {
+  const s = L.THEMES.find((t) => t.id === 'summer');
+  assert.equal(s.name, 'Summer');
+  assert.ok(!L.THEMES.some((t) => t.id === 'summer-beach'));
+  assert.ok(s.scene().includes('id="sp-sky"') && !/NaN|undefined/.test(s.scene()));
+  assert.equal(L.season(at('2027-01-10')), 'summer');
+  // every leaf, flower and branch point of the tree stays above y 470 (the sand starts at 526)
+  const scene = s.scene(), tree = scene.slice(scene.indexOf('<g id="sp-tree">'), scene.indexOf('url(#sp-calm)"/></g>'));
+  const ys = [...tree.matchAll(/[MLQ ](-?[\d.]+) (-?[\d.]+)/g)].map((m) => +m[2]);
+  assert.ok(ys.length > 1000);
+  assert.ok(Math.max(...ys) <= 470, 'lowest point ' + Math.max(...ys));
 });
 
-test('Matariki, Season finale and Easter are full-card scenes', () => {
+test('Matariki and Easter are full-card scenes', () => {
   // Matariki: the sky is the scene, and the nine stars are the corner picture, so words keep clear of them
   const mt = L.THEMES.find((x) => x.id === 'matariki');
   assert.equal((mt.art.match(/url\(#mtc-core\)/g) || []).length, 9);
   assert.ok(mt.scene().includes('id="mt-sky"') && !mt.scene().includes('mt-core'));
-  for (const [id, mark] of [['season-finale', 'ff-calm'], ['easter', 'ea-clip']]) {
+  for (const [id, mark] of [['easter', 'ea-clip']]) {
     const t = L.THEMES.find((x) => x.id === id);
     assert.equal(t.art, '', id);
     assert.ok(typeof t.scene() === 'string' && t.scene().includes('id="' + mark + '"'), id);
