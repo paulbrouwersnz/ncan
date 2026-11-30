@@ -92,7 +92,13 @@
     return { lo: a, hi: b, ticks: ticks };
   }
 
-  var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, COLOURS: COLOURS };
+  // seconds per kilometre: a junior parkrun is 2 km, a parkrun 5 km
+  function pace(r) { return r.seconds / (r.junior ? 2 : 5); }
+  // 291.6 -> "4:52 /km"
+  function paceText(s) { return clock(Math.round(s)) + ' /km'; }
+
+  var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, pace: pace,
+                  paceText: paceText, COLOURS: COLOURS };
   if (typeof document === 'undefined') { return helpers; }
 
   /* The page ------------------------------------------------------------------ */
@@ -126,6 +132,17 @@
     return { title: title, event: event, lines: series(rs), value: function (r) { return r.seconds; },
              label: clock, lower: true,
              note: 'Faster is higher. A line for each course run more than once; the others are points only, as times on different courses aren’t quite alike.' };
+  }
+  // pace, min/km: parkrun and junior parkrun on one chart, as their distances differ
+  function paceSpec(rs) {
+    var five = rs.filter(function (r) { return !r.junior; }).sort(oldest);
+    var two = rs.filter(function (r) { return r.junior; }).sort(oldest);
+    var lines = [];
+    if (five.length) { lines.push({ name: 'parkrun 5 km', colour: 0, line: true, runs: five }); }
+    if (two.length) { lines.push({ name: 'junior parkrun 2 km', colour: 1, line: true, runs: two }); }
+    return { title: 'parkrun pace (min/km)', event: 'parkrun pace', lines: lines, value: pace,
+             label: function (v) { return clock(Math.round(v)); }, lower: true,
+             note: 'Minutes per kilometre: faster is higher. Pace puts parkrun (5 km) and junior parkrun (2 km) on one chart.' };
   }
   function ageSpec(rs) {
     return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
@@ -371,7 +388,7 @@
     box.appendChild(el('p', 'ath-zoom__mark', clock(r.seconds)));
     if (r.pb) { box.appendChild(el('p', 'ath-zoom__tags', 'A new parkrun PB at the time')); }
     var dl = el('dl', 'ath-zoom__facts');
-    [['Course', r.event + (r.junior ? ' (2 km)' : '')], ['Date', day(r.date)],
+    [['Course', r.event + (r.junior ? ' (2 km)' : '')], ['Date', day(r.date)], ['Pace', paceText(pace(r))],
      ['Run', r.run ? '#' + r.run : ''], ['Place', r.pos ? String(r.pos) : ''],
      ['Age grade', typeof r.age_grade === 'number' ? r.age_grade.toFixed(2) + '%' : '']].forEach(function (f) {
       if (!f[1]) { return; }
@@ -536,7 +553,7 @@
 
     var fives = rs.filter(function (r) { return !r.junior; }), juniors = rs.filter(function (r) { return r.junior; });
     var charts = el('div', 'parkrun-charts');
-    [timesSpec(fives, 'parkrun 5 km times', 'parkrun 5 km times'), ageSpec(fives),
+    [timesSpec(fives, 'parkrun 5 km times', 'parkrun 5 km times'), paceSpec(rs), ageSpec(fives),
      timesSpec(juniors, 'junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
       var c = card(spec);
       if (c) { charts.appendChild(c); }

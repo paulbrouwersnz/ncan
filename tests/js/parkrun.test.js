@@ -49,6 +49,12 @@ test('a line for each course run more than once; the one-off courses as points o
   assert.strictEqual(ls[P.COLOURS].colour, 0);
 });
 
+test('pace is per kilometre: 5 km for parkrun, 2 km for junior parkrun', () => {
+  assert.strictEqual(P.pace(run('Lakeside', '2026-01-01', 1500)), 300);
+  assert.strictEqual(P.pace(run('Lakeside juniors', '2026-01-01', 598, { junior: true })), 299);
+  assert.strictEqual(P.paceText(291.6), '4:52 /km');
+});
+
 test('the axis takes round steps either side', () => {
   const ax = P.axis(1350, 1600, 5);
   assert.ok(ax.lo < 1350 && ax.hi > 1600);
