@@ -41,12 +41,13 @@ test('a line for each course run more than once; the one-off courses as points o
   // one one-off course keeps its own name, still points only
   const one = P.series([run('Lakeside', '2026-01-01', 1500), run('Lakeside', '2026-02-01', 1490), run('Hilltop', '2026-03-01', 1520)]);
   assert.deepStrictEqual(one.map((l) => [l.name, l.line]), [['Lakeside', true], ['Hilltop', false]]);
-  // more courses than colours: they share them again
+  // every course its own colour, stepping round the wheel in the key's order
   const many = [];
-  for (let i = 0; i < P.COLOURS + 2; i++) { many.push(run('Course ' + i, '2026-01-01', 1500), run('Course ' + i, '2026-02-01', 1500)); }
+  for (let i = 0; i < 12; i++) { many.push(run('Course ' + i, '2026-01-01', 1500), run('Course ' + i, '2026-02-01', 1500)); }
   const ls = P.series(many);
-  assert.strictEqual(ls.length, P.COLOURS + 2);
-  assert.strictEqual(ls[P.COLOURS].colour, 0);
+  assert.strictEqual(new Set(ls.map((l) => l.colour)).size, 12);
+  assert.strictEqual(ls[0].colour, P.shade(0, 12));
+  assert.strictEqual(ls[11].colour, 'hsl(30, 58%, 38%)');
 });
 
 test('pace is per kilometre: 5 km for parkrun, 2 km for junior parkrun', () => {

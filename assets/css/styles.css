@@ -5363,15 +5363,7 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-chart__tick { fill: var(--text-soft); font-size: 12px; }
 .parkrun-chart__note { margin: .6rem 0 0; font-size: .88rem; color: var(--text-soft); }
 .parkrun-line { stroke-width: 1.8; stroke-linejoin: round; opacity: .75; }
-.parkrun-line--0, .parkrun-dot--0, .parkrun-key__mark--0 { --pr: #1b6b4f; }
-.parkrun-line--1, .parkrun-dot--1, .parkrun-key__mark--1 { --pr: #c27c0e; }
-.parkrun-line--2, .parkrun-dot--2, .parkrun-key__mark--2 { --pr: #2f6db3; }
-.parkrun-line--3, .parkrun-dot--3, .parkrun-key__mark--3 { --pr: #a23b72; }
-.parkrun-line--4, .parkrun-dot--4, .parkrun-key__mark--4 { --pr: #6b4fa3; }
-.parkrun-line--5, .parkrun-dot--5, .parkrun-key__mark--5 { --pr: #c2410c; }
-.parkrun-line--6, .parkrun-dot--6, .parkrun-key__mark--6 { --pr: #0e7490; }
-.parkrun-line--7, .parkrun-dot--7, .parkrun-key__mark--7 { --pr: #8a6d1a; }
-.parkrun-line--other, .parkrun-dot--other, .parkrun-key__mark--other { --pr: #858b88; }
+.parkrun-series--other, .parkrun-key__mark--other { --pr: #858b88; }
 .parkrun-line { stroke: var(--pr); }
 .parkrun-dot { fill: var(--pr); }
 .parkrun-dot--pb { stroke: #f2c230; stroke-width: 2.5; }
@@ -5379,6 +5371,11 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-key li { display: inline-flex; align-items: center; gap: .4rem; }
 .parkrun-key__mark { width: .8rem; height: .8rem; border-radius: 50%; background: var(--pr); display: inline-block; }
 .parkrun-key__mark--pb { background: var(--bg); border: 2.5px solid #f2c230; }
+/* an overall PB: a star, yellow-edged, over its course's colour */
+.parkrun-dot--best { stroke: #f2c230; stroke-width: 2; stroke-linejoin: round; }
+.parkrun-key__mark--best { background: none; border-radius: 0; width: 1rem; height: 1rem; }
+.parkrun-key__mark--best svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.parkrun-key__mark--best path { fill: var(--bg); stroke: #f2c230; stroke-width: 2.2; stroke-linejoin: round; }
 /* a course picked in the key: the others fade */
 .parkrun-series { transition: opacity .15s; }
 .parkrun-chart__svg.is-keying .parkrun-series:not(.is-lit) { opacity: .12; }

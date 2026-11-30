@@ -195,6 +195,19 @@
       return 16;
     }
     var r = Math.min(w, h) / 2;
+    if (el.getAttribute('data-shape') === 'star') {   // an overall PB's star: drawn as its SVG path is
+      var ps = el.querySelector('path'), pcs = ps ? window.getComputedStyle(ps) : cs;
+      c.beginPath();
+      for (var i = 0; i < 10; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 5, rad = (i % 2 ? 0.45 : 1) * (r + 1.5);
+        c[i ? 'lineTo' : 'moveTo'](cx + rad * Math.cos(a), cy + 1 + rad * Math.sin(a));
+      }
+      c.closePath();
+      c.fillStyle = pcs.fill; c.fill();
+      c.lineJoin = 'round'; c.lineWidth = parseFloat(pcs.strokeWidth) || 2; c.strokeStyle = pcs.stroke; c.stroke();
+      c.restore();
+      return 16;
+    }
     var diamond = cs.transform && cs.transform !== 'none';
     var round = parseFloat(cs.borderTopLeftRadius) >= r;
     var path = function (rad) {
