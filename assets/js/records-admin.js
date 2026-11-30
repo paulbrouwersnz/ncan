@@ -154,11 +154,14 @@
     return out;
   }
 
-  // the meetings a claim can choose from, as the list shows them: {label: meeting}
+  // the meetings a claim can choose from, most recent first, as the list shows them
+  // ("Interclub — 30 January 2021 (Ngā Puna Wai, Christchurch)"): {label: meeting}
   function meetingChoices(meetings) {
     var out = {};
-    (meetings || []).forEach(function (m) {
-      var label = m.name + ', ' + prettyDate(m.date) + (placeText(m) ? ' (' + placeText(m) + ')' : '');
+    (meetings || []).slice().sort(function (a, b) {
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+    }).forEach(function (m) {
+      var label = m.name + ' — ' + prettyDate(m.date) + (placeText(m) ? ' (' + placeText(m) + ')' : '');
       if (!out[label]) { out[label] = m; }
     });
     return out;

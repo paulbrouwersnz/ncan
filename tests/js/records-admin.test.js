@@ -63,12 +63,13 @@ test('meetings to choose from', () => {
   const c = A.meetingChoices([
     { name: 'Interclub', date: '2019-01-30', location: 'Nga Puna Wai', city: 'Christchurch', url: 'https://r.example/1', from: 'records' },
     { name: 'Interclub', date: '2024-11-02', location: null, city: null, url: 'https://x.anet.live/meets/7000', from: 'results' }]);
-  assert.deepEqual(Object.keys(c), ['Interclub, 30 January 2019 (Nga Puna Wai, Christchurch)', 'Interclub, 2 November 2024']);
+  // most recent first, each with its date
+  assert.deepEqual(Object.keys(c), ['Interclub — 2 November 2024', 'Interclub — 30 January 2019 (Nga Puna Wai, Christchurch)']);
   // places: a location's city, when it has only one
   assert.deepEqual(A.placeChoices([{ location: 'Ngā Puna Wai', city: 'Christchurch' }, { location: 'Aorangi', city: 'Timaru' },
     { location: 'Aorangi', city: 'Timaru, New Zealand' }, { location: null, city: 'Nelson' }]),
   { 'Ngā Puna Wai': 'Christchurch', Aorangi: '' });
-  assert.equal(c['Interclub, 2 November 2024'].from, 'results');
+  assert.equal(c['Interclub — 2 November 2024'].from, 'results');
 });
 
 test('names as staff see them', () => {
