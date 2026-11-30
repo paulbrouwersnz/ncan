@@ -116,6 +116,7 @@
           <button type="button" role="tab" id="tab-track" data-tab="track" aria-controls="track" aria-selected="false">Track &amp; field</button>
           <button type="button" role="tab" id="tab-xc" data-tab="xc" aria-controls="out-of-stadia" aria-selected="false">Cross country &amp; road</button>
           <button type="button" role="tab" id="tab-parkrun" data-tab="parkrun" aria-controls="parkrun" aria-selected="false" hidden>parkrun</button>
+          <button type="button" role="tab" id="tab-junior-parkrun" data-tab="junior-parkrun" aria-controls="junior-parkrun" aria-selected="false" hidden>junior parkrun</button>
           <button type="button" role="tab" id="tab-seasons" data-tab="seasons" aria-controls="seasons" aria-selected="false">Seasons</button>
           <button type="button" role="tab" id="tab-meetings" data-tab="meetings" aria-controls="ath-sources" aria-selected="false">Meetings</button>
         </div>
@@ -337,6 +338,17 @@
           <p class="lede" id="parkrun-lede"></p>
         </div>
         <div id="parkrun-out"></div>
+      </div>
+    </section>
+
+    <!-- ================= junior parkrun: the athlete's junior parkrun (2 km) results, the same way (assets/js/parkrun.js) ================= -->
+    <section class="section ath-panel" id="junior-parkrun" role="tabpanel" aria-labelledby="tab-junior-parkrun" data-tab="junior-parkrun" hidden>
+      <div class="wrap">
+        <div class="section-head section-head--wide">
+          <h2 id="junior-parkrun-heading">junior parkrun</h2>
+          <p class="lede" id="junior-parkrun-lede"></p>
+        </div>
+        <div id="junior-parkrun-out"></div>
       </div>
     </section>
 

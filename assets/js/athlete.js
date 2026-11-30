@@ -2801,7 +2801,7 @@
      meeting since this athlete's page was last opened here, it opens on Overview
      once, to show them. Addresses made before the tabs, for a section of one long
      page (#/sam-brown/out-of-stadia), lead to the tab that holds it now. */
-  var TABS = ['overview', 'track', 'xc', 'parkrun', 'seasons', 'meetings'];
+  var TABS = ['overview', 'track', 'xc', 'parkrun', 'junior-parkrun', 'seasons', 'meetings'];
   var VIEWS = ['results', 'pbs', 'charts'];
   var VIEW_PART = { results: 'all-results', pbs: 'summary', charts: 'progress' };
   var OLD = { 'out-of-stadia': ['xc'], glance: ['track'], summary: ['track', 'pbs'],
@@ -2896,8 +2896,8 @@
     if (t) { return t; }
     if (fresh) { return ['overview']; }
     var last = kept('ncan-athlete-tab');
-    // parkrun loads after the rest: Overview until it has, then parkrun (the third item)
-    return [tabsOn && tabsOn[last] ? last : 'overview', '', last === 'parkrun' ? 'parkrun' : ''];
+    // parkrun loads after the rest: Overview until it has, then that tab (the third item)
+    return [tabsOn && tabsOn[last] ? last : 'overview', '', PARKRUN.indexOf(last) !== -1 ? last : ''];
   }
   function startTabs(section, view) {
     var all = (athlete.everything || []).concat(athlete.offTrack || []);
@@ -2907,19 +2907,30 @@
     renderSeasons();
     var first = firstTab(section, view);
     showTab(first[0], first[1] || '', false);
-    parkrunTab(first[2] === 'parkrun' || section === 'parkrun');
+    parkrunTab(first[2] || (PARKRUN.indexOf(section) !== -1 ? section : ''));
   }
-  // parkrun (parkrun.js): its tab only when the family has asked for the results; an
-  // address or a remembered tab that wanted it opens it once they've loaded
+  /* parkrun (parkrun.js): a parkrun tab and a junior parkrun tab, each only when the family
+     has asked for the results and there are some of that kind. An address or a remembered
+     tab that wanted one (wanted: its name) opens it once they've loaded. */
+  var PARKRUN = ['parkrun', 'junior-parkrun'];
   function parkrunTab(wanted) {
     if (!window.NCANParkrun) { return; }
+    // after each drawing, an update too: the tabs with results
+    document.addEventListener('ncan:parkrun', function (e) {
+      var has = { parkrun: e.detail.fives > 0, 'junior-parkrun': e.detail.juniors > 0 };
+      PARKRUN.forEach(function (tab) {
+        tabsOn[tab] = has[tab];
+        $('tab-' + tab).hidden = !has[tab];
+        $(tab).hidden = !has[tab];
+      });
+      if (PARKRUN.indexOf(tabNow) !== -1 && !has[tabNow]) { showTab(has.parkrun ? 'parkrun' : 'junior-parkrun', '', false); }
+    });
     NCAN.get('/athletes/' + current + '/parkrun').then(function (d) {
       if (!d || !(d.results || []).length) { return; }
-      tabsOn.parkrun = true;
-      $('tab-parkrun').hidden = false;
-      $('parkrun').hidden = false;
       NCANParkrun.render(d, athlete.name, current);
-      if (wanted || (location.hash === '#/' + current + '/parkrun')) { showTab('parkrun', '', false); }
+      var m = new RegExp('^#/' + current + '/(junior-parkrun|parkrun)$').exec(location.hash);
+      var want = wanted || (m && m[1]);
+      if (want && tabsOn[want]) { showTab(want, '', false); }
     }, function () { /* none, or not theirs: no tab */ });
   }
 
