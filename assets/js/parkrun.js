@@ -305,6 +305,20 @@
       try { localStorage.setItem('ncan-chart-shape', shape.value); } catch (e) { /* not kept */ }
     });
     $('parkrun-zoom-close').addEventListener('click', function () { d.close(); });
+    // Left and Right move between results in date order (only the lit course's, when one is
+    // picked in the key), as on the enlarged track charts
+    d.addEventListener('keydown', function (e) {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || /INPUT|SELECT/.test(e.target.tagName)) { return; }
+      var pts = zoomOrder();
+      if (!pts.length) { return; }
+      var at = -1;
+      pts.forEach(function (p, i) { if (p.r === zoom.at) { at = i; } });
+      var n = at < 0 ? (e.key === 'ArrowRight' ? 0 : pts.length - 1)
+        : Math.max(0, Math.min(pts.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1)));
+      e.preventDefault();
+      pts[n].g.focus();
+      zoomPick(pts[n].r, pts[n].g);
+    });
     d.addEventListener('close', function () { if (zoom.from) { zoom.from.focus(); } });
     $('parkrun-zoom-download').addEventListener('click', zoomDownload);
     $('parkrun-zoom-share').addEventListener('click', function () {
@@ -329,6 +343,14 @@
     var at = zoom.at && s.ncanPoints.filter(function (p) { return p.r === zoom.at; })[0];
     if (at) { zoomPick(at.r, at.g); } else { zoomDetails(null); }
   }
+  // the enlarged chart's points in date order: the lit course's only, when one is lit
+  function zoomOrder() {
+    var s = document.querySelector('#parkrun-zoom-chart svg');
+    if (!s || !s.ncanPoints) { return []; }
+    var lit = s.classList.contains('is-keying') ? s.querySelector('.parkrun-series.is-lit') : null;
+    return s.ncanPoints.filter(function (p) { return !lit || lit.contains(p.g); })
+      .slice().sort(function (a, b) { return a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : 0; });
+  }
   function zoomPick(r, dot) {
     zoom.at = r;
     Array.prototype.forEach.call(document.querySelectorAll('#parkrun-zoom-chart .parkrun-dot.is-selected'), function (x) {
@@ -342,7 +364,7 @@
     var box = $('parkrun-zoom-details');
     box.textContent = '';
     if (!r) {
-      box.appendChild(el('p', 'ath-zoom__prompt', 'Point at or tap a result for its details.'));
+      box.appendChild(el('p', 'ath-zoom__prompt', 'Point at or tap a result for its details, or use the left and right arrow keys.'));
       return;
     }
     box.appendChild(el('p', 'ath-zoom__mark', clock(r.seconds)));
