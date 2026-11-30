@@ -5377,3 +5377,6 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-key__mark--pb { background: transparent; border: 2.5px solid #f2c230; }
 .parkrun-courses { margin-top: .5rem; }
 .parkrun-now, .parkrun-check { margin: 0 0 .8rem; }
+
+/* My NCAN membership: the family's own GameDay profile */
+.mship-gameday { margin: 1.5rem 0 0; }
