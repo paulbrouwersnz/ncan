@@ -25,6 +25,9 @@
     recaps  GET /v1/admin/recaps  - meeting recaps three seasons old to look at
     shares  GET /v1/admin/shares  - live shared cards and charts, and whether
                                     season card clips are past 80% of their space
+    parkrun GET /v1/admin/parkrun - problems getting families' parkrun results on the
+                                    club's side (parkrun refusing, its page changed)
+                                    not yet marked seen
 
   show() fills the badges and, when anything needs doing, puts a "Waiting for
   you" strip at the top of the tools, each item a link to its tool. Live shares
@@ -67,6 +70,8 @@
       said: function (n) { return plural(n, 'thing', 'things') + ' to look at'; } },
     { key: 'recaps', href: '/admin/recaps/', words: 'Recaps to review',
       said: function (n) { return plural(n, 'meeting recap needs', 'meeting recaps need') + ' a look: published three seasons ago'; } },
+    { key: 'parkrun', href: '/admin/parkrun/', words: 'parkrun problems',
+      said: function (n) { return plural(n, 'parkrun problem', 'parkrun problems') + ' to look at'; } },
     { key: 'clips', href: '/admin/shared/', words: 'Clip space over', flag: '80%', badge: false,
       said: function () { return 'Season card clips are using over 80% of their space'; } }
   ];
@@ -123,7 +128,8 @@
       N.get('/admin/shares').then(function (r) {
         counts.shares = r.live || 0;
         counts.clips = r.clips && r.clips.warn ? 1 : 0;
-      }, quiet)
+      }, quiet),
+      N.get('/admin/parkrun').then(function (r) { counts.parkrun = (r && r.waiting) || 0; }, quiet)
     ]).then(function () { return counts; });
   }
 

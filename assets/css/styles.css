@@ -5407,3 +5407,6 @@ table.schedule.recap-names { min-width: 0; }
 
 /* My NCAN membership: the family's own GameDay profile */
 .mship-gameday { margin: 1.5rem 0 0; }
+
+/* /admin/parkrun/: problems on the club's side; seen ones quieter */
+.parkrun-problem.is-seen { opacity: .6; }

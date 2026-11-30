@@ -437,6 +437,14 @@
       .then(function () { b.disabled = false; });
   }
 
+  // "2026-12-01T09:50:00" (the server's time, New Zealand) -> "9:50am, 01/12/2026"
+  function ranAt(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso || ''));
+    if (!m) { return ''; }
+    var h = +m[4];
+    return (h % 12 || 12) + ':' + m[5] + (h < 12 ? 'am' : 'pm') + ', ' + m[3] + '/' + m[2] + '/' + m[1];
+  }
+
   function stat(dl, value, words) {
     var d = el('div', 'stat');
     d.appendChild(el('dt', null, value));
@@ -453,9 +461,12 @@
     var said = el('p', 'parkrun-update__said');
     said.setAttribute('role', 'status');
     var left = function (d) {
-      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.'; }
-      if (d.pulls_left === 0) { return 'No more updates today: try again tomorrow.'; }
-      return d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today.';
+      var ran = ranAt(d.fetched);
+      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.' + (ran ? ' Last ran ' + ran + '.' : ''); }
+      var words = d.pulls_left === 0 ? 'No more updates today: try again tomorrow'
+        : d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today';
+      if (ran) { words = words ? words + ', last ran ' + ran : 'Last ran ' + ran; }
+      return words ? words + '.' : '';
     };
     b.disabled = !data.switched_on || data.pulls_left === 0;
     said.textContent = left(data);
