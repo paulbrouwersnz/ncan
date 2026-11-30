@@ -74,7 +74,8 @@ class TheList(unittest.TestCase):
         bad['tools'][3]['href'] = '/no-such-page/'
         bad['tools'].append(dict(bad['tools'][4]))    # listed twice
         # a coach's tool after an admin's in the same group
-        bad['tools'].append(dict(bad['tools'][5], href='/athletes/x/', group='Sharing and socials'))
+        coach = [x for x in bad['tools'] if x['lowest'] == 'coach' and x['group'] != 'Athletes'][0]
+        bad['tools'].append(dict(coach, href='/athletes/x/', group='Sharing and socials'))
         bad['groups'].append({'name': 'Empty'})
         out = ' | '.join(S.check(bad, exists))
         for words in ('lowest must be one of', 'no group called', 'must start with /',
@@ -106,7 +107,7 @@ class ThePage(unittest.TestCase):
         self.assertNotIn('Needs a look', committee)
         self.assertEqual(seen(ME, 'admin'), [t['title'] for g in DATA['groups']
                                              for t in DATA['tools'] if t['group'] == g['name']])
-        self.assertEqual((len(seen(ME, 'coach')), len(seen(ME, 'committee')), len(seen(ME, 'admin'))), (7, 8, 20))
+        self.assertEqual((len(seen(ME, 'coach')), len(seen(ME, 'committee')), len(seen(ME, 'admin'))), (7, 8, 21))
 
     def test_admin_only_boxes_say_so(self):
         # in a group coaches see, an admin's box is marked and labelled
