@@ -30,11 +30,14 @@
   var NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  // a course's colour: in the key's order (most runs first) the colours step round the
-  // colour wheel from green through blue, purple and red to orange, missing out the
-  // yellow kept for PBs, so each course has its own and neighbours in the key are akin
+  // a course's colour: in the key's order (most runs first) the first is the club's
+  // green (the --accent the athlete charts draw with, so it follows dark mode too), then
+  // the colours step round the colour wheel from there through blue, purple and red to
+  // orange, missing out the yellow kept for PBs, so each course has its own and
+  // neighbours in the key are akin
   function shade(i, n) {
-    var h = n > 1 ? 155 + 235 * i / (n - 1) : 155;
+    if (!i) { return 'var(--accent)'; }
+    var h = 161 + 229 * i / (n - 1);
     return 'hsl(' + Math.round(h % 360) + ', 58%, 38%)';
   }
 
