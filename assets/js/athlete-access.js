@@ -36,6 +36,24 @@
   }
   function say(words) { $('access-status').textContent = words || ''; }
 
+  // "Sam's page": on Page settings (/athlete/settings/), "this page" would be the settings
+  var page = 'this page', admin = false;
+  function named() {
+    $('access-heading').textContent = 'Who can see ' + page;
+    $('access-add').querySelector('button[type="submit"]').textContent = 'Let them see ' + page;
+    $('access-lede').textContent = admin
+      ? 'Everyone below can sign in and see ' + page + ', as well as coaches and club administrators. As an ' +
+        'administrator you can add or remove anyone. Removing a contact from the membership system blocks them ' +
+        'from ' + page + ', so the next import doesn’t give it back.'
+      : 'The contacts the club has in its membership system can see ' + page + '. You can let others see it too, ' +
+        'such as a grandparent or another carer: add their email address, and they can sign in with it. Nobody is ' +
+        'emailed when you add them. People you add can see the page, but can’t add anyone else.';
+  }
+  document.addEventListener('ncan:athlete', function (e) {
+    var name = e.detail && e.detail.name;
+    if (name) { page = name.split(' ')[0] + '’s page'; named(); }
+  });
+
   function how(p) {
     if (p.origin === 'membership export') { return 'A contact in the club’s membership system'; }
     if (p.origin === 'family') { return 'Added by ' + p.added_by + ' on ' + p.added; }
@@ -53,11 +71,8 @@
   function render(data) {
     var out = $('access-out');
     out.textContent = '';
-    if (data.admin) {
-      $('access-lede').textContent = 'Everyone below can sign in and see this page, as well as coaches and club ' +
-        'administrators. As an administrator you can add or remove anyone. Removing a contact from the membership ' +
-        'system blocks them from this page, so the next import doesn’t give it back.';
-    }
+    admin = !!data.admin;
+    named();
     var list = el('ul', 'access-list');
     data.people.forEach(function (p) {
       var li = el('li');
@@ -68,14 +83,14 @@
           var body = { email: p.email };
           if (p.origin === 'membership export') {
             var why = prompt('Remove ' + p.email + '? Their access comes from the membership system, so they’ll ' +
-                             'be blocked from this page. Why? (kept with the block)', '');
+                             'be blocked from ' + page + '. Why? (kept with the block)', '');
             if (!why) { load(); return; }
             body.why = why;
-          } else if (!confirm('Stop ' + p.email + ' seeing this page?')) { load(); return; }
+          } else if (!confirm('Stop ' + p.email + ' seeing ' + page + '?')) { load(); return; }
           change('/remove', body, function (r) {
-            say(r.blocked ? p.email + ' is blocked from this page.' :
+            say(r.blocked ? p.email + ' is blocked from ' + page + '.' :
                 r.still_has_access ? 'Removed, but ' + p.email + ' can still see the page through the membership system.' :
-                p.email + ' can no longer see this page.');
+                p.email + ' can no longer see ' + page + '.');
           });
         }));
       }
@@ -90,11 +105,11 @@
       data.blocked.forEach(function (b) {
         var li = el('li');
         li.appendChild(el('strong', null, b.email));
-        li.appendChild(el('span', 'access-how', (b.athlete_id ? 'From this page' : 'From the whole site') +
+        li.appendChild(el('span', 'access-how', (b.athlete_id ? 'From ' + page : 'From the whole site') +
           ': ' + b.why + ' (' + b.by + ', ' + b.at + ')'));
         if (b.athlete_id) {
           li.appendChild(button('Unblock', function () {
-            change('/unblock', { email: b.email }, function () { say(b.email + ' is no longer blocked from this page.'); });
+            change('/unblock', { email: b.email }, function () { say(b.email + ' is no longer blocked from ' + page + '.'); });
           }));
         }
         bl.appendChild(li);
@@ -116,7 +131,7 @@
     if (!email) { say('Type their email address first.'); return; }
     say('Adding…');
     change('', { email: email }, function () {
-      say(email + ' can now sign in and see this page. They haven’t been emailed: let them know.');
+      say(email + ' can now sign in and see ' + page + '. They haven’t been emailed: let them know.');
       $('access-email').value = '';
     });
   });
