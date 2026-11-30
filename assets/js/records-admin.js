@@ -167,6 +167,44 @@
     return out;
   }
 
+  // a holder as initial and surname, lower case, to compare ("a surname")
+  function initialKey(h) {
+    if (!h) { return ''; }
+    var surname = h.surname, first = h.first_name;
+    var words = String(h.recorded || '').trim().split(/\s+/);
+    if (!surname) {
+      if (words.length < 2) { return ''; }
+      surname = words.slice(1).join(' ');
+    }
+    // no first name yet: the initial the club recorded ("A Surname")
+    if (!first && words.length > 1) { first = words[0]; }
+    return ((first || '').charAt(0) + ' ' + surname).toLowerCase();
+  }
+  function markValue(m) {
+    var s = String(m || '').toLowerCase().replace(/m$/, '').trim();
+    if (/^\d+\.\d+\.\d+$/.test(s)) { s = s.replace('.', ':'); }
+    var parts = s.split(':'), v = 0;
+    for (var i = 0; i < parts.length; i += 1) { if (!/^\d+(\.\d+)?$/.test(parts[i])) { return null; } v = v * 60 + Number(parts[i]); }
+    return v;
+  }
+  // a proposal that looks like the current record itself: the same mark by the same
+  // athlete within three days (a date out by a day or two in the book or the results).
+  // Returns how many days apart, or null.
+  function sameAsRecord(p) {
+    var me = initialKey((p.holders || [])[0]);
+    var mine = markValue(p.mark);
+    if (!me || mine === null) { return null; }
+    var best = null;
+    (p.record || []).forEach(function (r) {
+      var v = markValue(r.mark);
+      if (v === null || Math.abs(v - mine) > 1e-9) { return; }
+      if (!(r.holders || []).some(function (h) { return initialKey(h) === me; })) { return; }
+      var days = Math.round(Math.abs(Date.parse(r.date) - Date.parse(p.date)) / 864e5);
+      if (days <= 3 && (best === null || days < best)) { best = days; }
+    });
+    return best;
+  }
+
   // what this committee member does next with a proposal: 'ratify', 'second', 'theirs' or null
   function nextStep(p, me) {
     if (p.state === 'proposed') { return 'ratify'; }
@@ -221,26 +259,60 @@
     // one proposal
     function card(p) {
       var li = el('li', 'rec-card rec-card--' + p.state);
-      var head = el('p', 'rec-card__what');
-      head.appendChild(el('b', null, p.event + ', grade ' + p.grade + ' ' + p.gender + ': ' + p.performance));
-      head.appendChild(doc.createTextNode(' by ' + whoHolds(p)));
-      li.appendChild(head);
-      var meta = el('p', 'rec-card__meta');
-      meta.appendChild(doc.createTextNode(prettyDate(p.date) + ', ' + [p.meeting, placeText(p)].filter(Boolean).join(', ') + '. '));
-      if (p.evidence && p.evidence.url) {
-        var a = el('a', null, p.evidence.kind === 'result' ? 'The official result' : 'The evidence');
-        a.href = p.evidence.url;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        meta.appendChild(a);
-        meta.appendChild(doc.createTextNode('. '));
+      li.appendChild(el('p', 'rec-card__what', p.event + ', grade ' + p.grade + ' ' + p.gender));
+      // the proposal and the current record, one above the other
+      var cmp = el('div', 'rec-compare');
+      function line(label, x, where, link, linkWords, after) {
+        var row = el('div', 'rec-compare__row' + (label === 'Proposed' ? ' rec-compare__row--new' : ''));
+        row.appendChild(el('span', 'rec-compare__label', label));
+        var body = el('div', 'rec-compare__body');
+        var top = el('p', 'rec-compare__top');
+        top.appendChild(el('b', null, x.performance || x.mark || ''));
+        top.appendChild(doc.createTextNode(' ' + whoHolds(x)));
+        body.appendChild(top);
+        var meta = el('p', 'rec-card__meta');
+        meta.appendChild(doc.createTextNode(where + '. '));
+        if (link) {
+          var a = el('a', null, linkWords);
+          a.href = link;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          meta.appendChild(a);
+          meta.appendChild(doc.createTextNode('. '));
+        }
+        if (after) { meta.appendChild(doc.createTextNode(after)); }
+        body.appendChild(meta);
+        row.appendChild(body);
+        cmp.appendChild(row);
       }
-      meta.appendChild(doc.createTextNode(p.origin === 'claim' ? 'Claimed by ' + ((p.created || {}).by || 'staff') + '.' :
-        'From the collected results.'));
-      li.appendChild(meta);
+      var whereNew = prettyDate(p.date) + ', ' + [p.meeting, placeText(p)].filter(Boolean).join(', ');
+      line('Proposed', p, whereNew, p.evidence && p.evidence.url,
+        p.evidence && p.evidence.kind === 'result' ? 'The official result' : 'The evidence',
+        p.origin === 'claim' ? 'Claimed by ' + ((p.created || {}).by || 'staff') + '.' : 'From the collected results.');
+      (p.record || []).forEach(function (r, i) {
+        line(i ? 'Joint record' : 'Current record', r, prettyDate(r.date) + ', ' + [r.meeting, placeText(r)].filter(Boolean).join(', '),
+          r.url, r.evidence === 'result' ? 'The official result' : 'The evidence',
+          r.evidence === 'book' ? 'From the club’s record book; no evidence linked yet.' : '');
+      });
+      if (!(p.record || []).length) {
+        var none = el('div', 'rec-compare__row');
+        none.appendChild(el('span', 'rec-compare__label', 'Current record'));
+        none.appendChild(el('p', 'rec-compare__body rec-card__meta', 'None yet in this event.'));
+        cmp.appendChild(none);
+      }
+      li.appendChild(cmp);
       if (p.state === 'proposed' || p.state === 'awaiting') {
         li.appendChild(el('p', 'rec-card__compared', comparedText(p) + (p.race_grade && p.race_grade !== p.grade ?
           ' Ran in the grade ' + p.race_grade + ' race.' : '')));
+        var same = sameAsRecord(p);
+        if (same !== null) {
+          li.appendChild(el('p', 'rec-flag rec-flag--look', same === 0
+            ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. Decline it, ' +
+              'saying so, rather than ratifying it twice.'
+            : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
+              ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
+              'right, correct the record under The record book if it’s the book’s, then decline this one, saying so.'));
+        }
       }
       var flags = flagLabels(p.flags);
       if (flags.length) {
@@ -589,6 +661,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
