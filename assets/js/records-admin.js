@@ -205,6 +205,27 @@
     return best;
   }
 
+  /* The wind-adjusted estimate the athlete pages show (wind-adjust.js, W): what a sprint,
+     hurdles or long or triple jump mark might have been with no wind. A guide only.
+     The record event's name ("80m Hurdle") is looked up as the results name it
+     ("80m Hurdles"). Returns "wind adjusted ≈ 15.53", "… (rough)", or ''. */
+  function windWords(W, events, event, mark, wind) {
+    if (!W || typeof wind !== 'number') { return ''; }
+    var ev = ((events || {}).events || []).filter(function (e) { return e.name === event; })[0];
+    var name = ev && ev.results && ev.results[0];
+    var v = markValue(mark);
+    if (!name || v === null) { return ''; }
+    var e = W.estimate(name, v, wind);
+    if (!e || Math.abs(e.value - v) < 1e-9) { return ''; }
+    var text;
+    if (ev.kind === 'distance') { text = e.value.toFixed(2) + 'm'; }
+    else if (e.value >= 60) {
+      var s = (e.value % 60).toFixed(2);
+      text = Math.floor(e.value / 60) + ':' + (s.length < 5 ? '0' : '') + s;
+    } else { text = e.value.toFixed(2); }
+    return 'wind adjusted ≈ ' + text + (e.rough ? ' (rough)' : '');
+  }
+
   // what this committee member does next with a proposal: 'ratify', 'second', 'theirs' or null
   function nextStep(p, me) {
     if (p.state === 'proposed') { return 'ratify'; }
@@ -268,6 +289,13 @@
         var body = el('div', 'rec-compare__body');
         var top = el('p', 'rec-compare__top');
         top.appendChild(el('b', null, x.performance || x.mark || ''));
+        var adj = windWords(win.NCANWind, data.events, p.event, x.mark, x.wind);
+        if (adj) {
+          var est = el('span', 'rec-compare__est', adj);
+          est.title = 'What the mark might have been with no wind, as on the athlete pages: a guide only';
+          top.appendChild(doc.createTextNode(' '));
+          top.appendChild(est);
+        }
         top.appendChild(doc.createTextNode(' ' + whoHolds(x)));
         body.appendChild(top);
         var meta = el('p', 'rec-card__meta');
@@ -661,6 +689,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));

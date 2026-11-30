@@ -35,6 +35,21 @@ test('a proposal that looks like the record itself', () => {
   assert.equal(A.sameAsRecord(Object.assign({}, p, { mark: '1:06.65', record: [Object.assign({}, rec, { mark: '1.06.65' })] })), 1);
 });
 
+test('the wind-adjusted estimate, as the athlete pages give it', () => {
+  const W = require('../../assets/js/wind-adjust.js');
+  const events = { events: [{ name: '100m', kind: 'time', results: ['100m'] },
+    { name: '80m Hurdle', kind: 'time', results: ['80m Hurdles'] },
+    { name: 'Long Jump', kind: 'distance', results: ['Long Jump'] },
+    { name: 'High Jump', kind: 'distance', results: ['High Jump'] }] };
+  assert.match(A.windWords(W, events, '100m', '15.36', 2.3), /^wind adjusted ≈ 15\.\d\d$/);
+  assert.equal(A.windWords(W, events, '100m', '15.36', 2.3).slice(-5), String(W.estimate('100m', 15.36, 2.3).value.toFixed(2)));
+  assert.match(A.windWords(W, events, '80m Hurdle', '14.55', 1.9), /^wind adjusted ≈ 14\.\d\d$/);   // looked up as "80m Hurdles"
+  assert.match(A.windWords(W, events, 'Long Jump', '4.81m', 3.0), /m \(rough\)$/);
+  assert.equal(A.windWords(W, events, 'High Jump', '1.40m', 2.0), '');        // no wind rule
+  assert.equal(A.windWords(W, events, '100m', '15.36', null), '');             // no reading
+  assert.equal(A.windWords(null, events, '100m', '15.36', 2.3), '');           // the script not loaded
+});
+
 test('who does what next', () => {
   assert.equal(A.nextStep({ state: 'proposed' }, 'a@x'), 'ratify');
   assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'a@x'), 'theirs');
