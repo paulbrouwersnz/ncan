@@ -9,9 +9,7 @@
     champs  GET /v1/club-champs/waiting - {season, waiting}: the Saturdays to
             confirm in the newest season with a programme: not confirmed yet
             though they have entrants, or confirmed and changed since (as the
-            review on /club-champs/ opens them). Until the API has it (a 404),
-            the same is worked out from GET /v1/club-champs and that season's
-            whole GET /v1/club-champs/<season>/review
+            review on /club-champs/ opens them)
 
   and for an admin, also:
 
@@ -89,19 +87,6 @@
     return out;
   }
 
-  // a season's review -> how many Saturdays wait for someone to confirm them
-  function champsWaiting(review) {
-    return ((review && review.saturdays) || []).filter(function (d) {
-      return d && ((!d.confirmed && d.entrants > 0) || (d.differences && d.differences.length > 0));
-    }).length;
-  }
-
-  // the newest season with a programme, from GET /v1/club-champs (newest first)
-  function champsSeason(list) {
-    var s = ((list && list.seasons) || []).filter(function (x) { return x && x.id && x.programme; })[0];
-    return s ? s.id : null;
-  }
-
   // ------------------------------------------------------------ the page
 
   // Promise of {champs, champsSeason, review, recaps, shares, clips} for who's role;
@@ -111,25 +96,11 @@
     var storage = null;
     try { storage = win.sessionStorage; } catch (e) { storage = null; }
     var quiet = function () { /* the boxes still work without the count */ };
-    // the long way, for an API from before /club-champs/waiting
-    var fromReview = function () {
-      return N.get('/club-champs').then(function (list) {
-        var season = champsSeason(list);
-        if (!season) { return; }
-        return N.get('/club-champs/' + encodeURIComponent(season) + '/review').then(function (r) {
-          counts.champs = champsWaiting(r);
-          counts.champsSeason = season;
-        });
-      });
-    };
     var champs = N.get('/club-champs/waiting').then(function (r) {
       if (!r || !r.season) { return; }
       counts.champs = r.waiting || 0;
       counts.champsSeason = r.season;
-    }, function (err) {
-      if (err && err.status === 404) { return fromReview(); }
-      throw err;
-    }).then(null, quiet);
+    }, quiet);
     if (!who || who.role !== 'admin') { return champs.then(function () { return counts; }); }
     return Promise.all([
       champs,
@@ -196,6 +167,5 @@
   }
 
   return { APPLIED: APPLIED, appliedKeys: appliedKeys, waiting: waiting, badges: badges,
-    champsWaiting: champsWaiting, champsSeason: champsSeason,
     load: load, show: show, start: start };
 }));
