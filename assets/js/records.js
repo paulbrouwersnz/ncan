@@ -131,11 +131,6 @@
     return hay.indexOf(needle) !== -1;
   }
 
-  /* "12.41 (+2.6)" ratified knowing the wind was over +2.0: "12.41w (+2.6)" */
-  function performanceText(record) {
-    var p = record.performance || '';
-    return record.wind_aided ? p.replace(/^(\S+)/, '$1w') : p;
-  }
   function weightText(w) {
     var m = /^([\d.]+)kg$/.exec(w || '');
     if (!m) { return w; }
@@ -154,12 +149,11 @@
     if ((record.athletes || []).length > 1) { who.className = 'records-team'; }
     tr.appendChild(who);
 
-    var perf = text('td', 'records-perf', performanceText(record));
+    var perf = text('td', 'records-perf', record.performance);
     perf.setAttribute('data-label', 'Result');
+    // ratified knowing the wind was over +2.0
     if (record.wind_aided) {
-      var wind = /\(([+-]?[\d.]+)\)/.exec(record.performance || '');
-      perf.appendChild(text('span', 'records-perf__note', 'wind-aided' + (wind ? ': ' + wind[1] : '') +
-        ', over the 2.0 limit'));
+      perf.appendChild(text('span', 'records-perf__note', 'wind-aided, over the +2.0 limit.'));
     }
     if (record.weight_assumed) {
       perf.appendChild(text('span', 'records-perf__note', 'weight assumed: the usual ' + weightText(record.weight_assumed) +
@@ -366,8 +360,8 @@
         updated.textContent = 'Records last updated ' + prettyDate(data.updated) + '.';
       }
       if (all.some(function (r) { return r.wind_aided; })) {
-        updated.textContent += ' A “w” after a mark: wind-aided. A following wind over 2.0 metres a second helps too ' +
-          'much for the mark to be generally accepted as a record; the club committee chose to ratify it.';
+        updated.textContent += ' Wind-aided: a following wind over 2.0 metres a second helps too much for the mark ' +
+          'to be generally accepted as a record; the club committee chose to ratify it.';
       }
 
       [gradeSel, genderSel].forEach(function (el) {

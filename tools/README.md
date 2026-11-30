@@ -883,7 +883,7 @@ the date of the committee meeting where it was agreed and minuted. The committee
 also declines (with a reason), corrects a record or its holders' first names and
 surnames, chooses how holders are named on `/records/`, and undoes the last
 change. "Records to ratify" shows in What's waiting for the committee and admins.
-On `/records/`, a ratified wind-aided mark shows a "w", and a throw ratified
+On `/records/`, a ratified wind-aided mark says "wind-aided, over the +2.0 limit." under it, and a throw ratified
 without its weight says the usual weight was assumed. Tests:
 `tests/js/records-admin.test.js`.
 
