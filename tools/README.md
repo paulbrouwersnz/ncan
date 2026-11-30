@@ -879,7 +879,9 @@ throw whose weight wasn't published, a record the athlete already holds, and
 anything that needs a look first, each beside the current record (with the
 wind-adjusted estimate where there's a wind reading); they can be sorted (as the records
 page, by event, newest or oldest first, yours to act on first, needs a look first)
-and seasons hidden, both remembered on the device. Coaches see them, add notes and claim older
+and seasons hidden, and shown one grade, one grade and gender, or one event at a
+time with Previous and Next (staying on the same group after each decision), all
+remembered on the device. Coaches see them, add notes and claim older
 records and relays with a link to the official results (a relay: its team name, its
 four runners in running order, or both; the page's "Relay records" notes give the
 committee's rules: the oldest runner's grade, all four club members that season, no

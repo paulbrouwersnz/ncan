@@ -80,6 +80,17 @@ test('seasons: April to March', () => {
     ['2026/27', '2024/25']);
 });
 
+test('one group at a time', () => {
+  const P = (id, grade, gender, event, state) => ({ id, grade, gender, event, date: '2025-01-01', state: state || 'proposed' });
+  const list = [P('a', 9, 'boys', 'Long Jump'), P('b', 9, 'girls', '200m'), P('c', 7, 'girls', '60m'),
+    P('d', 9, 'girls', '60m', 'declined'), P('e', 12, 'girls', 'Discus 750 g')];
+  const show = (how) => A.groupsOf(list, how).map((g) => g.label + ':' + g.items.map((p) => p.id).join('') + ':' + g.waiting);
+  assert.deepEqual(show('grade'), ['Grade 7:c:1', 'Grade 9:abd:2', 'Grade 12:e:1']);
+  assert.deepEqual(show('gradegender'), ['Grade 7 girls:c:1', 'Grade 9 girls:bd:1', 'Grade 9 boys:a:1', 'Grade 12 girls:e:1']);
+  assert.deepEqual(show('event'), ['60m:cd:1', '200m:b:1', 'Discus 750 g:e:1', 'Long Jump:a:1']);
+  assert.deepEqual(show('all'), [':abcde:0']);
+});
+
 test('who does what next', () => {
   assert.equal(A.nextStep({ state: 'proposed' }, 'a@x'), 'ratify');
   assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'a@x'), 'theirs');

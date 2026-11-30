@@ -295,6 +295,43 @@
     return Object.keys(seen).sort().reverse();
   }
 
+  /* One group at a time, to work through: by grade, by grade and gender, or by event.
+     Groups run in the records page's order; each keeps the list's own order inside it.
+     Returns [{key, label, items, waiting}]. */
+  var GROUPINGS = {
+    all: 'All on one page',
+    grade: 'One grade at a time',
+    gradegender: 'One grade and gender at a time',
+    event: 'One event at a time'
+  };
+  function groupsOf(list, how) {
+    var key, label, order;
+    if (how === 'grade') {
+      key = function (p) { return String(p.grade); };
+      label = function (p) { return 'Grade ' + p.grade; };
+      order = function (a, b) { return a.grade - b.grade; };
+    } else if (how === 'gradegender') {
+      key = function (p) { return p.grade + '|' + p.gender; };
+      label = function (p) { return 'Grade ' + p.grade + ' ' + p.gender; };
+      order = function (a, b) { return (a.grade - b.grade) || (genderOrder(a) - genderOrder(b)); };
+    } else if (how === 'event') {
+      key = function (p) { return p.event; };
+      label = function (p) { return p.event; };
+      order = function (a, b) { return compareEvents(a.event, b.event); };
+    } else {
+      return [{ key: 'all', label: '', items: (list || []).slice(), waiting: 0 }];
+    }
+    var groups = {}, firsts = [];
+    (list || []).forEach(function (p) {
+      var k = key(p);
+      if (!groups[k]) { groups[k] = { key: k, label: label(p), items: [], waiting: 0 }; firsts.push(p); }
+      groups[k].items.push(p);
+      if (p.state === 'proposed' || p.state === 'awaiting') { groups[k].waiting += 1; }
+    });
+    firsts.sort(order);
+    return firsts.map(function (p) { return groups[key(p)]; });
+  }
+
   // the proposals in the chosen order; those decided or withdrawn always last
   function sortProposals(list, how, me) {
     var open = function (p) { return p.state === 'proposed' || p.state === 'awaiting' ? 0 : 1; };
@@ -551,6 +588,47 @@
       });
     }
 
+    // which group is showing, kept across reloads of the list (an action reloads it)
+    var place = { key: null, index: 0 };
+    function pager(groups, at, top) {
+      var bar = el('div', 'rec-pager' + (top ? '' : ' rec-pager--end'));
+      var go = function (i) {
+        place = { key: groups[i].key, index: i };
+        drawProposals();
+        $('rec-proposals').scrollIntoView({ block: 'start' });
+      };
+      var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(at - 1); });
+      prev.disabled = at === 0;
+      var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(at + 1); });
+      next.disabled = at === groups.length - 1;
+      var g = groups[at];
+      if (top) {
+        var pick = el('select', 'rec-pager__pick');
+        pick.id = 'rec-group-pick';
+        pick.setAttribute('aria-label', 'Go to a group');
+        groups.forEach(function (x, i) {
+          var o = el('option', null, x.label + ' (' + (x.waiting ? x.waiting + ' waiting' : 'none waiting') + ')');
+          o.value = String(i);
+          pick.appendChild(o);
+        });
+        pick.value = String(at);
+        pick.addEventListener('change', function () { go(+pick.value); });
+        bar.appendChild(prev);
+        var where = el('p', 'rec-pager__where');
+        where.appendChild(el('b', null, g.label + ': '));
+        where.appendChild(doc.createTextNode((g.waiting ? plural(g.waiting, 'waiting', 'waiting') : 'none waiting') +
+          ' (' + (at + 1) + ' of ' + groups.length + ')'));
+        bar.appendChild(where);
+        bar.appendChild(pick);
+        bar.appendChild(next);
+      } else {
+        bar.appendChild(prev);
+        bar.appendChild(el('p', 'rec-pager__where', (at + 1) + ' of ' + groups.length));
+        bar.appendChild(next);
+      }
+      return bar;
+    }
+
     function drawProposals() {
       var out = $('rec-out');
       out.textContent = '';
@@ -568,9 +646,19 @@
         $('rec-sum').textContent += ' Showing ' + shown.length + ' of ' + all.length + ' (some seasons hidden).';
       }
       if (!shown.length) { out.appendChild(el('p', 'mem-help', 'None in the seasons ticked.')); return; }
+      var groups = groupsOf(sortProposals(shown, $('rec-sort').value, who.email), $('rec-group').value);
+      // stay on the same group after an action; if it's gone, the one that took its place
+      var at = 0;
+      groups.forEach(function (g, i) { if (g.key === place.key) { at = i; } });
+      if (groups.length && groups[at].key !== place.key) { at = Math.min(place.index || 0, groups.length - 1); }
+      var g = groups[at];
+      place = { key: g.key, index: at };
+      var paged = groups.length > 1 || $('rec-group').value !== 'all';
+      if (paged) { out.appendChild(pager(groups, at, true)); }
       var ul = el('ul', 'share-list rec-list');
-      sortProposals(shown, $('rec-sort').value, who.email).forEach(function (p) { ul.appendChild(card(p)); });
+      g.items.forEach(function (p) { ul.appendChild(card(p)); });
       out.appendChild(ul);
+      if (paged && groups.length > 1) { out.appendChild(pager(groups, at, false)); }
       var ch = $('rec-changed');
       ch.textContent = '';
       (data.changed || []).forEach(function (c) {
@@ -812,6 +900,21 @@
         try { win.localStorage.setItem('ncan-records-sort', sort.value); } catch (e) { /* not kept */ }
         if (data) { drawProposals(); }
       });
+      var grouping = $('rec-group');
+      Object.keys(GROUPINGS).forEach(function (k) {
+        var o = el('option', null, GROUPINGS[k]);
+        o.value = k;
+        grouping.appendChild(o);
+      });
+      try {
+        var keptGroup = win.localStorage.getItem('ncan-records-group');
+        if (keptGroup && GROUPINGS[keptGroup]) { grouping.value = keptGroup; }
+      } catch (e) { /* not kept */ }
+      grouping.addEventListener('change', function () {
+        try { win.localStorage.setItem('ncan-records-group', grouping.value); } catch (e) { /* not kept */ }
+        place = { key: null, index: 0 };
+        if (data) { drawProposals(); }
+      });
       load().then(function () {
         if (!data) { return; }
         setUpClaim();
@@ -822,6 +925,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
