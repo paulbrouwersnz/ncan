@@ -2,10 +2,15 @@
   parkrun.js - an athlete's parkrun results (issue #340), kept by the club's API
   only when their family asked for them (GET /v1/athletes/<address>/parkrun).
 
-  - The athlete page's parkrun tab (#parkrun): a summary, 5 km times over time
-    with a line for each course (faster is higher, as on the track charts), age
-    grade over time, junior parkrun (2 km, from parkrun's juniors page: `junior`)
-    apart, and the best time at each course.
+  - The athlete page's parkrun tab (#parkrun): for the people who manage the page,
+    Update (up to the daily limit); totals; 5 km times over time with a line for
+    each course run more than once and the one-off courses as points (faster is
+    higher, as on the track charts); age grade over time; junior parkrun (2 km,
+    from parkrun's juniors page: `junior`) apart; and the best time at each course.
+    Pointing at (or tapping) a course in a chart's key fades the others.
+    Each chart can be enlarged: the chart bigger, a result's details when it's
+    picked, Download (an image, NCANChartImage) and Share (a public link, through
+    the athlete page's share dialog, NCANAthleteShare).
   - Page settings (#ath-parkrun): add the parkrun ID, confirm the name parkrun
     gives for it, get the results, update them (up to the daily limit), or remove
     the ID and its results.
@@ -21,7 +26,7 @@
   'use strict';
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var COURSES_SHOWN = 4;    // courses with a line of their own; the rest are "Other courses"
+  var COLOURS = 8;          // course colours; more courses than that share them again
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   // 1461 -> "24:21"; 3910 -> "1:05:10"
@@ -35,6 +40,7 @@
     return p.length === 3 ? +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0] : '';
   }
   function fastest(rs) { return rs.reduce(function (b, r) { return !b || r.seconds < b.seconds ? r : b; }, null); }
+  function oldest(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }
 
   // {runs, fives, juniors, courses: [{event, runs, best}], fastest, juniorFastest, bestAge, latest}
   function summary(results) {
@@ -54,34 +60,39 @@
     };
   }
 
-  // the lines of a times chart: the courses run most, each its own, oldest first;
-  // the rest together as "Other courses"
+  // a times chart's series: each course run more than once, a line of its own (oldest
+  // first, the most run first); the courses run once together as "Other courses",
+  // points only, as they aren't a progression. line: whether to join the points.
   function series(results) {
     var by = {};
     results.forEach(function (r) { (by[r.event] = by[r.event] || []).push(r); });
     var names = Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length || a.localeCompare(b); });
-    var own = names.slice(0, COURSES_SHOWN), rest = names.slice(COURSES_SHOWN);
-    var old = function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; };
-    var out = own.map(function (n, i) { return { name: n, colour: i, runs: by[n].slice().sort(old) }; });
-    if (rest.length) {
-      var other = [];
-      rest.forEach(function (n) { other = other.concat(by[n]); });
-      out.push({ name: rest.length === 1 ? rest[0] : 'Other courses', colour: 'other', runs: other.sort(old) });
+    var many = names.filter(function (n) { return by[n].length > 1; });
+    var once = names.filter(function (n) { return by[n].length === 1; });
+    var out = many.map(function (n, i) {
+      return { name: n, colour: i % COLOURS, line: true, runs: by[n].slice().sort(oldest) };
+    });
+    if (once.length) {
+      out.push({ name: once.length === 1 ? once[0] : 'Other courses', colour: 'other', line: false,
+                 runs: once.map(function (n) { return by[n][0]; }).sort(oldest) });
     }
     return out;
   }
 
-  // round numbers either side of the values, a step that gives about five lines
+  // the axis: round steps (about `steps` of them) as ticks, its ends just past the values
   function axis(lo, hi, steps) {
     var span = Math.max(hi - lo, 1), want = span / (steps || 5);
-    var nice = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].filter(function (s) { return s >= want; })[0] || want;
-    var a = Math.floor(lo / nice) * nice, b = Math.ceil(hi / nice) * nice;
+    var nice = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200].filter(function (s) { return s >= want; })[0] || want;
+    var edge = Math.max(1, nice / 4);           // the ends: a little room, in steps of a quarter tick
+    var a = Math.floor(lo / edge) * edge, b = Math.ceil(hi / edge) * edge;
+    if (a === lo) { a -= edge; }
+    if (b === hi) { b += edge; }
     var ticks = [];
-    for (var v = a; v <= b + 1e-9; v += nice) { ticks.push(v); }
+    for (var v = Math.ceil(a / nice) * nice; v <= b + 1e-9; v += nice) { ticks.push(v); }
     return { lo: a, hi: b, ticks: ticks };
   }
 
-  var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, COURSES_SHOWN: COURSES_SHOWN };
+  var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, COLOURS: COLOURS };
   if (typeof document === 'undefined') { return helpers; }
 
   /* The page ------------------------------------------------------------------ */
@@ -101,32 +112,55 @@
     return e;
   }
   function t(iso) { return Date.parse(iso + 'T00:00:00Z'); }
+  function icon(d) {
+    var s = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+    s.appendChild(svg('path', { d: d }));
+    return s;
+  }
 
-  /* A chart: dates along, values up (higher is better). value(r) the number,
-     label(v) its words, lower: whether smaller values are better (times). */
-  function chart(title, lines, value, label, lower, note) {
-    var W = 760, H = 300, L = 64, R = 16, T = 16, B = 40;
+  var page = { data: null, name: '', slug: '', charts: [] };
+
+  /* A chart's facts, kept so it can be drawn at any size (the page, enlarged, an image):
+     {title, lines, value(r), label(v), lower, note, event (for a share)} */
+  function timesSpec(rs, title, event) {
+    return { title: title, event: event, lines: series(rs), value: function (r) { return r.seconds; },
+             label: clock, lower: true,
+             note: 'Faster is higher. A line for each course run more than once; the others are points only, as times on different courses aren’t quite alike.' };
+  }
+  function ageSpec(rs) {
+    return { title: 'Age grade, 5 km', event: 'parkrun age grade',
+             lines: [{ name: 'Age grade', colour: 0, line: true, runs: rs.slice().sort(oldest) }],
+             value: function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
+             label: function (v) { return Math.round(v) + '%'; }, lower: false,
+             note: 'Age grade compares a time with the best for that age and gender: higher is better, whatever the age.' };
+  }
+  function shown(spec) {
     var all = [];
-    lines.forEach(function (s) { all = all.concat(s.runs.filter(function (r) { return value(r) != null; })); });
-    var fig = el('figure', 'parkrun-chart');
-    fig.appendChild(el('figcaption', 'parkrun-chart__title', title));
-    if (!all.length) { return null; }
-    var vals = all.map(value), ts = all.map(function (r) { return t(r.date); });
-    var ax = axis(Math.min.apply(null, vals), Math.max.apply(null, vals), 5);
+    spec.lines.forEach(function (s) { all = all.concat(s.runs.filter(function (r) { return spec.value(r) != null; })); });
+    return all;
+  }
+
+  /* The chart as SVG: dates along, values up (higher is better). opts: {W, H, pick(r, g)}.
+     Each series is a <g data-series=i>; svg.ncanPoints: [{r, g}] */
+  function drawSvg(spec, opts) {
+    var W = opts.W || 760, H = opts.H || 300, L = 64, R = 16, T = 16, B = 40;
+    var all = shown(spec);
+    var vals = all.map(spec.value), ts = all.map(function (r) { return t(r.date); });
+    var ax = axis(Math.min.apply(null, vals), Math.max.apply(null, vals), H > 380 ? 8 : 5);
     var t0 = Math.min.apply(null, ts), t1 = Math.max.apply(null, ts);
     if (t1 === t0) { t0 -= 864e5 * 15; t1 += 864e5 * 15; }
-    var pad = (t1 - t0) * 0.03;
-    t0 -= pad; t1 += pad;
+    var room = (t1 - t0) * 0.03;
+    t0 -= room; t1 += room;
     var X = function (iso) { return L + (t(iso) - t0) / (t1 - t0) * (W - L - R); };
     var Y = function (v) {
       var f = (v - ax.lo) / (ax.hi - ax.lo || 1);
-      return lower ? T + f * (H - T - B) : H - B - f * (H - T - B);
+      return spec.lower ? T + f * (H - T - B) : H - B - f * (H - T - B);
     };
     var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'parkrun-chart__svg', role: 'img',
-      'aria-label': title + ': ' + all.length + ' results' });
+      'aria-label': spec.title + ': ' + all.length + ' results' });
     ax.ticks.forEach(function (v) {
       s.appendChild(svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'parkrun-chart__grid' }));
-      s.appendChild(svg('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'parkrun-chart__tick' }, label(v)));
+      s.appendChild(svg('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'parkrun-chart__tick' }, spec.label(v)));
     });
     // a year on the date axis at each 1 January
     var y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear();
@@ -137,37 +171,270 @@
       s.appendChild(svg('line', { x1: x, x2: x, y1: T, y2: H - B, class: 'parkrun-chart__year' }));
       s.appendChild(svg('text', { x: x, y: H - B + 18, 'text-anchor': 'middle', class: 'parkrun-chart__tick' }, String(y)));
     }
-    lines.forEach(function (line) {
-      var runs = line.runs.filter(function (r) { return value(r) != null; });
+    s.ncanPoints = [];
+    spec.lines.forEach(function (line, i) {
+      var g = svg('g', { class: 'parkrun-series', 'data-series': String(i) });
+      var runs = line.runs.filter(function (r) { return spec.value(r) != null; });
       var cls = 'parkrun-line parkrun-line--' + line.colour;
-      if (runs.length > 1) {
-        s.appendChild(svg('polyline', { class: cls, fill: 'none',
-          points: runs.map(function (r) { return X(r.date).toFixed(1) + ',' + Y(value(r)).toFixed(1); }).join(' ') }));
+      if (line.line && runs.length > 1) {
+        g.appendChild(svg('polyline', { class: cls, fill: 'none',
+          points: runs.map(function (r) { return X(r.date).toFixed(1) + ',' + Y(spec.value(r)).toFixed(1); }).join(' ') }));
       }
       runs.forEach(function (r) {
-        var dot = svg('circle', { cx: X(r.date), cy: Y(value(r)), r: r.pb ? 5.5 : 3.5,
+        var dot = svg('circle', { cx: X(r.date), cy: Y(spec.value(r)), r: r.pb ? 5.5 : 3.5,
           class: 'parkrun-dot parkrun-dot--' + line.colour + (r.pb ? ' parkrun-dot--pb' : '') });
-        dot.appendChild(svg('title', null, r.event + ', ' + day(r.date) + ': ' + label(value(r)) + (r.pb ? ' (PB)' : '')));
-        s.appendChild(dot);
+        dot.appendChild(svg('title', null, r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)) + (r.pb ? ' (PB)' : '')));
+        if (opts.pick) {
+          dot.setAttribute('tabindex', '0');
+          dot.setAttribute('role', 'button');
+          dot.setAttribute('aria-label', r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)));
+          var go = function () { opts.pick(r, dot); };
+          dot.addEventListener('click', go);
+          dot.addEventListener('mouseenter', go);
+          dot.addEventListener('focus', go);
+        }
+        s.ncanPoints.push({ r: r, g: dot });
+        g.appendChild(dot);
       });
+      s.appendChild(g);
     });
-    fig.appendChild(s);
-    if (lines.length > 1 || lines.some(function (l) { return l.runs.some(function (r) { return r.pb; }); })) {
-      var key = el('ul', 'parkrun-key');
-      lines.forEach(function (l) {
-        var li = el('li');
-        li.appendChild(el('span', 'parkrun-key__mark parkrun-key__mark--' + l.colour));
-        li.appendChild(document.createTextNode(l.name + ' (' + l.runs.length + ')'));
-        key.appendChild(li);
+    return s;
+  }
+
+  /* The key: a course's entry, pointed at or focused, fades the other courses; a click
+     or tap keeps it lit (again to let go). */
+  function keyFor(spec, svgEl) {
+    var key = el('ul', 'parkrun-key');
+    var lit = -1;
+    var show = function (i) {
+      svgEl.classList.toggle('is-keying', i >= 0);
+      Array.prototype.forEach.call(svgEl.querySelectorAll('.parkrun-series'), function (g) {
+        g.classList.toggle('is-lit', +g.getAttribute('data-series') === i);
       });
-      var pb = el('li');
+    };
+    spec.lines.forEach(function (l, i) {
+      var li = el('li');
+      li.appendChild(el('span', 'parkrun-key__mark parkrun-key__mark--' + l.colour));
+      li.appendChild(document.createTextNode(l.name + ' (' + l.runs.length + ')'));
+      li.dataset.words = l.name + ' (' + l.runs.length + ')';
+      if (spec.lines.length > 1) {
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-pressed', 'false');
+        li.addEventListener('mouseenter', function () { show(i); });
+        li.addEventListener('focus', function () { show(i); });
+        li.addEventListener('mouseleave', function () { show(lit); });
+        li.addEventListener('blur', function () { show(lit); });
+        var keep = function () {
+          lit = lit === i ? -1 : i;
+          Array.prototype.forEach.call(key.children, function (x, j) { x.setAttribute('aria-pressed', j === lit && x.hasAttribute('role') ? 'true' : 'false'); });
+          show(lit);
+        };
+        li.addEventListener('click', keep);
+        li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); keep(); } });
+      }
+      key.appendChild(li);
+    });
+    if (shown(spec).some(function (r) { return r.pb; })) {
+      var pb = el('li', 'parkrun-key__pb');
       pb.appendChild(el('span', 'parkrun-key__mark parkrun-key__mark--pb'));
       pb.appendChild(document.createTextNode('A new parkrun PB at the time'));
+      pb.dataset.words = 'A new parkrun PB at the time';
       key.appendChild(pb);
-      fig.appendChild(key);
     }
-    if (note) { fig.appendChild(el('p', 'parkrun-chart__note', note)); }
+    return key;
+  }
+
+  // a chart's card on the page: its title, Enlarge, the chart, its key and note
+  function card(spec) {
+    if (!shown(spec).length) { return null; }
+    var fig = el('figure', 'parkrun-chart');
+    var head = el('div', 'parkrun-chart__head');
+    head.appendChild(el('figcaption', 'parkrun-chart__title', spec.title));
+    var big = el('button', 'ath-chart__zoom');
+    big.type = 'button';
+    big.title = 'Enlarge';
+    big.setAttribute('aria-label', 'Enlarge the ' + spec.title + ' chart');
+    big.appendChild(icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
+    big.addEventListener('click', function () { zoomOpen(spec, null, big); });
+    head.appendChild(big);
+    fig.appendChild(head);
+    var s = drawSvg(spec, { pick: function (r) { zoomOpen(spec, r, big); } });
+    s.classList.add('is-pickable');
+    fig.appendChild(s);
+    fig.appendChild(keyFor(spec, s));
+    if (spec.note) { fig.appendChild(el('p', 'parkrun-chart__note', spec.note)); }
     return fig;
+  }
+
+  /* Enlarged: a dialog of its own, laid out as the athlete page's enlarged chart ---- */
+
+  var zoom = { spec: null, at: null, from: null, dlg: null };
+  function zoomBuild() {
+    if (zoom.dlg) { return zoom.dlg; }
+    var d = el('dialog', 'ath-zoom parkrun-zoom');
+    d.id = 'parkrun-zoom';
+    d.setAttribute('aria-labelledby', 'parkrun-zoom-title');
+    d.innerHTML =
+      '<div class="ath-zoom__head">' +
+        '<h2 class="ath-zoom__title" id="parkrun-zoom-title" tabindex="-1">Chart</h2>' +
+        '<div class="ath-zoom__actions">' +
+          '<label class="visually-hidden" for="parkrun-zoom-shape">Image shape</label>' +
+          '<select class="ath-zoom__shape" id="parkrun-zoom-shape" title="Image shape">' +
+            '<option value="auto">Auto</option><option value="landscape">Landscape 3:2</option>' +
+            '<option value="portrait">Portrait 4:5</option><option value="square">Square 1:1</option></select>' +
+          '<button type="button" class="ath-zoom__download ath-zoom__share" id="parkrun-zoom-share" hidden>' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>' +
+            '<span class="ath-zoom__download-words">Share</span></button>' +
+          '<button type="button" class="ath-zoom__download" id="parkrun-zoom-download">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg>' +
+            '<span class="ath-zoom__download-words">Download</span></button>' +
+          '<button type="button" class="ath-zoom__close" id="parkrun-zoom-close" aria-label="Close the enlarged chart">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '</div>' +
+        '<span class="visually-hidden" id="parkrun-zoom-said" aria-live="polite"></span>' +
+      '</div>' +
+      '<div class="ath-zoom__body">' +
+        '<div class="ath-zoom__chart"><div id="parkrun-zoom-chart"></div><div id="parkrun-zoom-key"></div></div>' +
+        '<aside class="ath-zoom__details" id="parkrun-zoom-details" aria-live="polite" aria-label="Result details"></aside>' +
+      '</div>';
+    document.body.appendChild(d);
+    var shape = $('parkrun-zoom-shape');
+    try { shape.value = localStorage.getItem('ncan-chart-shape') || 'auto'; } catch (e) { /* auto */ }
+    shape.addEventListener('change', function () {
+      try { localStorage.setItem('ncan-chart-shape', shape.value); } catch (e) { /* not kept */ }
+    });
+    $('parkrun-zoom-close').addEventListener('click', function () { d.close(); });
+    d.addEventListener('close', function () { if (zoom.from) { zoom.from.focus(); } });
+    $('parkrun-zoom-download').addEventListener('click', zoomDownload);
+    $('parkrun-zoom-share').addEventListener('click', function () {
+      window.NCANAthleteShare.open({ facts: zoomFacts, image: zoomImage, back: $('parkrun-zoom-share') });
+    });
+    zoom.dlg = d;
+    return d;
+  }
+  function zoomDraw() {
+    var box = $('parkrun-zoom-chart');
+    box.textContent = '';
+    // as wide as there's room for, and as tall as the screen leaves (not taller than wide)
+    var w = Math.max(320, Math.round(box.clientWidth || 1000));
+    var h = Math.max(280, Math.min(Math.round(w * 0.62), Math.round(window.innerHeight - 280)));
+    var s = drawSvg(zoom.spec, { W: w, H: h, pick: zoomPick });
+    s.classList.add('is-pickable');
+    box.appendChild(s);
+    var k = $('parkrun-zoom-key');
+    k.textContent = '';
+    k.appendChild(keyFor(zoom.spec, s));
+    if (zoom.spec.note) { k.appendChild(el('p', 'parkrun-chart__note', zoom.spec.note)); }
+    var at = zoom.at && s.ncanPoints.filter(function (p) { return p.r === zoom.at; })[0];
+    if (at) { zoomPick(at.r, at.g); } else { zoomDetails(null); }
+  }
+  function zoomPick(r, dot) {
+    zoom.at = r;
+    Array.prototype.forEach.call(document.querySelectorAll('#parkrun-zoom-chart .parkrun-dot.is-selected'), function (x) {
+      x.classList.remove('is-selected');
+    });
+    if (dot) { dot.classList.add('is-selected'); }
+    zoomDetails(r);
+  }
+  // a result's details beside the chart: when picked, or a prompt
+  function zoomDetails(r) {
+    var box = $('parkrun-zoom-details');
+    box.textContent = '';
+    if (!r) {
+      box.appendChild(el('p', 'ath-zoom__prompt', 'Point at or tap a result for its details.'));
+      return;
+    }
+    box.appendChild(el('p', 'ath-zoom__mark', clock(r.seconds)));
+    if (r.pb) { box.appendChild(el('p', 'ath-zoom__tags', 'A new parkrun PB at the time')); }
+    var dl = el('dl', 'ath-zoom__facts');
+    [['Course', r.event + (r.junior ? ' (2 km)' : '')], ['Date', day(r.date)],
+     ['Run', r.run ? '#' + r.run : ''], ['Place', r.pos ? String(r.pos) : ''],
+     ['Age grade', typeof r.age_grade === 'number' ? r.age_grade.toFixed(2) + '%' : '']].forEach(function (f) {
+      if (!f[1]) { return; }
+      dl.appendChild(el('dt', null, f[0]));
+      dl.appendChild(el('dd', null, f[1]));
+    });
+    box.appendChild(dl);
+    if (r.event_url) {
+      var p = el('p', 'ath-zoom__link');
+      var a = el('a', null, 'parkrun’s results for that day');
+      a.href = r.event_url.replace(/results\/?$/, 'results/') + (r.run ? r.run + '/' : '');
+      a.target = '_blank'; a.rel = 'noopener';
+      p.appendChild(a);
+      box.appendChild(p);
+    }
+  }
+  function zoomOpen(spec, r, from) {
+    var d = zoomBuild();
+    zoom.spec = spec; zoom.at = r || null; zoom.from = from || null;
+    $('parkrun-zoom-title').textContent = spec.title;
+    $('parkrun-zoom-share').hidden = !(window.NCANAthleteShare && window.NCANAthleteShare.can());
+    if (!d.open) { d.showModal(); }
+    zoomDraw();
+    $('parkrun-zoom-title').focus();
+  }
+  function zoomFacts() {
+    var dates = shown(zoom.spec).map(function (r) { return r.date; }).sort();
+    return { event: zoom.spec.event, from: dates[0] || '', to: dates[dates.length - 1] || '', range: '',
+             view: 'timeline', wind: '' };
+  }
+  // the enlarged chart as an image (a canvas), with this name above it
+  function zoomImage(title, scale) {
+    var IMG = window.NCANChartImage, d = zoom.dlg, cs = window.getComputedStyle(d);
+    var css = function (sel, prop, dflt) { var x = d.querySelector(sel); return x ? window.getComputedStyle(x)[prop] : dflt; };
+    var key = [];
+    Array.prototype.forEach.call(d.querySelectorAll('#parkrun-zoom-key .parkrun-key li'), function (li) {
+      var sw = li.querySelector('.parkrun-key__mark');
+      if (sw) { key.push({ swatch: sw, words: li.dataset.words || li.textContent.trim() }); }
+    });
+    var holder = null;
+    var draw = function (w, h) {
+      holder = document.createElement('div');
+      holder.setAttribute('aria-hidden', 'true');
+      holder.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + w + 'px;pointer-events:none';
+      var s = drawSvg(zoom.spec, { W: w, H: h });
+      var lit = d.querySelector('#parkrun-zoom-chart svg.is-keying .parkrun-series.is-lit');
+      if (lit) {
+        s.classList.add('is-keying');
+        var g = s.querySelector('.parkrun-series[data-series="' + lit.getAttribute('data-series') + '"]');
+        if (g) { g.classList.add('is-lit'); }
+      }
+      holder.appendChild(s);
+      d.appendChild(holder);
+      return s;
+    };
+    var f = zoomFacts();
+    var dark = (function () {
+      var m = String(cs.backgroundColor).match(/\d+(\.\d+)?/g);
+      return m ? (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 : false;
+    }());
+    return IMG.render({
+      scale: scale,
+      shape: IMG.pick($('parkrun-zoom-shape').value, window.innerWidth, window.innerHeight),
+      draw: draw,
+      done: function () { if (holder) { holder.remove(); holder = null; } },
+      dark: dark,
+      title: title,
+      subtitle: IMG.subtitle(zoom.spec.title, '', f.from, f.to),
+      key: key,
+      note: zoom.spec.note || '',
+      colours: { bg: cs.backgroundColor, heading: css('.ath-zoom__title', 'color', cs.color),
+                 text: cs.color, soft: css('.ath-zoom__prompt', 'color', cs.color) },
+      fonts: { display: css('.ath-zoom__title', 'fontFamily', cs.fontFamily), sans: cs.fontFamily }
+    });
+  }
+  function zoomDownload() {
+    var IMG = window.NCANChartImage, said = $('parkrun-zoom-said'), b = $('parkrun-zoom-download');
+    if (!IMG) { return; }
+    b.disabled = true;
+    said.textContent = 'Making the image…';
+    zoomImage(page.name).then(function (canvas) {
+      return IMG.save(canvas, IMG.fileName(page.name, zoom.spec.title));
+    }).then(function (how) {
+      said.textContent = how === 'shared' ? 'Image shared.' : 'Image saved.';
+    }).catch(function () { said.textContent = 'Sorry, the image could not be made.'; })
+      .then(function () { b.disabled = false; });
   }
 
   function stat(dl, value, words) {
@@ -177,10 +444,40 @@
     dl.appendChild(d);
   }
 
+  /* Update, above the totals: for the people who manage the page (the API gives them
+     `id`), up to the daily limit */
+  function updater(data, first) {
+    var box = el('div', 'parkrun-update');
+    var b = el('button', 'btn btn--accent btn--sm', 'Update parkrun results');
+    b.type = 'button';
+    var said = el('p', 'parkrun-update__said');
+    said.setAttribute('role', 'status');
+    var left = function (d) {
+      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.'; }
+      if (d.pulls_left === 0) { return 'No more updates today: try again tomorrow.'; }
+      return d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today.';
+    };
+    b.disabled = !data.switched_on || data.pulls_left === 0;
+    said.textContent = left(data);
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      said.textContent = 'Getting ' + first + '’s results from parkrun…';
+      NCAN.send('/athletes/' + encodeURIComponent(page.slug) + '/parkrun/update', {}).then(function (r) {
+        if (r.status === 200) { render(r.body, page.name, page.slug, 'Updated: ' + (r.body.results || []).length + ' results.'); return; }
+        said.textContent = (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').';
+        b.disabled = false;
+      }, function (e) { said.textContent = e.message; b.disabled = false; });
+    });
+    box.appendChild(b);
+    box.appendChild(said);
+    return box;
+  }
+
   // the athlete page's parkrun tab
-  function render(data, name) {
+  function render(data, name, slug, message) {
     var out = $('parkrun-out');
     if (!out) { return; }
+    page.data = data; page.name = name || ''; page.slug = slug || page.slug;
     out.textContent = '';
     var rs = data.results || [];
     var first = (name || '').split(' ')[0] || 'This athlete';
@@ -188,6 +485,11 @@
     $('parkrun-lede').textContent = first + '’s parkrun results' +
       (data.fetched ? ', as parkrun had them on ' + day(String(data.fetched).slice(0, 10)) : '') +
       '. Kept by the club only because ' + first + '’s family asked for them.';
+    if ('id' in data && data.id) {
+      var up = updater(data, first);
+      if (message) { up.querySelector('.parkrun-update__said').textContent = message + ' ' + up.querySelector('.parkrun-update__said').textContent; }
+      out.appendChild(up);
+    }
     var dl = el('dl', 'stats__grid ath-stats');
     var fivesRun = data.total || sum.fives, juniorsRun = data.junior_total || sum.juniors;
     if (fivesRun) { stat(dl, String(fivesRun), fivesRun === 1 ? 'parkrun' : 'parkruns'); }
@@ -200,16 +502,11 @@
 
     var fives = rs.filter(function (r) { return !r.junior; }), juniors = rs.filter(function (r) { return r.junior; });
     var charts = el('div', 'parkrun-charts');
-    var c = chart('5 km times', series(fives), function (r) { return r.seconds; }, clock, true,
-      'Faster is higher. Each course has its own line; times on different courses aren’t quite alike.');
-    if (c) { charts.appendChild(c); }
-    c = chart('Age grade, 5 km', [{ name: 'Age grade', colour: 0, runs: fives.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }) }],
-      function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
-      function (v) { return Math.round(v) + '%'; }, false,
-      'Age grade compares a time with the best for that age and gender: higher is better, whatever the age.');
-    if (c) { charts.appendChild(c); }
-    c = chart('Junior parkrun 2 km times', series(juniors), function (r) { return r.seconds; }, clock, true, null);
-    if (c) { charts.appendChild(c); }
+    [timesSpec(fives, '5 km times', 'parkrun 5 km times'), ageSpec(fives),
+     timesSpec(juniors, 'Junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
+      var c = card(spec);
+      if (c) { charts.appendChild(c); }
+    });
     out.appendChild(charts);
 
     // the best at each course
@@ -221,9 +518,9 @@
     var body = el('tbody');
     sum.courses.forEach(function (co) {
       var tr = el('tr');
-      var name = el('th', null, co.event + (co.junior ? ' (2 km)' : ''));
-      name.scope = 'row';
-      tr.appendChild(name);
+      var cname = el('th', null, co.event + (co.junior ? ' (2 km)' : ''));
+      cname.scope = 'row';
+      tr.appendChild(cname);
       tr.appendChild(el('td', null, String(co.runs)));
       var best = el('td');
       if (co.best && co.best.event_url) {
@@ -252,6 +549,22 @@
   }
 
   /* Page settings: the ID, and getting the results --------------------------- */
+
+  // what linking a parkrun ID means, said plainly before anyone links one
+  function rules(first) {
+    var box = el('div', 'parkrun-rules');
+    box.setAttribute('role', 'note');
+    box.appendChild(el('p', 'parkrun-rules__head', 'Only add ' + first + '’s own parkrun ID'));
+    var ul = el('ul');
+    ['A parkrun ID belongs to one person. Add only the ID of the athlete this page is for: never anyone else’s, ' +
+       'even a family member’s.',
+     'Using these tools to get or look at anyone else’s parkrun results is misuse, and it isn’t acceptable.',
+     'The club records who adds and updates each ID. Misuse means the club removes the ID and its results, and ' +
+       'may stop that person adding or updating parkrun results. It also risks parkrun’s permission for the ' +
+       'whole club.'].forEach(function (w) { ul.appendChild(el('li', null, w)); });
+    box.appendChild(ul);
+    return box;
+  }
 
   function settings(slug, name) {
     var box = $('ath-parkrun');
@@ -329,6 +642,7 @@
       });
       out.appendChild(form);
       out.appendChild(el('p', 'mem-help', 'The number on ' + first + '’s parkrun barcode. ' + left(d)));
+      out.appendChild(rules(first));
     }
     // parkrun's name for the ID: is it this athlete?
     function confirmName(c) {
@@ -341,20 +655,35 @@
       p.appendChild(document.createTextNode(', with ' + (runs.join(' and ') || 'no parkruns yet') +
         '. Is this ' + first + '?'));
       out.appendChild(p);
+      // the person linking it says, in so many words, that it is this athlete's own ID
+      out.appendChild(rules(first));
+      var ok = el('p', 'records-field ath-check parkrun-ok');
+      var box2 = el('input');
+      box2.type = 'checkbox'; box2.id = 'parkrun-ok';
+      var lab = el('label', null, 'I confirm parkrun ID ' + c.id + ' belongs to ' + first + ', the athlete this page is ' +
+        'for, and that I may add it as ' + first + '’s parent or caregiver (or as ' + first + ', 16 or over).');
+      lab.htmlFor = 'parkrun-ok';
+      ok.appendChild(box2); ok.appendChild(lab);
+      out.appendChild(ok);
       var row = el('div', 'btn-row');
       var yes = el('button', 'btn btn--accent', 'Yes, get the results');
       yes.type = 'button';
-      yes.addEventListener('click', function () { get(c.id, 'Getting the results from parkrun…'); });
+      yes.disabled = true;
+      box2.addEventListener('change', function () { yes.disabled = !box2.checked; });
+      yes.addEventListener('click', function () {
+        if (!box2.checked) { return; }
+        get(c.id, 'Getting the results from parkrun…', true);
+      });
       var no = el('button', 'btn btn--ghost', 'No, that’s someone else');
       no.type = 'button';
       no.addEventListener('click', load);
       row.appendChild(yes); row.appendChild(no);
       out.appendChild(row);
     }
-    function get(id, words) {
+    function get(id, words, confirmed) {
       busy(true);
       said(words);
-      NCAN.send(base + '/update', { id: id }).then(function (r) {
+      NCAN.send(base + '/update', confirmed ? { id: id, confirm: true } : { id: id }).then(function (r) {
         if (r.status === 200) {
           draw(r.body);
           said('Done: ' + (r.body.results || []).length + ' parkrun results on ' + first + '’s page.');

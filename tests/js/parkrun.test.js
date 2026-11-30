@@ -32,20 +32,30 @@ test('the summary counts courses and keeps 5 km and 2 km apart', () => {
   assert.strictEqual(s.latest.date, '2026-11-28');
 });
 
-test('a line for each of the courses run most, the rest together, oldest first', () => {
+test('a line for each course run more than once; the one-off courses as points only', () => {
   const lines = P.series(RS.filter((r) => !r.junior));
-  assert.strictEqual(lines.length, P.COURSES_SHOWN + 1);
-  assert.strictEqual(lines[0].name, 'Lakeside');
-  assert.deepStrictEqual(lines[0].runs.map((r) => r.date), ['2026-11-21', '2026-11-28']);
-  assert.strictEqual(lines[lines.length - 1].name, 'Riverbank');   // one left over keeps its name (ties by name)
-  const two = P.series(RS.filter((r) => !r.junior).concat([run('Valley', '2025-10-01', 1700)]));
-  assert.strictEqual(two[two.length - 1].name, 'Other courses');
-  assert.strictEqual(two[two.length - 1].runs.length, 2);
+  assert.deepStrictEqual(lines.map((l) => [l.name, l.line, l.runs.length]),
+    [['Lakeside', true, 2], ['Other courses', false, 4]]);
+  assert.deepStrictEqual(lines[0].runs.map((r) => r.date), ['2026-11-21', '2026-11-28']);   // oldest first
+  assert.strictEqual(lines[1].colour, 'other');
+  // one one-off course keeps its own name, still points only
+  const one = P.series([run('Lakeside', '2026-01-01', 1500), run('Lakeside', '2026-02-01', 1490), run('Hilltop', '2026-03-01', 1520)]);
+  assert.deepStrictEqual(one.map((l) => [l.name, l.line]), [['Lakeside', true], ['Hilltop', false]]);
+  // more courses than colours: they share them again
+  const many = [];
+  for (let i = 0; i < P.COLOURS + 2; i++) { many.push(run('Course ' + i, '2026-01-01', 1500), run('Course ' + i, '2026-02-01', 1500)); }
+  const ls = P.series(many);
+  assert.strictEqual(ls.length, P.COLOURS + 2);
+  assert.strictEqual(ls[P.COLOURS].colour, 0);
 });
 
 test('the axis takes round steps either side', () => {
   const ax = P.axis(1350, 1600, 5);
-  assert.ok(ax.lo <= 1350 && ax.hi >= 1600);
+  assert.ok(ax.lo < 1350 && ax.hi > 1600);
+  // the ends hug the values: 19:42 to 47:32 doesn't start at 10:00
+  const wide = P.axis(1182, 2852, 5);
+  assert.ok(wide.lo >= 1050 && wide.lo < 1182, String(wide.lo));
+  assert.ok(wide.ticks.every((v) => v >= wide.lo && v <= wide.hi));
   assert.ok(ax.ticks.length >= 3 && ax.ticks.length <= 8);
   assert.strictEqual((ax.ticks[1] - ax.ticks[0]) % 30, 0);
 });

@@ -5367,6 +5367,10 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-line--1, .parkrun-dot--1, .parkrun-key__mark--1 { --pr: #c27c0e; }
 .parkrun-line--2, .parkrun-dot--2, .parkrun-key__mark--2 { --pr: #2f6db3; }
 .parkrun-line--3, .parkrun-dot--3, .parkrun-key__mark--3 { --pr: #a23b72; }
+.parkrun-line--4, .parkrun-dot--4, .parkrun-key__mark--4 { --pr: #6b4fa3; }
+.parkrun-line--5, .parkrun-dot--5, .parkrun-key__mark--5 { --pr: #c2410c; }
+.parkrun-line--6, .parkrun-dot--6, .parkrun-key__mark--6 { --pr: #0e7490; }
+.parkrun-line--7, .parkrun-dot--7, .parkrun-key__mark--7 { --pr: #8a6d1a; }
 .parkrun-line--other, .parkrun-dot--other, .parkrun-key__mark--other { --pr: #858b88; }
 .parkrun-line { stroke: var(--pr); }
 .parkrun-dot { fill: var(--pr); }
@@ -5374,7 +5378,30 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-key { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .88rem; }
 .parkrun-key li { display: inline-flex; align-items: center; gap: .4rem; }
 .parkrun-key__mark { width: .8rem; height: .8rem; border-radius: 50%; background: var(--pr); display: inline-block; }
-.parkrun-key__mark--pb { background: transparent; border: 2.5px solid #f2c230; }
+.parkrun-key__mark--pb { background: var(--bg); border: 2.5px solid #f2c230; }
+/* a course picked in the key: the others fade */
+.parkrun-series { transition: opacity .15s; }
+.parkrun-chart__svg.is-keying .parkrun-series:not(.is-lit) { opacity: .12; }
+.parkrun-key li[role="button"] { cursor: pointer; border-radius: 4px; padding: 0 .25rem; }
+.parkrun-key li[aria-pressed="true"] { background: var(--surface-tint); font-weight: 600; }
+.parkrun-key li[role="button"]:focus-visible { outline: 2px solid var(--yellow-500); outline-offset: 2px; }
+.parkrun-chart__svg.is-pickable .parkrun-dot { cursor: pointer; }
+.parkrun-dot:focus { outline: none; }
+.parkrun-dot:focus-visible, .parkrun-dot.is-selected { stroke: var(--heading); stroke-width: 3; }
+.parkrun-chart__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
+.parkrun-chart__head .parkrun-chart__title { margin: 0; }
+.parkrun-zoom .parkrun-chart__svg { width: 100%; height: auto; }
+.parkrun-zoom .ath-zoom__body { flex: none; }   /* the chart and its key together, not stretched to the bottom */
+/* Update, above the totals, for the people who manage the page */
+.parkrun-update { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; }
+.parkrun-update__said { margin: 0; font-size: .9rem; color: var(--text-soft); }
+/* what linking a parkrun ID means (Page settings) */
+.parkrun-rules { margin: 1rem 0; padding: .9rem 1.1rem; max-width: 46rem; border: 2px solid #c2410c; border-radius: var(--radius); background: rgba(194, 65, 12, .06); }
+.parkrun-rules__head { margin: 0 0 .4rem; font-weight: 800; color: var(--heading); }
+.parkrun-rules ul { margin: 0; padding-left: 1.2rem; }
+.parkrun-rules li + li { margin-top: .3rem; }
+.parkrun-ok { max-width: 46rem; margin: 0 0 1rem; }
+.parkrun-ok label { font-weight: 600; }
 .parkrun-courses { margin-top: .5rem; }
 .parkrun-now, .parkrun-check { margin: 0 0 .8rem; }
 
