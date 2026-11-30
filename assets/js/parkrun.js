@@ -560,6 +560,21 @@
     return box;
   }
 
+  // 1 -> "1st", 22 -> "22nd", 13 -> "13th"
+  function ordinal(n) {
+    var s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th';
+    return n + s;
+  }
+  // the tab's lede: the latest result, e.g. "Latest: Riverside parkrun, 6 Dec 2026: 22:15,
+  // 12th, 61.4% age grade. A new PB."
+  function latestWords(r) {
+    if (!r) { return 'No parkrun results yet.'; }
+    var bits = [r.time || clock(r.seconds)];
+    if (r.pos) { bits.push(ordinal(r.pos)); }
+    if (typeof r.age_grade === 'number') { bits.push(r.age_grade.toFixed(1) + '% age grade'); }
+    return 'Latest: ' + r.event + ', ' + day(r.date) + ': ' + bits.join(', ') + '.' + (r.pb ? ' A new PB.' : '');
+  }
+
   // the athlete page's parkrun tab
   function render(data, name, slug, message) {
     var out = $('parkrun-out');
@@ -569,9 +584,7 @@
     var rs = data.results || [];
     var first = (name || '').split(' ')[0] || 'This athlete';
     var sum = summary(rs);
-    $('parkrun-lede').textContent = first + '’s parkrun results' +
-      (data.fetched ? ', as parkrun had them on ' + day(String(data.fetched).slice(0, 10)) : '') +
-      '. Kept by the club only because ' + first + '’s family asked for them.';
+    $('parkrun-lede').textContent = latestWords(sum.latest);
     if ('id' in data && data.id) {
       var up = updater(data, first);
       if (message) { up.querySelector('.parkrun-update__said').textContent = message + ' ' + up.querySelector('.parkrun-update__said').textContent; }
