@@ -1505,6 +1505,9 @@ table.schedule.champs-table { min-width: 0; }
 .ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
 .ath-elsewhere[hidden] { display: none; }
 /* Seasons */
+.ath-chart.is-more { display: none; }
+.ath-charts__more { margin-top: 1rem; }
+.ath-pb__chart { margin-top: .5rem; border: 0; background: none; padding: 0; font: inherit; font-size: .9rem; font-weight: 600; color: var(--link); cursor: pointer; text-decoration: underline; }
 .ath-seasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .ath-season-tile { border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1rem 1.1rem; }
 .ath-season-tile__name { font-size: 1.1rem; margin: 0; }
