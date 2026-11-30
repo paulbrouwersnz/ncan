@@ -2870,7 +2870,7 @@
     return !!(window.NCANSeasonCard && window.NCANSeasonCard.canMake(season, todayIso(),
       (athlete.everything || []).some(inIt), (athlete.offTrack || []).some(inIt)));
   }
-  function cardButton(season, words) {
+  function seasonCardButton(season, words) {
     var b = text('button', 'btn btn--ghost btn--sm ath-card-open', words);
     b.type = 'button';
     b.addEventListener('click', function () { seasonCardOpen(season, b); });
@@ -2923,7 +2923,7 @@
     now.appendChild(text('p', 'ath-season-now__line', said));
     var cards = bySeasonOf(all).map(function (s) { return s.season; }).filter(canCard);
     if (cards.length) {
-      now.appendChild(cardButton(cards[0], cards[0] === thisSeason() ? 'This season’s card' : seasonName(cards[0]) + ' season card'));
+      now.appendChild(seasonCardButton(cards[0], cards[0] === thisSeason() ? 'This season’s card' : seasonName(cards[0]) + ' season card'));
     }
 
     // where else the athlete appears: only when they do
@@ -2950,7 +2950,7 @@
       var li = text('li', 'ath-season-tile');
       li.appendChild(text('h3', 'ath-season-tile__name', seasonName(s.season) + ' season'));
       li.appendChild(text('p', 'ath-season-tile__line', seasonCounts(s.season)));
-      if (canCard(s.season)) { li.appendChild(cardButton(s.season, 'Season card')); }
+      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season, 'Season card')); }
       else { li.appendChild(text('p', 'ath-season-tile__wait', 'Its season card can be made once the season is over.')); }
       list.appendChild(li);
     });
