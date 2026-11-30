@@ -5411,3 +5411,11 @@ table.schedule.recap-names { min-width: 0; }
 /* /admin/parkrun/: problems on the club's side; seen ones quieter */
 .parkrun-problem.is-seen { opacity: .6; }
 .ath-share__shape { margin: 0 0 .8rem; }
+
+/* parkrun times charts: Time or Pace, beside Enlarge (and in the enlarged chart) */
+.parkrun-chart__tools { display: flex; align-items: center; gap: .5rem; flex: none; }
+.parkrun-measure { display: inline-flex; border: 1px solid var(--line-strong); border-radius: .5rem; overflow: hidden; }
+.parkrun-measure button { border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; padding: .3rem .7rem; color: var(--text-soft); }
+.parkrun-measure button + button { border-left: 1px solid var(--line-strong); }
+.parkrun-measure button[aria-pressed="true"] { background: var(--link); color: var(--white); }
+.parkrun-measure button:focus-visible { outline: 2px solid var(--yellow-500); outline-offset: -2px; }

@@ -7,7 +7,9 @@
     each course run more than once and the one-off courses as points (faster is
     higher, as on the track charts); age grade over time; junior parkrun (2 km,
     from parkrun's juniors page: `junior`) apart; and the best time at each course.
-    Pointing at (or tapping) a course in a chart's key fades the others.
+    The times charts switch between Time and Pace (min/km), one choice for all of
+    them, kept on the device. Pointing at (or tapping) a course in a chart's key
+    fades the others.
     Each chart can be enlarged: the chart bigger, a result's details when it's
     picked, Download (an image, NCANChartImage) and Share (a public link, through
     the athlete page's share dialog, NCANAthleteShare).
@@ -128,21 +130,42 @@
 
   /* A chart's facts, kept so it can be drawn at any size (the page, enlarged, an image):
      {title, lines, value(r), label(v), lower, note, event (for a share)} */
-  function timesSpec(rs, title, event) {
-    return { title: title, event: event, lines: series(rs), value: function (r) { return r.seconds; },
-             label: clock, lower: true,
-             note: 'Faster is higher. A line for each course run more than once; the others are points only, as times on different courses aren’t quite alike.' };
+  // the times charts show Time or Pace (min/km): one choice for them all, kept on the device
+  var MEASURE = 'time';
+  try { MEASURE = localStorage.getItem('ncan-parkrun-measure') === 'pace' ? 'pace' : 'time'; } catch (e) { /* time */ }
+  // name: "parkrun 5 km" -> "parkrun 5 km times" or "parkrun 5 km pace (min/km)"
+  function timesSpec(rs, name) {
+    var paced = MEASURE === 'pace';
+    var title = name + (paced ? ' pace (min/km)' : ' times');
+    return { title: title, event: name + (paced ? ' pace' : ' times'), lines: series(rs), measured: true,
+             rebuild: function () { return timesSpec(rs, name); },
+             value: paced ? pace : function (r) { return r.seconds; },
+             label: paced ? function (v) { return clock(Math.round(v)); } : clock, lower: true,
+             note: (paced ? 'Minutes per kilometre. ' : '') + 'Faster is higher. A line for each course run more than ' +
+               'once; the others are points only, as times on different courses aren’t quite alike.' };
   }
-  // pace, min/km: parkrun and junior parkrun on one chart, as their distances differ
-  function paceSpec(rs) {
-    var five = rs.filter(function (r) { return !r.junior; }).sort(oldest);
-    var two = rs.filter(function (r) { return r.junior; }).sort(oldest);
-    var lines = [];
-    if (five.length) { lines.push({ name: 'parkrun 5 km', colour: 0, line: true, runs: five }); }
-    if (two.length) { lines.push({ name: 'junior parkrun 2 km', colour: 1, line: true, runs: two }); }
-    return { title: 'parkrun pace (min/km)', event: 'parkrun pace', lines: lines, value: pace,
-             label: function (v) { return clock(Math.round(v)); }, lower: true,
-             note: 'Minutes per kilometre: faster is higher. Pace puts parkrun (5 km) and junior parkrun (2 km) on one chart.' };
+  // the Time / Pace switch: changing it redraws every times chart, and the enlarged one
+  function measureSwitch() {
+    var box = el('div', 'parkrun-measure');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Show');
+    [['time', 'Time'], ['pace', 'Pace']].forEach(function (m) {
+      var b = el('button', null, m[1]);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', MEASURE === m[0] ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        if (MEASURE === m[0]) { return; }
+        MEASURE = m[0];
+        try { localStorage.setItem('ncan-parkrun-measure', MEASURE); } catch (e) { /* not kept */ }
+        var open = zoom.dlg && zoom.dlg.open && zoom.spec && zoom.spec.measured;
+        if (page.data) { render(page.data, page.name, page.slug); }
+        if (open) { zoomOpen(zoom.spec.rebuild(), zoom.at, null); }
+        var back = document.querySelector((open ? '#parkrun-zoom ' : '') + '.parkrun-measure [aria-pressed="true"]');
+        if (back) { back.focus(); }
+      });
+      box.appendChild(b);
+    });
+    return box;
   }
   function ageSpec(rs) {
     return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
@@ -207,8 +230,14 @@
           dot.setAttribute('aria-label', r.event + ', ' + day(r.date) + ': ' + spec.label(spec.value(r)));
           var go = function () { opts.pick(r, dot); };
           dot.addEventListener('click', go);
-          dot.addEventListener('mouseenter', go);
-          dot.addEventListener('focus', go);
+          // pointing (or tabbing) only picks it in the enlarged chart; on the page, a
+          // click or Enter opens the enlarged chart
+          if (opts.hover) {
+            dot.addEventListener('mouseenter', go);
+            dot.addEventListener('focus', go);
+          } else {
+            dot.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+          }
         }
         s.ncanPoints.push({ r: r, g: dot });
         g.appendChild(dot);
@@ -268,13 +297,16 @@
     var fig = el('figure', 'parkrun-chart');
     var head = el('div', 'parkrun-chart__head');
     head.appendChild(el('figcaption', 'parkrun-chart__title', spec.title));
+    var tools = el('div', 'parkrun-chart__tools');
+    if (spec.measured) { tools.appendChild(measureSwitch()); }
     var big = el('button', 'ath-chart__zoom');
     big.type = 'button';
     big.title = 'Enlarge';
     big.setAttribute('aria-label', 'Enlarge the ' + spec.title + ' chart');
     big.appendChild(icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
     big.addEventListener('click', function () { zoomOpen(spec, null, big); });
-    head.appendChild(big);
+    tools.appendChild(big);
+    head.appendChild(tools);
     fig.appendChild(head);
     var s = drawSvg(spec, { pick: function (r) { zoomOpen(spec, r, big); } });
     s.classList.add('is-pickable');
@@ -296,6 +328,7 @@
       '<div class="ath-zoom__head">' +
         '<h2 class="ath-zoom__title" id="parkrun-zoom-title" tabindex="-1">Chart</h2>' +
         '<div class="ath-zoom__actions">' +
+          '<span id="parkrun-zoom-measure"></span>' +
           '<label class="visually-hidden" for="parkrun-zoom-shape">Image shape</label>' +
           '<select class="ath-zoom__shape" id="parkrun-zoom-shape" title="Image shape">' +
             '<option value="auto">Auto</option><option value="landscape">Landscape 3:2</option>' +
@@ -351,7 +384,7 @@
     // as wide as there's room for, and as tall as the screen leaves (not taller than wide)
     var w = Math.max(320, Math.round(box.clientWidth || 1000));
     var h = Math.max(280, Math.min(Math.round(w * 0.62), Math.round(window.innerHeight - 280)));
-    var s = drawSvg(zoom.spec, { W: w, H: h, pick: zoomPick });
+    var s = drawSvg(zoom.spec, { W: w, H: h, pick: zoomPick, hover: true });
     s.classList.add('is-pickable');
     box.appendChild(s);
     var k = $('parkrun-zoom-key');
@@ -407,8 +440,11 @@
   }
   function zoomOpen(spec, r, from) {
     var d = zoomBuild();
-    zoom.spec = spec; zoom.at = r || null; zoom.from = from || null;
+    zoom.spec = spec; zoom.at = r || null; if (from) { zoom.from = from; }
     $('parkrun-zoom-title').textContent = spec.title;
+    var sw = $('parkrun-zoom-measure');
+    sw.textContent = '';
+    if (spec.measured) { sw.appendChild(measureSwitch()); }
     $('parkrun-zoom-share').hidden = !(window.NCANAthleteShare && window.NCANAthleteShare.can());
     if (!d.open) { d.showModal(); }
     zoomDraw();
@@ -553,8 +589,7 @@
 
     var fives = rs.filter(function (r) { return !r.junior; }), juniors = rs.filter(function (r) { return r.junior; });
     var charts = el('div', 'parkrun-charts');
-    [timesSpec(fives, 'parkrun 5 km times', 'parkrun 5 km times'), paceSpec(rs), ageSpec(fives),
-     timesSpec(juniors, 'junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
+    [timesSpec(fives, 'parkrun 5 km'), ageSpec(fives), timesSpec(juniors, 'junior parkrun 2 km')].forEach(function (spec) {
       var c = card(spec);
       if (c) { charts.appendChild(c); }
     });
