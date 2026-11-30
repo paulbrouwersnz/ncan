@@ -1457,6 +1457,59 @@ table.schedule.champs-table { min-width: 0; }
 .ath-options > summary { cursor: pointer; font-weight: 700; color: var(--heading); font-size: .95rem; }
 .ath-options[hidden] { display: none; }
 .ath-key:not(.ath-zoom__key) li.is-unused { display: none; }
+
+/* Tabs: one part of the athlete page at a time; the bar stays under the site header */
+.ath-tabs {
+  position: sticky; top: var(--ath-tabs-top, 4.25rem); z-index: 50;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.ath-tabs[hidden] { display: none; }
+.ath-tabs__list { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+.ath-tabs__list::-webkit-scrollbar { display: none; }
+.ath-tabs__list [role="tab"] {
+  flex: none; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 600;
+  color: var(--text-soft); padding: .9rem .7rem .75rem; border-bottom: 3px solid transparent; white-space: nowrap;
+}
+.ath-tabs__list [role="tab"][hidden] { display: none; }
+.ath-tabs__list [role="tab"][aria-selected="true"] { color: var(--heading); border-bottom-color: var(--link); }
+.ath-tabs__list [role="tab"]:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.ath-panel.is-off, .ath-sub.is-off { display: none; }
+/* Results, Personal bests or Charts */
+.ath-views { display: inline-flex; margin: 1.2rem 0 0; border: 1px solid var(--line-strong); border-radius: .6rem; overflow: hidden; }
+.ath-views button {
+  border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer;
+  padding: .55rem 1rem; color: var(--text-soft);
+}
+.ath-views button + button { border-left: 1px solid var(--line-strong); }
+.ath-views button[aria-pressed="true"] { background: var(--link); color: var(--white); }
+/* Overview: the latest meeting, this season, and where else the athlete appears */
+.ath-latest { max-width: 40rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
+.ath-latest__title { font-size: 1.25rem; margin: 0; }
+.ath-latest__meta { margin: .2rem 0 .8rem; color: var(--text-soft); }
+.ath-latest__list { list-style: none; margin: 0; padding: 0; }
+.ath-latest__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 3.6rem 2.4rem; gap: .8rem; align-items: center;
+  padding: .45rem 0; border-top: 1px solid var(--line);
+}
+.ath-latest__mark { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ath-latest__place { color: var(--text-soft); }
+.ath-latest__badge {
+  justify-self: end; font-size: .75rem; font-weight: 700; padding: .1rem .45rem; border-radius: 1rem;
+  border: 1px solid var(--link); color: var(--link);
+}
+.ath-latest__badge.is-none { visibility: hidden; }
+.ath-latest__all { margin-top: .8rem; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--link); cursor: pointer; text-decoration: underline; }
+.ath-season-now { margin-top: 1.8rem; }
+.ath-season-now__title { font-size: 1.1rem; margin: 0; }
+.ath-season-now__line { margin: .2rem 0 .8rem; color: var(--text-soft); }
+.ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
+.ath-elsewhere[hidden] { display: none; }
+/* Seasons */
+.ath-seasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.ath-season-tile { border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1rem 1.1rem; }
+.ath-season-tile__name { font-size: 1.1rem; margin: 0; }
+.ath-season-tile__line { margin: .3rem 0 .8rem; color: var(--text-soft); }
+.ath-season-tile__wait { margin: 0; font-size: .9rem; color: var(--text-soft); }
 .ath-point-link { cursor: pointer; }
 .ath-point-link:focus { outline: none; }
 .ath-point-link:focus-visible .ath-point,
