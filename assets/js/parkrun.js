@@ -128,7 +128,7 @@
              note: 'Faster is higher. A line for each course run more than once; the others are points only, as times on different courses aren’t quite alike.' };
   }
   function ageSpec(rs) {
-    return { title: 'Age grade, 5 km', event: 'parkrun age grade',
+    return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
              lines: [{ name: 'Age grade', colour: 0, line: true, runs: rs.slice().sort(oldest) }],
              value: function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
              label: function (v) { return Math.round(v) + '%'; }, lower: false,
@@ -536,8 +536,8 @@
 
     var fives = rs.filter(function (r) { return !r.junior; }), juniors = rs.filter(function (r) { return r.junior; });
     var charts = el('div', 'parkrun-charts');
-    [timesSpec(fives, '5 km times', 'parkrun 5 km times'), ageSpec(fives),
-     timesSpec(juniors, 'Junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
+    [timesSpec(fives, 'parkrun 5 km times', 'parkrun 5 km times'), ageSpec(fives),
+     timesSpec(juniors, 'junior parkrun 2 km times', 'junior parkrun 2 km times')].forEach(function (spec) {
       var c = card(spec);
       if (c) { charts.appendChild(c); }
     });
