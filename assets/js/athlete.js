@@ -53,6 +53,8 @@
   var TODAY = isoOf(new Date());
   // what the last drawing of the charts used, for the enlarged chart
   var CHART = { groups: [], pbOf: {}, sbOf: {} };
+  var CHARTS_FIRST = 3;     // charts shown before Show all charts
+  var chartsAll = false;    // Show all charts pressed (for this visit)
   var eventsOff = {};    // events switched off with the chips
 
   function text(tag, cls, value) {
@@ -444,6 +446,7 @@
         } else {
           li.appendChild(text('p', 'ath-pb__trend', 'One mark so far'));
         }
+        li.appendChild(chartLink(pb));
       }
       list.appendChild(li);
     });
@@ -872,12 +875,31 @@
     // Hide empty months: only months with no result for any event shown, so the charts still line up
     var hide = HIDE_EMPTY && SEASONS ? SEASONS.emptyMonths(all.map(function (r) { return r.date; })) : null;
     var canSeason = false, canAdj = false;
+    // the three events with the most starts, then Show all charts; events picked with
+    // the chips show exactly those
+    var picked = Object.keys(eventsOff).some(function (k) { return eventsOff[k]; });
+    var top = groups.slice().sort(function (a, b) { return b.results.length - a.results.length; }).slice(0, CHARTS_FIRST);
+    var limit = !chartsAll && !picked && groups.length > CHARTS_FIRST;
     groups.forEach(function (g) {
       var card = chart(g, t0, t1, pbOf, { sbOf: sbOf, hide: hide });
       canSeason = canSeason || card.ncanCan.season;
       canAdj = canAdj || card.ncanCan.wind;
+      if (limit && top.indexOf(g) === -1) { card.classList.add('is-more'); }
       out.appendChild(card);
     });
+    if (groups.length > CHARTS_FIRST && !picked) {
+      var more = text('button', 'btn btn--ghost ath-charts__more', chartsAll
+        ? 'Show the ' + CHARTS_FIRST + ' events with the most starts'
+        : 'Show all ' + groups.length + ' charts');
+      more.type = 'button';
+      more.setAttribute('aria-expanded', chartsAll ? 'true' : 'false');
+      more.addEventListener('click', function () {
+        chartsAll = !chartsAll;
+        renderCharts(PER_WEIGHT ? byWeight(shown()) : byEvent(shown()));
+        if (!chartsAll) { $('progress').scrollIntoView(); }
+      });
+      out.appendChild(more);
+    }
     // one set of switches for every chart, above them: each only when some chart can use it
     pageSwitches(canSeason, canAdj);
     // how wind-adjusted estimates are worked out: only when a chart has them
@@ -984,6 +1006,23 @@
       w.appendChild(b);
     });
     return w;
+  }
+
+  // a personal best card's way to its event's chart, enlarged (with its own address)
+  function chartLink(r) {
+    var b = text('button', 'ath-pb__chart', 'See the chart');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      var g = CHART.groups.filter(function (x) { return x.results.indexOf(r) !== -1; })[0];
+      if (!g || !SEASONS) { return; }
+      var slug = SEASONS.slug(g.name);
+      if (window.history && history.pushState) {
+        history.pushState(null, '', '#/' + current + '/chart/' + slug);
+        zoom.pushed = true;
+      }
+      zoomOpen(slug);
+    });
+    return b;
   }
 
   function zoomButton(group) {
@@ -2938,6 +2977,18 @@
       li.appendChild(a2);
       li.appendChild(document.createTextNode(': the club’s championship results and placings'));
       links.appendChild(li);
+    }
+    // club records the athlete holds now (the API lists them: club_records)
+    var held = athlete.club_records || [];
+    if (held.length) {
+      var lr = text('li');
+      var a3 = text('a', null, held.length === 1 ? 'A club record' : held.length + ' club records');
+      a3.href = '/records/';
+      lr.appendChild(a3);
+      lr.appendChild(document.createTextNode(': ' + held.map(function (r) {
+        return 'Grade ' + r.grade + ' ' + r.event + ' (' + r.performance + ')';
+      }).join(', ')));
+      links.appendChild(lr);
     }
     links.hidden = !links.children.length;
   }
