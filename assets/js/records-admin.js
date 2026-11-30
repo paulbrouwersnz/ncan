@@ -267,7 +267,7 @@
         row.appendChild(el('span', 'rec-compare__label', label));
         var body = el('div', 'rec-compare__body');
         var top = el('p', 'rec-compare__top');
-        top.appendChild(el('b', null, x.performance));
+        top.appendChild(el('b', null, x.performance || x.mark || ''));
         top.appendChild(doc.createTextNode(' ' + whoHolds(x)));
         body.appendChild(top);
         var meta = el('p', 'rec-card__meta');
