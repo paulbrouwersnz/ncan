@@ -24,6 +24,17 @@ test('flags: those needing a look first, each explained', () => {
   assert.deepEqual(A.flagLabels(null), []);
 });
 
+test('a proposal that looks like the record itself', () => {
+  const rec = { mark: '16.31', date: '2025-03-02', holders: [{ first_name: null, surname: 'Rata', recorded: 'T Rata' }] };
+  const p = { mark: '16.31', date: '2025-03-01', holders: [{ first_name: 'Tia', surname: 'Rata' }], record: [rec] };
+  assert.equal(A.sameAsRecord(p), 1);                                   // a day out
+  assert.equal(A.sameAsRecord(Object.assign({}, p, { date: '2025-03-02' })), 0);
+  assert.equal(A.sameAsRecord(Object.assign({}, p, { date: '2025-03-20' })), null);   // weeks apart: a real equal
+  assert.equal(A.sameAsRecord(Object.assign({}, p, { holders: [{ first_name: 'Sam', surname: 'Rata' }] })), null);
+  assert.equal(A.sameAsRecord(Object.assign({}, p, { mark: '16.30' })), null);
+  assert.equal(A.sameAsRecord(Object.assign({}, p, { mark: '1:06.65', record: [Object.assign({}, rec, { mark: '1.06.65' })] })), 1);
+});
+
 test('who does what next', () => {
   assert.equal(A.nextStep({ state: 'proposed' }, 'a@x'), 'ratify');
   assert.equal(A.nextStep({ state: 'awaiting', first: { by: 'a@x' } }, 'a@x'), 'theirs');
