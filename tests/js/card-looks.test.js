@@ -32,9 +32,9 @@ test('a date suggests the holiday it falls on', () => {
 test('meetings get the theme that suits them', () => {
   assert.equal(theme('AC Christmas Cracker Meet', '2025-12-29', 'Twilight'), 'christmas');
   assert.equal(theme('South Island Colgate Games', '2027-01-15', 'Colgate Games'), 'colgate');
-  assert.equal(theme('AC Senior Interclub, Opening Day', '2026-10-17', 'Interclub'), 'season-opener');
-  assert.equal(theme('NCAN Club Championships', '2027-03-20', 'Championships'), 'club-champs');
-  assert.equal(theme('International Track Meet', '2027-02-21', 'Championships'), 'international');
+  assert.equal(theme('AC Senior Interclub, Opening Day', '2026-10-17', 'Interclub'), 'spring');     // no Season opener theme: the season's
+  assert.equal(theme('NCAN Club Championships', '2027-03-20', 'Championships'), 'singlet');      // the club's own meeting
+  assert.equal(theme('International Track Meet', '2027-02-21', 'Championships'), 'champs');
   assert.equal(theme('NZ Track and Field Championships', '2027-03-11', 'Championships'), 'national');
   assert.equal(theme('South Island Secondary Schools Championships', '2026-03-14', 'School'), 'south-island');
   assert.equal(theme('Canterbury Children\'s Championships', '2027-03-06', 'Championships'), 'childrens');
@@ -44,10 +44,10 @@ test('meetings get the theme that suits them', () => {
   assert.equal(theme('Kennett Cup Steeples', '2026-08-15', ''), 'steeplechase');
   assert.equal(theme('Canterbury Children\'s Relays and Steeplechase', '2026-02-27', 'Relays'), 'relays');
   assert.equal(theme('NZ Cross Country Championships', '2026-08-01', 'Cross country'), 'national');
-  assert.equal(theme('Bottle Lake Hill Assault', '2026-05-09', 'Cross country'), 'cross-country');
+  assert.equal(theme('Bottle Lake Hill Assault', '2026-05-09', 'Cross country'), 'autumn');     // no cross country theme: the season's
   assert.equal(theme('AC Twilight Meet 3', '2026-11-19', 'Twilight'), 'twilight');
   assert.equal(theme('NZ Masters Games, Dunedin 2026', '2026-02-07', 'Masters'), 'waitangi');   // the holiday wins
-  assert.equal(theme('NZ Masters Games, Dunedin 2026', '2026-02-12', 'Masters'), 'masters');
+  assert.equal(theme('NZ Masters Games, Dunedin 2026', '2026-02-12', 'Masters'), 'summer');      // no Masters theme: the season's
   assert.equal(theme('AC Senior Interclub 3', '2026-10-24', 'Interclub'), 'spring');
   assert.equal(theme('Canterbury Children\'s Interclub', '2027-02-20', 'Interclub'), 'childrens');
   assert.equal(theme('Something', null, ''), 'club');
@@ -107,7 +107,7 @@ test('every theme in every layout keeps the crest, the title and ncan.nz', () =>
       });
     });
   });
-  assert.ok(L.THEMES.length >= 40);
+  assert.ok(L.THEMES.length >= 30);
 });
 
 test('a photo goes under the theme\'s colour; the scoreboard has its own background', () => {
@@ -306,4 +306,106 @@ test('Spring comes as Daffodils and Blossoms, each its own scene across the card
   assert.ok(svgs({ theme: 'spring', layout: 'classic' }).indexOf(d) >= 0);
   assert.ok(svgs({ theme: 'spring-blossom', layout: 'poster' }).indexOf(b) >= 0);
   assert.equal(svgs({ theme: 'spring-blossom', layout: 'poster', photo: 'https://photos.ncan.nz/x.jpg' }).indexOf(b), -1);
+});
+
+test('Christmas comes in red and green: the same tree, each on its own sky', () => {
+  const red = L.THEMES.find((t) => t.id === 'christmas'), green = L.THEMES.find((t) => t.id === 'christmas-green');
+  assert.equal(red.name, 'Christmas (Red)');
+  assert.equal(green.name, 'Christmas (Green)');
+  assert.equal(green.group, red.group);
+  const r = red.scene(), g = green.scene();
+  assert.ok(r.includes('#B4231B') && !r.includes('#1E7A3C'));
+  assert.ok(g.includes('#1E7A3C') && !g.includes('#B4231B'));
+  // their ids differ, so both can sit on one page; the sparks are the same
+  assert.ok(r.includes('id="xm-sky"') && g.includes('id="xg-sky"') && !g.includes('xm-'));
+  assert.equal(r.replace(/xm-/g, '').replace(/#[0-9A-F]{6}/g, '').length, g.replace(/xg-/g, '').replace(/#[0-9A-F]{6}/g, '').length);
+  // a December meeting still suggests the red one
+  assert.equal(theme('AC Christmas Cracker Meet', '2025-12-29', 'Twilight'), 'christmas');
+});
+
+test('Christmas comes in gold too: a green tree on a gold sky, with dark words', () => {
+  const gold = L.THEMES.find((t) => t.id === 'christmas-gold');
+  assert.equal(gold.name, 'Christmas (Gold)');
+  assert.ok(gold.light);
+  const g = gold.scene();
+  assert.ok(g.includes('id="xo-sky"') && g.includes('#FBE7A6') && g.includes('#0B4F26'));
+  assert.ok(!g.includes('#FFF4D6'));                  // none of the red and green trees' gold light
+  assert.ok(L.THEMES.find((t) => t.id === 'christmas').scene().includes('#FFF4D6'));
+});
+
+test('Halloween is a haunted castle night across the whole card', () => {
+  const h = L.THEMES.find((t) => t.id === 'halloween');
+  assert.equal(h.art, '');
+  assert.ok(h.scene().includes('id="hw-sky"') && h.scene().includes('id="hw-calm"'));
+  assert.equal(h.scene(), h.scene());                 // seeded: the same night every time
+});
+
+test('Autumn (Leaves) is a sunlit forest floor across the whole card', () => {
+  const a = L.THEMES.find((t) => t.id === 'autumn');
+  assert.equal(a.name, 'Autumn (Leaves)');
+  assert.equal(a.art, '');
+  assert.ok(a.scene().includes('id="au-leaf"') && a.scene().includes('id="au-calm"'));
+  assert.equal(a.scene(), a.scene());                 // seeded: the same forest every time
+});
+
+test('words never run over a corner picture', () => {
+  const facts = { title: 'Canterbury Track & Field Championships', date: '28 November 2026', place: 'Ngā Puna Wai, Christchurch',
+    counts: [{ n: 19, words: 'Athletes' }, { n: 15, words: 'PBs' }, { n: 11, words: 'Podiums' }] };
+  L.THEMES.filter((t) => t.art && t.artBox !== false).forEach((t) => {
+    ['classic', 'big-number', 'poster', 'podium'].forEach((layout) => {
+      const card = L.build(facts, L.resolve({ theme: t.id, layout }, {}, {}));
+      const b = t.artBox || [252, 0, 324, 60], K = 600 / 330, x0 = b[0] * K, y1 = b[3] * K;
+      card.items.filter((i) => i.kind === 'text' && !i.onBand && (!i.align || i.align === 'left') && i.x <= x0 - 120).forEach((i) => {
+        const box = L.textBox(i);
+        if (box.y >= y1 || box.y + box.h <= b[1] * K) { return; }
+        assert.ok(box.x + box.w <= x0 - 8 || box.x >= x0, `${t.id} ${layout}: "${i.words}" runs into the picture`);
+      });
+    });
+  });
+});
+
+test('Summer is the pohutukawa, with nothing of the tree in the sand', () => {
+  const s = L.THEMES.find((t) => t.id === 'summer');
+  assert.equal(s.name, 'Summer');
+  assert.ok(!L.THEMES.some((t) => t.id === 'summer-beach'));
+  assert.ok(s.scene().includes('id="sp-sky"') && !/NaN|undefined/.test(s.scene()));
+  assert.equal(L.season(at('2027-01-10')), 'summer');
+  // every leaf, flower and branch point of the tree stays above y 470 (the sand starts at 526)
+  const scene = s.scene(), tree = scene.slice(scene.indexOf('<g id="sp-tree">'), scene.indexOf('url(#sp-calm)"/></g>'));
+  const ys = [...tree.matchAll(/[MLQ ](-?[\d.]+) (-?[\d.]+)/g)].map((m) => +m[2]);
+  assert.ok(ys.length > 1000);
+  assert.ok(Math.max(...ys) <= 470, 'lowest point ' + Math.max(...ys));
+});
+
+test('Matariki and Easter are full-card scenes', () => {
+  // Matariki: the sky is the scene, and the nine stars are the corner picture, so words keep clear of them
+  const mt = L.THEMES.find((x) => x.id === 'matariki');
+  assert.equal((mt.art.match(/url\(#mtc-core\)/g) || []).length, 9);
+  assert.ok(mt.scene().includes('id="mt-sky"') && !mt.scene().includes('mt-core'));
+  for (const [id, mark] of [['easter', 'ea-clip']]) {
+    const t = L.THEMES.find((x) => x.id === id);
+    assert.equal(t.art, '', id);
+    assert.ok(typeof t.scene() === 'string' && t.scene().includes('id="' + mark + '"'), id);
+    assert.equal(t.scene(), t.scene(), id);
+  }
+  assert.equal(typeof L.MATARIKI, 'object');                // the holiday dates, not the scene
+});
+
+test('Easter: the eggs fit each layout and never sit under words', () => {
+  const easter = L.THEMES.find((t) => t.id === 'easter');
+  // where the eggs are, on the 600 x 315 card: the bottom 35 where the strip would be, or the poster's nest
+  const eggs = { classic: [0, 280, 600, 315], 'big-number': [0, 280, 600, 315], podium: [0, 280, 600, 315], poster: [400, 233, 600, 264] };
+  assert.ok(easter.scene('ticket').indexOf('ea-clip') > 0 && easter.scene('ticket').indexOf('<g transform="translate') < 0);   // background only
+  for (const [layout, A] of Object.entries(eggs)) {
+    for (const title of ['AC Twilight', 'Colgate Games South Island Regional Qualifier Meet and Relays Day']) {
+      const card = L.build({ title, line: 'Saturday 4 July 2026 · Halswell Quarry Park, Christchurch', course: 'track',
+                             counts: [{ n: 19, words: 'Athletes' }, { n: 15, words: 'PBs' }, { n: 11, words: 'Podiums' }] },
+                           L.resolve({ theme: 'easter', layout }, {}, {}));
+      assert.ok(!card.items.some((i) => i.kind === 'strip'), layout);
+      card.items.filter((i) => (i.kind === 'text' && !i.rotate) || i.kind === 'logo' || (i.kind === 'rect' && i.w < 600)).forEach((i) => {
+        const b = i.kind === 'text' ? L.textBox(i) : i;
+        assert.ok(b.x >= A[2] || b.x + b.w <= A[0] || b.y >= A[3] || b.y + b.h <= A[1], `${layout}: ${i.kind} ${i.words || ''} over the eggs`);
+      });
+    }
+  }
 });
