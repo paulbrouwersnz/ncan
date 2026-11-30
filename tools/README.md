@@ -883,8 +883,9 @@ committee's rules: the oldest runner's grade, all four club members that season,
 reserves). The committee ratifies:
 one member ratifies and a different one seconds it, or one ratifies it alone with
 the date of the committee meeting where it was agreed and minuted. The committee
-also declines (with a reason), corrects a record or its holders' first names and
-surnames, chooses how holders are named on `/records/`, and undoes the last
+also declines (with a reason), corrects a record (its mark, wind, date, location and
+city) or its holders' first names and surnames, renames a place across all its records
+(one spelling each, under Places), chooses how holders are named on `/records/`, and undoes the last
 change. "Records to ratify" shows in What's waiting for the committee and admins.
 On `/records/`, a ratified wind-aided mark says "wind-aided, over the +2.0 limit." under it, and a throw ratified
 without its weight says the usual weight was assumed. Tests:

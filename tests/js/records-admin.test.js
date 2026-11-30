@@ -33,11 +33,11 @@ test('who does what next', () => {
 
 test('the claim form', () => {
   const ok = { grade: '9', gender: 'girls', event: '60m', mark: '9.75', wind: '+1.1', date: '2017-02-11',
-    meeting: ' Interclub ', venue: '', url: 'https://results.example/2017.pdf', first: 'Dee', surname: 'Dunn' };
+    meeting: ' Interclub ', location: 'QEII Park', city: '', url: 'https://results.example/2017.pdf', first: 'Dee', surname: 'Dunn' };
   const [body, why] = A.claimBody(ok, EVENTS);
   assert.equal(why, null);
   assert.deepEqual(body, { grade: 9, gender: 'girls', event: '60m', mark: '9.75', wind: '+1.1', date: '2017-02-11',
-    meeting: 'Interclub', venue: null, url: 'https://results.example/2017.pdf',
+    meeting: 'Interclub', location: 'QEII Park', city: null, url: 'https://results.example/2017.pdf',
     holders: [{ first_name: 'Dee', surname: 'Dunn' }] });
   for (const [change, words] of [[{ grade: '' }, 'grade'], [{ event: '100m' }, 'event'], [{ mark: 'fast' }, 'mark'],
     [{ wind: 'gusty' }, 'wind'], [{ url: 'http://x.example' }, 'https'], [{ surname: '' }, 'surname'],
@@ -61,9 +61,13 @@ test('the claim form', () => {
 
 test('meetings to choose from', () => {
   const c = A.meetingChoices([
-    { name: 'Interclub', date: '2019-01-30', venue: 'Nga Puna Wai', url: 'https://r.example/1', from: 'records' },
-    { name: 'Interclub', date: '2024-11-02', venue: null, url: 'https://x.anet.live/meets/7000', from: 'results' }]);
-  assert.deepEqual(Object.keys(c), ['Interclub, 30 January 2019 (Nga Puna Wai)', 'Interclub, 2 November 2024']);
+    { name: 'Interclub', date: '2019-01-30', location: 'Nga Puna Wai', city: 'Christchurch', url: 'https://r.example/1', from: 'records' },
+    { name: 'Interclub', date: '2024-11-02', location: null, city: null, url: 'https://x.anet.live/meets/7000', from: 'results' }]);
+  assert.deepEqual(Object.keys(c), ['Interclub, 30 January 2019 (Nga Puna Wai, Christchurch)', 'Interclub, 2 November 2024']);
+  // places: a location's city, when it has only one
+  assert.deepEqual(A.placeChoices([{ location: 'Ngā Puna Wai', city: 'Christchurch' }, { location: 'Aorangi', city: 'Timaru' },
+    { location: 'Aorangi', city: 'Timaru, New Zealand' }, { location: null, city: 'Nelson' }]),
+  { 'Ngā Puna Wai': 'Christchurch', Aorangi: '' });
   assert.equal(c['Interclub, 2 November 2024'].from, 'results');
 });
 

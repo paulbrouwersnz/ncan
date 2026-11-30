@@ -13,6 +13,8 @@
                                              the committee meeting's date
     POST /v1/records/claims/{id}/decline     with the reason
     POST /v1/records/{record id}             correct a record or its holders' names
+    POST /v1/records/places                  one spelling for a place: every record at
+                                             it moves to the new location and city
     POST /v1/records/settings                how holders are named on /records/
     POST /v1/records/undo                    the record book back a version
     (the committee's proposals also carry `book`: the current records with their
@@ -133,17 +135,30 @@
       people = [{ first_name: first || null, surname: surname }];
     }
     var body = { grade: grade, gender: v.gender, event: v.event, mark: mark, wind: wind || null, date: v.date,
-      meeting: String(v.meeting).trim(), venue: String(v.venue || '').trim() || null,
+      meeting: String(v.meeting).trim(), location: String(v.location || '').trim() || null,
+      city: String(v.city || '').trim() || null,
       url: String(v.url).trim(), holders: people };
     if (team) { body.team = team; }
     return [body, null];
+  }
+
+  function placeText(x) { return [x.location, x.city].filter(Boolean).join(', '); }
+
+  // the places a claim can choose from: {location: its city, when only one is known}
+  function placeChoices(places) {
+    var out = {};
+    (places || []).forEach(function (p) {
+      if (!p.location) { return; }
+      if (!(p.location in out)) { out[p.location] = p.city || ''; } else if (out[p.location] !== (p.city || '')) { out[p.location] = ''; }
+    });
+    return out;
   }
 
   // the meetings a claim can choose from, as the list shows them: {label: meeting}
   function meetingChoices(meetings) {
     var out = {};
     (meetings || []).forEach(function (m) {
-      var label = m.name + ', ' + prettyDate(m.date) + (m.venue ? ' (' + m.venue + ')' : '');
+      var label = m.name + ', ' + prettyDate(m.date) + (placeText(m) ? ' (' + placeText(m) + ')' : '');
       if (!out[label]) { out[label] = m; }
     });
     return out;
@@ -208,7 +223,7 @@
       head.appendChild(doc.createTextNode(' by ' + whoHolds(p)));
       li.appendChild(head);
       var meta = el('p', 'rec-card__meta');
-      meta.appendChild(doc.createTextNode(prettyDate(p.date) + ', ' + [p.meeting, p.venue].filter(Boolean).join(', ') + '. '));
+      meta.appendChild(doc.createTextNode(prettyDate(p.date) + ', ' + [p.meeting, placeText(p)].filter(Boolean).join(', ') + '. '));
       if (p.evidence && p.evidence.url) {
         var a = el('a', null, p.evidence.kind === 'result' ? 'The official result' : 'The evidence');
         a.href = p.evidence.url;
@@ -363,7 +378,20 @@
       }
       ['claim-grade', 'claim-gender', 'claim-event'].forEach(function (id) { $(id).addEventListener('change', fillEvents); });
       fillEvents();
-      // a meeting we know: choosing it fills in its date, venue and results link (all
+      // a place we know: choosing a location fills in its city (when it has only one)
+      var spots = placeChoices(data.places);
+      var plist = $('claim-places');
+      plist.textContent = '';
+      Object.keys(spots).sort().forEach(function (loc) {
+        var o = el('option');
+        o.value = loc;
+        plist.appendChild(o);
+      });
+      $('claim-location').addEventListener('change', function () {
+        var city = spots[$('claim-location').value.trim()];
+        if (city && !$('claim-city').value.trim()) { $('claim-city').value = city; }
+      });
+      // a meeting we know: choosing it fills in its date, place and results link (all
       // still changeable); a meeting typed in is just kept as text on the claim
       var choices = meetingChoices(data.meetings);
       var list = $('claim-meetings');
@@ -378,17 +406,18 @@
         if (!m) { $('claim-known').textContent = ''; return; }
         $('claim-meeting').value = m.name;
         $('claim-date').value = m.date || '';
-        $('claim-venue').value = m.venue || '';
+        $('claim-location').value = m.location || '';
+        $('claim-city').value = m.city || '';
         $('claim-url').value = m.url || '';
         $('claim-known').textContent = m.from === 'results'
-          ? 'From Results sources: filled in its date and results link. Its records are proposed after each collect, ' +
-            'so only a relay from it is claimed here.'
-          : 'From the record book: filled in its date, venue and results link. Change any that differ.';
+          ? 'From Results sources: filled in its date, place and results link. Its records are proposed after each ' +
+            'collect, so only a relay from it is claimed here.'
+          : 'From the record book: filled in its date, place and results link. Change any that differ.';
       });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var v = {};
-        ['grade', 'gender', 'event', 'mark', 'wind', 'date', 'meeting', 'venue', 'url', 'first', 'surname', 'team']
+        ['grade', 'gender', 'event', 'mark', 'wind', 'date', 'meeting', 'location', 'city', 'url', 'first', 'surname', 'team']
           .forEach(function (k) { v[k] = $('claim-' + k).value; });
         v.runners = [1, 2, 3, 4].map(function (n) {
           return { first: $('claim-leg' + n + '-first').value, surname: $('claim-leg' + n + '-surname').value };
@@ -431,6 +460,10 @@
       box.appendChild(field('Mark', mark));
       box.appendChild(field('Wind', wind));
       box.appendChild(field('Date', date));
+      var loc = input('ed-loc-' + r.id, 'text', { value: r.location || '', maxlength: '80', list: 'claim-places' });
+      var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80' });
+      box.appendChild(field('Location', loc));
+      box.appendChild(field('City', city));
       var team = null;
       if (r.relay) {
         team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
@@ -451,6 +484,8 @@
         if (mark.value.trim() !== r.performance.replace(/\s*\(.*\)$/, '')) { set.mark = mark.value.trim(); }
         if (wind.value.trim() !== ((/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '')) { set.wind = wind.value.trim(); }
         if (date.value !== r.date) { set.date = date.value; }
+        if (loc.value.trim() !== (r.location || '')) { set.location = loc.value.trim(); }
+        if (city.value.trim() !== (r.city || '')) { set.city = city.value.trim(); }
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
         var body = { set: set, why: why.value };
         if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
@@ -458,6 +493,37 @@
       }));
       box.appendChild(said);
       li.appendChild(box);
+    }
+    function drawPlaces() {
+      var ul = $('rec-places');
+      ul.textContent = '';
+      (data.places || []).filter(function (p) { return p.records; }).forEach(function (p) {
+        var li = el('li', 'rec-book__row');
+        li.appendChild(el('span', null, (placeText(p) || '(none)') + ': ' + plural(p.records, 'record', 'records')));
+        li.appendChild(button('Rename', null, function () {
+          var old = li.querySelector('.rec-edit');
+          if (old) { li.removeChild(old); return; }
+          var box = el('div', 'rec-edit');
+          var n = (data.places || []).indexOf(p);
+          var loc = input('pl-loc-' + n, 'text', { value: p.location || '', maxlength: '80', list: 'claim-places' });
+          var city = input('pl-city-' + n, 'text', { value: p.city || '', maxlength: '80' });
+          var why = input('pl-why-' + n, 'text', { maxlength: '300' });
+          box.appendChild(field('Location', loc));
+          box.appendChild(field('City', city));
+          box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
+          var said = el('p', 'access-status');
+          box.appendChild(button('Move these records', 'btn btn--sm', function () {
+            send('/records/places', { from_location: p.location, from_city: p.city, location: loc.value,
+              city: city.value, why: why.value }, said, function (b) {
+              said.textContent = plural(b.records, 'record', 'records') + ' moved.';
+              load();
+            });
+          }));
+          box.appendChild(said);
+          li.appendChild(box);
+        }));
+        ul.appendChild(li);
+      });
     }
     function setUpBook() {
       $('rec-book').hidden = false;
@@ -476,6 +542,7 @@
         });
       });
       drawBook();
+      drawPlaces();
     }
 
     function load() {
@@ -484,7 +551,7 @@
         book = data.book || [];
         $('rec-main').hidden = false;
         drawProposals();
-        if (committee() && !$('rec-book').hidden) { drawBook(); }
+        if (committee() && !$('rec-book').hidden) { drawBook(); drawPlaces(); }
         var last = (data.history || [])[0];
         $('rec-undo-what').textContent = last ? 'The last change: ' + last.note + ' (' + last.saved_by + ', ' + last.saved_at + ').' : '';
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
@@ -519,6 +586,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, meetingChoices: meetingChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
