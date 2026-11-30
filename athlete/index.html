@@ -773,7 +773,9 @@
         <div class="sc__controls">
           <div class="sc__field">
             <p class="sc__label">Photo or video</p>
-            <p class="sc__said" id="sc-photo-said"></p>
+            <p class="sc__said" id="sc-photo-said" aria-live="polite"></p>
+            <!-- the chosen video, loaded out of sight (season-card.js videoOf): an iPhone may not load one off the page -->
+            <div class="sc__videos" id="sc-videos" aria-hidden="true"></div>
             <div class="sc__row">
               <label class="btn btn--ghost btn--sm ath-card__pick">
                 <input type="file" id="sc-file" accept="image/*,video/*" class="visually-hidden">
