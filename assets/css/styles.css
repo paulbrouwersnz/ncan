@@ -1793,7 +1793,9 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .sc__field { display: flex; flex-direction: column; gap: .45rem; }
 .sc__field[hidden] { display: none; }
 .sc__label { margin: 0; font-weight: 700; color: var(--heading); }
-.sc__videos { position: absolute; width: 2px; height: 2px; overflow: hidden; opacity: 0; pointer-events: none; }
+.sc__videos { position: absolute; width: 2px; height: 2px; overflow: hidden; opacity: .01; pointer-events: none; }
+.sc__video-load { margin: .4rem 0 0; }
+.sc__video-load:has(> [hidden]) { display: none; }
 .sc__videos video { width: 2px; height: 2px; }
 .sc__said { margin: 0; font-size: .9rem; color: var(--text-soft); }
 /* the public link, below the saves */
