@@ -1610,9 +1610,18 @@
      page. Ready once its size and length are known and it has a frame to draw: from
      loading, or else from a jump to its start, which loads a frame without playing
      (an iPhone may not play a video it can't see). */
+  /* Returns { video, ready }: ready resolves with the video, or rejects with
+     Error('length'), or Error('play') carrying the browser's error code (err.code).
+     On an iPhone a video often won't start loading until a tap starts it:
+     startLoading(video), called from a tap, does that. */
+  function startLoading(v) {
+    try { v.load(); } catch (e) { /* tried */ }
+    var p = v.play();
+    if (p && p.then) { p.then(function () { v.pause(); }, function () {}); }
+  }
   function videoOf(url) {
-    return new Promise(function (ok, no) {
-      var v = document.createElement('video');
+    var v = document.createElement('video');
+    var ready = new Promise(function (ok, no) {
       v.muted = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('aria-hidden', 'true');
       var host = el('sc-videos') || document.body;
@@ -1642,13 +1651,18 @@
       ['loadedmetadata', 'loadeddata', 'canplay', 'durationchange', 'seeked'].forEach(function (k) {
         v.addEventListener(k, check);
       });
-      v.addEventListener('error', function () { finish(new Error('play')); }, { once: true });
+      v.addEventListener('error', function () {
+        var err = new Error('play');
+        err.code = v.error && v.error.code;
+        finish(err);
+      }, { once: true });
       v.src = url;
       v.load();
       // some phones load nothing of a video until it plays: a muted moment of play, at once paused
       var p = v.play();
       if (p && p.then) { p.then(function () { v.pause(); check(); }, function () {}); }
     });
+    return { video: v, ready: ready };
   }
   function forget(v) {
     if (!v) { return; }
@@ -1672,15 +1686,28 @@
     var url = URL.createObjectURL(file), n = ++ui.seq;
     stopClip();
     // said beside the photo button, where they're looking
-    el('sc-photo-said').textContent = 'Reading the video… a long one can take a little while on a phone.';
-    // one at a time: the second copy (for the strip of frames) once the first is ready
-    var first = null;
-    videoOf(url).then(function (v) {
-      first = v;
-      return videoOf(url);
-    }).then(function (second) {
-      var two = [first, second];
-      if (n !== ui.seq) { forget(first); forget(second); URL.revokeObjectURL(url); return; }
+    var said = el('sc-photo-said'), tap = el('sc-video-load');
+    said.textContent = 'Reading the video… a long one can take a little while on a phone.';
+    // both copies (the one that plays, and the one for the strip of frames) at once, so
+    // one tap can start them both
+    var a = videoOf(url), b = videoOf(url);
+    var waiting = true;
+    // an iPhone may not load a video until a tap starts it: offer one if nothing has loaded
+    var offer = setTimeout(function () {
+      if (!waiting || n !== ui.seq || (a.video.readyState >= 1 && b.video.readyState >= 1)) { return; }
+      said.textContent = 'Tap Load the video to finish reading it (some phones need a tap).';
+      tap.hidden = false;
+      tap.onclick = function () {
+        tap.hidden = true;
+        said.textContent = 'Reading the video…';
+        startLoading(a.video);
+        startLoading(b.video);
+      };
+    }, 2000);
+    var done = function () { waiting = false; clearTimeout(offer); tap.hidden = true; tap.onclick = null; };
+    Promise.all([a.ready, b.ready]).then(function (two) {
+      done();
+      if (n !== ui.seq) { forget(two[0]); forget(two[1]); URL.revokeObjectURL(url); return; }
       dropClip();
       if (ui.picked) { URL.revokeObjectURL(ui.picked.url); ui.picked = null; }
       ui.clip = { url: url, name: file.name || 'video', video: two[0], scan: two[1], duration: two[0].duration, cover: 0,
@@ -1694,13 +1721,16 @@
       usePhoto();
       strip(ui.clip);
     }, function (e) {
-      forget(first);
+      done();
+      forget(a.video); forget(b.video);
       URL.revokeObjectURL(url);
       if (n !== ui.seq) { return; }
       say('');
-      el('sc-photo-said').textContent = e && e.message === 'length'
+      // the browser's error code, if it gave one, helps tell why (2 network, 3 decoding, 4 not supported)
+      said.textContent = e && e.message === 'length'
         ? 'Sorry, this video’s length can’t be read, so it can’t be used. Try another video.'
-        : 'This browser can’t play that video. Make the card on the phone that took it, or choose another video.';
+        : 'This browser can’t play that video. Make the card on the phone that took it, or choose another video.' +
+          (e && e.code ? ' (Error ' + e.code + '.)' : ' (It didn’t start loading.)');
       el('sc-file').value = '';
     });
   }
