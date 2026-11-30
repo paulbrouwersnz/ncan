@@ -194,3 +194,19 @@ test('squash on the By season axis lines up with dayOfSeason', () => {
   assert.equal(S.place(summer, at('2026-10-01'), 600, 14), 0);
   assert.ok(S.isHidden(summer, at('2026-06-01')));
 });
+
+test('the Seasons tab shows each season’s newest public season card', () => {
+  const card = (id, from, at, more) => Object.assign({ id, view: 'season-card', from, to: from, at,
+    url: 'https://api.example/s/' + id, image: 'https://api.example/s/' + id + '.png', removed: null }, more);
+  const got = S.sharedCards([
+    card('A', '2026-10-10', '2026-11-20T10:00:00'),
+    card('B', '2026-10-10', '2026-11-25T10:00:00'),
+    card('C', '2025-11-01', '2026-11-01T10:00:00', { removed: { at: '2026-11-02' }, url: null, image: null }),
+    card('D', '2026-02-01', '2026-03-01T10:00:00', { view: 'pb-card' }),
+    card('E', '2026-03-28', '2026-04-02T10:00:00')
+  ]);
+  assert.deepEqual(Object.keys(got).sort(), ['2025/26', '2026/27']);
+  assert.equal(got['2026/27'].id, 'B');
+  assert.equal(got['2025/26'].id, 'E');
+  assert.deepEqual(S.sharedCards(null), {});
+});
