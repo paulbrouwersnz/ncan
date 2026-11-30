@@ -1475,7 +1475,7 @@ table.schedule.champs-table { min-width: 0; }
 .ath-tabs__list [role="tab"]:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .ath-panel.is-off, .ath-sub.is-off { display: none; }
 /* Results, Personal bests or Charts */
-.ath-views { display: inline-flex; margin: 1.2rem 0 0; border: 1px solid var(--line-strong); border-radius: .6rem; overflow: hidden; }
+.ath-views { display: inline-flex; margin: 1.2rem 0 clamp(1.6rem, 3.4vw, 2.4rem); border: 1px solid var(--line-strong); border-radius: .6rem; overflow: hidden; }
 .ath-views button {
   border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer;
   padding: .55rem 1rem; color: var(--text-soft);
