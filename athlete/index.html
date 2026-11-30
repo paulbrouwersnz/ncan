@@ -100,8 +100,6 @@
         <!-- the athlete's latest meeting and new PBs this season (assets/js/athlete.js) -->
         <p class="lede" id="ath-lede"></p>
         <div class="btn-row">
-          <a class="btn btn--accent" href="#track">Track &amp; field</a>
-          <a class="btn btn--ghost-light" href="#out-of-stadia">Cross country &amp; road</a>
           <!-- for the people who may change the page's settings (assets/js/athlete.js) -->
           <a class="btn btn--ghost-light" href="/athlete/settings/" id="ath-settings-link" hidden>Page settings</a>
         </div>
@@ -109,18 +107,33 @@
       </div>
     </section>
 
-    <!-- ================= Totals: every result, cross country and road included ================= -->
-    <section class="section ath-glance" id="glance" aria-labelledby="glance-heading" hidden>
+    <!-- ================= Tabs: each part of the page, one at a time (assets/js/athlete.js) ================= -->
+    <span id="tabs-top"></span>
+    <nav class="ath-tabs" id="ath-tabs" aria-label="Parts of this page" hidden>
       <div class="wrap">
-        <p class="eyebrow">At a glance</p>
-        <h2 id="glance-heading" class="visually-hidden">Totals</h2>
-        <dl class="stats__grid ath-stats" id="ath-stats"></dl>
+        <div class="ath-tabs__list" role="tablist">
+          <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview" aria-selected="true">Overview</button>
+          <button type="button" role="tab" id="tab-track" data-tab="track" aria-controls="track" aria-selected="false">Track &amp; field</button>
+          <button type="button" role="tab" id="tab-xc" data-tab="xc" aria-controls="out-of-stadia" aria-selected="false">Cross country &amp; road</button>
+          <button type="button" role="tab" id="tab-seasons" data-tab="seasons" aria-controls="seasons" aria-selected="false">Seasons</button>
+          <button type="button" role="tab" id="tab-meetings" data-tab="meetings" aria-controls="ath-sources" aria-selected="false">Meetings</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ================= Overview: the latest meeting, this season, and where else the athlete appears ================= -->
+    <section class="section ath-panel" id="overview" role="tabpanel" aria-labelledby="tab-overview" data-tab="overview" hidden>
+      <div class="wrap">
+        <div class="ath-latest" id="ov-latest"></div>
+        <div class="ath-season-now" id="ov-season"></div>
+        <ul class="ath-elsewhere" id="ov-links" hidden></ul>
       </div>
     </section>
 
+
     <!-- ================= Summary and filters ================= -->
     <!-- ================= Track and field: personal bests, progression, every result ================= -->
-    <section class="section ath-part" id="track" aria-labelledby="track-heading">
+    <section class="section ath-part ath-panel" id="track" role="tabpanel" aria-labelledby="tab-track" data-tab="track">
       <div class="wrap ath-part__head">
         <p class="eyebrow">Athletics</p>
         <h2 id="track-heading">Track and field</h2>
@@ -155,6 +168,17 @@
           <div class="cal-filter__chips" id="ath-events" role="group" aria-labelledby="ath-events-label"></div>
         </div>
         <p class="records-status" id="ath-status" role="status">Loading&hellip;</p>
+        <!-- At a glance: track and field totals, as the filters show them -->
+        <div class="ath-glance" id="glance" hidden>
+          <h3 id="glance-heading" class="visually-hidden">Totals</h3>
+          <dl class="stats__grid ath-stats" id="ath-stats"></dl>
+        </div>
+        <!-- Results, Personal bests or Charts: one at a time, Results first -->
+        <div class="ath-views" id="ath-views" role="group" aria-label="Show">
+          <button type="button" data-view="results" aria-pressed="true">Results</button>
+          <button type="button" data-view="pbs" aria-pressed="false">Personal bests</button>
+          <button type="button" data-view="charts" aria-pressed="false">Charts</button>
+        </div>
       </div>
 
     <div class="ath-sub" id="summary" role="region" aria-labelledby="summary-heading">
@@ -173,7 +197,7 @@
     <div class="ath-sub" id="progress" role="region" aria-labelledby="progress-heading">
       <div class="wrap">
         <div class="section-head section-head--wide" data-reveal>
-          <h3 class="ath-sub__title" id="progress-heading">Progression</h3>
+          <h3 class="ath-sub__title" id="progress-heading">Charts</h3>
           <p class="lede">One chart per event: higher is always better, so times run the other way up.</p>
         </div>
         <ul class="ath-key" aria-label="Chart key">
@@ -255,7 +279,7 @@
     <div class="ath-sub" id="all-results" role="region" aria-labelledby="results-heading">
       <div class="wrap">
         <div class="section-head section-head--wide" data-reveal>
-          <h3 class="ath-sub__title" id="results-heading">All results</h3>
+          <h3 class="ath-sub__title" id="results-heading">Results</h3>
           <p class="lede">By season, newest first. Each mark links to the official result.</p>
         </div>
         <!-- the table's own bar: grouping only (the filters at the top of Track and field apply) -->
@@ -279,7 +303,7 @@
     </section>
 
     <!-- ================= Cross country and road ================= -->
-    <section class="section section--tint" id="out-of-stadia" aria-labelledby="out-of-stadia-heading" hidden>
+    <section class="section ath-panel" id="out-of-stadia" role="tabpanel" aria-labelledby="tab-xc" data-tab="xc" hidden>
       <div class="wrap">
         <div class="section-head section-head--wide">
           <p class="eyebrow">Out of Stadia</p>
@@ -304,7 +328,18 @@
     </section>
 
     <!-- ================= Results sources: every meeting this athlete's results come from ================= -->
-    <section class="section" id="ath-sources" aria-labelledby="ath-sources-heading" hidden>
+    <!-- ================= Seasons: every season, newest first, with its season card ================= -->
+    <section class="section ath-panel" id="seasons" role="tabpanel" aria-labelledby="tab-seasons" data-tab="seasons" hidden>
+      <div class="wrap">
+        <div class="section-head section-head--wide">
+          <h2 id="seasons-heading">Seasons</h2>
+          <p class="lede">Every season, newest first, with its season card once the season is over.</p>
+        </div>
+        <ul class="ath-seasons" id="seasons-list"></ul>
+      </div>
+    </section>
+
+    <section class="section ath-panel" id="ath-sources" role="tabpanel" aria-labelledby="tab-meetings" data-tab="meetings" hidden>
       <div class="wrap">
         <div class="section-head section-head--wide">
           <p class="eyebrow">Where the results come from</p>

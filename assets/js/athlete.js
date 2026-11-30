@@ -1031,7 +1031,7 @@
     keyCounts();
     if (!byAddress) {
       if (zoom.pushed) { history.back(); }
-      else if (window.history && history.replaceState) { history.replaceState(null, '', '#/' + current); }
+      else if (window.history && history.replaceState) { history.replaceState(null, '', tabAddress()); }
     }
     zoom.pushed = false;
     var b = document.querySelector('.ath-chart__zoom[data-chart="' + zoom.slug + '"]');
@@ -2725,10 +2725,238 @@
     $('ath-sources').hidden = !list.length;
   }
 
-  // a button in the page heading that jumps to a section: shown or not
-  function jump(href, on) {
-    var a = document.querySelector('.page-head a[href="' + href + '"]');
-    if (a) { a.style.display = on ? '' : 'none'; }
+  /* Tabs ------------------------------------------------------------------
+     Overview, Track and field, Cross country and road, Seasons and Meetings, one at
+     a time, each with its own address (#/sam-brown/track). Track and field shows
+     Results, Personal bests or Charts (#/sam-brown/track/charts), Results first.
+     The last tab chosen is kept on this device; when there are results from a
+     meeting since this athlete's page was last opened here, it opens on Overview
+     once, to show them. Addresses made before the tabs, for a section of one long
+     page (#/sam-brown/out-of-stadia), lead to the tab that holds it now. */
+  var TABS = ['overview', 'track', 'xc', 'seasons', 'meetings'];
+  var VIEWS = ['results', 'pbs', 'charts'];
+  var VIEW_PART = { results: 'all-results', pbs: 'summary', charts: 'progress' };
+  var OLD = { 'out-of-stadia': ['xc'], glance: ['track'], summary: ['track', 'pbs'],
+    progress: ['track', 'charts'], 'all-results': ['track', 'results'], 'ath-sources': ['meetings'] };
+  var tabNow = '', viewNow = 'results', tabsOn = null;
+  function keep(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* not kept */ } }
+  function kept(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  // [tab, view] for a section in an address, or null
+  function tabOf(section, view) {
+    if (OLD[section]) { return OLD[section]; }
+    if (TABS.indexOf(section) !== -1) { return [section, VIEWS.indexOf(view) !== -1 ? view : '']; }
+    return null;
+  }
+  function tabAddress() {
+    return '#/' + current + (tabNow ? '/' + tabNow + (tabNow === 'track' && viewNow !== 'results' ? '/' + viewNow : '') : '');
+  }
+  function tabsSetUp(available) {
+    tabsOn = available;
+    var tabs = Array.prototype.slice.call($('ath-tabs').querySelectorAll('[role="tab"]'));
+    tabs.forEach(function (b) {
+      b.hidden = !tabsOn[b.dataset.tab];
+      b.addEventListener('click', function () { showTab(b.dataset.tab, '', true); });
+      // arrow keys move along the tabs, as a tab list does
+      b.addEventListener('keydown', function (e) {
+        var on = tabs.filter(function (x) { return !x.hidden; }), i = on.indexOf(b);
+        var to = e.key === 'ArrowRight' ? on[(i + 1) % on.length] : e.key === 'ArrowLeft' ? on[(i - 1 + on.length) % on.length]
+          : e.key === 'Home' ? on[0] : e.key === 'End' ? on[on.length - 1] : null;
+        if (to) { e.preventDefault(); to.focus(); showTab(to.dataset.tab, '', true); }
+      });
+    });
+    $('ath-tabs').hidden = false;
+    // the bar stays just under the site header, however tall that is
+    var stick = function () {
+      var h = $('site-header');
+      if (h) { document.documentElement.style.setProperty('--ath-tabs-top', h.offsetHeight + 'px'); }
+    };
+    stick();
+    window.addEventListener('resize', stick);
+    Array.prototype.forEach.call($('ath-views').querySelectorAll('[data-view]'), function (b) {
+      b.addEventListener('click', function () { showTab('track', b.dataset.view, true); });
+    });
+  }
+  // chosen: by a click (a new step in the history, and kept as the tab to open next time)
+  function showTab(tab, view, chosen) {
+    if (!tabsOn) { return; }
+    if (!tabsOn[tab]) { tab = 'overview'; }
+    if (tab === 'track' && VIEWS.indexOf(view) !== -1) { viewNow = view; }
+    var moved = tab !== tabNow;      // another tab, not just Results, Personal bests or Charts
+    tabNow = tab;
+    Array.prototype.forEach.call(document.querySelectorAll('.ath-panel'), function (p) {
+      p.classList.toggle('is-off', p.dataset.tab !== tab);
+    });
+    Array.prototype.forEach.call($('ath-tabs').querySelectorAll('[role="tab"]'), function (b) {
+      var on = b.dataset.tab === tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      var list = b.parentNode;
+      if (on && list.scrollWidth > list.clientWidth) {     // a phone: the chosen tab in view
+        list.scrollLeft = Math.max(0, b.offsetLeft - 16);
+      }
+    });
+    Object.keys(VIEW_PART).forEach(function (v) { $(VIEW_PART[v]).classList.toggle('is-off', v !== viewNow); });
+    Array.prototype.forEach.call($('ath-views').querySelectorAll('[data-view]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.view === viewNow ? 'true' : 'false');
+    });
+    var address = tabAddress();
+    if (location.hash !== address && window.history && history.replaceState) {
+      if (chosen) { history.pushState(null, '', address); } else { history.replaceState(null, '', address); }
+    }
+    if (chosen) {
+      keep('ncan-athlete-tab', tab);
+      // another tab, scrolled down past the tabs: back up to its top. Results, Personal
+      // bests or Charts stays where it is, the switch under the pointer.
+      var top = $('tabs-top').getBoundingClientRect().top;
+      if (moved && top < 0) { window.scrollBy(0, top - ($('site-header') ? $('site-header').offsetHeight : 0)); }
+    }
+  }
+  // the tab to open with: the one in the address; Overview once when there are new
+  // results since the page was last opened on this device; else the last one chosen
+  function firstTab(section, view) {
+    var t = section ? tabOf(section, view) : null;
+    var latest = latestResult(), seen = {};
+    try { seen = JSON.parse(kept('ncan-athlete-seen') || '{}') || {}; } catch (e) { seen = {}; }
+    var fresh = !!(latest && seen[current] && seen[current] < latest.date);
+    if (latest && seen[current] !== latest.date) {
+      delete seen[current];
+      seen[current] = latest.date;
+      var names = Object.keys(seen);
+      if (names.length > 100) { delete seen[names[0]]; }    // the longest unseen goes: kept small
+      keep('ncan-athlete-seen', JSON.stringify(seen));
+    }
+    if (t) { return t; }
+    if (fresh) { return ['overview']; }
+    var last = kept('ncan-athlete-tab');
+    return [tabsOn && tabsOn[last] ? last : 'overview'];
+  }
+  function startTabs(section, view) {
+    var all = (athlete.everything || []).concat(athlete.offTrack || []);
+    tabsSetUp({ overview: all.length > 0, track: (athlete.everything || []).length > 0,
+      xc: (athlete.offTrack || []).length > 0, seasons: all.length > 0, meetings: !$('ath-sources').hidden });
+    renderOverview();
+    renderSeasons();
+    var first = firstTab(section, view);
+    showTab(first[0], first[1] || '', false);
+  }
+
+  /* Overview ---------------------------------------------------------------- */
+
+  function latestResult() {
+    var all = (athlete.everything || []).concat(athlete.offTrack || []);
+    return all.reduce(function (a, r) { return !a || r.date > a.date ? r : a; }, null);
+  }
+  // the season's best legal mark so far in its event (and weight), when it isn't a PB
+  function seasonBestSoFar(r) {
+    if (r.oos || typeof r.value !== 'number' || windy(r) || isNewPb(r)) { return false; }
+    var same = countable(athlete.everything || []).filter(function (q) {
+      return pbKey(q) === pbKey(r) && seasonKey(q) === seasonKey(r) && q.date <= r.date && !windy(q);
+    });
+    return same.length > 1 && best(same) === r;
+  }
+  function todayIso() { return isoOf(new Date()); }
+  function thisSeason() { return SEASONS ? SEASONS.seasonOf(todayIso()) : ''; }
+  function seasonName(season) { return season; }
+  // "6 meetings · 14 events · 3 new PBs · 4 races"
+  function seasonCounts(season) {
+    var inIt = function (r) { return seasonKey(r) === season; };
+    var track = (athlete.everything || []).filter(inIt), races = (athlete.offTrack || []).filter(inIt);
+    var meets = {};
+    track.concat(races).forEach(function (r) { meets[r.date + r.meeting] = 1; });
+    var n = function (k, one, more) { return k ? k + ' ' + (k === 1 ? one : more) : ''; };
+    return [n(Object.keys(meets).length, 'meeting', 'meetings'), n(byEvent(track).length, 'event', 'events'),
+      n(newPb.filter(inIt).length, 'new PB', 'new PBs'), n(races.length, 'race', 'races')].filter(Boolean).join(' · ');
+  }
+  function canCard(season) {
+    var inIt = function (r) { return seasonKey(r) === season; };
+    return !!(window.NCANSeasonCard && window.NCANSeasonCard.canMake(season, todayIso(),
+      (athlete.everything || []).some(inIt), (athlete.offTrack || []).some(inIt)));
+  }
+  function seasonCardButton(season, words) {
+    var b = text('button', 'btn btn--ghost btn--sm ath-card-open', words);
+    b.type = 'button';
+    b.addEventListener('click', function () { seasonCardOpen(season, b); });
+    return b;
+  }
+  function renderOverview() {
+    var box = $('ov-latest');
+    box.textContent = '';
+    var last = latestResult();
+    if (!last) { return; }
+    $('overview').hidden = false;
+    var all = (athlete.everything || []).concat(athlete.offTrack || []);
+    var rows = all.filter(function (r) { return r.date === last.date && r.meeting === last.meeting; });
+    box.appendChild(text('h2', 'ath-latest__title', 'Latest meeting'));
+    box.appendChild(text('p', 'ath-latest__meta', last.meeting + ' · ' + longDate(last.date)));
+    var list = text('ul', 'ath-latest__list');
+    rows.forEach(function (r) {
+      var li = text('li', 'ath-latest__row');
+      var name = !r.oos ? eventLabel(r)
+        : r.relay ? r.oos + ' relay, leg ' + r.relay.leg
+        : r.oos + ' ' + inKm(r.event.replace(/^(Cross country|Road) /, ''));
+      li.appendChild(text('span', 'ath-latest__event', name));
+      var a = text('a', 'ath-latest__mark', (r.oos ? r.mark : markText(r)) || '–');
+      a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Official result';
+      li.appendChild(a);
+      li.appendChild(text('span', 'ath-latest__place', r.place ? ordinal(r.place) + (r.relay ? ' (team)' : '') : ''));
+      var badge = r.oos ? '' : isNewPb(r) ? 'PB' : seasonBestSoFar(r) ? 'SB' : '';
+      var b = text('span', 'ath-latest__badge' + (badge ? '' : ' is-none'), badge);
+      if (badge) { b.title = badge === 'PB' ? 'Personal best' : 'Season best'; }
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    var go = text('button', 'ath-latest__all', 'All results from this meeting');
+    go.type = 'button';
+    go.addEventListener('click', function () {
+      if (last.oos) { showTab('xc', '', true); return; }
+      $('ath-season').value = seasonKey(last);
+      render();
+      showTab('track', 'results', true);
+    });
+    box.appendChild(go);
+
+    // this season (or the latest one with results), and the latest season card
+    var now = $('ov-season');
+    now.textContent = '';
+    var season = thisSeason(), said = seasonCounts(season);
+    if (!said) { season = seasonKey(last); said = seasonCounts(season); }
+    now.appendChild(text('h3', 'ath-season-now__title', season === thisSeason() ? 'This season' : seasonName(season) + ' season'));
+    now.appendChild(text('p', 'ath-season-now__line', said));
+    var cards = bySeasonOf(all).map(function (s) { return s.season; }).filter(canCard);
+    if (cards.length) {
+      now.appendChild(seasonCardButton(cards[0], cards[0] === thisSeason() ? 'This season’s card' : seasonName(cards[0]) + ' season card'));
+    }
+
+    // where else the athlete appears: only when they do
+    var links = $('ov-links');
+    links.textContent = '';
+    if ((athlete.everything || []).some(function (r) { return /club champ|ncan champ|north canterbury champ/i.test(r.meeting); })) {
+      var li = text('li');
+      var a2 = text('a', null, 'Club championships');
+      a2.href = '/club-champs/';
+      li.appendChild(a2);
+      li.appendChild(document.createTextNode(': the club’s championship results and placings'));
+      links.appendChild(li);
+    }
+    links.hidden = !links.children.length;
+  }
+
+  /* Seasons ----------------------------------------------------------------- */
+
+  function renderSeasons() {
+    var list = $('seasons-list');
+    list.textContent = '';
+    var all = (athlete.everything || []).concat(athlete.offTrack || []);
+    bySeasonOf(all).forEach(function (s) {
+      var li = text('li', 'ath-season-tile');
+      li.appendChild(text('h3', 'ath-season-tile__name', seasonName(s.season) + ' season'));
+      li.appendChild(text('p', 'ath-season-tile__line', seasonCounts(s.season)));
+      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season, 'Season card')); }
+      else { li.appendChild(text('p', 'ath-season-tile__wait', 'Its season card can be made once the season is over.')); }
+      list.appendChild(li);
+    });
+    $('seasons').hidden = !all.length;
   }
 
   function describe() {
@@ -2791,12 +3019,12 @@
     // an enlarged chart: /athlete/#/sam-brown/chart/100m-hurdles
     var c = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)\/chart\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(location.hash);
     if (c) { return { id: c[1], section: '', chart: c[2] }; }
-    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*))?$/.exec(location.hash);
+    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)(?:\/([a-z]+))?)?$/.exec(location.hash);
     if (m && RENAMED[m[2]]) {
       history.replaceState(null, '', '#/' + m[1] + '/' + RENAMED[m[2]]);
-      return { id: m[1], section: RENAMED[m[2]] };
+      return { id: m[1], section: RENAMED[m[2]], view: '' };
     }
-    return m ? { id: m[1], section: m[2] || '' } : null;
+    return m ? { id: m[1], section: m[2] || '', view: m[3] || '' } : null;
   }
   var here = route();
   if (!here) {
@@ -2812,10 +3040,12 @@
   var id = here.id;
   var current = id;           // the athlete in the address once loaded: their name, not a number
 
-  // arriving: straight there, as a link to a section does; within the page: smoothly
-  function goTo(section, arriving) {
+  // a section of the page: its tab (an old section's too); anything else, scrolled to
+  function goTo(section, view) {
+    var t = tabOf(section, view);
+    if (t && tabsOn) { showTab(t[0], t[1] || '', false); return; }
     var el = section && document.getElementById(section);
-    if (el && !el.hidden) { el.scrollIntoView(arriving ? { behavior: 'instant' } : undefined); }
+    if (el && !el.hidden) { el.scrollIntoView(); }
   }
   // another athlete: load the page afresh; another section: scroll there. A plain
   // in-page link (#out-of-stadia, the skip link's #main) keeps the athlete in the address.
@@ -2834,12 +3064,13 @@
     var dlg = $('ath-zoom');
     if (now.chart) {
       if (!(dlg && dlg.open && zoom.slug === now.chart) && !zoomOpen(now.chart)) {
-        history.replaceState(null, '', '#/' + current);
+        history.replaceState(null, '', tabAddress());
       }
       return;
     }
     if (dlg && dlg.open) { zoomClose(true); return; }
-    goTo(now.section);
+    if (now.section) { goTo(now.section, now.view); }
+    else if (tabsOn) { showTab('overview', '', false); }
   });
 
   NCAN.get('/athletes/' + id)
@@ -2879,7 +3110,6 @@
       athlete.offTrack = offTrack;
       renderOffTrack(offTrack);
       // the heading's buttons go only to sections that have results
-      jump('#out-of-stadia', offTrack.length > 0);
       // Odd distances run only at October's opening meetings (145m, 600m...) are
       // hidden unless asked for; the choice is kept on this device.
       athlete.everything = json.results;
@@ -2954,13 +3184,12 @@
             'results yet. Results appear here a few days after a meeting publishes them.';
         }
         ['track', 'summary', 'progress', 'all-results'].forEach(function (x) { $(x).hidden = true; });
-        jump('#track', false);
         // cross country and road results still have share cards: the card dialog's controls
         cardSetUp();
         if (offTrack.length) {
           athlete.everything = [];
           renderSources();
-          setTimeout(function () { goTo(here.section, true); }, 0);
+          startTabs(here.section, here.view);
         }
         return;
       }
@@ -2970,12 +3199,14 @@
       zoomSetUp();
       cardSetUp();
       render();
-      // a section in the address: there once the page is drawn; a chart: opened
+      // a tab in the address: that one; a chart: the charts, with it opened
       if (here.chart) {
-        if (!zoomOpen(here.chart) && window.history && history.replaceState) { history.replaceState(null, '', '#/' + current); }
+        startTabs('track', 'charts');
+        history.replaceState(null, '', '#/' + current + '/chart/' + here.chart);   // the chart's own address, while open
+        if (!zoomOpen(here.chart) && window.history && history.replaceState) { history.replaceState(null, '', tabAddress()); }
         return;
       }
-      setTimeout(function () { goTo(here.section, true); }, 0);
+      startTabs(here.section, here.view);
     })
     .catch(function (err) {
       if (err.status === 401) { signedOut(); }
