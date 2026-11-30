@@ -484,10 +484,10 @@
     said.setAttribute('role', 'status');
     var left = function (d) {
       var ran = ranAt(d.fetched);
-      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.' + (ran ? ' Last ran ' + ran + '.' : ''); }
+      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.' + (ran ? ' Last retrieved ' + ran + '.' : ''); }
       var words = d.pulls_left === 0 ? 'No more updates today: try again tomorrow'
         : d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today';
-      if (ran) { words = words ? words + ', last ran ' + ran : 'Last ran ' + ran; }
+      if (ran) { words = words ? words + ', last retrieved ' + ran : 'Last retrieved ' + ran; }
       return words ? words + '.' : '';
     };
     b.disabled = !data.switched_on || data.pulls_left === 0;
