@@ -156,6 +156,11 @@
 
     var perf = text('td', 'records-perf', performanceText(record));
     perf.setAttribute('data-label', 'Result');
+    if (record.wind_aided) {
+      var wind = /\(([+-]?[\d.]+)\)/.exec(record.performance || '');
+      perf.appendChild(text('span', 'records-perf__note', 'wind-aided' + (wind ? ': ' + wind[1] : '') +
+        ', over the 2.0 limit'));
+    }
     if (record.weight_assumed) {
       perf.appendChild(text('span', 'records-perf__note', 'weight assumed: the usual ' + weightText(record.weight_assumed) +
         ' for grade ' + record.grade + '; not shown in the results'));
