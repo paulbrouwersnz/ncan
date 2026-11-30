@@ -185,7 +185,7 @@
         try { localStorage.setItem('ncan-parkrun-measure', MEASURE); } catch (e) { /* not kept */ }
         var open = zoom.dlg && zoom.dlg.open && zoom.spec && zoom.spec.measured;
         if (page.data) { render(page.data, page.name, page.slug); }
-        if (open) { zoomOpen(zoom.spec.rebuild(), zoom.at, null); }
+        if (open) { zoomOpen(zoom.base.rebuild(), zoom.at, null); }
         var back = document.querySelector((open ? '#parkrun-zoom ' : '') + '.parkrun-measure [aria-pressed="true"]');
         if (back) { back.focus(); }
       });
@@ -359,7 +359,51 @@
 
   /* Enlarged: a dialog of its own, laid out as the athlete page's enlarged chart ---- */
 
-  var zoom = { spec: null, at: null, from: null, dlg: null };
+  var zoom = { spec: null, base: null, kind: 'all', at: null, from: null, dlg: null };
+  // the enlarged chart's dates: the chips, as on the enlarged track charts, but by the calendar
+  // year (parkrun runs all year, not by season)
+  var RANGES = [['all', 'All results'], ['year', 'Last 12 months'], ['this', 'This year'],
+                ['last', 'Last year'], ['pick', 'Pick dates']];
+  function isoDay(d) {
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  // {from, to}: 'YYYY-MM-DD' or '' for no limit
+  function zoomRange() {
+    var now = new Date(), y = now.getFullYear();
+    if (zoom.kind === 'this') { return { from: y + '-01-01', to: '' }; }
+    if (zoom.kind === 'last') { return { from: (y - 1) + '-01-01', to: (y - 1) + '-12-31' }; }
+    if (zoom.kind === 'year') {
+      // the day after the same date a year ago (29 February a year ago is 28 February)
+      var m = now.getMonth(), a = new Date(y - 1, m, Math.min(now.getDate(), new Date(y - 1, m + 1, 0).getDate()) + 1);
+      return { from: isoDay(a), to: isoDay(now) };
+    }
+    if (zoom.kind === 'pick') {
+      var f = $('parkrun-zoom-from').value, to = $('parkrun-zoom-to').value;
+      if (f && to && f > to) { var x = f; f = to; to = x; }
+      return { from: f, to: to };
+    }
+    return { from: '', to: '' };
+  }
+  // the chart's facts with only the results in the dates picked (the colours stay the page's)
+  function zoomSpec() {
+    var r = zoomRange(), base = zoom.base, out = {};
+    Object.keys(base).forEach(function (k) { out[k] = base[k]; });
+    out.lines = base.lines.map(function (line) {
+      var l = {};
+      Object.keys(line).forEach(function (k) { l[k] = line[k]; });
+      l.runs = line.runs.filter(function (x) { return (!r.from || x.date >= r.from) && (!r.to || x.date <= r.to); });
+      return l;
+    }).filter(function (l) { return l.runs.length; });
+    return out;
+  }
+  function zoomRanged() {
+    Array.prototype.forEach.call(document.querySelectorAll('#parkrun-zoom-ranges [data-range]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.range === zoom.kind ? 'true' : 'false');
+    });
+    $('parkrun-zoom-pick').hidden = zoom.kind !== 'pick';
+    zoom.spec = zoomSpec();
+    zoomDraw();
+  }
   function zoomBuild() {
     if (zoom.dlg) { return zoom.dlg; }
     var d = el('dialog', 'ath-zoom parkrun-zoom');
@@ -385,6 +429,15 @@
         '</div>' +
         '<span class="visually-hidden" id="parkrun-zoom-said" aria-live="polite"></span>' +
       '</div>' +
+      '<div class="ath-zoom__ranges" id="parkrun-zoom-ranges" role="group" aria-label="Dates shown">' +
+        RANGES.map(function (x) {
+          return '<button type="button" class="ath-zoom__chip" data-range="' + x[0] + '" aria-pressed="false">' + x[1] + '</button>';
+        }).join('') +
+        '<span class="ath-zoom__pick" id="parkrun-zoom-pick" hidden>' +
+          '<label>From <input type="date" id="parkrun-zoom-from"></label>' +
+          '<label>To <input type="date" id="parkrun-zoom-to"></label>' +
+        '</span>' +
+      '</div>' +
       '<div class="ath-zoom__body">' +
         '<div class="ath-zoom__chart"><div id="parkrun-zoom-chart"></div><div id="parkrun-zoom-key"></div></div>' +
         '<aside class="ath-zoom__details" id="parkrun-zoom-details" aria-live="polite" aria-label="Result details"></aside>' +
@@ -396,6 +449,14 @@
       try { localStorage.setItem('ncan-chart-shape', shape.value); } catch (e) { /* not kept */ }
     });
     $('parkrun-zoom-close').addEventListener('click', function () { d.close(); });
+    Array.prototype.forEach.call(d.querySelectorAll('#parkrun-zoom-ranges [data-range]'), function (b) {
+      b.addEventListener('click', function () {
+        zoom.kind = b.dataset.range;
+        zoomRanged();
+        if (zoom.kind === 'pick') { $('parkrun-zoom-from').focus(); }
+      });
+    });
+    ['parkrun-zoom-from', 'parkrun-zoom-to'].forEach(function (id) { $(id).addEventListener('change', zoomRanged); });
     // Left and Right move between results in date order (only the lit course's, when one is
     // picked in the key), as on the enlarged track charts
     d.addEventListener('keydown', function (e) {
@@ -422,14 +483,22 @@
   function zoomDraw() {
     var box = $('parkrun-zoom-chart');
     box.textContent = '';
+    var k = $('parkrun-zoom-key');
+    k.textContent = '';
+    var none = !shown(zoom.spec).length;
+    $('parkrun-zoom-download').disabled = none;
+    $('parkrun-zoom-share').disabled = none;
+    if (none) {
+      box.appendChild(el('p', 'records-status', 'No results in these dates.'));
+      zoomDetails(null);
+      return;
+    }
     // as wide as there's room for, and as tall as the screen leaves (not taller than wide)
     var w = Math.max(320, Math.round(box.clientWidth || 1000));
     var h = Math.max(280, Math.min(Math.round(w * 0.62), Math.round(window.innerHeight - 280)));
     var s = drawSvg(zoom.spec, { W: w, H: h, pick: zoomPick, hover: true });
     s.classList.add('is-pickable');
     box.appendChild(s);
-    var k = $('parkrun-zoom-key');
-    k.textContent = '';
     k.appendChild(keyFor(zoom.spec, s));
     if (zoom.spec.note) { k.appendChild(el('p', 'parkrun-chart__note', zoom.spec.note)); }
     var at = zoom.at && s.ncanPoints.filter(function (p) { return p.r === zoom.at; })[0];
@@ -484,19 +553,26 @@
   }
   function zoomOpen(spec, r, from) {
     var d = zoomBuild();
-    zoom.spec = spec; zoom.at = r || null; if (from) { zoom.from = from; }
+    // from the page: all results; a redraw (Time / Pace) keeps the dates picked
+    if (from) {
+      zoom.from = from; zoom.kind = 'all';
+      $('parkrun-zoom-from').value = ''; $('parkrun-zoom-to').value = '';
+    }
+    zoom.base = spec; zoom.at = r || null;
     $('parkrun-zoom-title').textContent = spec.title;
     var sw = $('parkrun-zoom-measure');
     sw.textContent = '';
     if (spec.measured) { sw.appendChild(measureSwitch()); }
     $('parkrun-zoom-share').hidden = !(window.NCANAthleteShare && window.NCANAthleteShare.can());
     if (!d.open) { d.showModal(); }
-    zoomDraw();
+    zoomRanged();
     $('parkrun-zoom-title').focus();
   }
   function zoomFacts() {
     var dates = shown(zoom.spec).map(function (r) { return r.date; }).sort();
-    return { event: zoom.spec.event, from: dates[0] || '', to: dates[dates.length - 1] || '', range: '',
+    var chip = document.querySelector('#parkrun-zoom-ranges [aria-pressed="true"]');
+    return { event: zoom.spec.event, from: dates[0] || '', to: dates[dates.length - 1] || '',
+             range: chip && zoom.kind !== 'pick' ? chip.textContent : '',
              view: 'timeline', wind: '' };
   }
   // the enlarged chart as an image (a canvas), with this name above it
