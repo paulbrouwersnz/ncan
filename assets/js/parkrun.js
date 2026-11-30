@@ -30,7 +30,13 @@
   var NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var COLOURS = 8;          // course colours; more courses than that share them again
+  // a course's colour: in the key's order (most runs first) the colours step round the
+  // colour wheel from green through blue, purple and red to orange, missing out the
+  // yellow kept for PBs, so each course has its own and neighbours in the key are akin
+  function shade(i, n) {
+    var h = n > 1 ? 155 + 235 * i / (n - 1) : 155;
+    return 'hsl(' + Math.round(h % 360) + ', 58%, 38%)';
+  }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   // 1461 -> "24:21"; 3910 -> "1:05:10"
@@ -100,7 +106,7 @@
     var many = names.filter(function (n) { return by[n].length > 1; });
     var once = names.filter(function (n) { return by[n].length === 1; });
     var out = many.map(function (n, i) {
-      return { name: n, colour: i % COLOURS, line: true, runs: by[n].slice().sort(oldest) };
+      return { name: n, colour: shade(i, many.length), line: true, runs: by[n].slice().sort(oldest) };
     });
     if (once.length) {
       out.push({ name: once.length === 1 ? once[0] : 'Other courses', colour: 'other', line: false,
@@ -128,7 +134,7 @@
   function paceText(s) { return clock(Math.round(s)) + ' /km'; }
 
   var helpers = { clock: clock, day: day, summary: summary, series: series, axis: axis, pace: pace,
-                  paceText: paceText, COLOURS: COLOURS };
+                  paceText: paceText, shade: shade };
   if (typeof document === 'undefined') { return helpers; }
 
   /* The page ------------------------------------------------------------------ */
@@ -197,7 +203,7 @@
   }
   function ageSpec(rs) {
     return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
-             lines: [{ name: 'Age grade', colour: 0, line: true, runs: rs.slice().sort(oldest) }],
+             lines: [{ name: 'Age grade', colour: shade(0, 1), line: true, runs: rs.slice().sort(oldest) }],
              overallOnly: true,   // overall PBs only: a course PB isn't much on this chart
              value: function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
              label: function (v) { return Math.round(v) + '%'; }, lower: false,
@@ -244,14 +250,16 @@
     spec.lines.forEach(function (line, i) {
       var g = svg('g', { class: 'parkrun-series', 'data-series': String(i) });
       var runs = line.runs.filter(function (r) { return spec.value(r) != null; });
-      var cls = 'parkrun-line parkrun-line--' + line.colour;
+      // a course's own colour, or the grey of the others
+      if (line.colour === 'other') { g.setAttribute('class', 'parkrun-series parkrun-series--other'); }
+      else { g.style.setProperty('--pr', line.colour); }
       if (line.line && runs.length > 1) {
-        g.appendChild(svg('polyline', { class: cls, fill: 'none',
+        g.appendChild(svg('polyline', { class: 'parkrun-line', fill: 'none',
           points: runs.map(function (r) { return X(r.date).toFixed(1) + ',' + Y(spec.value(r)).toFixed(1); }).join(' ') }));
       }
       runs.forEach(function (r) {
         // an overall PB a star, a course PB a ringed dot (both yellow-edged), the rest a dot
-        var cls2 = 'parkrun-dot parkrun-dot--' + line.colour, coursePb = r.pb && !spec.overallOnly;
+        var cls2 = 'parkrun-dot', coursePb = r.pb && !spec.overallOnly;
         var dot = r.best
           ? svg('path', { d: starPath(X(r.date), Y(spec.value(r)), 8.5), class: cls2 + ' parkrun-dot--best' })
           : svg('circle', { cx: X(r.date), cy: Y(spec.value(r)), r: coursePb ? 5.5 : 3.5,
@@ -294,7 +302,9 @@
     };
     spec.lines.forEach(function (l, i) {
       var li = el('li');
-      li.appendChild(el('span', 'parkrun-key__mark parkrun-key__mark--' + l.colour));
+      var mark = el('span', 'parkrun-key__mark' + (l.colour === 'other' ? ' parkrun-key__mark--other' : ''));
+      if (l.colour !== 'other') { mark.style.setProperty('--pr', l.colour); }
+      li.appendChild(mark);
       li.appendChild(document.createTextNode(l.name + ' (' + l.runs.length + ')'));
       li.dataset.words = l.name + ' (' + l.runs.length + ')';
       if (spec.lines.length > 1) {
