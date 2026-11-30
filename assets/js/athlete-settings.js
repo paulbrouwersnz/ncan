@@ -7,6 +7,8 @@
   - Who can see this page (athlete-access.js), for the athlete's contacts and admins;
   - Profile and header photo (athlete-photo.js), for them, and coaches to remove one;
   - Shared links (shared-charts.js), for the people who may share for the athlete;
+  - parkrun results (parkrun.js): the parkrun ID, and getting the results, for the
+    athlete's contacts and admins;
   - Manage this athlete (athlete-manage.js), for club administrators only.
 
   Each of those asks the club's API itself and stays hidden for anyone it doesn't
@@ -55,6 +57,8 @@
       can_change_photo: !!json.can_change_photo, can_remove_photo: !!json.can_remove_photo,
       can_share: !!json.can_share, share_usage: json.share_usage || null };
     document.dispatchEvent(new CustomEvent('ncan:athlete', { detail: NCAN.athlete }));
+    // parkrun: for the athlete's contacts and admins, the people who may change the photo
+    if (json.can_change_photo && window.NCANParkrun) { NCANParkrun.settings(slug, name); }
     if (json.can_change_photo || json.can_remove_photo) {
       $('set-state').hidden = true;
     } else {
