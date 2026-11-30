@@ -410,6 +410,16 @@
       <p class="ath-share__intro">Anyone with the link will see this image. The athlete page itself stays private.</p>
       <div class="ath-share__box" id="ath-share-box"><img id="ath-share-preview" alt="" hidden></div>
       <div class="ath-share__form" id="ath-share-form">
+        <!-- the image's shape, as beside Download: changing it here changes it there too -->
+        <p class="records-field ath-share__shape">
+          <label for="ath-share-shape">Image shape</label>
+          <select id="ath-share-shape">
+            <option value="auto">Auto</option>
+            <option value="landscape">Landscape 3:2</option>
+            <option value="portrait">Portrait 4:5</option>
+            <option value="square">Square 1:1</option>
+          </select>
+        </p>
         <fieldset class="ath-share__names" id="ath-share-names">
           <legend>Name on the image</legend>
           <label><input type="radio" name="ath-share-name" value="full" id="ath-share-name-full" checked> Full name <span class="ath-share__eg" id="ath-share-eg-full"></span></label>

@@ -1282,7 +1282,7 @@
   // what's being shared: the enlarged chart, or another chart that brings its own facts and
   // image (the parkrun charts, parkrun.js, through NCANAthleteShare.open)
   function shareSrc() {
-    return share.source || { facts: zoomFacts, image: zoomImage, back: $('ath-zoom-share') };
+    return share.source || { facts: zoomFacts, image: zoomImage, back: $('ath-zoom-share'), shape: $('ath-zoom-shape') };
   }
 
   // only the athlete's GameDay contacts and admins, and not while the club has paused sharing
@@ -1335,6 +1335,9 @@
     if (!d || !d.showModal || !shareCan()) { return; }
     share.source = source;
     var IMG = window.NCANChartImage, who = NCAN.athlete.name || '';
+    // the image's shape: as picked beside Download, and picked here too
+    var from = shareSrc().shape, pick = $('ath-share-shape');
+    if (pick) { pick.value = (from && from.value) || storedShape(); }
     share.style = 'full';
     share.url = '';
     $('ath-share-name-full').checked = true;
@@ -1499,6 +1502,13 @@
       r.addEventListener('change', function () { if (r.checked) { share.style = r.value; shareDraw(); } });
     });
     $('ath-share-ok').addEventListener('change', shareButtons);
+    // a new shape: the chart's own picker follows (and is kept), and the preview is made again
+    $('ath-share-shape').addEventListener('change', function () {
+      var v = $('ath-share-shape').value, from = shareSrc().shape;
+      if (from) { from.value = v; }
+      try { localStorage.setItem('ncan-chart-shape', v); } catch (e) { /* not kept */ }
+      shareDraw();
+    });
     $('ath-share-go').addEventListener('click', shareCreate);
     $('ath-share-copy').addEventListener('click', shareCopy);
     $('ath-share-send').addEventListener('click', function () {

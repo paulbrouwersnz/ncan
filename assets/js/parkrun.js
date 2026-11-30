@@ -322,7 +322,8 @@
     d.addEventListener('close', function () { if (zoom.from) { zoom.from.focus(); } });
     $('parkrun-zoom-download').addEventListener('click', zoomDownload);
     $('parkrun-zoom-share').addEventListener('click', function () {
-      window.NCANAthleteShare.open({ facts: zoomFacts, image: zoomImage, back: $('parkrun-zoom-share') });
+      window.NCANAthleteShare.open({ facts: zoomFacts, image: zoomImage, back: $('parkrun-zoom-share'),
+                                      shape: $('parkrun-zoom-shape') });
     });
     zoom.dlg = d;
     return d;
@@ -484,11 +485,11 @@
     said.setAttribute('role', 'status');
     var left = function (d) {
       var ran = ranAt(d.fetched);
-      if (!d.switched_on) { return 'Getting parkrun results isn’t switched on just now.' + (ran ? ' Last retrieved ' + ran + '.' : ''); }
-      var words = d.pulls_left === 0 ? 'No more updates today: try again tomorrow'
-        : d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today';
-      if (ran) { words = words ? words + ', last retrieved ' + ran : 'Last retrieved ' + ran; }
-      return words ? words + '.' : '';
+      var last = ran ? 'Last retrieved ' + ran + '.' : '';
+      var now = !d.switched_on ? 'Getting parkrun results isn’t switched on just now.'
+        : d.pulls_left === 0 ? 'No more updates today: try again tomorrow.'
+        : d.pulls_left == null ? '' : d.pulls_left + ' update' + (d.pulls_left === 1 ? '' : 's') + ' left today.';
+      return [last, now].filter(Boolean).join(' ');
     };
     b.disabled = !data.switched_on || data.pulls_left === 0;
     said.textContent = left(data);

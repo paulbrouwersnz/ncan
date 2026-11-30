@@ -5410,3 +5410,4 @@ table.schedule.recap-names { min-width: 0; }
 
 /* /admin/parkrun/: problems on the club's side; seen ones quieter */
 .parkrun-problem.is-seen { opacity: .6; }
+.ath-share__shape { margin: 0 0 .8rem; }
