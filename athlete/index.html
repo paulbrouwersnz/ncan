@@ -115,6 +115,7 @@
           <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview" aria-selected="true">Overview</button>
           <button type="button" role="tab" id="tab-track" data-tab="track" aria-controls="track" aria-selected="false">Track &amp; field</button>
           <button type="button" role="tab" id="tab-xc" data-tab="xc" aria-controls="out-of-stadia" aria-selected="false">Cross country &amp; road</button>
+          <button type="button" role="tab" id="tab-parkrun" data-tab="parkrun" aria-controls="parkrun" aria-selected="false" hidden>parkrun</button>
           <button type="button" role="tab" id="tab-seasons" data-tab="seasons" aria-controls="seasons" aria-selected="false">Seasons</button>
           <button type="button" role="tab" id="tab-meetings" data-tab="meetings" aria-controls="ath-sources" aria-selected="false">Meetings</button>
         </div>
@@ -328,6 +329,17 @@
     </section>
 
     <!-- ================= Results sources: every meeting this athlete's results come from ================= -->
+    <!-- ================= parkrun: the athlete's parkrun results, when their family asked for them (assets/js/parkrun.js) ================= -->
+    <section class="section ath-panel" id="parkrun" role="tabpanel" aria-labelledby="tab-parkrun" data-tab="parkrun" hidden>
+      <div class="wrap">
+        <div class="section-head section-head--wide">
+          <h2 id="parkrun-heading">parkrun</h2>
+          <p class="lede" id="parkrun-lede"></p>
+        </div>
+        <div id="parkrun-out"></div>
+      </div>
+    </section>
+
     <!-- ================= Seasons: every season, newest first, with its season card ================= -->
     <section class="section ath-panel" id="seasons" role="tabpanel" aria-labelledby="tab-seasons" data-tab="seasons" hidden>
       <div class="wrap">
@@ -968,6 +980,7 @@
   <script src="/assets/js/pb-card.js"></script>
   <script src="/assets/js/season-card.js"></script>
   <script src="/assets/js/shared-charts.js"></script>
+  <script src="/assets/js/parkrun.js"></script>
   <script src="/assets/js/athlete.js"></script>
 
 </body>

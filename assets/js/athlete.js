@@ -2772,7 +2772,7 @@
      meeting since this athlete's page was last opened here, it opens on Overview
      once, to show them. Addresses made before the tabs, for a section of one long
      page (#/sam-brown/out-of-stadia), lead to the tab that holds it now. */
-  var TABS = ['overview', 'track', 'xc', 'seasons', 'meetings'];
+  var TABS = ['overview', 'track', 'xc', 'parkrun', 'seasons', 'meetings'];
   var VIEWS = ['results', 'pbs', 'charts'];
   var VIEW_PART = { results: 'all-results', pbs: 'summary', charts: 'progress' };
   var OLD = { 'out-of-stadia': ['xc'], glance: ['track'], summary: ['track', 'pbs'],
@@ -2867,7 +2867,8 @@
     if (t) { return t; }
     if (fresh) { return ['overview']; }
     var last = kept('ncan-athlete-tab');
-    return [tabsOn && tabsOn[last] ? last : 'overview'];
+    // parkrun loads after the rest: Overview until it has, then parkrun (the third item)
+    return [tabsOn && tabsOn[last] ? last : 'overview', '', last === 'parkrun' ? 'parkrun' : ''];
   }
   function startTabs(section, view) {
     var all = (athlete.everything || []).concat(athlete.offTrack || []);
@@ -2877,6 +2878,20 @@
     renderSeasons();
     var first = firstTab(section, view);
     showTab(first[0], first[1] || '', false);
+    parkrunTab(first[2] === 'parkrun' || section === 'parkrun');
+  }
+  // parkrun (parkrun.js): its tab only when the family has asked for the results; an
+  // address or a remembered tab that wanted it opens it once they've loaded
+  function parkrunTab(wanted) {
+    if (!window.NCANParkrun) { return; }
+    NCAN.get('/athletes/' + current + '/parkrun').then(function (d) {
+      if (!d || !(d.results || []).length) { return; }
+      tabsOn.parkrun = true;
+      $('tab-parkrun').hidden = false;
+      $('parkrun').hidden = false;
+      NCANParkrun.render(d, athlete.name);
+      if (wanted || (location.hash === '#/' + current + '/parkrun')) { showTab('parkrun', '', false); }
+    }, function () { /* none, or not theirs: no tab */ });
   }
 
   /* Overview ---------------------------------------------------------------- */

@@ -142,6 +142,24 @@
       </div>
     </section>
 
+    <!-- parkrun: the athlete's parkrun ID, and getting their results (assets/js/parkrun.js),
+         for the athlete's contacts and admins -->
+    <section class="section" id="ath-parkrun" aria-labelledby="parkrun-heading" hidden>
+      <div class="wrap">
+        <div class="section-head section-head--wide">
+          <p class="eyebrow">parkrun</p>
+          <h2 id="parkrun-heading">parkrun results</h2>
+          <p class="lede">
+            Add the athlete&rsquo;s parkrun ID to show their parkrun results on their page, charted like their
+            track results. The club asks parkrun for them only when you press the button, with parkrun&rsquo;s
+            permission, and keeps them apart from the club&rsquo;s own results. Removing the ID deletes them.
+          </p>
+        </div>
+        <div id="parkrun-set"></div>
+        <p class="access-status" id="parkrun-said" role="status"></p>
+      </div>
+    </section>
+
     <!-- Profile and header photo: the athlete's own photo behind the heading and in
          their round profile photo (My athletes, /me/), for the people
          who manage who sees this page, and coaches to remove one
@@ -431,6 +449,7 @@
   <script src="/assets/js/athlete-photo.js" defer></script>
   <script src="/assets/js/athlete-manage.js" defer></script>
   <script src="/assets/js/shared-charts.js"></script>
+  <script src="/assets/js/parkrun.js"></script>
   <script src="/assets/js/athlete-settings.js" defer></script>
 </body>
 </html>

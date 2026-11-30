@@ -5352,3 +5352,28 @@ table.schedule.recap-names { min-width: 0; }
 /* Results sources: Share results, or the meeting's recap */
 .src-recap__row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
 .src-recap__row .src-xlinks__hint { margin: 0; }
+
+/* parkrun (athlete page tab, assets/js/parkrun.js): 5 km and junior times, age grade */
+.parkrun-charts { display: grid; gap: 1.5rem; margin: 1.5rem 0; }
+.parkrun-chart { margin: 0; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1rem 1.1rem; background: var(--bg); }
+.parkrun-chart__title { font-weight: 700; color: var(--heading); margin-bottom: .5rem; }
+.parkrun-chart__svg { width: 100%; height: auto; display: block; }
+.parkrun-chart__grid { stroke: var(--line); stroke-width: 1; }
+.parkrun-chart__year { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+.parkrun-chart__tick { fill: var(--text-soft); font-size: 12px; }
+.parkrun-chart__note { margin: .6rem 0 0; font-size: .88rem; color: var(--text-soft); }
+.parkrun-line { stroke-width: 1.8; stroke-linejoin: round; opacity: .75; }
+.parkrun-line--0, .parkrun-dot--0, .parkrun-key__mark--0 { --pr: #1b6b4f; }
+.parkrun-line--1, .parkrun-dot--1, .parkrun-key__mark--1 { --pr: #c27c0e; }
+.parkrun-line--2, .parkrun-dot--2, .parkrun-key__mark--2 { --pr: #2f6db3; }
+.parkrun-line--3, .parkrun-dot--3, .parkrun-key__mark--3 { --pr: #a23b72; }
+.parkrun-line--other, .parkrun-dot--other, .parkrun-key__mark--other { --pr: #858b88; }
+.parkrun-line { stroke: var(--pr); }
+.parkrun-dot { fill: var(--pr); }
+.parkrun-dot--pb { stroke: #f2c230; stroke-width: 2.5; }
+.parkrun-key { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .88rem; }
+.parkrun-key li { display: inline-flex; align-items: center; gap: .4rem; }
+.parkrun-key__mark { width: .8rem; height: .8rem; border-radius: 50%; background: var(--pr); display: inline-block; }
+.parkrun-key__mark--pb { background: transparent; border: 2.5px solid #f2c230; }
+.parkrun-courses { margin-top: .5rem; }
+.parkrun-now, .parkrun-check { margin: 0 0 .8rem; }
