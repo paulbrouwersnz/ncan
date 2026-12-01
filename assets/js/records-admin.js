@@ -818,8 +818,8 @@
 
     // the record book: everyone here sees it and each record's history; administrators
     // edit a record, rename places, choose how names show, and undo
-    // waitingFirst: events with proposals waiting sort to the top, until a column heading is clicked
-    var bookSort = { key: 'grade', dir: 1, waitingFirst: true }, bookPage = 0;
+    // waitingFirst: events with proposals waiting sort to the top (the button in the yellow bar): the table opens in grade order
+    var bookSort = { key: 'grade', dir: 1, waitingFirst: false }, bookPage = 0;
     // how many records a page shows: the number box, kept on this device
     function bookPer() {
       var n = Math.round(Number($('rec-book-per').value));
@@ -884,25 +884,31 @@
         wa.title = 'Wind-assisted: a following wind over +2.0 m/s';
         span.appendChild(wa);
       }
-      if (r.copy && r.copy.url) {
-        var c = el('a', 'rec-mark__copy', 'copy');
-        c.href = r.copy.url;
+      // the club's copy and any other evidence: small chips on a line of their own under the mark
+      var evs = el('span', 'rec-mark__ev');
+      var chip = function (href, words, title, copy) {
+        var c = el('a', 'rec-ev-chip' + (copy ? ' rec-ev-chip--copy' : ''));
+        c.href = href;
         c.target = '_blank';
         c.rel = 'noopener';
-        c.title = 'The club’s copy of the evidence, kept ' + prettyDate(String(r.copy.at || '').slice(0, 10)) +
-          (r.serve_copy || (data && data.evidence && data.evidence.serve === 'copies') ? ': the records page links to it' : '');
-        span.appendChild(doc.createTextNode(' '));
-        span.appendChild(c);
+        c.title = title;
+        c.setAttribute('aria-label', title + ' (opens in a new tab)');
+        if (copy) {
+          c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v4H3z"/>' +
+            '<path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>';
+        }
+        c.appendChild(doc.createTextNode(words));
+        evs.appendChild(c);
+      };
+      if (r.copy && r.copy.url) {
+        var served = r.serve_copy || (data && data.evidence && data.evidence.serve === 'copies');
+        chip(r.copy.url, 'Club copy', 'The club’s copy of the evidence, kept ' + prettyDate(String(r.copy.at || '').slice(0, 10)) +
+          (served ? '. The records page links to it' : ''), true);
       }
       (r.more || []).forEach(function (m, i) {
-        var o = el('a', 'rec-mark__copy', 'link ' + (i + 2));
-        o.href = m.url;
-        o.target = '_blank';
-        o.rel = 'noopener';
-        o.title = 'Other evidence for this record';
-        span.appendChild(doc.createTextNode(' '));
-        span.appendChild(o);
+        chip(m.url, 'Link ' + (i + 2), 'Other evidence for this record, link ' + (i + 2), false);
       });
+      if (evs.firstChild) { span.appendChild(evs); }
       if (tied > 1) {
         var tie = el('span', 'rec-mark__tie', 'Tie');
         tie.title = 'A tie: ' + tied + ' athletes hold this record';
@@ -1577,6 +1583,7 @@
       });
       return out;
     }
+    var evSaved = null;
     function drawUncopied() {
       var box = $('rec-ev-none');
       if (!box) { return; }
@@ -1593,6 +1600,18 @@
         var u = c.evidence && c.evidence.url;
         if (u) { add({ url: u, copy: c.copy, copy_failed: c.copy_failed }, { proposal: c }); }
       });
+      // the record just saved here: still listed (under its new link, perhaps), or gone because
+      // its evidence now has a club copy
+      if (evSaved) {
+        var sr = (data.book || []).filter(function (x) { return x.id === evSaved; })[0];
+        var still = sr && order.some(function (u) { return by[u].items.some(function (it) { return it.record === sr; }); });
+        if (sr) {
+          box.appendChild(el('p', 'access-status rec-ev-saved', 'Saved grade ' + sr.grade + ' ' + sr.gender + ' ' + sr.event +
+            (still ? '. Its evidence still has no club copy, so it’s listed below.' :
+              '. Its evidence has a club copy now, so it’s no longer listed here.')));
+        }
+        evSaved = null;
+      }
       if (!order.length) { box.appendChild(el('p', 'mem-help', 'Every evidence link has a club copy.')); return; }
       box.appendChild(el('p', 'mem-help', plural(order.length, 'link has', 'links have') + ' no club copy. ' +
         'Edit a record to link one event’s results instead, or upload a copy saved from your browser.'));
@@ -1643,7 +1662,7 @@
           eb.textContent = 'Cancel';
           edRow.hidden = false;
           tr.classList.add('is-editing');
-          editor(r, edCell, function () { close(); eb.focus(); });
+          editor(r, edCell, function () { close(); eb.focus(); }, function (x) { evSaved = x.id; });
         };
         g.items.forEach(function (it) {
           var line = el('p', 'rec-ev-table__item');
@@ -1688,7 +1707,7 @@
         bar.appendChild(el('p', 'rec-pager__where', 'Links ' + (from + 1) + '–' + (from + page.length) + ' of ' + order.length +
           ' (page ' + (evPage + 1) + ' of ' + pages + ')'));
         bar.appendChild(next);
-        box.appendChild(bar);
+        wrap.appendChild(bar);
       }
     }
 
@@ -1761,7 +1780,7 @@
     }
 
     // the editor (administrators)
-    function editor(r, cell, close) {
+    function editor(r, cell, close, saved) {
       var box = el('div', 'rec-edit');
       box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } });
       var markWas = r.mark || r.performance.replace(/\s*\(.*\)$/, '');
@@ -1780,6 +1799,9 @@
       box.appendChild(field('City and country', city));
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
       box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
+      // Why and the buttons sit here, under the fields most edits change; Save sends every field
+      var acts = el('div', 'rec-edit__acts');
+      box.appendChild(acts);
       box.appendChild(copyBox(r));
       // other evidence links (a newspaper report, another results page): each kept like the main one
       var MORE = 5;
@@ -1836,10 +1858,10 @@
       });
       (r.holders || []).forEach(function (h, i) { box.appendChild(holderLink(r, h, i)); });
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
-      box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
+      acts.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
-      box.appendChild(button('Save the changes', 'btn btn--sm', function () {
+      acts.appendChild(button('Save the changes', 'btn btn--sm', function () {
         var set = {};
         if (mark.value.trim() !== markWas) { set.mark = mark.value.trim(); }
         if (wind.value.trim() !== windWas) { set.wind = wind.value.trim(); }
@@ -1854,9 +1876,9 @@
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
         var body = { set: set, why: why.value };
         if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
-        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); }, box);
+        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; if (saved) { saved(r); } load(); }, box);
       }));
-      box.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
+      acts.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
       // deleting: a reason, and a tick to say they mean it, before the button works
       var what = 'grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' ' + (r.mark || '') + (whoHolds(r) ? ' (' + whoHolds(r) + ')' : '');
       var del = el('div', 'rec-delete');
@@ -1899,9 +1921,9 @@
       });
       delOpen.setAttribute('aria-label', 'Delete this record');
       delOpen.setAttribute('aria-expanded', 'false');
-      box.appendChild(delOpen);
-      box.appendChild(del);
-      box.appendChild(said);
+      acts.appendChild(delOpen);
+      acts.appendChild(del);
+      acts.appendChild(said);
       cell.appendChild(box);
       mark.focus();
     }
@@ -2271,7 +2293,7 @@
         bar.appendChild(el('p', 'rec-pager__where', 'Versions ' + page[0].version + '–' + page[page.length - 1].version +
           ' (page ' + (changesPage + 1) + ' of ' + pages + ')'));
         bar.appendChild(next);
-        box.appendChild(bar);
+        wrap.appendChild(bar);
       }
     }
 

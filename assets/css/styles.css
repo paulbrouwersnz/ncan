@@ -4803,7 +4803,18 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table__act button + button { margin-left: .6rem; }
 .rec-mark { white-space: nowrap; }
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
-.rec-mark__copy { font-size: .8em; color: var(--text-soft); }
+/* the evidence under a mark: the club's copy and other links, as small chips */
+.rec-mark__ev { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; white-space: nowrap; }
+.rec-ev-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .5rem; border: 1px solid var(--line);
+  border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.5; color: var(--text-soft); text-decoration: none; background: var(--surface); }
+.rec-ev-chip:hover, .rec-ev-chip:focus-visible { color: var(--accent); border-color: var(--accent); }
+.rec-ev-chip svg { width: .85rem; height: .85rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the record editor: Why and its buttons under the place and evidence link */
+.rec-edit__acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+.rec-edit__acts .rec-delete, .rec-edit__acts .access-status { flex-basis: 100%; }
+.rec-edit__acts .access-status:empty { display: none; }
+.rec-edit .rec-link .records-field { margin: 0 0 .9rem; }
+.rec-ev-saved { margin: 0 0 .6rem; }
 .rec-upload { display: inline-block; margin-left: .4rem; }
 .rec-more { margin: .6rem 0; padding: .6rem .8rem; border-left: 3px solid var(--line); }
 /* linking holders to athlete pages */
