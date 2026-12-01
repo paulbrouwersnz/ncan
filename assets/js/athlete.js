@@ -3034,9 +3034,15 @@
     return !!(window.NCANSeasonCard && window.NCANSeasonCard.canMake(season, todayIso(),
       (athlete.everything || []).some(inIt), (athlete.offTrack || []).some(inIt)));
   }
-  function seasonCardButton(season, words) {
-    var b = text('button', 'btn btn--ghost btn--sm ath-card-open', words);
+  // the same gold Season card button as on the season bands (seasonBand)
+  function seasonCardButton(season) {
+    var b = text('button', 'ath-season-band__card ath-card-open');
     b.type = 'button';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/>' +
+      '<path d="M8 15h8M8 18h5M12 6.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/></svg>';
+    b.appendChild(text('span', null, 'Season card'));
+    b.title = 'Make a collector card of the ' + season + ' season';
+    b.setAttribute('aria-label', 'Make a collector card of the ' + season + ' season');
     b.addEventListener('click', function () { seasonCardOpen(season, b); });
     return b;
   }
@@ -3091,7 +3097,7 @@
     now.appendChild(text('p', 'ath-season-now__line', said));
     var cards = bySeasonOf(all).map(function (s) { return s.season; }).filter(canCard);
     if (cards.length) {
-      now.appendChild(seasonCardButton(cards[0], cards[0] === thisSeason() ? 'This season’s card' : seasonName(cards[0]) + ' season card'));
+      now.appendChild(seasonCardButton(cards[0]));
     }
 
     // where else the athlete appears: only when they do
@@ -3224,7 +3230,7 @@
       li.appendChild(text('p', 'ath-season-tile__line', seasonCounts(s.season)));
       var shared = seasonShares[s.season];
       if (shared) { li.classList.add('has-shared'); li.appendChild(sharedSeasonCard(s.season, shared)); }
-      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season, shared ? 'Make a season card' : 'Season card')); }
+      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season)); }
       else { li.appendChild(text('p', 'ath-season-tile__wait', 'Its season card can be made once the season is over.')); }
       list.appendChild(li);
     });
