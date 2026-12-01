@@ -4780,7 +4780,7 @@ ul.rec-ev-none__recs li { margin: .2rem 0; }
 .btn--danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn--danger:disabled { opacity: .45; cursor: not-allowed; }
 .rec-delete__open { margin-left: auto; }
-.rec-delete__open.btn--danger, .rec-delete__open.btn--danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.rec-delete__open.btn--danger, .rec-delete__open.btn--danger:hover { background: #a33a3a; border-color: #a33a3a; color: #fff; }
 .rec-delete { flex-basis: 100%; margin-top: .6rem; padding: .7rem .9rem; border-left: 4px solid var(--danger); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
 .rec-delete__warn { margin: 0 0 .5rem; color: var(--danger); font-weight: 600; }
 .rec-delete .rec-check { display: block; margin: .3rem 0 .6rem; }
