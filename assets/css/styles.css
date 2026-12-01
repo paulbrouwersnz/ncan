@@ -1503,6 +1503,23 @@ table.schedule.champs-table { min-width: 0; }
 .ath-season-now__title { font-size: 1.1rem; margin: 0; }
 .ath-season-now__line { margin: .2rem 0 .8rem; color: var(--text-soft); }
 .ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
+/* the athlete's club records (record-entries.js): held now, proposed, held before */
+.ath-records { margin-top: 1.8rem; }
+.ath-records[hidden] { display: none; }
+.ath-records__title { font-size: 1.1rem; margin: 0 0 .5rem; }
+.ath-records__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.ath-records__item { padding: .6rem .8rem; border-radius: 8px; border-left: 4px solid #12684D; background: var(--surface); }
+.ath-records__item--proposed { border-left-color: var(--yellow-500); }
+.ath-records__item--former { border-left-color: var(--surface-strong); }
+.ath-records__head, .ath-records__line { margin: 0; }
+.ath-records__line { color: var(--text-soft); font-size: .92rem; }
+.ath-records__more { margin-top: .3rem; font-size: .92rem; }
+.ath-records__more summary { cursor: pointer; color: var(--link); }
+.ath-records__earlier { margin: .3rem 0 0; padding-left: 1.2rem; }
+/* a result's club record chip: fixed colours, so white on green reads in dark mode too */
+.champs-tag.ath-record--current { background: #12684D; color: #fff; }
+.champs-tag.ath-record--former { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px currentColor; }
+.champs-tag.ath-record--proposed { background: #FFF4D6; color: #5c4400; }
 .ath-elsewhere[hidden] { display: none; }
 /* Seasons */
 .ath-chart.is-more { display: none; }

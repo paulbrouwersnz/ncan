@@ -28,6 +28,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var athlete = null;
+  var recordChips = {};   // {date|event|source: the chip for a result that set a club record}
   // seasons on the charts (assets/js/athlete-seasons.js); the page still works without it
   var SEASONS = window.NCANSeasons || null;
   var SEASONS_ON = true;     // "Show seasons": winter bands and season names; kept on the device
@@ -2488,6 +2489,13 @@
           else if (isNewPb(r)) { td.appendChild(text('span', 'champs-tag champs-tag--next ath-badge ath-badge--newpb', 'New personal best')); }
           else if (sbs[pbKey(r) + '|' + r.season] === r) { td.appendChild(text('span', 'champs-tag ath-badge', 'Season best')); }
           if (qualified(r)) { td.appendChild(text('span', 'champs-tag ath-badge', 'Qualified')); }
+          // the result that set a club record (or is proposed as one)
+          var rc = recordChips[window.NCANRecordEntries ? NCANRecordEntries.key(r.date, r.event, r.source) : ''];
+          if (rc) {
+            var chip = text('span', 'champs-tag ath-badge ath-record ath-record--' + rc.state, rc.text);
+            chip.title = rc.title;
+            td.appendChild(chip);
+          }
         }
         // every wind reading is a tag; one over +2.0 m/s is outlined, like the
         // wind-assisted points on the charts
@@ -3033,8 +3041,10 @@
       li.appendChild(document.createTextNode(': the club’s championship results and placings'));
       links.appendChild(li);
     }
-    // club records the athlete holds now (the API lists them: club_records)
-    var held = athlete.club_records || [];
+    renderRecords();
+    // club records the athlete holds now (the API lists them: club_records), from an API
+    // that doesn't list them all yet (club_record_entries): the Records block does then
+    var held = athlete.club_record_entries ? [] : athlete.club_records || [];
     if (held.length) {
       var lr = text('li');
       var a3 = text('a', null, held.length === 1 ? 'A club record' : held.length + ' club records');
@@ -3046,6 +3056,54 @@
       links.appendChild(lr);
     }
     links.hidden = !links.children.length;
+  }
+
+  /* Club records ------------------------------------------------------------ */
+
+  /* The club records the athlete holds, held before, and (for whoever the committee's
+     setting allows) has had proposed: one entry for each run of their own records in an
+     event, its best mark first and the earlier ones under it (record-entries.js). */
+  function renderRecords() {
+    var box = $('ov-records');
+    if (!box) { return; }
+    box.textContent = '';
+    var entries = athlete.club_record_entries || [];
+    box.hidden = !entries.length || !window.NCANRecordEntries;
+    if (box.hidden) { return; }
+    var R = NCANRecordEntries;
+    box.appendChild(text('h3', 'ath-records__title', entries.length === 1 ? 'Club record' : 'Club records'));
+    var list = text('ul', 'ath-records__list');
+    entries.forEach(function (e) {
+      var li = text('li', 'ath-records__item ath-records__item--' + e.state);
+      var head = text('p', 'ath-records__head');
+      head.appendChild(text('strong', 'ath-records__event', R.title(e)));
+      var best = e.marks[0];
+      var mark = best.result && best.result.source ? text('a', 'records-source', best.performance)
+        : text('span', 'ath-records__mark', best.performance);
+      if (mark.tagName === 'A') {
+        mark.href = best.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official result';
+      }
+      head.appendChild(document.createTextNode(' '));
+      head.appendChild(mark);
+      if (e.joint) { head.appendChild(text('span', 'champs-tag ath-badge', 'Joint')); }
+      li.appendChild(head);
+      li.appendChild(text('p', 'ath-records__line', R.label(e) + '. ' +
+        [best.date ? longDate(best.date) : '', best.meeting || ''].filter(Boolean).join(', ') + '.'));
+      if (e.marks.length > 1) {
+        var more = text('details', 'ath-records__more');
+        more.appendChild(text('summary', null, 'Earlier marks (' + (e.marks.length - 1) + ')'));
+        var ol = text('ul', 'ath-records__earlier');
+        e.marks.slice(1).forEach(function (m) {
+          ol.appendChild(text('li', null, m.performance + ': ' +
+            [m.date ? longDate(m.date) : '', m.meeting || ''].filter(Boolean).join(', ') +
+            (m.until ? ', until ' + longDate(m.until) : '')));
+        });
+        more.appendChild(ol);
+        li.appendChild(more);
+      }
+      list.appendChild(li);
+    });
+    box.appendChild(list);
   }
 
   /* Seasons ----------------------------------------------------------------- */
@@ -3271,6 +3329,7 @@
       // Odd distances run only at October's opening meetings (145m, 600m...) are
       // hidden unless asked for; the choice is kept on this device.
       athlete.everything = json.results;
+      recordChips = window.NCANRecordEntries ? NCANRecordEntries.chips(json.club_record_entries) : {};
       findNewPbs(json.results);
       // the spread switch, only for an athlete with more than one mark in an event on a day
       var days = {};
