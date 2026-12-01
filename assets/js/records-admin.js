@@ -788,6 +788,15 @@
         span.appendChild(doc.createTextNode(' '));
         span.appendChild(c);
       }
+      (r.more || []).forEach(function (m, i) {
+        var o = el('a', 'rec-mark__copy', 'link ' + (i + 2));
+        o.href = m.url;
+        o.target = '_blank';
+        o.rel = 'noopener';
+        o.title = 'Other evidence for this record';
+        span.appendChild(doc.createTextNode(' '));
+        span.appendChild(o);
+      });
       if (tied > 1) {
         var tie = el('span', 'rec-mark__tie', 'Tie');
         tie.title = 'A tie: ' + tied + ' athletes hold this record';
@@ -1391,8 +1400,105 @@
           load();
         }, function (e) { b.disabled = false; said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
       }));
+      box.appendChild(uploadButton(r.url, said, r.copy));
       box.appendChild(said);
       return box;
+    }
+    // an administrator's own copy of a link: a page built in the browser (Athletic.net, a whole
+    // AthleticLIVE meeting), saved as a PDF from their browser, or a picture of a results sheet
+    var UPLOAD_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+    var MAX_UPLOAD = 20 * 1024 * 1024;
+    function uploadButton(url, said, had) {
+      var pick = el('input');
+      pick.type = 'file';
+      pick.accept = '.pdf,application/pdf,image/png,image/jpeg,image/webp';
+      pick.hidden = true;
+      var b = button(had ? 'Upload a copy instead' : 'Upload a copy', 'btn btn--ghost btn--sm', function () { pick.click(); });
+      b.title = 'For a page that can’t be downloaded: save it as a PDF from your browser (Print, then Save as PDF) and upload that';
+      pick.addEventListener('change', function () {
+        var f = pick.files && pick.files[0];
+        pick.value = '';
+        if (!f) { return; }
+        if (UPLOAD_TYPES.indexOf(f.type) < 0) { said.textContent = 'Upload a PDF, or a PNG, JPEG or WebP picture.'; return; }
+        if (f.size > MAX_UPLOAD) { said.textContent = 'That file is over 20 MB.'; return; }
+        b.disabled = true;
+        said.textContent = 'Uploading ' + f.name + '…';
+        N.sendFile('/records/evidence/upload?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(f.name), f).then(function (res) {
+          b.disabled = false;
+          if (res.status >= 400) { said.textContent = (res.body && res.body.error) || 'That didn’t work (' + res.status + ').'; return; }
+          said.textContent = 'Uploaded: it’s now the club’s copy of this link.';
+          load();
+        }, function (e) { b.disabled = false; said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+      });
+      var span = el('span', 'rec-upload');
+      span.appendChild(pick);
+      span.appendChild(b);
+      return span;
+    }
+
+    // every evidence link without a club copy, with the records (or proposals) that use it and
+    // why it couldn't be kept: each record can be edited here, or given an uploaded copy
+    function linksOf(r) {
+      return (r.url ? [{ url: r.url, copy: r.copy, copy_failed: r.copy_failed }] : []).concat(r.more || []);
+    }
+    function drawUncopied() {
+      var box = $('rec-ev-none');
+      if (!box) { return; }
+      box.textContent = '';
+      var by = {}, order = [];
+      function add(link, item) {
+        if (!link.url || link.copy) { return; }
+        if (!by[link.url]) { by[link.url] = { url: link.url, failed: link.copy_failed, items: [] }; order.push(link.url); }
+        by[link.url].items.push(item);
+      }
+      (data.book || []).forEach(function (r) { linksOf(r).forEach(function (l) { add(l, { record: r }); }); });
+      (data.proposals || []).forEach(function (c) {
+        var u = c.evidence && c.evidence.url;
+        if (u) { add({ url: u, copy: c.copy, copy_failed: c.copy_failed }, { proposal: c }); }
+      });
+      if (!order.length) { box.appendChild(el('p', 'mem-help', 'Every evidence link has a club copy.')); return; }
+      box.appendChild(el('p', 'mem-help', plural(order.length, 'link has', 'links have') + ' no club copy. ' +
+        'Edit the record to link one event’s results instead, or upload a copy saved from your browser.'));
+      var ul = el('ul', 'rec-ev-none');
+      order.forEach(function (u) {
+        var g = by[u];
+        var li = el('li', 'rec-ev-none__link');
+        var a = el('a', null, u);
+        a.href = u;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        li.appendChild(a);
+        li.appendChild(el('p', 'rec-ev-none__why', g.failed ? 'Couldn’t be kept: ' + g.failed.error + '.' : 'Not tried yet.'));
+        var said = el('p', 'access-status');
+        said.setAttribute('role', 'status');
+        var recs = el('ul', 'rec-ev-none__recs');
+        g.items.forEach(function (it) {
+          var x = el('li');
+          if (it.record) {
+            var r = it.record;
+            x.appendChild(doc.createTextNode('Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ': ' + (r.mark || r.performance) +
+              (whoHolds(r) ? ', ' + whoHolds(r) : '') + ', ' + prettyDate(r.date) + (r.until ? ' (an earlier record)' : '') + ' '));
+            var holder = el('div');
+            var eb = button('Edit', 'btn btn--ghost btn--sm', function () {
+              if (holder.firstChild) { holder.textContent = ''; eb.textContent = 'Edit'; return; }
+              eb.textContent = 'Cancel';
+              editor(r, holder, function () { holder.textContent = ''; eb.textContent = 'Edit'; eb.focus(); });
+            });
+            x.appendChild(eb);
+            x.appendChild(holder);
+          } else {
+            var c = it.proposal;
+            x.appendChild(doc.createTextNode('A proposal: grade ' + c.grade + ' ' + c.gender + ' ' + c.event + ': ' + c.mark +
+              ', ' + prettyDate(c.date)));
+          }
+          recs.appendChild(x);
+        });
+        li.appendChild(recs);
+        li.appendChild(uploadButton(u, said, false));
+        li.appendChild(said);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
     }
 
     // the evidence copies (administrators): how many are kept, serving them on the records page,
@@ -1477,6 +1583,37 @@
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
       box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
       box.appendChild(copyBox(r));
+      // other evidence links (a newspaper report, another results page): each kept like the main one
+      var MORE = 5;
+      var moreBox = el('div', 'rec-more');
+      moreBox.appendChild(el('p', 'rec-more__head', 'Other evidence links'));
+      var moreList = el('div', 'rec-more__list');
+      moreBox.appendChild(moreList);
+      var moreInputs = [], moreN = 0;
+      var addMore = button('Add another link', 'btn btn--ghost btn--sm', function () {
+        var i = moreRow({ url: '' });
+        i.focus();
+      });
+      function moreRow(link) {
+        var row = el('div', 'rec-more__row');
+        var inp = input('ed-more-' + r.id + '-' + (moreN++), 'url', { value: link.url || '', maxlength: '500', placeholder: 'https://' });
+        row.appendChild(field('Link', inp, 'records-field records-field--grow'));
+        row.appendChild(button('Remove', 'btn btn--ghost btn--sm rec-more__remove', function () {
+          row.parentNode.removeChild(row);
+          moreInputs = moreInputs.filter(function (x) { return x !== inp; });
+          addMore.disabled = moreInputs.length >= MORE;
+          addMore.focus();
+        }));
+        if (link.url) { row.appendChild(copyBox(link)); }
+        moreList.appendChild(row);
+        moreInputs.push(inp);
+        addMore.disabled = moreInputs.length >= MORE;
+        return inp;
+      }
+      (r.more || []).forEach(moreRow);
+      moreBox.appendChild(addMore);
+      box.appendChild(moreBox);
+      var moreWas = (r.more || []).map(function (m) { return m.url; }).join('\n');
       var serveCopy = null;
       if (r.copy) {
         serveCopy = input('ed-serve-' + r.id, 'checkbox');
@@ -1508,6 +1645,8 @@
         if (mark.value.trim() !== markWas) { set.mark = mark.value.trim(); }
         if (wind.value.trim() !== windWas) { set.wind = wind.value.trim(); }
         if (url.value.trim() !== (r.url || '')) { set.url = url.value.trim(); }
+        var more = moreInputs.map(function (i) { return i.value.trim(); }).filter(Boolean);
+        if (more.join('\n') !== moreWas) { set.more = more; }
         if (serveCopy && serveCopy.checked !== !!r.serve_copy) { set.serve_copy = serveCopy.checked; }
         if (date.value !== r.date) { set.date = date.value; }
         if (meet.value.trim() !== (r.meeting || '')) { set.meeting = meet.value.trim(); }
@@ -1701,7 +1840,7 @@
         $('rec-main').hidden = false;
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
-        if (canEdit()) { drawChanges(); drawEvidence(); }
+        if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); }
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 

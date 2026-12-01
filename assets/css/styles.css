@@ -4743,6 +4743,17 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-mark { white-space: nowrap; }
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
 .rec-mark__copy { font-size: .8em; color: var(--text-soft); }
+.rec-upload { display: inline-block; margin-left: .4rem; }
+.rec-more { margin: .6rem 0; padding: .6rem .8rem; border-left: 3px solid var(--line); }
+.rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
+.rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
+.rec-more__row .rec-copy { flex-basis: 100%; }
+ul.rec-ev-none { list-style: none; padding: 0; margin: .5rem 0 1rem; }
+.rec-ev-none__link { padding: .6rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.rec-ev-none__why { margin: .2rem 0; color: var(--text-soft); font-size: .92em; }
+ul.rec-ev-none__recs { margin: .3rem 0 .4rem 1.1rem; padding: 0; }
+ul.rec-ev-none__recs li { margin: .2rem 0; }
+.records-source--more { font-size: .8em; margin-left: .15rem; }
 .rec-copy { flex-basis: 100%; }
 .rec-copy .mem-help { margin: 0 0 .4rem; }
 .rec-edit__serve { flex-basis: 100%; }

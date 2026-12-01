@@ -170,7 +170,7 @@
           <p class="access-status" id="rec-names-status" role="status"></p>
 
           <h3>Evidence copies</h3>
-          <p class="mem-help">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes. A copy is kept when a record is proposed or claimed and when its evidence link is edited. A link to one AthleticLIVE event is kept as that event&rsquo;s results; a link to a whole AthleticLIVE meeting can&rsquo;t be, so link the event instead. Each record&rsquo;s editor shows its copy, and can serve it on the records page on its own.</p>
+          <p class="mem-help">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes. A copy is kept when a record is proposed or claimed and when its evidence link is edited. A record can have other evidence links besides its main one, added in its editor, and each is kept too. A link to one AthleticLIVE event is kept as that event&rsquo;s results. A page built in the browser, such as Athletic.net or a whole AthleticLIVE meeting, can&rsquo;t be downloaded: link the record to its event instead, or save the page as a PDF from your browser (Print, then Save as PDF) and upload it as the copy. Each record&rsquo;s editor shows its copies, and can serve them on the records page on its own.</p>
           <p class="mem-help" id="rec-ev-sum"></p>
           <p><button type="button" class="btn btn--ghost btn--sm" id="rec-ev-missing">Preserve missing copies</button></p>
           <div class="access-status" id="rec-ev-progress" role="status"></div>
@@ -180,6 +180,8 @@
             <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-ev-save">Save</button></p>
           </div>
           <p class="access-status" id="rec-ev-status" role="status"></p>
+          <h4>Links without a club copy</h4>
+          <div id="rec-ev-none"></div>
 
           <h3>Changes and undo</h3>
           <p class="mem-help">Every save to the record book is a new version: ratifying, editing, deleting, renaming a place or changing how names show. The latest are listed here, newest first, with who saved each, why, and which records it changed. Undoing one takes the book back to how it was before it, so the changes after it are undone too. The last 50 versions are kept.</p>

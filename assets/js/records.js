@@ -179,6 +179,19 @@
     } else {
       when.textContent = prettyDate(record.date);
     }
+    // the record's other evidence (another results page, a report), numbered
+    (record.more_sources || []).forEach(function (u, i) {
+      var m = document.createElement('a');
+      m.className = 'records-source records-source--more';
+      m.href = u;
+      m.target = '_blank';
+      m.rel = 'noopener';
+      m.textContent = String(i + 2);
+      m.title = 'More evidence for this record';
+      m.setAttribute('aria-label', 'More evidence for this record (' + (i + 2) + ')');
+      when.appendChild(document.createTextNode(' '));
+      when.appendChild(m);
+    });
     tr.appendChild(when);
 
     var where = text('td', null, record.venue);
