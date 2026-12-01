@@ -230,6 +230,17 @@
   }
 
   function placeText(x) { return [x.location, x.city].filter(Boolean).join(', '); }
+  // the record book's Meeting column: the meeting, then its place, without saying a
+  // name twice (a meeting named after its ground, "Rawhiti Domain, Rawhiti Domain")
+  function meetingPlace(x) {
+    var seen = {};
+    return [x.meeting, x.location, x.city].filter(function (w) {
+      var k = String(w || '').trim().toLowerCase();
+      if (!k || seen[k]) { return false; }
+      seen[k] = true;
+      return true;
+    }).join(', ');
+  }
 
   // the places a claim can choose from: {location: its city, when only one is known}
   function placeChoices(places) {
@@ -290,6 +301,33 @@
       if (days <= 3 && (best === null || days < best)) { best = days; }
     });
     return best;
+  }
+
+  // dragging a proposal onto a record: the note proposed for the change (the administrator
+  // can change it, but not leave it empty)
+  function replaceNote(p, r) {
+    return 'Replaced with the ' + (p.origin === 'claim' ? 'claimed' : 'collected') + ' result of ' + prettyDate(p.date) +
+      ' (' + [p.mark, p.meeting].filter(Boolean).join(', ') + '): the same performance' +
+      (r.date !== p.date ? ', dated ' + prettyDate(r.date) + ' in the book' : '') + '.';
+  }
+  // and what the record would become: {rows: [[what, now, becomes]] for each detail that
+  // changes, sameAthlete: whether the book's holder looks like the proposal's athlete}
+  function replaceChanges(p, r) {
+    var same = (r.holders || []).some(function (h) {
+      var k = initialKey(h);
+      return k && (p.holders || []).some(function (m) { return initialKey(m) === k; });
+    });
+    var wind = function (w) { return w == null ? '' : (w > 0 ? '+' : '') + w + ' m/s'; };
+    var rows = [
+      ['Mark', r.mark, p.mark],
+      ['Held by', whoHolds(r), whoHolds(p)],
+      ['Date', prettyDate(r.date), prettyDate(p.date)],
+      ['Meeting', r.meeting, p.meeting],
+      ['Place', placeText(r), placeText(p)],
+      ['Wind', wind(r.wind), wind(p.wind)],
+      ['Evidence', r.url || '', (p.evidence && p.evidence.url) || '']
+    ];
+    return { rows: rows.filter(function (x) { return String(x[1] || '') !== String(x[2] || ''); }), sameAthlete: same };
   }
 
   /* The wind-adjusted estimate the athlete pages show (wind-adjust.js, W): what a sprint,
@@ -695,7 +733,7 @@
       { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return whoHolds(r); } },
       { key: 'date', head: 'Date', cmp: byText(function (r) { return r.date; }), cell: function (r) { return prettyDate(r.date); }, dir: -1 },
       { key: 'meeting', head: 'Meeting', cmp: byText(function (r) { return r.meeting; }),
-        cell: function (r) { return [r.meeting, placeText(r)].filter(Boolean).join(', '); } }
+        cell: meetingPlace }
     ];
     // the mark, linked to its evidence when the club holds one, with the wind when recorded
     function markCell(r) {
@@ -1032,7 +1070,8 @@
       // after ratifying, declining or a note: the page reloads and the timeline redraws
       var again = function () { load().then(function () { if (d.open) { timeline(r, from); } }); };
       var ol = el('ol', 'rec-tl');
-      items.forEach(function (t) { ol.appendChild(timelineItem(t, again)); });
+      var currents = items.filter(function (t) { return t.kind === 'current'; }).map(function (t) { return t.item; });
+      items.forEach(function (t) { ol.appendChild(timelineItem(t, again, ol, currents)); });
       body.appendChild(ol);
       if (!d.open) {
         if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
@@ -1040,7 +1079,7 @@
       } else { body.scrollTop = keep; }
     }
     function day(at) { return prettyDate(String(at || '').slice(0, 10)); }
-    function timelineItem(t, again) {
+    function timelineItem(t, again, ol, currents) {
       var x = t.item, book = t.kind === 'current' || t.kind === 'previous';
       var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : ''));
       var when = el('p', 'rec-tl__when');
@@ -1049,7 +1088,10 @@
       if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', 'Strongest proposal')); }
       if (t.kind === 'current' && tiesOf(x) > 1) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--tie', 'Tie')); }
       li.appendChild(when);
-      li.appendChild(originIcon(x.origin || 'book', book));
+      var movable = t.kind === 'proposal' && canEdit() && currents.length;
+      li.appendChild(movable ? grabIcon(x, li, ol, currents, again) : originIcon(x.origin || 'book', book));
+      if (t.kind === 'current') { li.dataset.record = x.id; }
+      if (t.kind === 'current' && canEdit()) { dropTarget(li, x, ol, currents, again); }
       var what = el('p', 'rec-tl__what');
       what.appendChild(markCell(book ? x : { mark: x.mark, wind: x.wind, url: x.evidence && x.evidence.url }));
       var holder = whoHolds(x);
@@ -1082,27 +1124,16 @@
       if (t.kind === 'proposal') {
         var same = sameAsRecord(x);
         if (same !== null) {
-          var swap = canEdit() && x.origin === 'results';
+          var swap = canEdit();
           var look = el('div', 'rec-flag rec-flag--look rec-same');
           look.appendChild(el('p', null, same === 0
             ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. ' +
-              (swap ? 'Replace the record’s details with this result to keep its evidence, or decline it, saying so.'
+              (swap ? 'To keep this result’s evidence, drag its icon (top right) onto the record to replace the record’s details with it; or decline it, saying so.'
                 : 'Decline it, saying so, rather than ratifying it twice.')
             : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
               ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
-              'right. ' + (swap ? 'If it’s this result’s, replace the record’s details with it; if it’s the book’s, decline this one, saying so.'
+              'right. ' + (swap ? 'If it’s this result’s, drag its icon (top right) onto the record to replace the record’s details with it; if it’s the book’s, decline this one, saying so.'
                 : 'If it’s the book’s, decline this one, saying so; if it’s this result’s, a club administrator can replace the record’s details with it.')));
-          if (swap) {
-            var swapSaid = el('p', 'access-status');
-            swapSaid.setAttribute('role', 'status');
-            var swapBtn = button('Replace the record’s details with this result', 'btn btn--sm', function () {
-              send('/records/claims/' + x.id + '/replace', {}, swapSaid, again);
-            });
-            swapBtn.title = 'The record keeps its holder and ratification, and takes this result’s date, meeting, ' +
-              'place, wind and evidence link. The change is kept in the log and can be undone.';
-            look.appendChild(swapBtn);
-            look.appendChild(swapSaid);
-          }
           li.appendChild(look);
         }
         var flags = flagLabels(x.flags);
@@ -1120,14 +1151,166 @@
       }
       return li;
     }
+    /* An administrator drags a waiting proposal by its icon onto a current record (the same
+       performance, with the record's details wrong) to replace that record's details with
+       the proposal's. The drop shows what will change and asks for a note first; clicking
+       the icon or pressing Enter on it does the same without dragging (on a phone). */
+    var dragging = null;
+    function grabIcon(p, li, ol, currents, again) {
+      var b = originIcon(p.origin || 'results', false, 'button');
+      b.type = 'button';
+      b.className += ' rec-tl__grab';
+      b.draggable = true;
+      b.removeAttribute('role');
+      var words = b.title + '. Drag onto the current record to replace its details with this one';
+      b.title = words;
+      b.setAttribute('aria-label', words + ' (or press Enter)');
+      b.addEventListener('dragstart', function (e) {
+        dragging = { p: p, li: li };
+        try { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; } catch (err) { /* old browsers */ }
+        ol.classList.add('rec-tl--dragging');
+        li.classList.add('rec-tl__item--dragged');
+      });
+      b.addEventListener('dragend', function () {
+        dragging = null;
+        ol.classList.remove('rec-tl--dragging');
+        li.classList.remove('rec-tl__item--dragged');
+        Array.prototype.forEach.call(ol.querySelectorAll('.rec-tl__item--over'), function (o) { o.classList.remove('rec-tl__item--over'); });
+      });
+      b.addEventListener('click', function () { plan(p, currents[0], ol, currents, again); });
+      return b;
+    }
+    function dropTarget(li, r, ol, currents, again) {
+      li.classList.add('rec-tl__item--target');
+      li.addEventListener('dragover', function (e) {
+        if (!dragging) { return; }
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'move'; } catch (err) { /* old browsers */ }
+        li.classList.add('rec-tl__item--over');
+      });
+      li.addEventListener('dragleave', function (e) {
+        if (!li.contains(e.relatedTarget)) { li.classList.remove('rec-tl__item--over'); }
+      });
+      li.addEventListener('drop', function (e) {
+        if (!dragging) { return; }
+        e.preventDefault();
+        var p = dragging.p;
+        li.classList.remove('rec-tl__item--over');
+        plan(p, r, ol, currents, again);
+      });
+    }
+    function plan(p, r, ol, currents, again) {
+      var old = ol.querySelector('.rec-tl__plan');
+      if (old) { old.parentNode.removeChild(old); }
+      var box = el('li', 'rec-tl__plan');
+      box.setAttribute('aria-label', 'Replace a record with this proposal');
+      box.appendChild(el('h3', 'rec-tl__plan-head', 'Replace the record with this proposal?'));
+      var target = r;
+      var pick = null;
+      if (currents.length > 1) {
+        pick = el('select');
+        pick.id = 'rec-plan-record';
+        currents.forEach(function (c) {
+          var o = el('option', null, c.mark + ', ' + whoHolds(c) + ', ' + prettyDate(c.date));
+          o.value = c.id;
+          if (c.id === r.id) { o.selected = true; }
+          pick.appendChild(o);
+        });
+        box.appendChild(field('Record to replace', pick));
+      }
+      var what = el('div', 'rec-tl__plan-what');
+      box.appendChild(what);
+      var noteIn = el('textarea');
+      noteIn.id = 'rec-plan-note';
+      noteIn.rows = 3;
+      noteIn.maxLength = 300;
+      noteIn.required = true;
+      var noted = false;
+      noteIn.addEventListener('input', function () { noted = true; check(); });
+      box.appendChild(field('Note kept with the change (needed)', noteIn, 'records-field records-field--grow'));
+      var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
+      var row = el('div', 'share-row__acts');
+      var go = button('Replace the record', 'btn btn--sm', function () {
+        var why = noteIn.value.replace(/\s+/g, ' ').trim();
+        if (!why) { said.textContent = 'Write a note saying why the record is replaced.'; noteIn.focus(); return; }
+        go.disabled = true;
+        send('/records/claims/' + p.id + '/replace', { record: target.id, why: why }, said, again)
+          .then(function () { go.disabled = !noteIn.value.trim(); });
+      });
+      var stop = button('Cancel', 'btn btn--ghost btn--sm', function () {
+        if (box.parentNode) { box.parentNode.removeChild(box); }
+      });
+      row.appendChild(go);
+      row.appendChild(stop);
+      box.appendChild(row);
+      box.appendChild(said);
+      function check() {
+        var empty = !noteIn.value.trim();
+        go.disabled = empty;
+        said.textContent = empty ? 'Write a note saying why the record is replaced.' : '';
+      }
+      function show() {
+        what.textContent = '';
+        var ch = replaceChanges(p, target);
+        what.appendChild(el('p', null, 'The ' + (target.mark || '') + ' record held by ' + (whoHolds(target) || 'nobody named') +
+          ' (' + prettyDate(target.date) + ') takes the details of the proposal of ' + prettyDate(p.date) + ':'));
+        if (ch.rows.length) {
+          var t = el('table', 'rec-tl__plan-table');
+          var head = el('tr');
+          ['', 'Now', 'Becomes'].forEach(function (w) { head.appendChild(el('th', null, w)); });
+          t.appendChild(head);
+          ch.rows.forEach(function (x) {
+            var tr = el('tr');
+            tr.appendChild(el('th', null, x[0]));
+            tr.appendChild(el('td', null, x[1] || '—'));
+            tr.appendChild(el('td', null, x[2] || '—'));
+            t.appendChild(tr);
+          });
+          what.appendChild(t);
+        } else {
+          what.appendChild(el('p', null, 'None of the details shown here change.'));
+        }
+        var then = el('ul', 'rec-tl__plan-then');
+        then.appendChild(el('li', null, 'It keeps its ratification.'));
+        if (!ch.sameAthlete) {
+          then.appendChild(el('li', null, 'The holder in the book doesn’t look like the proposal’s athlete: the proposal’s athlete takes their place.'));
+        }
+        currents.filter(function (c) { return c.id !== target.id; }).forEach(function (c) {
+          then.appendChild(el('li', null, 'The tied record held by ' + (whoHolds(c) || 'nobody named') + ' stays as it is.'));
+        });
+        then.appendChild(el('li', null, 'The proposal is closed and leaves the timeline; the note shows with the record.'));
+        then.appendChild(el('li', null, 'The change is kept under Changes to the record book, where it can be undone.'));
+        what.appendChild(then);
+        if (!noted) { noteIn.value = replaceNote(p, target); }
+        check();
+      }
+      if (pick) {
+        pick.addEventListener('change', function () {
+          target = currents.filter(function (c) { return c.id === pick.value; })[0] || target;
+          show();
+          var at = recordItem(ol, target.id);
+          if (at) { ol.insertBefore(box, at.nextSibling); }
+        });
+      }
+      show();
+      // under the record it replaces
+      var at = recordItem(ol, target.id);
+      ol.insertBefore(box, at ? at.nextSibling : ol.firstChild);
+      if (box.scrollIntoView) { box.scrollIntoView({ block: 'nearest' }); }
+      noteIn.focus();
+    }
+    function recordItem(ol, id) {
+      return Array.prototype.filter.call(ol.children, function (c) { return c.dataset && c.dataset.record === id; })[0];
+    }
     // where an entry came from: claimed by hand, proposed automatically from the collected
     // results, or the club's original record book
-    function originIcon(origin, isRecord) {
+    function originIcon(origin, isRecord, tag) {
       var then = isRecord ? ', then ratified' : '';
       var words = origin === 'claim' ? 'Claimed by hand' + then
         : origin === 'results' ? 'Proposed automatically from the collected results' + then
           : 'From the club’s original record book';
-      var s = el('span', 'rec-tl__origin rec-tl__origin--' + (ICONS[origin] ? origin : 'book'));
+      var s = el(tag || 'span', 'rec-tl__origin rec-tl__origin--' + (ICONS[origin] ? origin : 'book'));
       s.innerHTML = ICONS[origin] || ICONS.book;
       s.title = words;
       s.setAttribute('role', 'img');
@@ -1146,6 +1329,8 @@
       box.appendChild(field('Mark', mark));
       box.appendChild(field('Wind', wind));
       box.appendChild(field('Date', date));
+      var meet = input('ed-meet-' + r.id, 'text', { value: r.meeting || '', maxlength: '120' });
+      box.appendChild(field('Meeting', meet, 'records-field records-field--grow'));
       var loc = input('ed-loc-' + r.id, 'text', { value: r.location || '', maxlength: '80', list: 'claim-places' });
       var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80' });
       box.appendChild(field('Location', loc));
@@ -1173,6 +1358,7 @@
         if (wind.value.trim() !== windWas) { set.wind = wind.value.trim(); }
         if (url.value.trim() !== (r.url || '')) { set.url = url.value.trim(); }
         if (date.value !== r.date) { set.date = date.value; }
+        if (meet.value.trim() !== (r.meeting || '')) { set.meeting = meet.value.trim(); }
         if (loc.value.trim() !== (r.location || '')) { set.location = loc.value.trim(); }
         if (city.value.trim() !== (r.city || '')) { set.city = city.value.trim(); }
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
@@ -1385,6 +1571,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
