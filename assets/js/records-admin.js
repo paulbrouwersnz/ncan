@@ -646,7 +646,8 @@
 
     // the record book: everyone here sees it and each record's history; administrators
     // edit a record, rename places, choose how names show, and undo
-    var bookSort = { key: 'grade', dir: 1 }, bookPage = 0;
+    // waitingFirst: events with proposals waiting sort to the top, until a column heading is clicked
+    var bookSort = { key: 'grade', dir: 1, waitingFirst: true }, bookPage = 0;
     // how many records a page shows: the number box, kept on this device
     function bookPer() {
       var n = Math.round(Number($('rec-book-per').value));
@@ -710,7 +711,8 @@
         p.appendChild(el('b', null, plural(open, 'proposed record waits', 'proposed records wait') + ' for the committee'));
         p.appendChild(doc.createTextNode(' in ' + plural(events, 'event', 'events') +
           (committee() ? ', ' + mine + ' for you to act on' : '') +
-          '. They’re at the top of the table, shaded, with the number on their History button.'));
+          (bookSort.waitingFirst ? '. They’re at the top of the table, shaded, with the number on their History button.'
+            : '. They’re shaded, with the number on their History button.')));
       }
       if (data.results_start) {
         p.appendChild(doc.createTextNode(' Proposals come from the results collected since ' + prettyDate(data.results_start) +
@@ -720,6 +722,11 @@
       if (open) {
         bar.appendChild(button(only ? 'Show the whole record book' : 'Show only these ' + plural(events, 'event', 'events'),
           'btn btn--sm', function () { showWaiting(!only); }));
+        if (!bookSort.waitingFirst && !only) {
+          bar.appendChild(button('Put them at the top', 'btn btn--ghost btn--sm', function () {
+            bookSort.waitingFirst = true; bookPage = 0; drawBook();
+          }));
+        }
       }
     }
     function fillCell(td, v) {
@@ -751,7 +758,8 @@
       });
       var col = BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
       shown.sort(function (a, b) {
-        return (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) || col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
+        return (bookSort.waitingFirst ? (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) : 0) ||
+          col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
       });
       // a tie (two or more current records in one event) stays together, where its first one sorts
       var tieAt = {}, grouped = [];
@@ -787,7 +795,8 @@
         sb.type = 'button';
         sb.appendChild(el('span', 'ath-sort__arrow', on ? (bookSort.dir > 0 ? '▲' : '▼') : '↕'));
         sb.addEventListener('click', function () {
-          if (on) { bookSort.dir = -bookSort.dir; } else { bookSort.key = c.key; bookSort.dir = c.dir || 1; }
+          if (on && !bookSort.waitingFirst) { bookSort.dir = -bookSort.dir; } else if (!on) { bookSort.key = c.key; bookSort.dir = c.dir || 1; }
+          bookSort.waitingFirst = false;
           bookPage = 0;
           drawBook();
           var again = wrap.querySelector('.ath-sort.is-active');
