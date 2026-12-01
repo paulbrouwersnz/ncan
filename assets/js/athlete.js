@@ -2959,7 +2959,7 @@
   function todayIso() { return isoOf(new Date()); }
   function thisSeason() { return SEASONS ? SEASONS.seasonOf(todayIso()) : ''; }
   function seasonName(season) { return season; }
-  // "6 meetings · 14 events · 3 new PBs · 4 races"
+  // "6 meetings · 14 events · 3 new PBs · 4 cross country and road races"
   function seasonCounts(season) {
     var inIt = function (r) { return seasonKey(r) === season; };
     var track = (athlete.everything || []).filter(inIt), races = (athlete.offTrack || []).filter(inIt);
@@ -2967,7 +2967,7 @@
     track.concat(races).forEach(function (r) { meets[r.date + r.meeting] = 1; });
     var n = function (k, one, more) { return k ? k + ' ' + (k === 1 ? one : more) : ''; };
     return [n(Object.keys(meets).length, 'meeting', 'meetings'), n(byEvent(track).length, 'event', 'events'),
-      n(newPb.filter(inIt).length, 'new PB', 'new PBs'), n(races.length, 'race', 'races')].filter(Boolean).join(' · ');
+      n(newPb.filter(inIt).length, 'new PB', 'new PBs'), n(races.length, 'cross country and road race', 'cross country and road races')].filter(Boolean).join(' · ');
   }
   function canCard(season) {
     var inIt = function (r) { return seasonKey(r) === season; };
@@ -3071,39 +3071,74 @@
     box.hidden = !entries.length || !window.NCANRecordEntries;
     if (box.hidden) { return; }
     var R = NCANRecordEntries;
-    box.appendChild(text('h3', 'ath-records__title', entries.length === 1 ? 'Club record' : 'Club records'));
-    var list = text('ul', 'ath-records__list');
-    entries.forEach(function (e) {
-      var li = text('li', 'ath-records__item ath-records__item--' + e.state);
-      var head = text('p', 'ath-records__head');
-      head.appendChild(text('strong', 'ath-records__event', R.title(e)));
-      var best = e.marks[0];
-      var mark = best.result && best.result.source ? text('a', 'records-source', best.performance)
-        : text('span', 'ath-records__mark', best.performance);
-      if (mark.tagName === 'A') {
-        mark.href = best.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official result';
-      }
-      head.appendChild(document.createTextNode(' '));
-      head.appendChild(mark);
-      if (e.joint) { head.appendChild(text('span', 'champs-tag ath-badge', 'Joint')); }
-      li.appendChild(head);
-      li.appendChild(text('p', 'ath-records__line', R.label(e) + '. ' +
-        [best.date ? longDate(best.date) : '', best.meeting || ''].filter(Boolean).join(', ') + '.'));
-      if (e.marks.length > 1) {
-        var more = text('details', 'ath-records__more');
-        more.appendChild(text('summary', null, 'Earlier marks (' + (e.marks.length - 1) + ')'));
-        var ol = text('ul', 'ath-records__earlier');
-        e.marks.slice(1).forEach(function (m) {
-          ol.appendChild(text('li', null, m.performance + ': ' +
-            [m.date ? longDate(m.date) : '', m.meeting || ''].filter(Boolean).join(', ') +
-            (m.until ? ', until ' + longDate(m.until) : '')));
-        });
-        more.appendChild(ol);
-        li.appendChild(more);
-      }
-      list.appendChild(li);
+    var count = function (state) { return entries.filter(function (e) { return e.state === state; }).length; };
+    box.appendChild(text('h3', 'ath-records__title', 'Club records'));
+    box.appendChild(text('p', 'ath-records__meta', [
+      count('current') ? count('current') + ' held now' : '',
+      count('former') ? count('former') + ' held before' : '',
+      count('proposed') ? count('proposed') + ' proposed' : ''].filter(Boolean).join(' \u00b7 ')));
+    var table = text('table', 'ath-records__table');
+    var head = text('tr');
+    ['Event', 'Mark', 'Set', 'Status'].forEach(function (h) {
+      var th = text('th', null, h);
+      th.scope = 'col';
+      head.appendChild(th);
     });
-    box.appendChild(list);
+    var thead = text('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var CHIP = { current: 'Club record', former: 'Former record', proposed: 'Proposed' };
+    var markCell = function (m, joint) {
+      var td = text('td', 'ath-records__mark');
+      var mark = m.result && m.result.source ? text('a', null, m.performance) : text('span', null, m.performance);
+      if (mark.tagName === 'A') {
+        mark.href = m.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official result';
+      }
+      td.appendChild(mark);
+      if (joint) { td.appendChild(text('span', 'ath-records__joint', 'Joint')); }
+      return td;
+    };
+    var setCell = function (m) {
+      var td = text('td', 'ath-records__set');
+      td.appendChild(text('span', null, m.date ? longDate(m.date) : ''));
+      if (m.meeting) { td.appendChild(text('span', 'ath-records__sub', m.meeting)); }
+      return td;
+    };
+    entries.forEach(function (e) {
+      var group = text('tbody', 'ath-records__group ath-records__group--' + e.state);
+      var best = e.marks[0];
+      var tr = text('tr', 'ath-records__row');
+      var ev = text('th', 'ath-records__event');
+      ev.scope = 'row';
+      ev.appendChild(text('span', 'ath-records__name', e.event || ''));
+      ev.appendChild(text('span', 'ath-records__sub', 'Grade ' + e.grade + ' ' + (e.gender || '')));
+      tr.appendChild(ev);
+      tr.appendChild(markCell(best, e.joint));
+      tr.appendChild(setCell(best));
+      var st = text('td', 'ath-records__status');
+      st.appendChild(text('span', 'ath-records__chip ath-records__chip--' + e.state, CHIP[e.state] || ''));
+      // the status line without its opening words: "since Nov 2024", "set 3 times, 2019-2024"
+      var said = R.label(e).replace(/^Club record,? ?/, '').replace(/^Record proposed:? ?/, '');
+      if (said) { st.appendChild(text('span', 'ath-records__sub', said.charAt(0).toUpperCase() + said.slice(1))); }
+      tr.appendChild(st);
+      group.appendChild(tr);
+      // the athlete's earlier marks in this run of records, under it
+      e.marks.slice(1).forEach(function (m) {
+        var er = text('tr', 'ath-records__row ath-records__row--earlier');
+        var lead = text('th', 'ath-records__event');
+        lead.scope = 'row';
+        lead.appendChild(text('span', 'ath-records__sub', 'Earlier mark'));
+        er.appendChild(lead);
+        er.appendChild(markCell(m, false));
+        er.appendChild(setCell(m));
+        var until = text('td', 'ath-records__status');
+        if (m.until) { until.appendChild(text('span', 'ath-records__sub', 'Until ' + longDate(m.until))); }
+        er.appendChild(until);
+        group.appendChild(er);
+      });
+      table.appendChild(group);
+    });
+    box.appendChild(table);
   }
 
   /* Seasons ----------------------------------------------------------------- */
