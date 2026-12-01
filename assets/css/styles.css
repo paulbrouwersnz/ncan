@@ -4032,6 +4032,7 @@ p.plan__coach { margin: .5rem 0 1rem; }
   background: var(--surface-tint);
 }
 .planner-help[hidden] { display: none; }
+.mem-help.rec-book-intro { margin: 0 0 .8rem; }
 .planner-help > summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; color: var(--heading); }
 .planner-help__body { max-width: 70ch; padding-top: .4rem; font-size: .93rem; }
 .planner-help__body h3 { margin: 1rem 0 .3rem; font-size: 1rem; color: var(--heading); }

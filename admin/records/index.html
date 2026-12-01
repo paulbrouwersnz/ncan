@@ -109,7 +109,41 @@
       <section class="section" id="rec-book" aria-labelledby="rec-book-heading">
         <div class="wrap">
           <h2 id="rec-book-heading">The record book</h2>
-          <p class="mem-help">The club&rsquo;s current children&rsquo;s records: the ones the public <a href="/records/">records page</a> shows. Coaches, committee members and club administrators all see this section. History (the clock) opens a record&rsquo;s timeline, newest first by the date of each meeting: the proposals for its grade, girls or boys and event (yellow), the current record (bold green), the records it replaced (green) and the proposals declined (red), each with how it was ratified or declined and the notes and reasons kept with it. The icon at each one&rsquo;s top right shows where it came from: a hand for a claim made by hand, a lightning bolt for one proposed automatically from the collected results, and a book for one from the club&rsquo;s original record book. The committee ratifies, declines or adds a note to each proposal in its event&rsquo;s timeline. A &ldquo;Tie&rdquo; beside a mark means two or more athletes hold that record jointly. A club administrator double-clicks a record (or presses Enter on it) to edit it. When a proposal is the record itself with the book&rsquo;s details wrong (a date out, say), an administrator drags the proposal by its icon onto the current record: the record takes the proposal&rsquo;s mark, date, meeting, place, wind and evidence, keeping its ratification, after showing what will change and asking for a note. New records come in only that way: a claim made below, or a proposal from the collected results, ratified.</p>
+          <p class="mem-help rec-book-intro">The club&rsquo;s current children&rsquo;s records: the ones the public <a href="/records/">records page</a> shows. Coaches, committee members and club administrators all see this section.</p>
+
+          <!-- How to use the record book: keep it in step with assets/js/records-admin.js. -->
+          <details class="planner-help" id="rec-book-help">
+            <summary>How to use the record book</summary>
+            <div class="planner-help__body">
+              <h3>Find a record</h3>
+              <ul>
+                <li><strong>Find a record</strong> searches by event, grade, athlete or date. Click a column heading to sort by it.</li>
+                <li>Events with proposals waiting are shaded, with a yellow count on their <strong>History</strong> button. They start at the top; the yellow bar above the table says how many are waiting, and <strong>Only events with proposals waiting</strong> shows just those.</li>
+                <li>A <strong>Tie</strong> beside a mark means two or more athletes hold that record jointly. Tied records sit together, joined by a green bar.</li>
+              </ul>
+
+              <h3>Read a record&rsquo;s history</h3>
+              <ul>
+                <li><strong>History</strong> (the clock) opens the timeline for that grade, girls or boys and event, newest first by the date of each meeting.</li>
+                <li>Colours: proposals waiting are yellow (the strongest has a star), the current record is bold green with a star, the records it replaced are green, and declined proposals are red.</li>
+                <li>Each shows how it was ratified or declined, with the notes and reasons kept with it.</li>
+                <li>The icon at the top right shows where it came from: a hand for a claim made by hand, a lightning bolt for a proposal from the collected results, and a book for the club&rsquo;s original record book.</li>
+              </ul>
+
+              <h3>Ratify or decline (the committee)</h3>
+              <ul>
+                <li>In an event&rsquo;s timeline, each waiting proposal has <strong>Ratify</strong> (a second member then <strong>Second it</strong>), <strong>Ratify at a committee meeting</strong>, <strong>Decline</strong> and <strong>Add a note</strong>.</li>
+                <li>New records come in only this way: a claim made below, or a proposal from the collected results, ratified.</li>
+                <li>Ratifying a record withdraws the automatic proposals it beats. Claims made by hand that it beats stay waiting until the committee declines them.</li>
+              </ul>
+
+              <h3>Edit a record (club administrators)</h3>
+              <ul>
+                <li>Double-click a record (or press Enter on it) to edit it. Every edit asks why and is kept under <strong>Changes and undo</strong> below, where it can be undone.</li>
+                <li>When a proposal is the record itself with the book&rsquo;s details wrong (a date out, say), drag the proposal by its icon onto the current record. You&rsquo;ll see what will change and be asked for a note before anything is saved; the record keeps its ratification.</li>
+              </ul>
+            </div>
+          </details>
           <div class="rec-waiting" id="rec-waiting" role="status"></div>
           <div class="rec-show">
             <p class="records-field records-field--grow"><label for="rec-book-find">Find a record</label><input type="search" id="rec-book-find" placeholder="event, grade, athlete or date"></p>
