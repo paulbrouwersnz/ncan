@@ -5532,3 +5532,15 @@ table.schedule.recap-names { min-width: 0; }
 .parkrun-measure button + button { border-left: 1px solid var(--line-strong); }
 .parkrun-measure button[aria-pressed="true"] { background: var(--link); color: var(--white); }
 .parkrun-measure button:focus-visible { outline: 2px solid var(--yellow-500); outline-offset: -2px; }
+
+/* Club records: the record book's changes, each one undoable */
+.rec-changes { list-style: none; margin: 0 0 1rem; padding: 0; max-width: 60rem; display: grid; gap: .6rem; }
+.rec-change { border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .9rem; background: var(--surface); }
+.rec-change--now { border-left: 4px solid var(--accent); }
+.rec-change p { margin: 0 0 .35rem; }
+.rec-change__head { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; }
+.rec-change__tag { font-size: .78rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.rec-change__who { color: var(--text-soft); font-size: .88rem; }
+.rec-change__list { margin: .2rem 0 .5rem; padding-left: 1.2rem; font-size: .9rem; }
+.rec-change__row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rec-change__confirm { margin-top: .5rem; padding: .6rem .8rem; border-radius: .5rem; background: var(--surface-warm); }
