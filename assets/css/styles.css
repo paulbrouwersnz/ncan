@@ -1485,7 +1485,7 @@ table.schedule.champs-table { min-width: 0; }
 .ath-views button + button { border-left: 1px solid var(--line-strong); }
 .ath-views button[aria-pressed="true"] { background: var(--link); color: var(--white); }
 /* Overview: the latest meeting, this season, and where else the athlete appears */
-.ath-latest { max-width: 40rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
+.ath-latest { border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
 .ath-latest__title { font-size: 1.25rem; margin: 0; }
 .ath-latest__meta { margin: .2rem 0 .8rem; color: var(--text-soft); }
 .ath-latest__list { list-style: none; margin: 0; padding: 0; }
@@ -1506,7 +1506,7 @@ table.schedule.champs-table { min-width: 0; }
 .ath-season-now__line { margin: .2rem 0 .8rem; color: var(--text-soft); }
 .ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
 /* the athlete's club records (record-entries.js): held now, proposed, held before */
-.ath-records { max-width: 40rem; margin-top: 1.8rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
+.ath-records { margin-top: 1.8rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
 .ath-records[hidden] { display: none; }
 .ath-records__title { font-size: 1.25rem; margin: 0; }
 .ath-records__meta { margin: .2rem 0 .8rem; color: var(--text-soft); }
