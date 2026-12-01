@@ -244,6 +244,10 @@
               <p class="records-field"><label for="claim-mark">Mark</label><input id="claim-mark" type="text" placeholder="12.41 or 4.81" maxlength="20"></p>
               <p class="records-field"><label for="claim-wind">Wind</label><input id="claim-wind" type="text" placeholder="+1.2, if given" maxlength="6"></p>
             </div>
+            <div class="rec-found" id="claim-found" hidden>
+              <p class="mem-help rec-found__said" id="claim-found-said" role="status"></p>
+              <div class="rec-found__list" id="claim-found-list"></div>
+            </div>
             <span class="rec-claim__person" id="claim-person">
               <p class="records-field"><label for="claim-first">First name</label><input id="claim-first" type="text" maxlength="40"></p>
               <p class="records-field"><label for="claim-surname">Surname</label><input id="claim-surname" type="text" maxlength="60"></p>
@@ -272,6 +276,8 @@
               </div>
               <p class="mem-help rec-relay__help">Give the team name, the runners in running order, or both: either can be left out where the old records don&rsquo;t say.</p>
             </div>
+            <p class="records-field rec-claim__note"><label for="claim-note">Note for the committee (optional)</label>
+              <textarea id="claim-note" rows="3" maxlength="600" placeholder="Anything the committee should know: how you found it, who checked it, what the results don&rsquo;t say"></textarea></p>
             <p class="rec-claim__go"><button type="submit" class="btn">Claim the record</button></p>
           </form>
           <p class="access-status" id="claim-status" role="status"></p>

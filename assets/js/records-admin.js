@@ -248,6 +248,8 @@
       city: String(v.city || '').trim() || null,
       url: String(v.url).trim(), holders: people };
     if (team) { body.team = team; }
+    var note = String(v.note || '').replace(/\s+/g, ' ').trim();
+    if (note) { body.note = note.slice(0, 600); }
     return [body, null];
   }
 
@@ -700,8 +702,57 @@
         var relay = isRelay(data.events, sel.value);
         $('claim-person').hidden = relay;
         $('claim-relay').hidden = !relay;
+        lookUp();
+      }
+      // a relay at an AthleticLIVE meeting: the club's teams in it, read from AthleticLIVE,
+      // to fill in the time, team name and runners with one click (all still changeable)
+      var asked = '';
+      function lookUp() {
+        var v = { url: $('claim-url').value.trim(), date: $('claim-date').value, grade: $('claim-grade').value,
+          gender: $('claim-gender').value, event: $('claim-event').value };
+        var box = $('claim-found'), said = $('claim-found-said'), list = $('claim-found-list');
+        var can = isRelay(data.events, v.event) && /^https:\/\/[^\/\s]+\/meets\/\d+/.test(v.url) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(v.date) && v.grade && v.gender;
+        var q = can ? Object.keys(v).map(function (k) { return k + '=' + encodeURIComponent(v[k]); }).join('&') : '';
+        if (q === asked) { return; }
+        asked = q;
+        list.textContent = '';
+        box.hidden = !can;
+        if (!can) { return; }
+        said.textContent = 'Looking for the club’s teams in this relay on AthleticLIVE…';
+        N.get('/records/claim-marks?' + q).then(function (r) {
+          if (asked !== q) { return; }
+          var found = (r && r.marks) || [];
+          said.textContent = found.length
+            ? 'The club’s teams in this relay on AthleticLIVE. Choose one to fill in its time, team and runners:'
+            : (r && r.error) || 'AthleticLIVE has no North Canterbury team in this relay on that day. Type it in below.';
+          found.forEach(function (m) {
+            var b = el('button', 'btn btn--ghost btn--sm rec-found__pick',
+              m.mark + ' · ' + m.team + (m.holders.length ? ': ' + m.holders.map(function (h) {
+                return [h.first_name, h.surname].filter(Boolean).join(' ');
+              }).join(', ') : ''));
+            b.type = 'button';
+            b.addEventListener('click', function () {
+              $('claim-mark').value = m.mark;
+              $('claim-wind').value = '';
+              $('claim-team').value = m.team || '';
+              [1, 2, 3, 4].forEach(function (n) {
+                var h = m.holders[n - 1] || {};
+                $('claim-leg' + n + '-first').value = h.first_name || '';
+                $('claim-leg' + n + '-surname').value = h.surname || '';
+              });
+              if (m.source) { $('claim-url').value = m.source; asked = q.replace(/url=[^&]*/, 'url=' + encodeURIComponent(m.source)); }
+              said.textContent = 'Filled in from ' + m.team + '’s result. Check it, change anything that differs, then claim it.';
+            });
+            list.appendChild(b);
+          });
+        }, function (e) {
+          if (asked !== q) { return; }
+          said.textContent = ((e && e.message) || 'AthleticLIVE couldn’t be read.') + ' Type the result in below.';
+        });
       }
       ['claim-grade', 'claim-gender', 'claim-event'].forEach(function (id) { $(id).addEventListener('change', fillEvents); });
+      ['claim-url', 'claim-date'].forEach(function (id) { $(id).addEventListener('change', lookUp); });
       fillEvents();
       // a place we know: choosing a location fills in its city (when it has only one)
       var spots = placeChoices(data.places);
@@ -734,6 +785,7 @@
         $('claim-location').value = m.location || '';
         $('claim-city').value = m.city || '';
         $('claim-url').value = m.url || '';
+        lookUp();
         $('claim-known').textContent = m.from === 'results'
           ? 'From Results sources: filled in its date, place and results link. Its records are proposed after each ' +
             'collect, so only a relay from it is claimed here.'
@@ -742,7 +794,7 @@
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var v = {};
-        ['grade', 'gender', 'event', 'mark', 'wind', 'date', 'meeting', 'location', 'city', 'url', 'first', 'surname', 'team']
+        ['grade', 'gender', 'event', 'mark', 'wind', 'date', 'meeting', 'location', 'city', 'url', 'first', 'surname', 'team', 'note']
           .forEach(function (k) { v[k] = $('claim-' + k).value; });
         v.runners = [1, 2, 3, 4].map(function (n) {
           return { first: $('claim-leg' + n + '-first').value, surname: $('claim-leg' + n + '-surname').value };
