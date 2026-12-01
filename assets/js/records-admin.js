@@ -1004,7 +1004,7 @@
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
         (canEdit() ? '. Double-click a record to edit it.' : '.');
-      if (!shown.length) { wrap.appendChild(el('p', 'rec-book-table__none', q ? 'No records match “' + $('rec-book-find').value.trim() + '”' + (onlyWaiting || onlyWindy || onlyUnlinked ? ' with the boxes ticked' : '') + '. Check the spelling, or clear the box to see them all.' : 'No records match the boxes ticked.')); return; }
+      if (!shown.length) { wrap.appendChild(el('p', 'rec-book-table__none', q ? 'No records match “' + $('rec-book-find').value.trim() + '”' + (onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked ? ' with the boxes ticked' : '') + '. Check the spelling, or clear the box to see them all.' : 'No records match the boxes ticked.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
       var from = bookPage * per, all = shown.length;
