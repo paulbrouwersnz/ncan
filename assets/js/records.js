@@ -172,7 +172,9 @@
       a.target = '_blank';
       a.rel = 'noopener';
       a.textContent = prettyDate(record.date);
-      a.title = 'Official results for this record';
+      // the club's own copy, when the records are served from it
+      a.title = record.original && record.source !== record.original ?
+        'The club’s copy of the official results for this record' : 'Official results for this record';
       when.appendChild(a);
     } else {
       when.textContent = prettyDate(record.date);

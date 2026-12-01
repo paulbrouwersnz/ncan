@@ -132,7 +132,7 @@
 
               <h3>Ratify or decline (the committee)</h3>
               <ul>
-                <li>In an event&rsquo;s timeline, each waiting proposal has <strong>Ratify</strong> (a second member then <strong>Second it</strong>), <strong>Ratify at a committee meeting</strong>, <strong>Decline</strong> and <strong>Add a note</strong>.</li>
+                <li>In an event&rsquo;s timeline, each waiting proposal has <strong>Add a note</strong>, <strong>Ratify</strong> (a second member then <strong>Second it</strong>), <strong>Ratify at a committee meeting</strong> and <strong>Decline</strong>.</li>
                 <li>New records come in only this way: a claim made below, or a proposal from the collected results, ratified.</li>
                 <li>Ratifying a record withdraws the automatic proposals it beats. Claims made by hand that it beats stay waiting until the committee declines them.</li>
               </ul>
@@ -168,6 +168,18 @@
             <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-names-save">Save</button></p>
           </div>
           <p class="access-status" id="rec-names-status" role="status"></p>
+
+          <h3>Evidence copies</h3>
+          <p class="mem-help">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes. A copy is kept when a record is proposed or claimed and when its evidence link is edited. A link to one AthleticLIVE event is kept as that event&rsquo;s results; a link to a whole AthleticLIVE meeting can&rsquo;t be, so link the event instead. Each record&rsquo;s editor shows its copy, and can serve it on the records page on its own.</p>
+          <p class="mem-help" id="rec-ev-sum"></p>
+          <p><button type="button" class="btn btn--ghost btn--sm" id="rec-ev-missing">Preserve missing copies</button></p>
+          <div class="access-status" id="rec-ev-progress" role="status"></div>
+          <div class="rec-names">
+            <p class="records-field"><label class="rec-check"><input type="checkbox" id="rec-ev-serve"> Serve every record&rsquo;s evidence from the club&rsquo;s copies on the records page</label></p>
+            <p class="records-field records-field--grow"><label for="rec-ev-why">Why (kept in the log)</label><input id="rec-ev-why" type="text" maxlength="300"></p>
+            <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-ev-save">Save</button></p>
+          </div>
+          <p class="access-status" id="rec-ev-status" role="status"></p>
 
           <h3>Changes and undo</h3>
           <p class="mem-help">Every save to the record book is a new version: ratifying, editing, deleting, renaming a place or changing how names show. The latest are listed here, newest first, with who saved each, why, and which records it changed. Undoing one takes the book back to how it was before it, so the changes after it are undone too. The last 50 versions are kept.</p>

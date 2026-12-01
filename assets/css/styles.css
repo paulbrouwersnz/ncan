@@ -4742,6 +4742,11 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table__act button + button { margin-left: .6rem; }
 .rec-mark { white-space: nowrap; }
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
+.rec-mark__copy { font-size: .8em; color: var(--text-soft); }
+.rec-copy { flex-basis: 100%; }
+.rec-copy .mem-help { margin: 0 0 .4rem; }
+.rec-edit__serve { flex-basis: 100%; }
+.rec-ev-failed { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .9em; overflow-wrap: anywhere; }
 .rec-mark__tie { display: inline-block; padding: 0 .4rem; border-radius: 999px; background: var(--surface-tint); color: var(--accent);
   font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }
 .rec-tl__tag--tie { color: var(--accent); }
