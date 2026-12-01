@@ -10,7 +10,7 @@
 
    Used by results-sources/index.html (Add a meeting), the members upload on
    admin/members-list/, the header photos editor on admin/header-photos/ and the
-   calendar editor on admin/calendars/;
+   calendar editor on admin/calendars/ and the record editor on admin/records/;
    tests in tests/js/form-lock.test.js. */
 (function (root) {
   'use strict';

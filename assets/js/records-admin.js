@@ -541,13 +541,17 @@
       Object.keys(extra || {}).forEach(function (k) { i.setAttribute(k, extra[k]); });
       return i;
     }
-    function send(path, body, said, then) {
-      said.textContent = 'Saving…';
+    // `box`, when given, is locked with a spinner while the API works (form-lock.js),
+    // in place of the 'Saving…' words
+    function send(path, body, said, then, box) {
+      var lock = function (on) { if (box && win.FormLock) { win.FormLock.lock(box, on); } };
+      if (box && win.FormLock) { said.textContent = ''; lock(true); } else { said.textContent = 'Saving…'; }
       return N.send(path, body).then(function (r) {
+        lock(false);
         if (r.status >= 400) { said.textContent = (r.body && r.body.error) || 'That didn’t work (' + r.status + ').'; return; }
         said.textContent = '';
         if (then) { then(r.body); }
-      }, function (e) { said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+      }, function (e) { lock(false); said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
     }
     var committee = function () { return data && data.can_ratify; };
     var canEdit = function () { return !!(data && data.can_edit); };
@@ -1498,6 +1502,7 @@
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
       box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
       var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
       box.appendChild(button('Save the changes', 'btn btn--sm', function () {
         var set = {};
         if (mark.value.trim() !== markWas) { set.mark = mark.value.trim(); }
@@ -1511,7 +1516,7 @@
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
         var body = { set: set, why: why.value };
         if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
-        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });
+        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); }, box);
       }));
       box.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
       // deleting: a reason, and a tick to say they mean it, before the button works
@@ -1531,7 +1536,7 @@
       var delSaid = el('p', 'access-status');
       delSaid.setAttribute('role', 'status');
       var go = button('Delete the record', 'btn btn--sm btn--danger', function () {
-        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); });
+        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); }, box);
       });
       var ready = function () { go.disabled = !(sure.checked && delWhy.value.trim()); };
       sure.addEventListener('change', ready);
