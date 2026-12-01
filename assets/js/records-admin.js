@@ -1048,14 +1048,7 @@
       function draw(props, problem) {
         body.textContent = '';
         var items = timelineOf(whole, props, r);
-        var strongest = markStrongest(items, data && data.events, r.event);
-        var key = el('ul', 'rec-tl-key');
-        key.setAttribute('aria-label', 'Key');
-        TIMELINE_KINDS.forEach(function (k) {
-          if (items.some(function (t) { return t.kind === k; })) { key.appendChild(el('li', 'rec-tl-key__' + k, TL_WORDS[k])); }
-          if (k === 'proposal' && strongest) { key.appendChild(el('li', 'rec-tl-key__strongest', 'Strongest proposal')); }
-        });
-        body.appendChild(key);
+        markStrongest(items, data && data.events, r.event);
         if (problem) { body.appendChild(el('p', 'access-status', problem)); }
         var ol = el('ol', 'rec-tl');
         items.forEach(function (t) { ol.appendChild(timelineItem(t)); });

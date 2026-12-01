@@ -4752,8 +4752,6 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl-dialog { width: min(50rem, calc(100vw - 2rem)); }
 .rec-tl-body { display: grid; gap: .9rem; }
 .rec-tl-body > p { margin: 0; }
-.rec-tl-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .85rem; color: var(--text-soft); }
-.rec-tl-key li::before { content: ''; display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; background: var(--tl); }
 .rec-tl { list-style: none; margin: 0; padding: 0 0 0 1.5rem; position: relative; display: grid; gap: .75rem; }
 .rec-tl::before { content: ''; position: absolute; left: .45rem; top: .6rem; bottom: .6rem; width: 2px; background: var(--line-strong); }
 .rec-tl__item { position: relative; padding: .65rem .9rem .75rem; border: 1px solid var(--line); border-left: 4px solid var(--tl);
@@ -4765,30 +4763,28 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__tag { color: var(--tl-text, var(--heading)); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
 .rec-tl__item p.rec-tl__what { margin-top: .15rem; font-size: 1.05rem; color: var(--heading); }
 .rec-tl__meta { font-size: .9rem; color: var(--text-soft); overflow-wrap: anywhere; }
-.rec-tl-key__proposal, .rec-tl__item--proposal { --tl: var(--yellow-500); --tl-bg: var(--surface-warm); }
-.rec-tl-key__current, .rec-tl__item--current { --tl: var(--accent); --tl-bg: var(--surface-tint); --tl-text: var(--accent); }
-.rec-tl-key__previous, .rec-tl__item--previous { --tl: var(--accent); --tl-text: var(--accent); }
-.rec-tl-key__declined, .rec-tl__item--declined { --tl: var(--danger); --tl-bg: color-mix(in srgb, var(--danger) 7%, var(--surface)); --tl-text: var(--danger); }
-.rec-tl-key__withdrawn, .rec-tl__item--withdrawn { --tl: var(--line-strong); }
+.rec-tl__item--proposal { --tl: var(--yellow-500); --tl-bg: var(--surface-warm); }
+.rec-tl__item--current { --tl: var(--accent); --tl-bg: var(--surface-tint); --tl-text: var(--accent); }
+.rec-tl__item--previous { --tl: var(--accent); --tl-text: var(--accent); }
+.rec-tl__item--declined { --tl: var(--danger); --tl-bg: color-mix(in srgb, var(--danger) 7%, var(--surface)); --tl-text: var(--danger); }
+.rec-tl__item--withdrawn { --tl: var(--line-strong); }
 .rec-tl__item--current { border-width: 2px 2px 2px 6px; border-color: var(--accent); }
 .rec-tl__item--current p.rec-tl__what { font-weight: 800; color: var(--accent); }
-.rec-tl-key__current { font-weight: 700; color: var(--accent); }
 /* the strongest of two or more proposals waiting: a yellow star, and a heavier yellow edge */
-.rec-tl-key__strongest { font-weight: 700; color: var(--heading); }
-.rec-tl-key li.rec-tl-key__current::before, .rec-tl-key li.rec-tl-key__strongest::before { border-radius: 0; width: .9rem; height: .9rem; vertical-align: -.12rem; background: var(--tl, var(--yellow-500));
-  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .rec-tl__item--strongest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
 /* the current record and the strongest proposal: a star in place of the dot, centred on the
-   line where the dot sits (green for the record, yellow for the proposal), and in the key */
+   line where the dot sits (green for the record, yellow for the proposal) */
 .rec-tl__item--current, .rec-tl__item--strongest { --bl: 6px; --star: 1.2rem; --ring: 3px; }
-/* ::before is a slightly larger star in the page colour, the gap round the star like the dots' ring;
-   ::after is the star itself on top of it */
+/* ::before is the star's outline, drawn wider in the page colour, with the notch between its feet
+   filled so the line stops as far below them as above the top: the same gap all round the star,
+   like the dots' ring; ::after is the star itself on top of it */
 .rec-tl__item--current::before, .rec-tl__item--strongest::before,
 .rec-tl__item--current::after, .rec-tl__item--strongest::after {
   content: ''; position: absolute; border-radius: 0; box-shadow: none; --w: var(--star);
   left: calc(-1.5rem + .45rem + 1px - var(--bl) - var(--w) / 2); top: calc(1.38rem - var(--w) / 2); width: var(--w); height: var(--w);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
-.rec-tl__item--current::before, .rec-tl__item--strongest::before { --w: calc(var(--star) + 4 * var(--ring)); background: var(--bg); }
+.rec-tl__item--current::before, .rec-tl__item--strongest::before { --w: calc(var(--star) * 1.32); background: var(--bg);
+  clip-path: none; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3Cpolygon points='21,91 50,70 79,91' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3Cpolygon points='21,91 50,70 79,91' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 .rec-tl__item--current::after, .rec-tl__item--strongest::after { background: var(--tl); }
 .rec-tl__item--strongest p.rec-tl__what { font-weight: 800; }
 .rec-tl__tag--strongest { color: var(--heading); }
