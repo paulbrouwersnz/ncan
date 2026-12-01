@@ -153,6 +153,11 @@ test('the record book: wind, how a record was ratified, and its history', () => 
   assert.equal(A.windText(1.2), '+1.2 m/s');
   assert.equal(A.windText(-0.4), '−0.4 m/s');
   assert.equal(A.windText(0), '0.0 m/s');
+  assert.equal(A.windAssisted({ wind: 2.1 }), true);
+  assert.equal(A.windAssisted({ wind: 2.0 }), false);
+  assert.equal(A.windAssisted({ wind: '3' }), true);
+  assert.equal(A.windAssisted({ wind: null }), false);
+  assert.equal(A.windAssisted({ wind_aided: true }), true);
   assert.equal(A.windText(null), '');
   assert.equal(A.ratifiedText({ how: 'book' }), 'From the club’s record book');
   assert.equal(A.ratifiedText({ how: 'admin', at: '2026-11-30 14:05' }), 'By an administrator alone, 30 November 2026');

@@ -132,7 +132,7 @@
 
               <h3>Ratify or decline (the committee)</h3>
               <ul>
-                <li>In an event&rsquo;s timeline, each waiting proposal has <strong>Ratify</strong> (a second member then <strong>Second it</strong>), <strong>Ratify at a committee meeting</strong>, <strong>Decline</strong> and <strong>Add a note</strong>.</li>
+                <li>In an event&rsquo;s timeline, each waiting proposal has <strong>Add a note</strong>, <strong>Ratify</strong> (a second member then <strong>Second it</strong>), <strong>Ratify at a committee meeting</strong> and <strong>Decline</strong>.</li>
                 <li>New records come in only this way: a claim made below, or a proposal from the collected results, ratified.</li>
                 <li>Ratifying a record withdraws the automatic proposals it beats. Claims made by hand that it beats stay waiting until the committee declines them.</li>
               </ul>
@@ -149,6 +149,7 @@
             <p class="records-field records-field--grow"><label for="rec-book-find">Find a record</label><input type="search" id="rec-book-find" placeholder="event, grade, athlete or date"></p>
             <p class="records-field"><label for="rec-book-per">Records per page</label><input type="number" id="rec-book-per" min="1" max="1000" step="5" value="25" inputmode="numeric"></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-waiting"> Only events with proposals waiting</label></p>
+            <p class="rec-show__all"><label><input type="checkbox" id="rec-book-windy"> Only wind-assisted records (over +2.0 m/s)</label></p>
           </div>
           <p class="mem-help" id="rec-book-sum" role="status"></p>
           <div id="rec-changed"></div>
@@ -168,6 +169,20 @@
             <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-names-save">Save</button></p>
           </div>
           <p class="access-status" id="rec-names-status" role="status"></p>
+
+          <h3>Evidence copies</h3>
+          <p class="mem-help">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes. A copy is kept when a record is proposed or claimed and when its evidence link is edited. A record can have other evidence links besides its main one, added in its editor, and each is kept too. A link to one AthleticLIVE event is kept as that event&rsquo;s results. A page built in the browser, such as Athletic.net or a whole AthleticLIVE meeting, can&rsquo;t be downloaded: link the record to its event instead, or save the page as a PDF from your browser (Print, then Save as PDF) and upload it as the copy. Each record&rsquo;s editor shows its copies, and can serve them on the records page on its own.</p>
+          <p class="mem-help" id="rec-ev-sum"></p>
+          <p><button type="button" class="btn btn--ghost btn--sm" id="rec-ev-missing">Preserve missing copies</button></p>
+          <div class="access-status" id="rec-ev-progress" role="status"></div>
+          <div class="rec-names">
+            <p class="records-field"><label class="rec-check"><input type="checkbox" id="rec-ev-serve"> Serve every record&rsquo;s evidence from the club&rsquo;s copies on the records page</label></p>
+            <p class="records-field records-field--grow"><label for="rec-ev-why">Why (kept in the log)</label><input id="rec-ev-why" type="text" maxlength="300"></p>
+            <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-ev-save">Save</button></p>
+          </div>
+          <p class="access-status" id="rec-ev-status" role="status"></p>
+          <h4>Links without a club copy</h4>
+          <div id="rec-ev-none"></div>
 
           <h3>Changes and undo</h3>
           <p class="mem-help">Every save to the record book is a new version: ratifying, editing, deleting, renaming a place or changing how names show. The latest are listed here, newest first, with who saved each, why, and which records it changed. Undoing one takes the book back to how it was before it, so the changes after it are undone too. The last 50 versions are kept.</p>
@@ -390,6 +405,7 @@
 
   <script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/wind-adjust.js"></script>
+  <script src="/assets/js/form-lock.js"></script>
   <script src="/assets/js/records-admin.js"></script>
   <script>NCANRecordsAdmin.start(window);</script>
 

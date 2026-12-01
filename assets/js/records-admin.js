@@ -109,6 +109,13 @@
     var w = Number(wind);
     return (w > 0 ? '+' : w < 0 ? '−' : '') + Math.abs(w).toFixed(1) + ' m/s';
   }
+  // wind-assisted: a following wind over +2.0 m/s (or ratified knowing it was)
+  function windAssisted(r) {
+    r = r || {};
+    if (r.wind_aided) { return true; }
+    if (r.wind === null || r.wind === undefined || r.wind === '' || isNaN(Number(r.wind))) { return false; }
+    return Number(r.wind) > 2.0;
+  }
   // how a record in the book was ratified
   function ratifiedText(r) {
     r = r || {};
@@ -541,13 +548,17 @@
       Object.keys(extra || {}).forEach(function (k) { i.setAttribute(k, extra[k]); });
       return i;
     }
-    function send(path, body, said, then) {
-      said.textContent = 'Saving…';
+    // `box`, when given, is locked with a spinner while the API works (form-lock.js),
+    // in place of the 'Saving…' words
+    function send(path, body, said, then, box) {
+      var lock = function (on) { if (box && win.FormLock) { win.FormLock.lock(box, on); } };
+      if (box && win.FormLock) { said.textContent = ''; lock(true); } else { said.textContent = 'Saving…'; }
       return N.send(path, body).then(function (r) {
+        lock(false);
         if (r.status >= 400) { said.textContent = (r.body && r.body.error) || 'That didn’t work (' + r.status + ').'; return; }
         said.textContent = '';
         if (then) { then(r.body); }
-      }, function (e) { said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+      }, function (e) { lock(false); said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
     }
     var committee = function () { return data && data.can_ratify; };
     var canEdit = function () { return !!(data && data.can_edit); };
@@ -595,10 +606,11 @@
           return b;
         }
         if (checks.length) { box.insertBefore(confirm, row); }
+        // Add a note first, then Ratify (or Second it)
         if (step === 'ratify' || step === 'second') {
-          row.insertBefore(button(step === 'ratify' ? 'Ratify' : 'Second it', 'btn btn--sm', function () {
+          row.appendChild(button(step === 'ratify' ? 'Ratify' : 'Second it', 'btn btn--sm', function () {
             send('/records/claims/' + p.id + '/ratify', body(), said, after);
-          }), row.firstChild);
+          }));
         } else if (step === 'theirs') {
           box.insertBefore(el('p', 'mem-help', 'You ratified this: a different committee member needs to second it.'), row);
         }
@@ -607,7 +619,7 @@
           var alone = button('Ratify alone (earlier season)', step === 'theirs' ? 'btn btn--sm' : null, function () {
             send('/records/claims/' + p.id + '/ratify', body({ alone: true }), said, after);
           });
-          row.insertBefore(alone, step === 'theirs' ? row.firstChild : row.firstChild.nextSibling);
+          row.appendChild(alone);
         }
         var aloneRow = el('div', 'share-row__why');
         aloneRow.hidden = true;
@@ -773,6 +785,31 @@
       }
       var w = windText(r.wind);
       if (w) { span.appendChild(el('span', 'rec-mark__wind', ' ' + w)); }
+      if (windAssisted(r)) {
+        var wa = el('span', 'rec-mark__tie rec-mark__windy', 'Wind-assisted');
+        wa.title = 'Wind-assisted: a following wind over +2.0 m/s';
+        span.appendChild(doc.createTextNode(' '));
+        span.appendChild(wa);
+      }
+      if (r.copy && r.copy.url) {
+        var c = el('a', 'rec-mark__copy', 'copy');
+        c.href = r.copy.url;
+        c.target = '_blank';
+        c.rel = 'noopener';
+        c.title = 'The club’s copy of the evidence, kept ' + prettyDate(String(r.copy.at || '').slice(0, 10)) +
+          (r.serve_copy || (data && data.evidence && data.evidence.serve === 'copies') ? ': the records page links to it' : '');
+        span.appendChild(doc.createTextNode(' '));
+        span.appendChild(c);
+      }
+      (r.more || []).forEach(function (m, i) {
+        var o = el('a', 'rec-mark__copy', 'link ' + (i + 2));
+        o.href = m.url;
+        o.target = '_blank';
+        o.rel = 'noopener';
+        o.title = 'Other evidence for this record';
+        span.appendChild(doc.createTextNode(' '));
+        span.appendChild(o);
+      });
       if (tied > 1) {
         var tie = el('span', 'rec-mark__tie', 'Tie');
         tie.title = 'A tie: ' + tied + ' athletes hold this record';
@@ -823,7 +860,7 @@
       var wrap = $('rec-book-list');
       wrap.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
-      var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked;
+      var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked;
       var have = {};
       book.forEach(function (r) { have[keyOf(r)] = true; });
       var rows = book.slice();
@@ -840,6 +877,7 @@
       drawWaitingBar(open, events, mine, onlyWaiting);
       var shown = rows.filter(function (r) {
         if (onlyWaiting && !waiting[keyOf(r)]) { return false; }
+        if (onlyWindy && !windAssisted(r)) { return false; }
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
@@ -864,7 +902,7 @@
         if (!Array.isArray(g)) { shown.push(g); return; }
         g.forEach(function (r, i) { r.tiePos = g.length < 2 ? '' : i === 0 ? 'first' : i === g.length - 1 ? 'last' : 'mid'; shown.push(r); });
       });
-      $('rec-book-sum').textContent = (q || onlyWaiting ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
+      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
         (canEdit() ? '. Double-click a record to edit it.' : '.');
@@ -1113,7 +1151,7 @@
       if (t.kind === 'current') { li.dataset.record = x.id; }
       if (t.kind === 'current' && canEdit()) { dropTarget(li, x, ol, currents, again); }
       var what = el('p', 'rec-tl__what');
-      what.appendChild(markCell(book ? x : { mark: x.mark, wind: x.wind, url: x.evidence && x.evidence.url }));
+      what.appendChild(markCell(book ? x : { mark: x.mark, wind: x.wind, url: x.evidence && x.evidence.url, copy: x.copy }));
       var holder = whoHolds(x);
       if (holder) { what.appendChild(doc.createTextNode(' ' + holder)); }
       li.appendChild(what);
@@ -1337,6 +1375,207 @@
       s.setAttribute('aria-label', words);
       return s;
     }
+    // the club's copy of a record's evidence: when it was kept, or why it couldn't be, and a
+    // button to keep it (again)
+    function sizeText(n) {
+      n = Number(n) || 0;
+      return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    }
+    function kindText(type) {
+      return ({ 'application/pdf': 'PDF', 'text/html': 'page' })[type] || String(type || 'file').split('/').pop();
+    }
+    function copyBox(r) {
+      var box = el('div', 'rec-copy');
+      if (!r.url) { box.appendChild(el('p', 'mem-help', 'No evidence link, so no copy.')); return box; }
+      var p = el('p', 'mem-help');
+      if (r.copy) {
+        p.appendChild(doc.createTextNode('Club copy: kept ' + prettyDate(String(r.copy.at || '').slice(0, 10)) +
+          ' (' + kindText(r.copy.type) + ', ' + sizeText(r.copy.size) + '). '));
+        var a = el('a', null, 'Open the copy');
+        a.href = r.copy.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        p.appendChild(a);
+      } else if (r.copy_failed) {
+        p.appendChild(doc.createTextNode('No club copy: ' + r.copy_failed.error + '.'));
+      } else {
+        p.appendChild(doc.createTextNode('No club copy yet.'));
+      }
+      box.appendChild(p);
+      var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
+      box.appendChild(button(r.copy ? 'Keep a fresh copy' : 'Keep a copy now', 'btn btn--ghost btn--sm', function (b) {
+        b.disabled = true;
+        said.textContent = 'Keeping a copy…';
+        N.send('/records/evidence', { action: 'preserve', url: r.url, again: !!r.copy }).then(function (res) {
+          b.disabled = false;
+          if (res.status >= 400) { said.textContent = (res.body && res.body.error) || 'That didn’t work (' + res.status + ').'; load(); return; }
+          said.textContent = 'Kept.';
+          load();
+        }, function (e) { b.disabled = false; said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+      }));
+      box.appendChild(uploadButton(r.url, said, r.copy));
+      box.appendChild(said);
+      return box;
+    }
+    // an administrator's own copy of a link: a page built in the browser (Athletic.net, a whole
+    // AthleticLIVE meeting), saved as a PDF from their browser, or a picture of a results sheet
+    var UPLOAD_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+    var MAX_UPLOAD = 20 * 1024 * 1024;
+    function uploadButton(url, said, had) {
+      var pick = el('input');
+      pick.type = 'file';
+      pick.accept = '.pdf,application/pdf,image/png,image/jpeg,image/webp';
+      pick.hidden = true;
+      var b = button(had ? 'Upload a copy instead' : 'Upload a copy', 'btn btn--ghost btn--sm', function () { pick.click(); });
+      b.title = 'For a page that can’t be downloaded: save it as a PDF from your browser (Print, then Save as PDF) and upload that';
+      pick.addEventListener('change', function () {
+        var f = pick.files && pick.files[0];
+        pick.value = '';
+        if (!f) { return; }
+        if (UPLOAD_TYPES.indexOf(f.type) < 0) { said.textContent = 'Upload a PDF, or a PNG, JPEG or WebP picture.'; return; }
+        if (f.size > MAX_UPLOAD) { said.textContent = 'That file is over 20 MB.'; return; }
+        b.disabled = true;
+        said.textContent = 'Uploading ' + f.name + '…';
+        N.sendFile('/records/evidence/upload?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(f.name), f).then(function (res) {
+          b.disabled = false;
+          if (res.status >= 400) { said.textContent = (res.body && res.body.error) || 'That didn’t work (' + res.status + ').'; return; }
+          said.textContent = 'Uploaded: it’s now the club’s copy of this link.';
+          load();
+        }, function (e) { b.disabled = false; said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+      });
+      var span = el('span', 'rec-upload');
+      span.appendChild(pick);
+      span.appendChild(b);
+      return span;
+    }
+
+    // every evidence link without a club copy, with the records (or proposals) that use it and
+    // why it couldn't be kept: each record can be edited here, or given an uploaded copy
+    function linksOf(r) {
+      return (r.url ? [{ url: r.url, copy: r.copy, copy_failed: r.copy_failed }] : []).concat(r.more || []);
+    }
+    function drawUncopied() {
+      var box = $('rec-ev-none');
+      if (!box) { return; }
+      box.textContent = '';
+      var by = {}, order = [];
+      function add(link, item) {
+        if (!link.url || link.copy) { return; }
+        if (!by[link.url]) { by[link.url] = { url: link.url, failed: link.copy_failed, items: [] }; order.push(link.url); }
+        by[link.url].items.push(item);
+      }
+      (data.book || []).forEach(function (r) { linksOf(r).forEach(function (l) { add(l, { record: r }); }); });
+      (data.proposals || []).forEach(function (c) {
+        var u = c.evidence && c.evidence.url;
+        if (u) { add({ url: u, copy: c.copy, copy_failed: c.copy_failed }, { proposal: c }); }
+      });
+      if (!order.length) { box.appendChild(el('p', 'mem-help', 'Every evidence link has a club copy.')); return; }
+      box.appendChild(el('p', 'mem-help', plural(order.length, 'link has', 'links have') + ' no club copy. ' +
+        'Edit the record to link one event’s results instead, or upload a copy saved from your browser.'));
+      var ul = el('ul', 'rec-ev-none');
+      order.forEach(function (u) {
+        var g = by[u];
+        var li = el('li', 'rec-ev-none__link');
+        var a = el('a', null, u);
+        a.href = u;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        li.appendChild(a);
+        li.appendChild(el('p', 'rec-ev-none__why', g.failed ? 'Couldn’t be kept: ' + g.failed.error + '.' : 'Not tried yet.'));
+        var said = el('p', 'access-status');
+        said.setAttribute('role', 'status');
+        var recs = el('ul', 'rec-ev-none__recs');
+        g.items.forEach(function (it) {
+          var x = el('li');
+          if (it.record) {
+            var r = it.record;
+            x.appendChild(doc.createTextNode('Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ': ' + (r.mark || r.performance) +
+              (whoHolds(r) ? ', ' + whoHolds(r) : '') + ', ' + prettyDate(r.date) + (r.until ? ' (an earlier record)' : '') + ' '));
+            var holder = el('div');
+            var eb = button('Edit', 'btn btn--ghost btn--sm', function () {
+              if (holder.firstChild) { holder.textContent = ''; eb.textContent = 'Edit'; return; }
+              eb.textContent = 'Cancel';
+              editor(r, holder, function () { holder.textContent = ''; eb.textContent = 'Edit'; eb.focus(); });
+            });
+            x.appendChild(eb);
+            x.appendChild(holder);
+          } else {
+            var c = it.proposal;
+            x.appendChild(doc.createTextNode('A proposal: grade ' + c.grade + ' ' + c.gender + ' ' + c.event + ': ' + c.mark +
+              ', ' + prettyDate(c.date)));
+          }
+          recs.appendChild(x);
+        });
+        li.appendChild(recs);
+        li.appendChild(uploadButton(u, said, false));
+        li.appendChild(said);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+
+    // the evidence copies (administrators): how many are kept, serving them on the records page,
+    // and keeping the missing ones, a few at a time
+    function drawEvidence() {
+      var ev = (data && data.evidence) || { links: 0, kept: 0, failed: 0, missing: 0, size: 0, serve: 'links' };
+      var sum = $('rec-ev-sum');
+      if (!sum) { return; }
+      sum.textContent = ev.links ?
+        ev.kept + ' of ' + ev.links + ' evidence link' + (ev.links === 1 ? '' : 's') + ' have a club copy (' + sizeText(ev.size) + ')' +
+        (ev.missing ? '; ' + ev.missing + ' still to keep' + (ev.failed ? ', ' + ev.failed + ' of which couldn’t be kept last time' : '') : '') + '.' :
+        'No record or open proposal has an evidence link yet.';
+      $('rec-ev-serve').checked = ev.serve === 'copies';
+      $('rec-ev-missing').disabled = !ev.missing;
+    }
+    function setUpEvidence() {
+      var serve = $('rec-ev-serve');
+      if (!serve) { return; }
+      $('rec-ev-save').addEventListener('click', function () {
+        send('/records/evidence', { action: 'serve', serve: serve.checked ? 'copies' : 'links', why: $('rec-ev-why').value },
+          $('rec-ev-status'), function () {
+            $('rec-ev-status').textContent = serve.checked ?
+              'Saved: the records page links every record with a club copy to it, within five minutes.' :
+              'Saved: the records page links the original evidence again (except records set to serve their copy), within five minutes.';
+            load();
+          });
+      });
+      var go = $('rec-ev-missing'), said = $('rec-ev-progress');
+      go.addEventListener('click', function () {
+        // the server starts the run and gives back when, so a link that fails isn't tried again
+        var since = null, kept = 0, failed = [];
+        go.disabled = true;
+        function next() {
+          said.textContent = 'Keeping copies… ' + kept + ' kept so far' + (failed.length ? ', ' + failed.length + ' couldn’t be' : '') + '.';
+          N.send('/records/evidence', since ? { action: 'missing', since: since, limit: 4 } : { action: 'missing', limit: 4 }).then(function (r) {
+            if (r.status >= 400) { said.textContent = (r.body && r.body.error) || 'That didn’t work (' + r.status + ').'; go.disabled = false; return; }
+            since = r.body.since || since;
+            kept += r.body.kept.length;
+            failed = failed.concat(r.body.failed);
+            if (r.body.left && (r.body.kept.length || r.body.failed.length)) { next(); return; }
+            said.textContent = 'Done: ' + kept + ' cop' + (kept === 1 ? 'y' : 'ies') + ' kept' +
+              (failed.length ? '; ' + failed.length + ' couldn’t be:' : '.');
+            if (failed.length) {
+              var ul = el('ul', 'rec-ev-failed');
+              failed.forEach(function (f) {
+                var li = el('li');
+                var a = el('a', null, f.url);
+                a.href = f.url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                li.appendChild(a);
+                li.appendChild(doc.createTextNode(': ' + (f.error || 'not kept')));
+                ul.appendChild(li);
+              });
+              said.appendChild(ul);
+            }
+            load();
+          }, function (e) { said.textContent = e.message || 'The club’s server couldn’t be reached.'; go.disabled = false; });
+        }
+        next();
+      });
+    }
+
     // the editor (administrators)
     function editor(r, cell, close) {
       var box = el('div', 'rec-edit');
@@ -1357,6 +1596,48 @@
       box.appendChild(field('City and country', city));
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
       box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
+      box.appendChild(copyBox(r));
+      // other evidence links (a newspaper report, another results page): each kept like the main one
+      var MORE = 5;
+      var moreBox = el('div', 'rec-more');
+      moreBox.appendChild(el('p', 'rec-more__head', 'Other evidence links'));
+      var moreList = el('div', 'rec-more__list');
+      moreBox.appendChild(moreList);
+      var moreInputs = [], moreN = 0;
+      var addMore = button('Add another link', 'btn btn--ghost btn--sm', function () {
+        var i = moreRow({ url: '' });
+        i.focus();
+      });
+      function moreRow(link) {
+        var row = el('div', 'rec-more__row');
+        var inp = input('ed-more-' + r.id + '-' + (moreN++), 'url', { value: link.url || '', maxlength: '500', placeholder: 'https://' });
+        row.appendChild(field('Link', inp, 'records-field records-field--grow'));
+        row.appendChild(button('Remove', 'btn btn--ghost btn--sm rec-more__remove', function () {
+          row.parentNode.removeChild(row);
+          moreInputs = moreInputs.filter(function (x) { return x !== inp; });
+          addMore.disabled = moreInputs.length >= MORE;
+          addMore.focus();
+        }));
+        if (link.url) { row.appendChild(copyBox(link)); }
+        moreList.appendChild(row);
+        moreInputs.push(inp);
+        addMore.disabled = moreInputs.length >= MORE;
+        return inp;
+      }
+      (r.more || []).forEach(moreRow);
+      moreBox.appendChild(addMore);
+      box.appendChild(moreBox);
+      var moreWas = (r.more || []).map(function (m) { return m.url; }).join('\n');
+      var serveCopy = null;
+      if (r.copy) {
+        serveCopy = input('ed-serve-' + r.id, 'checkbox');
+        serveCopy.checked = !!r.serve_copy;
+        var sl = el('label', 'rec-check rec-edit__serve');
+        sl.appendChild(serveCopy);
+        sl.appendChild(doc.createTextNode(' Link the records page to the club’s copy, not the original' +
+          (data.evidence && data.evidence.serve === 'copies' ? ' (every record’s copy is served now anyway)' : '')));
+        box.appendChild(sl);
+      }
       var team = null;
       if (r.relay) {
         team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
@@ -1372,11 +1653,15 @@
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
       box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
       var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
       box.appendChild(button('Save the changes', 'btn btn--sm', function () {
         var set = {};
         if (mark.value.trim() !== markWas) { set.mark = mark.value.trim(); }
         if (wind.value.trim() !== windWas) { set.wind = wind.value.trim(); }
         if (url.value.trim() !== (r.url || '')) { set.url = url.value.trim(); }
+        var more = moreInputs.map(function (i) { return i.value.trim(); }).filter(Boolean);
+        if (more.join('\n') !== moreWas) { set.more = more; }
+        if (serveCopy && serveCopy.checked !== !!r.serve_copy) { set.serve_copy = serveCopy.checked; }
         if (date.value !== r.date) { set.date = date.value; }
         if (meet.value.trim() !== (r.meeting || '')) { set.meeting = meet.value.trim(); }
         if (loc.value.trim() !== (r.location || '')) { set.location = loc.value.trim(); }
@@ -1384,7 +1669,7 @@
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
         var body = { set: set, why: why.value };
         if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
-        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });
+        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); }, box);
       }));
       box.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
       // deleting: a reason, and a tick to say they mean it, before the button works
@@ -1404,18 +1689,31 @@
       var delSaid = el('p', 'access-status');
       delSaid.setAttribute('role', 'status');
       var go = button('Delete the record', 'btn btn--sm btn--danger', function () {
-        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); });
+        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); }, box);
       });
       var ready = function () { go.disabled = !(sure.checked && delWhy.value.trim()); };
       sure.addEventListener('change', ready);
       delWhy.addEventListener('input', ready);
       ready();
       del.appendChild(go);
+      // Cancel closes the delete panel and forgets the reason and the tick
+      del.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
+        del.hidden = true;
+        delWhy.value = '';
+        sure.checked = false;
+        delSaid.textContent = '';
+        ready();
+        delOpen.setAttribute('aria-expanded', 'false');
+        delOpen.focus();
+      }));
       del.appendChild(delSaid);
-      var delOpen = button('Delete this record…', 'btn btn--ghost btn--sm rec-delete__open', function () {
-        del.hidden = !del.hidden;
-        if (!del.hidden) { delWhy.focus(); }
+      var delOpen = button('Delete', 'btn btn--danger btn--sm rec-delete__open', function () {
+        del.hidden = false;
+        delOpen.setAttribute('aria-expanded', 'true');
+        delWhy.focus();
       });
+      delOpen.setAttribute('aria-label', 'Delete this record');
+      delOpen.setAttribute('aria-expanded', 'false');
       box.appendChild(delOpen);
       box.appendChild(del);
       box.appendChild(said);
@@ -1458,6 +1756,7 @@
       $('rec-book-admin').hidden = !canEdit();
       $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
       $('rec-book-waiting').addEventListener('change', function () { showWaiting($('rec-book-waiting').checked); });
+      $('rec-book-windy').addEventListener('change', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
       try {
         var kept = win.localStorage.getItem('ncan-records-book-per');
@@ -1476,6 +1775,7 @@
           $('rec-names-status').textContent = 'Saved: the records page shows the new style within five minutes.';
         });
       });
+      setUpEvidence();
       drawBook();
       drawPlaces();
     }
@@ -1568,7 +1868,7 @@
         $('rec-main').hidden = false;
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
-        if (canEdit()) { drawChanges(); }
+        if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); }
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 
@@ -1599,7 +1899,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));

@@ -4742,8 +4742,25 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table__act button + button { margin-left: .6rem; }
 .rec-mark { white-space: nowrap; }
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
+.rec-mark__copy { font-size: .8em; color: var(--text-soft); }
+.rec-upload { display: inline-block; margin-left: .4rem; }
+.rec-more { margin: .6rem 0; padding: .6rem .8rem; border-left: 3px solid var(--line); }
+.rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
+.rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
+.rec-more__row .rec-copy { flex-basis: 100%; }
+ul.rec-ev-none { list-style: none; padding: 0; margin: .5rem 0 1rem; }
+.rec-ev-none__link { padding: .6rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.rec-ev-none__why { margin: .2rem 0; color: var(--text-soft); font-size: .92em; }
+ul.rec-ev-none__recs { margin: .3rem 0 .4rem 1.1rem; padding: 0; }
+ul.rec-ev-none__recs li { margin: .2rem 0; }
+.records-source--more { font-size: .8em; margin-left: .15rem; }
+.rec-copy { flex-basis: 100%; }
+.rec-copy .mem-help { margin: 0 0 .4rem; }
+.rec-edit__serve { flex-basis: 100%; }
+.rec-ev-failed { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .9em; overflow-wrap: anywhere; }
 .rec-mark__tie { display: inline-block; padding: 0 .4rem; border-radius: 999px; background: var(--surface-tint); color: var(--accent);
   font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }
+.rec-mark__windy { background: var(--surface-warm); color: var(--warn); }
 .rec-tl__tag--tie { color: var(--accent); }
 /* a tie: its records sit together, joined by a green bar, with the event named once */
 .rec-book-table tr.is-tie > td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
@@ -4763,7 +4780,8 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-same p { margin: 0 0 .5rem; }
 .btn--danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn--danger:disabled { opacity: .45; cursor: not-allowed; }
-.rec-delete__open { color: var(--danger); margin-left: auto; }
+.rec-delete__open { margin-left: auto; }
+.rec-delete__open.btn--danger, .rec-delete__open.btn--danger:hover { background: #a33a3a; border-color: #a33a3a; color: #fff; }
 .rec-delete { flex-basis: 100%; margin-top: .6rem; padding: .7rem .9rem; border-left: 4px solid var(--danger); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
 .rec-delete__warn { margin: 0 0 .5rem; color: var(--danger); font-weight: 600; }
 .rec-delete .rec-check { display: block; margin: .3rem 0 .6rem; }
