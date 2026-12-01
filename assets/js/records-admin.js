@@ -230,6 +230,17 @@
   }
 
   function placeText(x) { return [x.location, x.city].filter(Boolean).join(', '); }
+  // the record book's Meeting column: the meeting, then its place, without saying a
+  // name twice (a meeting named after its ground, "Rawhiti Domain, Rawhiti Domain")
+  function meetingPlace(x) {
+    var seen = {};
+    return [x.meeting, x.location, x.city].filter(function (w) {
+      var k = String(w || '').trim().toLowerCase();
+      if (!k || seen[k]) { return false; }
+      seen[k] = true;
+      return true;
+    }).join(', ');
+  }
 
   // the places a claim can choose from: {location: its city, when only one is known}
   function placeChoices(places) {
@@ -722,7 +733,7 @@
       { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return whoHolds(r); } },
       { key: 'date', head: 'Date', cmp: byText(function (r) { return r.date; }), cell: function (r) { return prettyDate(r.date); }, dir: -1 },
       { key: 'meeting', head: 'Meeting', cmp: byText(function (r) { return r.meeting; }),
-        cell: function (r) { return [r.meeting, placeText(r)].filter(Boolean).join(', '); } }
+        cell: meetingPlace }
     ];
     // the mark, linked to its evidence when the club holds one, with the wind when recorded
     function markCell(r) {
@@ -1318,6 +1329,8 @@
       box.appendChild(field('Mark', mark));
       box.appendChild(field('Wind', wind));
       box.appendChild(field('Date', date));
+      var meet = input('ed-meet-' + r.id, 'text', { value: r.meeting || '', maxlength: '120' });
+      box.appendChild(field('Meeting', meet, 'records-field records-field--grow'));
       var loc = input('ed-loc-' + r.id, 'text', { value: r.location || '', maxlength: '80', list: 'claim-places' });
       var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80' });
       box.appendChild(field('Location', loc));
@@ -1345,6 +1358,7 @@
         if (wind.value.trim() !== windWas) { set.wind = wind.value.trim(); }
         if (url.value.trim() !== (r.url || '')) { set.url = url.value.trim(); }
         if (date.value !== r.date) { set.date = date.value; }
+        if (meet.value.trim() !== (r.meeting || '')) { set.meeting = meet.value.trim(); }
         if (loc.value.trim() !== (r.location || '')) { set.location = loc.value.trim(); }
         if (city.value.trim() !== (r.city || '')) { set.city = city.value.trim(); }
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
@@ -1557,6 +1571,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));

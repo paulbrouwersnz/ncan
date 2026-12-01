@@ -216,3 +216,9 @@ test('dragging a proposal onto a record: the note proposed, and what changes', (
   assert.deepEqual(ch.rows.map((x) => x[0]), ['Mark', 'Held by', 'Date', 'Meeting', 'Evidence']);
   assert.equal(A.replaceChanges(Object.assign({}, p, { holders: [{ first_name: 'Sam', surname: 'Coker' }] }), r).sameAthlete, false);
 });
+
+test('the record book Meeting column says a name once', () => {
+  assert.equal(A.meetingPlace({ meeting: 'Rawhiti Domain', location: 'Rawhiti Domain', city: 'Christchurch' }), 'Rawhiti Domain, Christchurch');
+  assert.equal(A.meetingPlace({ meeting: 'Canterbury Champs', location: 'Ngā Puna Wai', city: 'Christchurch' }), 'Canterbury Champs, Ngā Puna Wai, Christchurch');
+  assert.equal(A.meetingPlace({ meeting: 'Rawhiti Domain', city: 'Christchurch' }), 'Rawhiti Domain, Christchurch');
+});
