@@ -1503,6 +1503,53 @@ table.schedule.champs-table { min-width: 0; }
 .ath-season-now__title { font-size: 1.1rem; margin: 0; }
 .ath-season-now__line { margin: .2rem 0 .8rem; color: var(--text-soft); }
 .ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
+/* the athlete's club records (record-entries.js): held now, proposed, held before */
+.ath-records { max-width: 40rem; margin-top: 1.8rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
+.ath-records[hidden] { display: none; }
+.ath-records__title { font-size: 1.25rem; margin: 0; }
+.ath-records__meta { margin: .2rem 0 .8rem; color: var(--text-soft); }
+.ath-records__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ath-records__table thead th {
+  font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-soft); padding-bottom: .4rem;
+}
+.ath-records__table th, .ath-records__table td { text-align: left; vertical-align: top; padding: .55rem .9rem .55rem 0; }
+.ath-records__table th:last-child, .ath-records__table td:last-child { padding-right: 0; }
+.ath-records__group { border-top: 1px solid var(--line); }
+.ath-records__row--earlier th, .ath-records__row--earlier td { padding-top: 0; font-size: .92rem; color: var(--text-soft); }
+.ath-records__event { font-weight: 400; }
+.ath-records__name { display: block; font-weight: 700; }
+.ath-records__sub { display: block; color: var(--text-soft); font-size: .86rem; line-height: 1.35; }
+.ath-records__mark { white-space: nowrap; font-weight: 700; }
+.ath-records__row--earlier .ath-records__mark { font-weight: 600; }
+.ath-records__joint {
+  margin-left: .4rem; font-size: .72rem; font-weight: 700; padding: .05rem .4rem; border-radius: 1rem;
+  border: 1px solid var(--link); color: var(--link);
+}
+.ath-records__chip { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1rem .55rem; border-radius: 1rem; white-space: nowrap; }
+/* fixed colours, so the chips read in dark mode too */
+.ath-records__chip--current { background: #12684D; color: #fff; }
+.ath-records__chip--former { background: #e4ebe7; color: #29463a; }
+.ath-records__chip--proposed { background: #f2c230; color: #3a2c00; }
+/* phones: event and mark on one line, then where it was set, then its status */
+@media (max-width: 34rem) {
+  .ath-records { padding: 1rem; }
+  .ath-records__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ath-records__table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; padding: .55rem 0; }
+  .ath-records__table .ath-records__row--earlier { padding-top: 0; }
+  .ath-records__table th, .ath-records__table td { padding: 0; }
+  .ath-records__event { grid-column: 1; grid-row: 1; }
+  .ath-records__mark { grid-column: 2; grid-row: 1; text-align: right; }
+  .ath-records__set, .ath-records__status { grid-column: 1 / -1; }
+  .ath-records__status .ath-records__sub { display: inline; }
+  .ath-records__chip + .ath-records__sub { margin-left: .4rem; }
+  .ath-records__set .ath-records__sub { display: inline; }
+  .ath-records__set .ath-records__sub::before { content: ", "; }
+}
+/* a result's club record chip: fixed colours, so white on green reads in dark mode too */
+.champs-tag.ath-record--current { background: #12684D; color: #fff; }
+.champs-tag.ath-record--former { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px currentColor; }
+.champs-tag.ath-record--proposed { background: #FFF4D6; color: #5c4400; }
 .ath-elsewhere[hidden] { display: none; }
 /* Seasons */
 .ath-chart.is-more { display: none; }

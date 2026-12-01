@@ -28,6 +28,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var athlete = null;
+  var recordChips = {};   // {date|event|source: the chip for a result that set a club record}
   // seasons on the charts (assets/js/athlete-seasons.js); the page still works without it
   var SEASONS = window.NCANSeasons || null;
   var SEASONS_ON = true;     // "Show seasons": winter bands and season names; kept on the device
@@ -2488,6 +2489,13 @@
           else if (isNewPb(r)) { td.appendChild(text('span', 'champs-tag champs-tag--next ath-badge ath-badge--newpb', 'New personal best')); }
           else if (sbs[pbKey(r) + '|' + r.season] === r) { td.appendChild(text('span', 'champs-tag ath-badge', 'Season best')); }
           if (qualified(r)) { td.appendChild(text('span', 'champs-tag ath-badge', 'Qualified')); }
+          // the result that set a club record (or is proposed as one)
+          var rc = recordChips[window.NCANRecordEntries ? NCANRecordEntries.key(r.date, r.event, r.source) : ''];
+          if (rc) {
+            var chip = text('span', 'champs-tag ath-badge ath-record ath-record--' + rc.state, rc.text);
+            chip.title = rc.title;
+            td.appendChild(chip);
+          }
         }
         // every wind reading is a tag; one over +2.0 m/s is outlined, like the
         // wind-assisted points on the charts
@@ -2951,7 +2959,7 @@
   function todayIso() { return isoOf(new Date()); }
   function thisSeason() { return SEASONS ? SEASONS.seasonOf(todayIso()) : ''; }
   function seasonName(season) { return season; }
-  // "6 meetings · 14 events · 3 new PBs · 4 races"
+  // "6 meetings · 14 events · 3 new PBs · 4 cross country and road races"
   function seasonCounts(season) {
     var inIt = function (r) { return seasonKey(r) === season; };
     var track = (athlete.everything || []).filter(inIt), races = (athlete.offTrack || []).filter(inIt);
@@ -2959,7 +2967,7 @@
     track.concat(races).forEach(function (r) { meets[r.date + r.meeting] = 1; });
     var n = function (k, one, more) { return k ? k + ' ' + (k === 1 ? one : more) : ''; };
     return [n(Object.keys(meets).length, 'meeting', 'meetings'), n(byEvent(track).length, 'event', 'events'),
-      n(newPb.filter(inIt).length, 'new PB', 'new PBs'), n(races.length, 'race', 'races')].filter(Boolean).join(' · ');
+      n(newPb.filter(inIt).length, 'new PB', 'new PBs'), n(races.length, 'cross country and road race', 'cross country and road races')].filter(Boolean).join(' · ');
   }
   function canCard(season) {
     var inIt = function (r) { return seasonKey(r) === season; };
@@ -3033,8 +3041,10 @@
       li.appendChild(document.createTextNode(': the club’s championship results and placings'));
       links.appendChild(li);
     }
-    // club records the athlete holds now (the API lists them: club_records)
-    var held = athlete.club_records || [];
+    renderRecords();
+    // club records the athlete holds now (the API lists them: club_records), from an API
+    // that doesn't list them all yet (club_record_entries): the Records block does then
+    var held = athlete.club_record_entries ? [] : athlete.club_records || [];
     if (held.length) {
       var lr = text('li');
       var a3 = text('a', null, held.length === 1 ? 'A club record' : held.length + ' club records');
@@ -3046,6 +3056,89 @@
       links.appendChild(lr);
     }
     links.hidden = !links.children.length;
+  }
+
+  /* Club records ------------------------------------------------------------ */
+
+  /* The club records the athlete holds, held before, and (for whoever the committee's
+     setting allows) has had proposed: one entry for each run of their own records in an
+     event, its best mark first and the earlier ones under it (record-entries.js). */
+  function renderRecords() {
+    var box = $('ov-records');
+    if (!box) { return; }
+    box.textContent = '';
+    var entries = athlete.club_record_entries || [];
+    box.hidden = !entries.length || !window.NCANRecordEntries;
+    if (box.hidden) { return; }
+    var R = NCANRecordEntries;
+    var count = function (state) { return entries.filter(function (e) { return e.state === state; }).length; };
+    box.appendChild(text('h3', 'ath-records__title', 'Club records'));
+    box.appendChild(text('p', 'ath-records__meta', [
+      count('current') ? count('current') + ' held now' : '',
+      count('former') ? count('former') + ' held before' : '',
+      count('proposed') ? count('proposed') + ' proposed' : ''].filter(Boolean).join(' \u00b7 ')));
+    var table = text('table', 'ath-records__table');
+    var head = text('tr');
+    ['Event', 'Mark', 'Set', 'Status'].forEach(function (h) {
+      var th = text('th', null, h);
+      th.scope = 'col';
+      head.appendChild(th);
+    });
+    var thead = text('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var CHIP = { current: 'Club record', former: 'Former record', proposed: 'Proposed' };
+    var markCell = function (m, joint) {
+      var td = text('td', 'ath-records__mark');
+      var mark = m.result && m.result.source ? text('a', null, m.performance) : text('span', null, m.performance);
+      if (mark.tagName === 'A') {
+        mark.href = m.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official result';
+      }
+      td.appendChild(mark);
+      if (joint) { td.appendChild(text('span', 'ath-records__joint', 'Joint')); }
+      return td;
+    };
+    var setCell = function (m) {
+      var td = text('td', 'ath-records__set');
+      td.appendChild(text('span', null, m.date ? longDate(m.date) : ''));
+      if (m.meeting) { td.appendChild(text('span', 'ath-records__sub', m.meeting)); }
+      return td;
+    };
+    entries.forEach(function (e) {
+      var group = text('tbody', 'ath-records__group ath-records__group--' + e.state);
+      var best = e.marks[0];
+      var tr = text('tr', 'ath-records__row');
+      var ev = text('th', 'ath-records__event');
+      ev.scope = 'row';
+      ev.appendChild(text('span', 'ath-records__name', e.event || ''));
+      ev.appendChild(text('span', 'ath-records__sub', 'Grade ' + e.grade + ' ' + (e.gender || '')));
+      tr.appendChild(ev);
+      tr.appendChild(markCell(best, e.joint));
+      tr.appendChild(setCell(best));
+      var st = text('td', 'ath-records__status');
+      st.appendChild(text('span', 'ath-records__chip ath-records__chip--' + e.state, CHIP[e.state] || ''));
+      // the status line without its opening words: "since Nov 2024", "set 3 times, 2019-2024"
+      var said = R.label(e).replace(/^Club record,? ?/, '').replace(/^Record proposed:? ?/, '');
+      if (said) { st.appendChild(text('span', 'ath-records__sub', said.charAt(0).toUpperCase() + said.slice(1))); }
+      tr.appendChild(st);
+      group.appendChild(tr);
+      // the athlete's earlier marks in this run of records, under it
+      e.marks.slice(1).forEach(function (m) {
+        var er = text('tr', 'ath-records__row ath-records__row--earlier');
+        var lead = text('th', 'ath-records__event');
+        lead.scope = 'row';
+        lead.appendChild(text('span', 'ath-records__sub', 'Earlier mark'));
+        er.appendChild(lead);
+        er.appendChild(markCell(m, false));
+        er.appendChild(setCell(m));
+        var until = text('td', 'ath-records__status');
+        if (m.until) { until.appendChild(text('span', 'ath-records__sub', 'Until ' + longDate(m.until))); }
+        er.appendChild(until);
+        group.appendChild(er);
+      });
+      table.appendChild(group);
+    });
+    box.appendChild(table);
   }
 
   /* Seasons ----------------------------------------------------------------- */
@@ -3271,6 +3364,7 @@
       // Odd distances run only at October's opening meetings (145m, 600m...) are
       // hidden unless asked for; the choice is kept on this device.
       athlete.everything = json.results;
+      recordChips = window.NCANRecordEntries ? NCANRecordEntries.chips(json.club_record_entries) : {};
       findNewPbs(json.results);
       // the spread switch, only for an athlete with more than one mark in an event on a day
       var days = {};
