@@ -785,7 +785,10 @@
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
-      var col = BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
+      // 'waiting': by how many proposals wait in each event (the badge in the last heading)
+      var col = bookSort.key === 'waiting'
+        ? { cmp: function (a, b) { return (waiting[keyOf(a)] || 0) - (waiting[keyOf(b)] || 0); } }
+        : BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
       shown.sort(function (a, b) {
         return (bookSort.waitingFirst ? (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) : 0) ||
           col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
@@ -834,9 +837,35 @@
         th.appendChild(sb);
         head.appendChild(th);
       });
-      var last = el('th');
+      var last = el('th', 'rec-book__waiting-head');
       last.scope = 'col';
-      last.appendChild(el('span', 'visually-hidden', 'History'));
+      if (open) {
+        // the proposals waiting, in all; choosing it sorts by how many wait in each event
+        var onW = bookSort.key === 'waiting' && !bookSort.waitingFirst;
+        if (onW) { last.setAttribute('aria-sort', bookSort.dir > 0 ? 'ascending' : 'descending'); }
+        var wb = el('button', 'ath-sort rec-sort-waiting' + (onW ? ' is-active' : ''));
+        wb.type = 'button';
+        wb.title = 'Sort by the number of proposals waiting';
+        wb.appendChild(el('span', 'visually-hidden', 'History. ' + plural(open, 'proposal', 'proposals') +
+          ' waiting: sort by the number in each event'));
+        var badge = el('span', 'rec-badge rec-badge--head', String(open));
+        badge.setAttribute('aria-hidden', 'true');
+        wb.appendChild(badge);
+        var arrow = el('span', 'ath-sort__arrow', onW ? (bookSort.dir > 0 ? '▲' : '▼') : '↕');
+        arrow.setAttribute('aria-hidden', 'true');
+        wb.appendChild(arrow);
+        wb.addEventListener('click', function () {
+          if (onW) { bookSort.dir = -bookSort.dir; } else { bookSort.key = 'waiting'; bookSort.dir = -1; }
+          bookSort.waitingFirst = false;
+          bookPage = 0;
+          drawBook();
+          var again = wrap.querySelector('.rec-sort-waiting');
+          if (again) { again.focus(); }
+        });
+        last.appendChild(wb);
+      } else {
+        last.appendChild(el('span', 'visually-hidden', 'History'));
+      }
       head.appendChild(last);
       var thead = el('thead');
       thead.appendChild(head);

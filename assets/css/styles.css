@@ -5544,3 +5544,7 @@ table.schedule.recap-names { min-width: 0; }
 .rec-change__list { margin: .2rem 0 .5rem; padding-left: 1.2rem; font-size: .9rem; }
 .rec-change__row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .rec-change__confirm { margin-top: .5rem; padding: .6rem .8rem; border-radius: .5rem; background: var(--surface-warm); }
+
+/* the record book's last heading: all the proposals waiting, a button that sorts by them */
+.rec-book__waiting-head { text-align: center; }
+.rec-badge.rec-badge--head { position: static; min-width: 1.7rem; height: 1.5rem; font-size: .8rem; border-color: transparent; letter-spacing: 0; }
