@@ -1142,6 +1142,7 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
 }
 .records-field select,
 .records-field input,
+.records-field textarea,
 .sc__select {
   font: inherit;
   font-size: .95rem;
@@ -1154,6 +1155,7 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
   width: 100%;
 }
 .records-field input { min-width: 0; }
+.records-field textarea { min-width: 0; display: block; line-height: 1.5; resize: vertical; }
 /* the site's own arrow, set in from the edge (the browser's sits hard against it) */
 .records-field select,
 .sc__select {
@@ -1167,7 +1169,8 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
   cursor: pointer;
 }
 .records-field select:focus-visible,
-.records-field input:focus-visible {
+.records-field input:focus-visible,
+.records-field textarea:focus-visible {
   outline: 3px solid var(--yellow-500);
   outline-offset: 1px;
   border-color: var(--accent);
@@ -4776,7 +4779,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-found__list { display: flex; flex-wrap: wrap; gap: .5rem; }
 .rec-found__pick { text-align: left; }
 .rec-claim__note { flex-basis: 100%; }
-.rec-claim__note textarea { width: 100%; max-width: 40rem; font: inherit; }
+.rec-claim__note textarea { width: 100%; max-width: 40rem; }
 .rec-leg { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: flex-end; }
 .rec-leg .records-field { margin: 0; }
 .rec-leg__n { flex: 0 0 5.5rem; padding-bottom: .55rem; font-weight: 700; color: var(--heading); font-size: .9rem; }
@@ -4820,15 +4823,34 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
 .rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
 .rec-more__row .rec-copy { flex-basis: 100%; }
-ul.rec-ev-none { list-style: none; padding: 0; margin: .5rem 0 1rem; }
-.rec-ev-none__link { padding: .6rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.rec-ev-none__why { margin: .2rem 0; color: var(--text-soft); font-size: .92em; }
-ul.rec-ev-none__recs { margin: .3rem 0 .4rem 1.1rem; padding: 0; }
-ul.rec-ev-none__recs li { margin: .2rem 0; }
 .records-source--more { font-size: .8em; margin-left: .15rem; }
 .rec-copy { flex-basis: 100%; }
 .rec-copy .mem-help { margin: 0 0 .4rem; }
 .rec-edit__serve { flex-basis: 100%; }
+/* records admin: evidence copies */
+.mem-help.rec-ev-intro { margin: 0 0 .8rem; }
+.rec-ev-help { margin: 0 0 1.4rem; }
+.rec-ev-bar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: 0 0 .4rem; }
+.rec-ev-bar__sum { margin: 0; flex: 1 1 18rem; }
+.rec-ev-serve { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1.1rem 1rem; margin: 1.2rem 0 2rem; max-width: 46rem; }
+.rec-ev-serve legend { padding: 0 .4rem; font-weight: 700; color: var(--heading); }
+.rec-ev-serve__row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; margin-top: .9rem; }
+.rec-ev-serve__row .records-field { margin: 0; }
+.rec-ev-serve .access-status:empty { display: none; }
+.rec-ev-none__head { margin-top: 0; }
+.rec-ev-table { margin: .6rem 0 0; }
+.rec-ev-table td { vertical-align: top; }
+.rec-ev-table__link { overflow-wrap: anywhere; min-width: 14rem; }
+.rec-ev-table__link a b { display: block; }
+.rec-ev-table__path { display: block; font-size: .88em; color: var(--text-soft); }
+.rec-ev-table__why { margin: .3rem 0 0; font-size: .88em; color: var(--text-soft); }
+.rec-ev-table__why.is-failed { color: var(--warn); }
+.rec-ev-table__item { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; margin: 0 0 .35rem; }
+.rec-ev-table__item:last-child { margin-bottom: 0; }
+.rec-ev-table__act { white-space: nowrap; }
+.rec-ev-table__act .access-status { white-space: normal; margin: .3rem 0 0; }
+.rec-ev-table__act .access-status:empty { display: none; }
+.rec-ev-table tr.is-editing > td { background: var(--surface-tint); }
 .rec-ev-failed { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .9em; overflow-wrap: anywhere; }
 .rec-mark__tie { display: inline-block; padding: 0 .4rem; border-radius: 999px; background: var(--surface-tint); color: var(--accent);
   font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }

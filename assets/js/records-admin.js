@@ -1553,6 +1553,15 @@
     function linksOf(r) {
       return (r.url ? [{ url: r.url, copy: r.copy, copy_failed: r.copy_failed }] : []).concat(r.more || []);
     }
+    var evPage = 0, EV_PER = 10;
+    // a long link, shortened for the table: its site, then the end of its path
+    function shortLink(u) {
+      var m = /^https?:\/\/(?:www\.)?([^\/?#]+)(.*)$/.exec(u);
+      if (!m) { return { site: u, rest: '' }; }
+      var rest = m[2] || '';
+      if (rest.length > 42) { rest = '…' + rest.slice(-40); }
+      return { site: m[1], rest: rest };
+    }
     function drawUncopied() {
       var box = $('rec-ev-none');
       if (!box) { return; }
@@ -1564,53 +1573,108 @@
         by[link.url].items.push(item);
       }
       (data.book || []).forEach(function (r) { linksOf(r).forEach(function (l) { add(l, { record: r }); }); });
-      (data.proposals || []).forEach(function (c) {
+      // open proposals only, as the count above has it
+      (data.proposals || []).filter(isOpen).forEach(function (c) {
         var u = c.evidence && c.evidence.url;
         if (u) { add({ url: u, copy: c.copy, copy_failed: c.copy_failed }, { proposal: c }); }
       });
       if (!order.length) { box.appendChild(el('p', 'mem-help', 'Every evidence link has a club copy.')); return; }
       box.appendChild(el('p', 'mem-help', plural(order.length, 'link has', 'links have') + ' no club copy. ' +
-        'Edit the record to link one event’s results instead, or upload a copy saved from your browser.'));
-      var ul = el('ul', 'rec-ev-none');
-      order.forEach(function (u) {
-        var g = by[u];
-        var li = el('li', 'rec-ev-none__link');
-        var a = el('a', null, u);
+        'Edit a record to link one event’s results instead, or upload a copy saved from your browser.'));
+      var pages = Math.ceil(order.length / EV_PER);
+      evPage = Math.max(0, Math.min(evPage, pages - 1));
+      var from = evPage * EV_PER, page = order.slice(from, from + EV_PER);
+      var wrap = el('div', 'table-wrap rec-ev-table');
+      var table = el('table', 'schedule');
+      table.setAttribute('aria-label', 'Links without a club copy');
+      var head = el('tr');
+      ['Evidence link', 'Used by', 'Copy'].forEach(function (h) { head.appendChild(el('th', null, h)); });
+      var thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = el('tbody');
+      page.forEach(function (u) {
+        var g = by[u], tr = el('tr');
+        var link = el('td', 'rec-ev-table__link');
+        link.setAttribute('data-label', 'Evidence link');
+        var sl = shortLink(u);
+        var a = el('a');
         a.href = u;
         a.target = '_blank';
         a.rel = 'noopener';
-        li.appendChild(a);
-        li.appendChild(el('p', 'rec-ev-none__why', g.failed ? 'Couldn’t be kept: ' + g.failed.error + '.' : 'Not tried yet.'));
-        var said = el('p', 'access-status');
-        said.setAttribute('role', 'status');
-        var recs = el('ul', 'rec-ev-none__recs');
+        a.title = u;
+        a.appendChild(el('b', null, sl.site));
+        if (sl.rest) { a.appendChild(el('span', 'rec-ev-table__path', sl.rest)); }
+        link.appendChild(a);
+        link.appendChild(el('p', 'rec-ev-table__why' + (g.failed ? ' is-failed' : ''),
+          g.failed ? 'Couldn’t be kept: ' + g.failed.error + '.' : 'Not tried yet.'));
+        tr.appendChild(link);
+        var used = el('td', 'rec-ev-table__used');
+        used.setAttribute('data-label', 'Used by');
+        var edits = [];
+        var edRow = el('tr', 'rec-book-table__edit');
+        edRow.hidden = true;
+        var edCell = el('td');
+        edCell.colSpan = 3;
+        edRow.appendChild(edCell);
+        var close = function () {
+          edCell.textContent = ''; edRow.hidden = true; tr.classList.remove('is-editing');
+          edits.forEach(function (x) { x.textContent = 'Edit'; });
+        };
+        var toggle = function (r, eb) {
+          var was = eb.textContent === 'Cancel';
+          close();
+          if (was) { eb.focus(); return; }
+          eb.textContent = 'Cancel';
+          edRow.hidden = false;
+          tr.classList.add('is-editing');
+          editor(r, edCell, function () { close(); eb.focus(); });
+        };
         g.items.forEach(function (it) {
-          var x = el('li');
+          var line = el('p', 'rec-ev-table__item');
           if (it.record) {
             var r = it.record;
-            x.appendChild(doc.createTextNode('Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ': ' + (r.mark || r.performance) +
-              (whoHolds(r) ? ', ' + whoHolds(r) : '') + ', ' + prettyDate(r.date) + (r.until ? ' (an earlier record)' : '') + ' '));
-            var holder = el('div');
-            var eb = button('Edit', 'btn btn--ghost btn--sm', function () {
-              if (holder.firstChild) { holder.textContent = ''; eb.textContent = 'Edit'; return; }
-              eb.textContent = 'Cancel';
-              editor(r, holder, function () { holder.textContent = ''; eb.textContent = 'Edit'; eb.focus(); });
-            });
-            x.appendChild(eb);
-            x.appendChild(holder);
+            line.appendChild(el('span', null, 'Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' · ' + (r.mark || r.performance) +
+              (whoHolds(r) ? ' · ' + whoHolds(r) : '') + ' · ' + prettyDate(r.date) + (r.until ? ' (an earlier record)' : '')));
+            var eb = button('Edit', 'btn btn--ghost btn--sm', function () { toggle(r, eb); });
+            eb.setAttribute('aria-label', 'Edit grade ' + r.grade + ' ' + r.gender + ' ' + r.event);
+            edits.push(eb);
+            line.appendChild(eb);
           } else {
             var c = it.proposal;
-            x.appendChild(doc.createTextNode('A proposal: grade ' + c.grade + ' ' + c.gender + ' ' + c.event + ': ' + c.mark +
-              ', ' + prettyDate(c.date)));
+            line.appendChild(el('span', null, 'Proposal: grade ' + c.grade + ' ' + c.gender + ' ' + c.event + ' · ' + c.mark +
+              ' · ' + prettyDate(c.date)));
           }
-          recs.appendChild(x);
+          used.appendChild(line);
         });
-        li.appendChild(recs);
-        li.appendChild(uploadButton(u, said, false));
-        li.appendChild(said);
-        ul.appendChild(li);
+        tr.appendChild(used);
+        var act = el('td', 'rec-ev-table__act');
+        act.setAttribute('data-label', 'Copy');
+        var said = el('p', 'access-status');
+        said.setAttribute('role', 'status');
+        act.appendChild(uploadButton(u, said, false));
+        act.appendChild(said);
+        tr.appendChild(act);
+        tbody.appendChild(tr);
+        // the record's editor opens in a row of its own under the link
+        tbody.appendChild(edRow);
       });
-      box.appendChild(ul);
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      box.appendChild(wrap);
+      if (pages > 1) {
+        var bar = el('div', 'rec-pager rec-pager--end');
+        var go = function (i) { evPage = i; drawUncopied(); $('rec-ev-none').scrollIntoView({ block: 'start' }); };
+        var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(evPage - 1); });
+        prev.disabled = evPage === 0;
+        var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(evPage + 1); });
+        next.disabled = evPage === pages - 1;
+        bar.appendChild(prev);
+        bar.appendChild(el('p', 'rec-pager__where', 'Links ' + (from + 1) + '–' + (from + page.length) + ' of ' + order.length +
+          ' (page ' + (evPage + 1) + ' of ' + pages + ')'));
+        bar.appendChild(next);
+        box.appendChild(bar);
+      }
     }
 
     // the evidence copies (administrators): how many are kept, serving them on the records page,
@@ -1620,7 +1684,7 @@
       var sum = $('rec-ev-sum');
       if (!sum) { return; }
       sum.textContent = ev.links ?
-        ev.kept + ' of ' + ev.links + ' evidence link' + (ev.links === 1 ? '' : 's') + ' have a club copy (' + sizeText(ev.size) + ')' +
+        ev.kept + ' of ' + ev.links + ' evidence link' + (ev.links === 1 ? '' : 's') + ' have a club copy' + (ev.kept ? ' (' + sizeText(ev.size) + ')' : '') +
         (ev.missing ? '; ' + ev.missing + ' still to keep' + (ev.failed ? ', ' + ev.failed + ' of which couldn’t be kept last time' : '') : '') + '.' :
         'No record or open proposal has an evidence link yet.';
       $('rec-ev-serve').checked = ev.serve === 'copies';
