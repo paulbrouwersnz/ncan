@@ -961,7 +961,7 @@
     /* 4. Names check */
     var namesBox = el('div');
     panes[3].appendChild(el('p', 'mem-help', 'Choose how athletes are named on the public page. First names suit most ' +
-      'meetings; where two athletes would read the same, more of the name is shown. Signed-in club staff always see full names.'));
+      'meetings; where two share a first name, the surname’s initial is added. Only “Full name” shows whole names. Signed-in club staff always see full names.'));
     var styleSet = el('fieldset', 'recap-namestyle');
     styleSet.appendChild(el('legend', null, 'Names on the public page'));
     var styleSaid = status('recap-namestyle__said');
