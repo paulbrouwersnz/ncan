@@ -202,3 +202,17 @@ test('the record book changes, in words', () => {
   assert.equal(A.versionNote({ note: '' }), 'No reason given');
   assert.deepEqual(A.undoneBy([{ version: 9 }, { version: 8 }, { version: 7 }], 8).map((h) => h.version), [9, 8]);
 });
+
+test('dragging a proposal onto a record: the note proposed, and what changes', () => {
+  const r = { id: 'r1', mark: '1.3', date: '2026-03-02', meeting: 'Canterbury Champs', location: 'Ngā Puna Wai', city: 'Christchurch',
+    holders: [{ recorded: 'A Druce' }] };
+  const p = { origin: 'results', mark: '1.30m', date: '2025-03-01', meeting: 'Canterbury Children\'s Championships 2025',
+    location: 'Ngā Puna Wai', city: 'Christchurch', holders: [{ first_name: 'Arlo', surname: 'Druce' }],
+    evidence: { url: 'https://results.example/2025.pdf' } };
+  assert.equal(A.replaceNote(p, r), 'Replaced with the collected result of 1 March 2025 (1.30m, Canterbury Children\'s ' +
+    'Championships 2025): the same performance, dated 2 March 2026 in the book.');
+  const ch = A.replaceChanges(p, r);
+  assert.equal(ch.sameAthlete, true);
+  assert.deepEqual(ch.rows.map((x) => x[0]), ['Mark', 'Held by', 'Date', 'Meeting', 'Evidence']);
+  assert.equal(A.replaceChanges(Object.assign({}, p, { holders: [{ first_name: 'Sam', surname: 'Coker' }] }), r).sameAthlete, false);
+});
