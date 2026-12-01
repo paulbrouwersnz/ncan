@@ -141,7 +141,7 @@
               <ul>
                 <li>Double-click a record (or press Enter on it) to edit it. Every edit asks why and is kept under <strong>Changes and undo</strong> below, where it can be undone.</li>
                 <li>When a proposal is the record itself with the book&rsquo;s details wrong (a date out, say), drag the proposal by its icon onto the current record. You&rsquo;ll see what will change and be asked for a note before anything is saved; the record keeps its ratification.</li>
-                <li>Link each holder to their athlete page under <strong>Athlete pages</strong>, below the table. A linked holder&rsquo;s name under <strong>Held by</strong> goes to their page. Unlink one in the record&rsquo;s editor.</li>
+                <li>Link each holder to their athlete page in the record&rsquo;s editor, so their records show on their page and beside the result that set them. Under each unlinked holder, the pages whose name, grade and gender fit are suggested, best first: choose one (or find another by name), check the note, and press <strong>Link</strong>. Nothing is linked until you do. Tick <strong>Only records with holders not linked to an athlete page</strong> to find them. Records proposed from the collected results come linked, and records from before the collected results begin (April 2022) link to the athlete only. A linked holder&rsquo;s name under <strong>Held by</strong> goes to their page; unlink one in the editor.</li>
               </ul>
             </div>
           </details>
@@ -151,11 +151,13 @@
             <p class="records-field"><label for="rec-book-per">Records per page</label><input type="number" id="rec-book-per" min="1" max="1000" step="5" value="25" inputmode="numeric"></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-waiting"> Only events with proposals waiting</label></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-windy"> Only wind-assisted records (over +2.0 m/s)</label></p>
+            <p class="rec-show__all" id="rec-book-unlinked-wrap" hidden><label><input type="checkbox" id="rec-book-unlinked"> Only records with holders not linked to an athlete page<span id="rec-book-unlinked-n"></span></label></p>
           </div>
           <p class="mem-help" id="rec-book-sum" role="status"></p>
           <div id="rec-changed"></div>
           <p class="access-status" id="rec-status" role="status"></p>
           <div class="table-wrap rec-book-table" id="rec-book-list"></div>
+          <datalist id="rec-athlete-names"></datalist>
 
           <div id="rec-book-admin" hidden>
           <h3>Places</h3>
@@ -180,13 +182,6 @@
             <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-proposed-save">Save</button></p>
           </div>
           <p class="access-status" id="rec-proposed-status" role="status"></p>
-
-          <h3>Athlete pages</h3>
-          <p class="mem-help">Link each record&rsquo;s holders to their athlete pages, so their records can show there and beside the result that set them. Records proposed from the collected results come linked. For the rest, the pages whose name, grade and gender fit are suggested, best first: choose one (or find another by name), check the note, and press <strong>Link</strong>. Nothing is linked until you do. A linked record is matched to the collected result it was set with after each results update; records from before the collected results begin (April 2022) link to the athlete only. To unlink a holder, edit the record.</p>
-          <p class="mem-help" id="rec-links-sum"></p>
-          <p class="access-status" id="rec-links-status" role="status"></p>
-          <div id="rec-links"></div>
-          <datalist id="rec-athlete-names"></datalist>
 
           <h3>Evidence copies</h3>
           <p class="mem-help">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes. A copy is kept when a record is proposed or claimed and when its evidence link is edited. A record can have other evidence links besides its main one, added in its editor, and each is kept too. A link to one AthleticLIVE event is kept as that event&rsquo;s results. A page built in the browser, such as Athletic.net or a whole AthleticLIVE meeting, can&rsquo;t be downloaded: link the record to its event instead, or save the page as a PDF from your browser (Print, then Save as PDF) and upload it as the copy. Each record&rsquo;s editor shows its copies, and can serve them on the records page on its own.</p>

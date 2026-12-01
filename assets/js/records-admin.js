@@ -949,6 +949,7 @@
       wrap.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
       var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked;
+      var onlyUnlinked = canEdit() && $('rec-book-unlinked').checked, unlinked = onlyUnlinked ? unlinkedRecords() : {};
       var have = {};
       book.forEach(function (r) { have[keyOf(r)] = true; });
       var rows = book.slice();
@@ -966,6 +967,7 @@
       var shown = rows.filter(function (r) {
         if (onlyWaiting && !waiting[keyOf(r)]) { return false; }
         if (onlyWindy && !windAssisted(r)) { return false; }
+        if (onlyUnlinked && (r.none || !unlinked[r.id])) { return false; }
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
@@ -990,7 +992,7 @@
         if (!Array.isArray(g)) { shown.push(g); return; }
         g.forEach(function (r, i) { r.tiePos = g.length < 2 ? '' : i === 0 ? 'first' : i === g.length - 1 ? 'last' : 'mid'; shown.push(r); });
       });
-      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
+      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyUnlinked ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
         (canEdit() ? '. Double-click a record to edit it.' : '.');
@@ -1809,14 +1811,15 @@
       cell.appendChild(box);
       mark.focus();
     }
-    // a holder's athlete page in the record's editor, with Unlink (linking is under Athlete pages)
+    // a holder's athlete page in the record's editor: Unlink when linked, the chooser when not
     function holderLink(r, h, i) {
       var wrap = el('div', 'rec-holder-link');
       var line = el('p', 'rec-holder-link__line');
       wrap.appendChild(line);
       line.appendChild(doc.createTextNode(holderName(h) + ': '));
       if (!h.athlete) {
-        line.appendChild(doc.createTextNode('no athlete page linked. Link one under Athlete pages, below.'));
+        line.appendChild(doc.createTextNode('no athlete page linked yet. Choose one:'));
+        wrap.appendChild(linkSlot(r, i));
         return wrap;
       }
       var p = (data.pages || {})[String(h.athlete)];
@@ -1828,7 +1831,7 @@
         a.rel = 'noopener';
         line.appendChild(a);
       } else {
-        line.appendChild(doc.createTextNode('linked to an athlete page that no longer exists.'));
+        line.appendChild(doc.createTextNode('linked to an athlete page that no longer exists. Link them again below, or'));
       }
       var undo = el('div', 'rec-holder-link__undo');
       undo.hidden = true;
@@ -1855,20 +1858,49 @@
       line.appendChild(open);
       wrap.appendChild(undo);
       wrap.appendChild(said);
+      if (!(p && p.address)) { wrap.appendChild(linkSlot(r, i)); }
       return wrap;
     }
 
-    // Athlete pages (administrators): the holders not linked to one, each with the pages that
-    // may be them, best first; nothing is linked until an administrator presses Link
-    var links = null, linksShown = 10, athleteIndex = null;
+    // athlete pages for record holders (administrators): the holders not linked to one, each with
+    // the pages that may be them, best first (from /records/links); linking is in each record's editor
+    var links = null, athleteIndex = null;
     function loadLinks() {
-      if (!canEdit() || !$('rec-links')) { return Promise.resolve(); }
-      $('rec-links-status').textContent = links ? '' : 'Looking for athlete pages…';
+      if (!canEdit()) { return Promise.resolve(); }
       return N.get('/records/links').then(function (r) {
         links = r;
-        $('rec-links-status').textContent = '';
-        drawLinks();
-      }, function (e) { $('rec-links-status').textContent = (e && e.message) || 'The suggestions could not be loaded.'; });
+        linkCount();
+        if ($('rec-book-unlinked').checked) { drawBook(); }
+      }, function () { /* no suggestions; another page can still be found by name */ });
+    }
+    // the records with a holder not linked to an athlete page (or linked to one that's gone)
+    function unlinkedRecords() {
+      var ids = {};
+      if (links) {
+        (links.holders || []).forEach(function (x) { ids[x.record] = true; });
+      } else {
+        book.forEach(function (r) {
+          if ((r.holders || []).some(function (h) { return !h.athlete; })) { ids[r.id] = true; }
+        });
+      }
+      return ids;
+    }
+    function linkCount() {
+      var n = $('rec-book-unlinked-n');
+      if (n) { n.textContent = ' (' + Object.keys(unlinkedRecords()).length + ')'; }
+    }
+    function linkFor(r, i) {
+      var x = links && (links.holders || []).filter(function (y) { return y.record === r.id && y.holder === i; })[0];
+      return x || { record: r.id, holder: i, candidates: [] };
+    }
+    // the chooser under an unlinked holder in the editor, once the suggestions are in
+    function linkSlot(r, i) {
+      var slot = el('div', 'rec-link-slot');
+      var fill = function () { slot.textContent = ''; slot.appendChild(linkChooser(linkFor(r, i))); };
+      if (links) { fill(); return slot; }
+      slot.appendChild(el('p', 'access-status', 'Looking for athlete pages…'));
+      loadLinks().then(fill);
+      return slot;
     }
     function athleteNames() {
       if (athleteIndex) { return Promise.resolve(athleteIndex); }
@@ -1886,32 +1918,11 @@
         return athleteIndex;
       }, function () { athleteIndex = null; });
     }
-    function drawLinks() {
-      var box = $('rec-links');
-      if (!box) { return; }
-      box.textContent = '';
-      $('rec-links-sum').textContent = linkSummary(links ? links.counts : data.links);
-      if (!links) { return; }
-      var list = links.holders || [];
-      if (!list.length) {
-        box.appendChild(el('p', 'mem-help', 'Every holder with a surname is linked to an athlete page.'));
-        return;
-      }
-      list.slice(0, linksShown).forEach(function (x) { box.appendChild(linkItem(x)); });
-      if (list.length > linksShown) {
-        box.appendChild(button('Show more (' + (list.length - linksShown) + ' more)', 'btn btn--ghost btn--sm', function () {
-          linksShown += 10;
-          drawLinks();
-        }));
-      }
-    }
-    function linkItem(x) {
-      var item = el('div', 'rec-link');
+    // choosing a holder's athlete page in the record's editor: the suggested pages, best first,
+    // or another found by name, with a note; nothing is linked until Link is pressed
+    function linkChooser(x) {
+      var item = el('div', 'rec-link rec-link--editor');
       var group = 'rl-' + x.record + '-' + x.holder;
-      item.appendChild(el('p', 'rec-link__what', 'Grade ' + x.grade + ' ' + x.gender + ' ' + x.event + ' ' + x.mark + ', ' +
-        prettyDate(x.date) + (x.until ? ' (a former record, until ' + prettyDate(x.until) + ')' : '')));
-      item.appendChild(el('p', 'rec-link__who', 'Held by ' + holderName(x) +
-        (x.gone ? '. Linked to an athlete page that no longer exists: link them again.' : '')));
       var fs = el('fieldset', 'rec-link__choices');
       fs.appendChild(el('legend', 'visually-hidden', 'Athlete page for ' + holderName(x)));
       var chosen = null, noted = false;
@@ -2018,6 +2029,8 @@
       $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
       $('rec-book-waiting').addEventListener('change', function () { showWaiting($('rec-book-waiting').checked); });
       $('rec-book-windy').addEventListener('change', function () { bookPage = 0; drawBook(); });
+      $('rec-book-unlinked-wrap').hidden = !canEdit();
+      $('rec-book-unlinked').addEventListener('change', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
       try {
         var kept = win.localStorage.getItem('ncan-records-book-per');
@@ -2138,7 +2151,7 @@
         $('rec-main').hidden = false;
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
-        if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); drawLinks(); }
+        if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); linkCount(); }
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 
