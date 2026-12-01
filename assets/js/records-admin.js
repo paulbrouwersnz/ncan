@@ -1562,6 +1562,21 @@
       if (rest.length > 42) { rest = '…' + rest.slice(-40); }
       return { site: m[1], rest: rest };
     }
+    // which records and open proposals use an evidence link, as lines for a reader:
+    // "Grade 12 boys 100m · 13.11 · C Broderson · 11 March 2023"
+    function usesOf(url) {
+      var out = [];
+      (data.book || []).forEach(function (r) {
+        if (!linksOf(r).some(function (l) { return l.url === url; })) { return; }
+        out.push('Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' · ' + (r.mark || r.performance) +
+          (whoHolds(r) ? ' · ' + whoHolds(r) : '') + ' · ' + prettyDate(r.date) + (r.until ? ' (an earlier record)' : ''));
+      });
+      (data.proposals || []).filter(isOpen).forEach(function (c) {
+        if ((c.evidence && c.evidence.url) !== url) { return; }
+        out.push('Proposal: grade ' + c.grade + ' ' + c.gender + ' ' + c.event + ' · ' + c.mark + ' · ' + prettyDate(c.date));
+      });
+      return out;
+    }
     function drawUncopied() {
       var box = $('rec-ev-none');
       if (!box) { return; }
@@ -1727,6 +1742,13 @@
                 a.rel = 'noopener';
                 li.appendChild(a);
                 li.appendChild(doc.createTextNode(': ' + (f.error || 'not kept')));
+                var uses = usesOf(f.url);
+                if (uses.length) {
+                  var sub = el('ul', 'rec-ev-failed__uses');
+                  sub.setAttribute('aria-label', 'Used by');
+                  uses.forEach(function (t) { sub.appendChild(el('li', null, t)); });
+                  li.appendChild(sub);
+                }
                 ul.appendChild(li);
               });
               said.appendChild(ul);

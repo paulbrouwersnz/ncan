@@ -4852,6 +4852,8 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-ev-table__act .access-status:empty { display: none; }
 .rec-ev-table tr.is-editing > td { background: var(--surface-tint); }
 .rec-ev-failed { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .9em; overflow-wrap: anywhere; }
+.rec-ev-failed > li + li { margin-top: .5rem; }
+.rec-ev-failed__uses { margin: .2rem 0 0; padding-left: 1.1rem; font-weight: 400; color: var(--text-soft); list-style: disc; }
 .rec-mark__tie { display: inline-block; padding: 0 .4rem; border-radius: 999px; background: var(--surface-tint); color: var(--accent);
   font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }
 .rec-mark__windy { background: var(--surface-warm); color: var(--warn); display: block; width: fit-content; margin-top: .2rem; }
