@@ -4743,7 +4743,17 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
 .rec-history { margin: 0; }
 .rec-history caption { text-align: left; font-weight: 700; color: var(--heading); padding: .2rem 0 .5rem; }
-.rec-history tr.is-current > td { font-weight: 700; }
+.rec-history td { vertical-align: top; }
+.rec-notes-btn { display: inline-flex; align-items: center; gap: .3rem; vertical-align: middle; }
+.rec-notes-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rec-notes-btn.is-open { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.rec-notes-btn__n { font-size: .8rem; font-weight: 700; }
+.rec-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; max-width: 48rem; }
+.rec-notes li { display: grid; gap: .05rem; overflow-wrap: anywhere; }
+.rec-notes__who { font-size: .8rem; color: var(--text-soft); }
+.rec-notes-box { padding: .4rem 0 .2rem; }
+.rec-notes-box__head { margin: 0 0 .5rem; font-weight: 700; color: var(--heading); }
+.rec-history .rec-notes { font-size: .88rem; min-width: 14rem; }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
 #rec-book h3 { margin: 2rem 0 .6rem; }

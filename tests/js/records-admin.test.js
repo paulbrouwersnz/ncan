@@ -164,6 +164,10 @@ test('the record book: wind, how a record was ratified, and its history', () => 
     { id: 'r3', grade: 9, gender: 'boys', event: '60m', date: '2020-01-01', until: null },
     { id: 'r4', grade: 9, gender: 'girls', event: '60m', date: '2019-03-02', until: '2024-11-30' }
   ];
-  assert.deepEqual(A.historyOf(book, book[1]).map((r) => r.id), ['r2', 'r4', 'r1']);
-  assert.deepEqual(A.historyOf(book, book[2]).map((r) => r.id), ['r3']);
+  assert.deepEqual(A.historyOf(book, book[1]).map((r) => r.id), ['r4', 'r1']);
+  assert.deepEqual(A.historyOf(book, book[2]).map((r) => r.id), []);
+  const notes = A.notesOf({ ratified: { how: 'meeting', meeting: '2026-11-20' },
+    notes: [{ at: '2026-11-21 09:00', by: 'a@club.example', kind: 'edit', text: 'Edited (mark): typo' }] });
+  assert.deepEqual(notes.map((n) => n.text), ['Ratified: At the committee meeting of 20 November 2026.', 'Edited (mark): typo']);
+  assert.equal(notes[1].when, '21 November 2026');
 });

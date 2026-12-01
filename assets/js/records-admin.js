@@ -90,14 +90,23 @@
     if (r.how === 'two') { return 'By two committee members' + (on ? ', ' + on : ''); }
     return '';
   }
-  // a record's history: every record in the book for its grade, girls or boys and event,
-  // the current one first, then those it replaced, newest first
+  // a record's history: the records in the book for its grade, girls or boys and event that
+  // later ones replaced, newest first (the current one is the row itself)
   function historyOf(book, r) {
     return (book || []).filter(function (x) {
-      return x.grade === r.grade && x.gender === r.gender && x.event === r.event;
-    }).sort(function (a, b) {
-      return (a.until ? 1 : 0) - (b.until ? 1 : 0) || String(b.date).localeCompare(String(a.date));
+      return x.until && x.grade === r.grade && x.gender === r.gender && x.event === r.event;
+    }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  }
+  // a record's notes as the page lists them: how it was ratified first, then the notes on
+  // the proposal it came from and the reason for each edit, oldest first
+  function notesOf(r) {
+    var out = [];
+    var how = ratifiedText(r.ratified);
+    if (how) { out.push({ when: '', who: '', text: 'Ratified: ' + how + '.' }); }
+    (r.notes || []).forEach(function (n) {
+      out.push({ when: prettyDate(String(n.at || '').slice(0, 10)), who: n.by || '', text: n.text || '' });
     });
+    return out;
   }
   function whoHolds(x) {
     var names = holders(x.holders);
@@ -846,8 +855,8 @@
       shown.sort(function (a, b) { return col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b); });
       $('rec-book-sum').textContent = (q ? shown.length + ' of ' + plural(book.length, 'record', 'records') + ' match.'
         : plural(book.length, 'record', 'records') + '.') +
-        (canEdit() ? ' Choose History to see the records one replaced, or Edit to change it.'
-          : ' Choose History to see the records one replaced.');
+        ' Choose Notes for how a record was ratified and the notes and reasons kept with it, History for the records it replaced' +
+        (canEdit() ? ', or Edit to change it.' : '.');
       if (!shown.length) { wrap.appendChild(el('p', 'mem-help', 'No records match.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
@@ -876,7 +885,7 @@
       });
       var last = el('th');
       last.scope = 'col';
-      last.appendChild(el('span', 'visually-hidden', canEdit() ? 'History and edit' : 'History'));
+      last.appendChild(el('span', 'visually-hidden', canEdit() ? 'Notes, history and edit' : 'Notes and history'));
       head.appendChild(last);
       var thead = el('thead');
       thead.appendChild(head);
@@ -886,7 +895,9 @@
         var tr = el('tr');
         BOOK_COLS.forEach(function (c) { var td = el('td'); fillCell(td, c.cell(r)); td.setAttribute('data-label', c.head); tr.appendChild(td); });
         var td = el('td', 'rec-book-table__act');
-        var past = historyOf(whole, r).length - 1;
+        var nb = notesButton(r, function () { panel(tr, nb, 'notes', function (cell) { notesPanel(r, cell); }); });
+        td.appendChild(nb);
+        var past = historyOf(whole, r).length;
         if (past > 0) {
           var hb = button('History (' + past + ')', null, function () { panel(tr, hb, 'history', function (cell) { history(r, cell); }); });
           hb.setAttribute('aria-expanded', 'false');
@@ -919,13 +930,15 @@
     }
     // a panel (the history, or the editor) opens in a row under the record's own, one at a
     // time; its button reads Hide history or Cancel while open
+    // (the Notes icon keeps its icon and shows it's open by its colour)
     var OPEN_WORDS = { edit: 'Cancel', history: 'Hide history' };
     function panel(row, toggle, kind, fill) {
       var next = row.nextElementSibling;
       if (next && next.classList.contains('rec-book-table__edit')) {
         next.parentNode.removeChild(next);
         row.classList.remove('is-editing');
-        next.toggle.textContent = next.words;
+        if (OPEN_WORDS[next.kind]) { next.toggle.textContent = next.words; }
+        next.toggle.classList.remove('is-open');
         next.toggle.setAttribute('aria-expanded', 'false');
         if (next.kind === kind) { return; }
       }
@@ -933,7 +946,8 @@
       extra.kind = kind;
       extra.toggle = toggle;
       extra.words = toggle.textContent;
-      toggle.textContent = OPEN_WORDS[kind];
+      if (OPEN_WORDS[kind]) { toggle.textContent = OPEN_WORDS[kind]; }
+      toggle.classList.add('is-open');
       row.classList.add('is-editing');
       toggle.setAttribute('aria-expanded', 'true');
       var cell = el('td');
@@ -942,14 +956,44 @@
       row.parentNode.insertBefore(extra, row.nextSibling);
       fill(cell);
     }
-    // the records for this grade, girls or boys and event: the current one, then those it replaced
-    var HISTORY_COLS = ['Mark', 'Held by', 'Date', 'Meeting', 'Stood until', 'Ratified'];
+    // the Notes icon: a page with lines, and how many notes there are beside it
+    function notesButton(r, onClick) {
+      var n = (r.notes || []).length;
+      var b = button('', 'btn btn--ghost btn--sm rec-notes-btn', onClick);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z"/>' +
+        '<path d="M14 3v5h5M9 12h7M9 15.5h7M9 19h4"/></svg>';
+      if (n) { b.appendChild(el('span', 'rec-notes-btn__n', String(n))); }
+      var words = n ? 'Notes (' + n + ')' : 'Notes: how it was ratified';
+      b.title = words;
+      b.setAttribute('aria-label', words + ', grade ' + r.grade + ' ' + r.gender + ' ' + r.event);
+      b.setAttribute('aria-expanded', 'false');
+      return b;
+    }
+    function notesList(r) {
+      var ul = el('ul', 'rec-notes');
+      notesOf(r).forEach(function (n) {
+        var li = el('li');
+        if (n.when || n.who) { li.appendChild(el('span', 'rec-notes__who', [n.when, n.who].filter(Boolean).join(' · '))); }
+        li.appendChild(el('span', 'rec-notes__text', n.text));
+        ul.appendChild(li);
+      });
+      return ul;
+    }
+    function notesPanel(r, cell) {
+      var box = el('div', 'rec-notes-box');
+      box.appendChild(el('p', 'rec-notes-box__head', 'Notes on grade ' + r.grade + ' ' + r.gender + ', ' + r.event + ', ' + (r.mark || r.performance)));
+      box.appendChild(notesList(r));
+      if (!(r.notes || []).length) { box.appendChild(el('p', 'mem-help', 'No notes or reasons are kept with this record.')); }
+      cell.appendChild(box);
+    }
+    // the records this one replaced, for its grade, girls or boys and event, newest first
+    var HISTORY_COLS = ['Mark', 'Held by', 'Date', 'Meeting', 'Stood until', 'Notes'];
     function history(r, cell) {
       var list = historyOf(whole, r);
       var wrap = el('div', 'table-wrap rec-history');
       var table = el('table', 'schedule');
       table.appendChild(el('caption', null, 'Grade ' + r.grade + ' ' + r.gender + ', ' + r.event + ': ' +
-        plural(list.length, 'record', 'records') + ' in the book, the current one first'));
+        (list.length === 1 ? 'the record' : 'the ' + list.length + ' records') + ' it replaced, newest first'));
       var head = el('tr');
       HISTORY_COLS.forEach(function (h) {
         var th = el('th', null, h);
@@ -961,11 +1005,11 @@
       table.appendChild(thead);
       var tbody = el('tbody');
       list.forEach(function (x) {
-        var tr = el('tr', x.until ? null : 'is-current');
+        var tr = el('tr');
         [markCell(x), whoHolds(x), prettyDate(x.date), [x.meeting, placeText(x)].filter(Boolean).join(', '),
-          x.until ? prettyDate(x.until) : 'Current record', ratifiedText(x.ratified)].forEach(function (v, i) {
+          prettyDate(x.until), notesList(x)].forEach(function (v, i) {
           var td = el('td');
-          fillCell(td, v);
+          if (v && v.nodeType) { td.appendChild(v); } else { fillCell(td, v); }
           td.setAttribute('data-label', HISTORY_COLS[i]);
           tr.appendChild(td);
         });
@@ -1159,7 +1203,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, historyOf: historyOf, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, historyOf: historyOf, notesOf: notesOf, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
