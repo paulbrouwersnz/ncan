@@ -1505,6 +1505,8 @@ table.schedule.champs-table { min-width: 0; }
 .ath-latest__badge.is-none { visibility: hidden; }
 .ath-latest__all { margin-top: .8rem; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--link); cursor: pointer; text-decoration: underline; }
 .ath-season-now { margin-top: 1.8rem; }
+.ath-season-now__kicker { display: inline-block; margin: 0 0 .35rem; padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--line); color: var(--text-soft); }
+.ath-season-now__kicker--current { background: var(--accent); color: var(--bg, #fff); }
 .ath-season-now__title { font-size: 1.1rem; margin: 0; }
 .ath-season-now__line { margin: .2rem 0 .8rem; color: var(--text-soft); }
 .ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
