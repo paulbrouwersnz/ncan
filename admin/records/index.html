@@ -185,17 +185,31 @@
           <p class="access-status" id="rec-proposed-status" role="status"></p>
 
           <h3>Evidence copies</h3>
-          <p class="mem-help">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes. A copy is kept when a record is proposed or claimed and when its evidence link is edited. A record can have other evidence links besides its main one, added in its editor, and each is kept too. A link to one AthleticLIVE event is kept as that event&rsquo;s results. A page built in the browser, such as Athletic.net or a whole AthleticLIVE meeting, can&rsquo;t be downloaded: link the record to its event instead, or save the page as a PDF from your browser (Print, then Save as PDF) and upload it as the copy. Each record&rsquo;s editor shows its copies, and can serve them on the records page on its own.</p>
-          <p class="mem-help" id="rec-ev-sum"></p>
-          <p><button type="button" class="btn btn--ghost btn--sm" id="rec-ev-missing">Preserve missing copies</button></p>
-          <div class="access-status" id="rec-ev-progress" role="status"></div>
-          <div class="rec-names">
-            <p class="records-field"><label class="rec-check"><input type="checkbox" id="rec-ev-serve"> Serve every record&rsquo;s evidence from the club&rsquo;s copies on the records page</label></p>
-            <p class="records-field records-field--grow"><label for="rec-ev-why">Why (kept in the log)</label><input id="rec-ev-why" type="text" maxlength="300"></p>
-            <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-ev-save">Save</button></p>
+          <p class="mem-help rec-ev-intro">The club keeps its own copy of each record&rsquo;s evidence, in case the original website moves or goes.</p>
+          <details class="planner-help rec-ev-help">
+            <summary>How evidence copies work</summary>
+            <ul>
+              <li><strong>Kept by themselves.</strong> A copy is kept when a record is proposed or claimed, and when an evidence link is edited. A record&rsquo;s other evidence links, added in its editor, are each kept too.</li>
+              <li><strong>AthleticLIVE.</strong> A link to one event is kept as that event&rsquo;s results. A link to a whole meeting can&rsquo;t be: edit the record to link its event instead.</li>
+              <li><strong>Pages built in the browser</strong>, such as Athletic.net, can&rsquo;t be downloaded. Save the page as a PDF from your browser (Print, then Save as PDF) and use <strong>Upload a copy</strong>.</li>
+              <li><strong>Serving copies.</strong> Each record&rsquo;s editor can serve its own copies on the records page. The switch below serves every record&rsquo;s.</li>
+            </ul>
+          </details>
+          <div class="rec-ev-bar">
+            <p class="rec-ev-bar__sum" id="rec-ev-sum"></p>
+            <button type="button" class="btn btn--ghost btn--sm" id="rec-ev-missing">Preserve missing copies</button>
           </div>
-          <p class="access-status" id="rec-ev-status" role="status"></p>
-          <h4>Links without a club copy</h4>
+          <div class="access-status" id="rec-ev-progress" role="status"></div>
+          <fieldset class="rec-ev-serve">
+            <legend>On the records page</legend>
+            <label class="rec-check"><input type="checkbox" id="rec-ev-serve"> Serve every record&rsquo;s evidence from the club&rsquo;s copies</label>
+            <div class="rec-ev-serve__row">
+              <p class="records-field records-field--grow"><label for="rec-ev-why">Why (kept in the log)</label><input id="rec-ev-why" type="text" maxlength="300"></p>
+              <button type="button" class="btn btn--ghost btn--sm" id="rec-ev-save">Save</button>
+            </div>
+            <p class="access-status" id="rec-ev-status" role="status"></p>
+          </fieldset>
+          <h4 class="rec-ev-none__head">Links without a club copy</h4>
           <div id="rec-ev-none"></div>
 
           <h3>Changes and undo</h3>
