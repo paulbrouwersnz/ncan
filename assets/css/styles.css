@@ -4745,6 +4745,19 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-mark__copy { font-size: .8em; color: var(--text-soft); }
 .rec-upload { display: inline-block; margin-left: .4rem; }
 .rec-more { margin: .6rem 0; padding: .6rem .8rem; border-left: 3px solid var(--line); }
+/* linking holders to athlete pages */
+.rec-holder-link { margin: .4rem 0; width: 100%; }
+.rec-holder-link__line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+.rec-holder-link__undo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin-top: .4rem; }
+.rec-holder-link__undo .records-field { margin: 0; }
+.rec-holder-link__undo[hidden] { display: none; }
+.rec-link { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 10px; max-width: 60rem; }
+.rec-link__what { margin: 0; font-weight: 700; }
+.rec-link__who { margin: .2rem 0 .6rem; }
+.rec-link__choices { border: 0; margin: 0 0 .6rem; padding: 0; }
+.rec-link__choice { display: block; margin: .3rem 0; }
+.rec-link__other input[type="text"] { font: inherit; width: 100%; max-width: 22rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, #fff); color: inherit; }
+.rec-link .records-field { margin: 0 0 .6rem; }
 .rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
 .rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
 .rec-more__row .rec-copy { flex-basis: 100%; }
