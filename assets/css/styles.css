@@ -4774,6 +4774,15 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__item--current::before { left: calc(-1.5rem + .45rem + 1px - .4rem - 6px); }
 .rec-tl__item--current p.rec-tl__what { font-weight: 800; color: var(--accent); }
 .rec-tl-key__current { font-weight: 700; color: var(--accent); }
+/* the strongest of two or more proposals waiting: a yellow star, and a heavier yellow edge */
+.rec-tl-key__strongest { font-weight: 700; color: var(--heading); }
+.rec-tl-key li.rec-tl-key__strongest::before { border-radius: 0; width: .9rem; height: .9rem; vertical-align: -.12rem; background: var(--yellow-500);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.rec-tl__item--strongest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
+.rec-tl__item--strongest::before { left: calc(-1.5rem + .45rem + 1px - .4rem - 6px); }
+.rec-tl__item--strongest p.rec-tl__what { font-weight: 800; }
+.rec-tl__tag--strongest { color: var(--heading); }
+.rec-tl__tag--strongest::before { content: '°5 a0'; color: var(--yellow-500); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
 #rec-book h3 { margin: 2rem 0 .6rem; }

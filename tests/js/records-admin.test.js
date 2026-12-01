@@ -179,3 +179,16 @@ test('the record book: wind, how a record was ratified, and its history', () => 
   assert.deepEqual(notes.map((n) => n.text), ['Ratified: At the committee meeting of 20 November 2026.', 'Edited (mark): typo']);
   assert.equal(notes[1].when, '21 November 2026');
 });
+
+test('the timeline flags the strongest of two or more proposals', () => {
+  const A = require('../../assets/js/records-admin.js');
+  const items = [{ kind: 'proposal', item: { mark: '9.41' } }, { kind: 'proposal', item: { mark: '9.38' } },
+    { kind: 'current', item: { mark: '9.50' } }];
+  assert.strictEqual(A.markStrongest(items, null, '60m'), 1);
+  assert.ok(items[1].strongest && !items[0].strongest && !items[2].strongest);
+  const far = [{ kind: 'proposal', item: { mark: '4.10m' } }, { kind: 'proposal', item: { mark: '4.25m' } }];
+  A.markStrongest(far, { events: [{ name: 'Long Jump', kind: 'distance' }] }, 'Long Jump');
+  assert.ok(far[1].strongest && !far[0].strongest);
+  const one = [{ kind: 'proposal', item: { mark: '9.41' } }];
+  assert.strictEqual(A.markStrongest(one, null, '60m'), 0);
+});

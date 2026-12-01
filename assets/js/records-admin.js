@@ -106,6 +106,19 @@
         TIMELINE_KINDS.indexOf(b.kind) - TIMELINE_KINDS.indexOf(a.kind);
     });
   }
+  // with two or more proposals waiting: flags the strongest (the fastest time, or the
+  // longest distance; equal best ones all). Returns how many it flagged.
+  function markStrongest(items, events, event) {
+    var open = items.filter(function (t) { return t.kind === 'proposal' && markValue(t.item.mark) !== null; });
+    if (open.length < 2) { return 0; }
+    var ev = ((events || {}).events || []).filter(function (e) { return e.name === event; })[0];
+    var far = ev ? ev.kind === 'distance' : /jump|vault|put|discus|javelin|hammer|throw|vortex/i.test(event);
+    var vals = open.map(function (t) { return markValue(t.item.mark); });
+    var best = far ? Math.max.apply(null, vals) : Math.min.apply(null, vals);
+    var n = 0;
+    open.forEach(function (t, i) { if (Math.abs(vals[i] - best) < 1e-9) { t.strongest = true; n += 1; } });
+    return n;
+  }
   // a record's notes as the page lists them: how it was ratified first, then the notes on
   // the proposal it came from and the reason for each edit, oldest first
   function notesOf(r) {
@@ -1035,10 +1048,12 @@
       function draw(props, problem) {
         body.textContent = '';
         var items = timelineOf(whole, props, r);
+        var strongest = markStrongest(items, data && data.events, r.event);
         var key = el('ul', 'rec-tl-key');
         key.setAttribute('aria-label', 'Key');
         TIMELINE_KINDS.forEach(function (k) {
           if (items.some(function (t) { return t.kind === k; })) { key.appendChild(el('li', 'rec-tl-key__' + k, TL_WORDS[k])); }
+          if (k === 'proposal' && strongest) { key.appendChild(el('li', 'rec-tl-key__strongest', 'Strongest proposal')); }
         });
         body.appendChild(key);
         if (problem) { body.appendChild(el('p', 'access-status', problem)); }
@@ -1050,10 +1065,11 @@
     function day(at) { return prettyDate(String(at || '').slice(0, 10)); }
     function timelineItem(t) {
       var x = t.item, book = t.kind === 'current' || t.kind === 'previous';
-      var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind);
+      var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : ''));
       var when = el('p', 'rec-tl__when');
       when.appendChild(el('span', null, prettyDate(x.date)));
       when.appendChild(el('b', 'rec-tl__tag', TL_WORDS[t.kind]));
+      if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', 'Strongest proposal')); }
       li.appendChild(when);
       var what = el('p', 'rec-tl__what');
       what.appendChild(markCell(book ? x : { mark: x.mark, wind: x.wind, url: x.evidence && x.evidence.url }));
@@ -1270,7 +1286,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, notesOf: notesOf, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
