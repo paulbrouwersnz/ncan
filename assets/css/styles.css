@@ -4815,6 +4815,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-link__choice { display: block; margin: .3rem 0; }
 .rec-link__other input[type="text"] { font: inherit; width: 100%; max-width: 22rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, #fff); color: inherit; }
 .rec-link .records-field { margin: 0 0 .6rem; }
+.rec-link--editor { margin: .4rem 0 .8rem; background: var(--bg, #fff); }
 .rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
 .rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
 .rec-more__row .rec-copy { flex-basis: 100%; }
