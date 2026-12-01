@@ -961,6 +961,9 @@
       var q = $('rec-book-find').value.trim().toLowerCase();
       var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked, onlyNoWind = $('rec-book-nowind').checked;
       var onlyUnlinked = canEdit() && $('rec-book-unlinked').checked, unlinked = onlyUnlinked ? unlinkedRecords() : {};
+      var onlyNoResult = canEdit() && $('rec-book-noresult').checked;
+      var noResultN = $('rec-book-noresult-n');
+      if (noResultN) { noResultN.textContent = ' (' + book.filter(resultMissing).length + ')'; }
       var noWindN = $('rec-book-nowind-n');
       if (noWindN) { noWindN.textContent = ' (' + book.filter(function (r) { return windMissing(data.events, r); }).length + ')'; }
       var have = {};
@@ -982,6 +985,7 @@
         if (onlyWindy && !windAssisted(r)) { return false; }
         if (onlyNoWind && (r.none || !windMissing(data.events, r))) { return false; }
         if (onlyUnlinked && (r.none || !unlinked[r.id])) { return false; }
+        if (onlyNoResult && (r.none || !resultMissing(r))) { return false; }
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
@@ -1006,11 +1010,11 @@
         if (!Array.isArray(g)) { shown.push(g); return; }
         g.forEach(function (r, i) { r.tiePos = g.length < 2 ? '' : i === 0 ? 'first' : i === g.length - 1 ? 'last' : 'mid'; shown.push(r); });
       });
-      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
+      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked || onlyNoResult ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
         (canEdit() ? '. Double-click a record to edit it.' : '.');
-      if (!shown.length) { wrap.appendChild(el('p', 'rec-book-table__none', q ? 'No records match “' + $('rec-book-find').value.trim() + '”' + (onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked ? ' with the boxes ticked' : '') + '. Check the spelling, or clear the box to see them all.' : 'No records match the boxes ticked.')); return; }
+      if (!shown.length) { wrap.appendChild(el('p', 'rec-book-table__none', q ? 'No records match “' + $('rec-book-find').value.trim() + '”' + (onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked || onlyNoResult ? ' with the boxes ticked' : '') + '. Check the spelling, or clear the box to see them all.' : 'No records match the boxes ticked.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
       var from = bookPage * per, all = shown.length;
@@ -1857,6 +1861,7 @@
           (data.evidence && data.evidence.serve === 'copies' ? ' (every record’s copy is served now anyway)' : '')));
         box.appendChild(sl);
       }
+      box.appendChild(resultLine(r));
       (r.holders || []).forEach(function (h, i) { box.appendChild(holderLink(r, h, i)); });
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
       acts.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
@@ -1927,6 +1932,24 @@
       acts.appendChild(said);
       cell.appendChild(box);
       mark.focus();
+    }
+    // the record's collected result in its editor: linked, still to link, or not expected (a
+    // record from before the collected results, a relay, or a record held jointly)
+    function resultLine(r) {
+      var p = el('p', 'mem-help rec-result-line');
+      if (r.result) {
+        p.textContent = 'Linked to its collected result: ' + [r.result.meeting, prettyDate(r.result.date)]
+          .filter(Boolean).join(', ') + '.';
+      } else if (r.result_expected) {
+        p.textContent = 'Not linked to its collected result yet. It’s found when the holder’s athlete page is linked, ' +
+          'if their result has the same date, event and mark.';
+      } else if (data.results_start && r.date && r.date < data.results_start) {
+        p.textContent = 'Set before the collected results begin (' + prettyDate(data.results_start) +
+          '), so this record links to its athletes only.';
+      } else {
+        p.textContent = 'This record links to its athletes only: a relay, a record held jointly, or an event the results don’t have.';
+      }
+      return p;
     }
     // a holder's athlete page in the record's editor: Unlink when linked, the chooser when not
     function holderLink(r, h, i) {
@@ -2002,6 +2025,8 @@
       }
       return ids;
     }
+    // a record that could be linked to its collected result and isn't (current records only)
+    function resultMissing(r) { return !!(r && r.result_expected && !r.result && !r.until); }
     function linkCount() {
       var n = $('rec-book-unlinked-n');
       if (n) { n.textContent = ' (' + Object.keys(unlinkedRecords()).length + ')'; }
@@ -2037,6 +2062,36 @@
     }
     // choosing a holder's athlete page in the record's editor: the suggested pages, best first,
     // or another found by name, with a note; nothing is linked until Link is pressed
+    // one click where the athlete page's whole name and its collected result both match the
+    // record: the note is filled in and can be changed; nothing is linked until it's pressed
+    function quickLink(x, c, group, said) {
+      var q = el('div', 'rec-quick');
+      var line = el('p', 'rec-quick__what');
+      line.appendChild(el('strong', null, c.name));
+      line.appendChild(doc.createTextNode(': their collected result matches exactly, with the same name, date, event and mark.'));
+      if (c.address) {
+        var a = el('a', 'rec-link__page', 'View page');
+        a.href = '/athlete/#/' + c.address;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.setAttribute('aria-label', 'View ' + c.name + '’s athlete page');
+        line.appendChild(doc.createTextNode(' '));
+        line.appendChild(a);
+      }
+      q.appendChild(line);
+      var note = input(group + '-quick', 'text', { maxlength: '300',
+        value: 'Their collected result matches exactly: the same name, date, event and mark.' });
+      q.appendChild(field('Note (kept in the log)', note, 'records-field records-field--grow'));
+      var go = button('Link to this result and athlete', 'btn btn--sm', function () {
+        send('/records/' + x.record + '/link', { holder: x.holder, athlete: c.athlete, why: note.value, since: data.version },
+          said, function () { load(); loadLinks(); }, q);
+      });
+      go.setAttribute('aria-label', 'Link ' + holderName(x) + ' to ' + c.name + '’s athlete page and collected result');
+      note.addEventListener('input', function () { go.disabled = !note.value.trim(); });
+      q.appendChild(go);
+      q.appendChild(el('p', 'mem-help rec-quick__or', 'Or choose another page below.'));
+      return q;
+    }
     function linkChooser(x) {
       var item = el('div', 'rec-link rec-link--editor');
       var group = 'rl-' + x.record + '-' + x.holder;
@@ -2046,6 +2101,8 @@
       var note = input(group + '-why', 'text', { maxlength: '300' });
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
+      var exact = (x.candidates || [])[0];
+      if (exact && exact.exact) { item.appendChild(quickLink(x, exact, group, said)); }
       var go = button('Link', 'btn btn--sm', function () {
         send('/records/' + x.record + '/link', { holder: x.holder, athlete: chosen.athlete, why: note.value, since: data.version },
           said, function () { load(); loadLinks(); }, item);
@@ -2149,6 +2206,8 @@
       $('rec-book-nowind').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-unlinked-wrap').hidden = !canEdit();
       $('rec-book-unlinked').addEventListener('change', function () { bookPage = 0; drawBook(); });
+      $('rec-book-noresult-wrap').hidden = !canEdit();
+      $('rec-book-noresult').addEventListener('change', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
       try {
         var kept = win.localStorage.getItem('ncan-records-book-per');

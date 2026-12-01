@@ -4833,6 +4833,11 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-link__other input[type="text"] { font: inherit; width: 100%; max-width: 22rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, #fff); color: inherit; }
 .rec-link .records-field { margin: 0 0 .6rem; }
 .rec-link--editor { margin: .4rem 0 .8rem; background: var(--bg, #fff); }
+.rec-quick { margin: 0 0 .9rem; padding: .7rem .9rem; border: 1px solid var(--green-600, #12684D); border-left-width: 4px; border-radius: 8px; }
+.rec-quick__what { margin: 0 0 .5rem; }
+.rec-quick .records-field { margin: 0 0 .5rem; }
+.rec-quick__or { margin: .5rem 0 0; }
+.mem-help.rec-result-line { flex-basis: 100%; margin: .2rem 0 .4rem; }
 .rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
 .rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
 .rec-more__row .rec-copy { flex-basis: 100%; }
