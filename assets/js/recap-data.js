@@ -285,7 +285,7 @@
      applies it): first names (the default), initial and surname, or full names. */
   var NAME_STYLES = [
     { id: 'first', label: 'First name', example: 'Sam', words: 'their first name',
-      longer: 'with the surname’s initial or full name, to tell two athletes apart' },
+      longer: 'with the surname’s initial, to tell two athletes apart' },
     { id: 'initial', label: 'Initial and surname', example: 'S Brown', words: 'an initial and surname',
       longer: 'more of the first name, to tell two athletes apart' },
     { id: 'full', label: 'Full name', example: 'Sam Brown', words: 'full names', longer: '' }

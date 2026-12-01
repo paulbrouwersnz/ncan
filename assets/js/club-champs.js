@@ -87,7 +87,7 @@
 
   // e.g. res-2026-10-31-girls-11-800m-maci-jayne-martin
   function rowId(r) {
-    return 'res-' + [r.date, r.gender, r.grade, slug(r.event), slug(r.athlete)].join('-');
+    return 'res-' + [r.date, r.gender, r.grade, slug(r.event), slug(r.athlete)].concat(r.who ? [r.who] : []).join('-');
   }
 
   function groupOf(grade) {
@@ -138,6 +138,8 @@
         place: parseInt(raw.place, 10) || 0,
         // runs of spaces collapse, so a stray double space does not split an athlete
         athlete: String(raw.athlete || '').replace(/\s+/g, ' ').trim(),
+        // the public page names athletes "S Brown"; 'who' keeps two of them apart
+        who: raw.who ? String(raw.who) : '',
         mark: raw.mark ? String(raw.mark).trim() : '',
         source: raw.source ? String(raw.source).trim() : ''
       };
@@ -227,7 +229,7 @@
     var byAthlete = {};
     results.forEach(function (r) {
       if (r.gender !== gender || r.grade !== grade) { return; }
-      var key = r.athlete.toLowerCase();
+      var key = r.who ? '#' + r.who : r.athlete.toLowerCase();
       if (!byAthlete[key]) { byAthlete[key] = { athlete: r.athlete, points: 0, events: [] }; }
       byAthlete[key].points += r.points;
       byAthlete[key].events.push(r);
