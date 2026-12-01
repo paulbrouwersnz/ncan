@@ -1683,10 +1683,16 @@
       ready();
       del.appendChild(go);
       del.appendChild(delSaid);
-      var delOpen = button('Delete this record…', 'btn btn--ghost btn--sm rec-delete__open', function () {
+      var delOpen = button('Delete', 'btn btn--danger btn--sm rec-delete__open', function () {
         del.hidden = !del.hidden;
+        delOpen.textContent = del.hidden ? 'Delete' : 'Cancel';
+        delOpen.className = 'btn btn--sm rec-delete__open ' + (del.hidden ? 'btn--danger' : 'btn--ghost');
+        delOpen.setAttribute('aria-label', del.hidden ? 'Delete this record' : 'Cancel deleting this record');
+        delOpen.setAttribute('aria-expanded', del.hidden ? 'false' : 'true');
         if (!del.hidden) { delWhy.focus(); }
       });
+      delOpen.setAttribute('aria-label', 'Delete this record');
+      delOpen.setAttribute('aria-expanded', 'false');
       box.appendChild(delOpen);
       box.appendChild(del);
       box.appendChild(said);
