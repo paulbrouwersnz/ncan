@@ -1682,14 +1682,21 @@
       delWhy.addEventListener('input', ready);
       ready();
       del.appendChild(go);
+      // Cancel closes the delete panel and forgets the reason and the tick
+      del.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
+        del.hidden = true;
+        delWhy.value = '';
+        sure.checked = false;
+        delSaid.textContent = '';
+        ready();
+        delOpen.setAttribute('aria-expanded', 'false');
+        delOpen.focus();
+      }));
       del.appendChild(delSaid);
       var delOpen = button('Delete', 'btn btn--danger btn--sm rec-delete__open', function () {
-        del.hidden = !del.hidden;
-        delOpen.textContent = del.hidden ? 'Delete' : 'Cancel';
-        delOpen.className = 'btn btn--sm rec-delete__open ' + (del.hidden ? 'btn--danger' : 'btn--ghost');
-        delOpen.setAttribute('aria-label', del.hidden ? 'Delete this record' : 'Cancel deleting this record');
-        delOpen.setAttribute('aria-expanded', del.hidden ? 'false' : 'true');
-        if (!del.hidden) { delWhy.focus(); }
+        del.hidden = false;
+        delOpen.setAttribute('aria-expanded', 'true');
+        delWhy.focus();
       });
       delOpen.setAttribute('aria-label', 'Delete this record');
       delOpen.setAttribute('aria-expanded', 'false');
