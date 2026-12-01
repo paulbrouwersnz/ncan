@@ -66,6 +66,10 @@ test('sorting the proposals', () => {
   assert.equal(ids('oldest'), 'ebcadf');
   assert.equal(ids('mine'), 'ecbadf');      // the one they ratified waits for someone else
   assert.equal(ids('look'), 'cdebaf');
+  // best first: furthest beyond the record; an event's first record (no margin) after those that beat one
+  const best = [P('a', 9, 'boys', '60m', '2025-03-01', { margin: 0.01 }), P('b', 9, 'girls', '60m', '2024-11-01'),
+    P('c', 9, 'girls', '200m', '2025-02-01', { margin: 0.05 }), P('d', 9, 'girls', '100m', '2025-02-01', { margin: 0 })];
+  assert.equal(A.sortProposals(best, 'best', 'me@x').map((p) => p.id).join(''), 'cadb');
   assert.ok(A.compareEvents('Shot Put 1 kg', 'Shot Put 1.5 kg') < 0);
   assert.ok(A.compareEvents('Discus 500 g', 'Shot Put 1 kg') < 0);
   assert.ok(A.compareEvents('80m Hurdle', '1500m') < 0);
@@ -143,4 +147,48 @@ test('names as staff see them', () => {
   assert.equal(A.holderName({ first_name: 'Dee', surname: 'Dunn', recorded: 'D Dunn' }), 'Dee Dunn');
   assert.equal(A.holderName({ first_name: null, surname: 'Dunn', recorded: 'D. Dunn' }), 'D. Dunn');
   assert.equal(A.prettyDate('2026-11-30 14:05'), '30 November 2026');
+});
+
+test('the record book: wind, how a record was ratified, and its history', () => {
+  assert.equal(A.windText(1.2), '+1.2 m/s');
+  assert.equal(A.windText(-0.4), '−0.4 m/s');
+  assert.equal(A.windText(0), '0.0 m/s');
+  assert.equal(A.windText(null), '');
+  assert.equal(A.ratifiedText({ how: 'book' }), 'From the club’s record book');
+  assert.equal(A.ratifiedText({ how: 'admin', at: '2026-11-30 14:05' }), 'By an administrator alone, 30 November 2026');
+  assert.equal(A.ratifiedText({ how: 'meeting', meeting: '2026-11-20' }), 'At the committee meeting of 20 November 2026');
+  assert.equal(A.ratifiedText(null), '');
+  const book = [
+    { id: 'r1', grade: 9, gender: 'girls', event: '60m', date: '2017-02-11', until: '2019-03-02' },
+    { id: 'r2', grade: 9, gender: 'girls', event: '60m', date: '2024-11-30', until: null },
+    { id: 'r3', grade: 9, gender: 'boys', event: '60m', date: '2020-01-01', until: null },
+    { id: 'r4', grade: 9, gender: 'girls', event: '60m', date: '2019-03-02', until: '2024-11-30' }
+  ];
+  const props = [
+    { id: 'c1', grade: 9, gender: 'girls', event: '60m', date: '2025-12-01', state: 'proposed' },
+    { id: 'c2', grade: 9, gender: 'girls', event: '60m', date: '2018-01-01', state: 'declined' },
+    { id: 'c3', grade: 9, gender: 'girls', event: '60m', date: '2024-11-30', state: 'ratified' },
+    { id: 'c4', grade: 9, gender: 'boys', event: '60m', date: '2021-01-01', state: 'proposed' }
+  ];
+  // by the meeting's date, newest first: the ratified proposal is the book's record, so it shows once
+  assert.deepEqual(A.timelineOf(book, props, book[1]).map((t) => t.item.id + ':' + t.kind),
+    ['c1:proposal', 'r2:current', 'r4:previous', 'c2:declined', 'r1:previous']);
+  assert.deepEqual(A.timelineOf(book, [], book[2]).map((t) => t.item.id), ['r3']);
+  const notes = A.notesOf({ ratified: { how: 'meeting', meeting: '2026-11-20' },
+    notes: [{ at: '2026-11-21 09:00', by: 'a@club.example', kind: 'edit', text: 'Edited (mark): typo' }] });
+  assert.deepEqual(notes.map((n) => n.text), ['Ratified: At the committee meeting of 20 November 2026.', 'Edited (mark): typo']);
+  assert.equal(notes[1].when, '21 November 2026');
+});
+
+test('the timeline flags the strongest of two or more proposals', () => {
+  const A = require('../../assets/js/records-admin.js');
+  const items = [{ kind: 'proposal', item: { mark: '9.41' } }, { kind: 'proposal', item: { mark: '9.38' } },
+    { kind: 'current', item: { mark: '9.50' } }];
+  assert.strictEqual(A.markStrongest(items, null, '60m'), 1);
+  assert.ok(items[1].strongest && !items[0].strongest && !items[2].strongest);
+  const far = [{ kind: 'proposal', item: { mark: '4.10m' } }, { kind: 'proposal', item: { mark: '4.25m' } }];
+  A.markStrongest(far, { events: [{ name: 'Long Jump', kind: 'distance' }] }, 'Long Jump');
+  assert.ok(far[1].strongest && !far[0].strongest);
+  const one = [{ kind: 'proposal', item: { mark: '9.41' } }];
+  assert.strictEqual(A.markStrongest(one, null, '60m'), 0);
 });

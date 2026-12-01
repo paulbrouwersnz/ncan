@@ -4730,6 +4730,84 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-book__row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; padding: .55rem 0;
   border-bottom: 1px solid var(--line); font-size: .92rem; }
 .rec-book__row > span { flex: 1 1 24rem; min-width: 0; overflow-wrap: anywhere; }
+.rec-book-table { margin: .6rem 0 2rem; }
+.rec-book-table td { vertical-align: middle; }
+.rec-book-table__act { text-align: right; white-space: nowrap; }
+.rec-book-table tr.is-editing > td, .rec-book-table__edit > td { background: var(--surface-tint); }
+.rec-book-table tr.is-editing > td:first-child, .rec-book-table__edit > td { box-shadow: inset 4px 0 0 var(--accent); }
+.rec-book-table tr.is-editing > td { font-weight: 700; color: var(--heading); }
+table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: .2rem; padding-bottom: 1.1rem; }
+.rec-book-table__edit .rec-edit { padding-top: 0; }
+.rec-book-table__act button + button { margin-left: .6rem; }
+.rec-mark { white-space: nowrap; }
+.rec-mark__wind { color: var(--text-soft); font-size: .9em; }
+.rec-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; vertical-align: middle; }
+.rec-icon-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rec-icon-btn.is-open { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.rec-icon-btn.has-badge { position: relative; }
+.rec-badge { position: absolute; top: -.5rem; right: -.5rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 999px;
+  background: var(--yellow-500); color: #14261f; border: 2px solid var(--surface); font-size: .72rem; font-weight: 800; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; }
+.rec-book-table tr.is-waiting > td { background: color-mix(in srgb, var(--yellow-500) 12%, var(--surface)); }
+.rec-mark__none { color: var(--text-soft); font-style: italic; }
+.rec-waiting { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; margin: 0 0 1rem;
+  padding: .75rem 1rem; border: 1px solid var(--yellow-500); border-left-width: 4px; border-radius: 10px;
+  background: color-mix(in srgb, var(--yellow-500) 10%, var(--surface)); }
+.rec-waiting.is-none { border-color: var(--line); background: var(--surface-strong); }
+.rec-waiting__words { margin: 0; flex: 1 1 24rem; font-size: .95rem; }
+.rec-waiting__words b { color: var(--heading); }
+.rec-tl__item .rec-flags { margin: .45rem 0 0; }
+.rec-tl__item .rec-acts { margin-top: .6rem; }
+.rec-notes { list-style: none; margin: .5rem 0 0; padding: .5rem 0 0; border-top: 1px solid var(--line); display: grid; gap: .45rem; font-size: .9rem; }
+.rec-notes li { display: grid; gap: .05rem; overflow-wrap: anywhere; }
+.rec-notes__who { font-size: .8rem; color: var(--text-soft); }
+/* History: a record's timeline in a dialog, by the date of each meeting. Proposals
+   yellow, the current record bold green, earlier records green, declined red */
+.rec-tl-dialog { width: min(50rem, calc(100vw - 2rem)); }
+.rec-tl-body { display: grid; gap: .9rem; }
+.rec-tl-body > p { margin: 0; }
+.rec-tl { list-style: none; margin: 0; padding: 0 0 0 1.5rem; position: relative; display: grid; gap: .75rem; }
+.rec-tl::before { content: ''; position: absolute; left: .45rem; top: .6rem; bottom: .6rem; width: 2px; background: var(--line-strong); }
+.rec-tl__item { position: relative; padding: .65rem .9rem .75rem; border: 1px solid var(--line); border-left: 4px solid var(--tl);
+  border-radius: var(--radius-sm); background: var(--tl-bg, var(--surface)); }
+.rec-tl__item::before { content: ''; position: absolute; left: calc(-1.5rem + .45rem + 1px - .4rem - 4px); top: .95rem;
+  width: .8rem; height: .8rem; border-radius: 50%; background: var(--tl); box-shadow: 0 0 0 3px var(--bg); }
+.rec-tl__item p { margin: 0; }
+/* where it came from, top right: by hand, automatically from the results, or the original book */
+.rec-tl__origin { position: absolute; top: .55rem; right: .65rem; display: inline-flex; color: var(--text-soft); }
+.rec-tl__origin svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rec-tl__item .rec-tl__when { padding-right: 1.8rem; }
+.rec-tl__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; font-size: .85rem; color: var(--text-soft); }
+.rec-tl__tag { color: var(--tl-text, var(--heading)); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+.rec-tl__item p.rec-tl__what { margin-top: .15rem; font-size: 1.05rem; color: var(--heading); }
+.rec-tl__meta { font-size: .9rem; color: var(--text-soft); overflow-wrap: anywhere; }
+.rec-tl__item--proposal { --tl: var(--yellow-500); --tl-bg: color-mix(in srgb, var(--surface-warm) 50%, var(--surface)); }
+.rec-tl__item--strongest { --tl-bg: var(--surface-warm); }
+.rec-tl__item--current { --tl: var(--accent); --tl-bg: var(--surface-tint); --tl-text: var(--accent); }
+.rec-tl__item--previous { --tl: var(--accent); --tl-text: var(--accent); }
+.rec-tl__item--declined { --tl: var(--danger); --tl-bg: color-mix(in srgb, var(--danger) 7%, var(--surface)); --tl-text: var(--danger); }
+.rec-tl__item--withdrawn { --tl: var(--line-strong); }
+.rec-tl__item--current { border-width: 2px 2px 2px 6px; border-color: var(--accent); }
+.rec-tl__item--current p.rec-tl__what { font-weight: 800; color: var(--accent); }
+/* the strongest of two or more proposals waiting: a yellow star, and a heavier yellow edge */
+.rec-tl__item--strongest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
+/* the current record and the strongest proposal: a star in place of the dot, centred on the
+   line where the dot sits (green for the record, yellow for the proposal) */
+.rec-tl__item--current, .rec-tl__item--strongest { --bl: 6px; --star: 1.2rem; --ring: 3px; }
+/* ::before is the star's outline, drawn wider in the page colour, with the notch between its feet
+   filled so the line stops as far below them as above the top: the same gap all round the star,
+   like the dots' ring; ::after is the star itself on top of it */
+.rec-tl__item--current::before, .rec-tl__item--strongest::before,
+.rec-tl__item--current::after, .rec-tl__item--strongest::after {
+  content: ''; position: absolute; border-radius: 0; box-shadow: none; --w: var(--star);
+  left: calc(-1.5rem + .45rem + 1px - var(--bl) - var(--w) / 2); top: calc(1.38rem - var(--w) / 2); width: var(--w); height: var(--w);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.rec-tl__item--current::before, .rec-tl__item--strongest::before { --w: calc(var(--star) * 1.32); background: var(--bg);
+  clip-path: none; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3Cpolygon points='21,91 50,70 79,91' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3Cpolygon points='21,91 50,70 79,91' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.rec-tl__item--current::after, .rec-tl__item--strongest::after { background: var(--tl); }
+.rec-tl__item--strongest p.rec-tl__what { font-weight: 800; }
+.rec-tl__tag--strongest { color: var(--heading); }
+.rec-tl__tag--strongest::before { content: '\2605\00a0'; color: var(--yellow-500); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
 #rec-book h3 { margin: 2rem 0 .6rem; }
