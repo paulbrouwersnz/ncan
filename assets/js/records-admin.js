@@ -252,16 +252,24 @@
     return out;
   }
 
-  // the cities already in the book, for type-ahead on every City box: each spelling
-  // once, in alphabetical order (macrons and capitals ignored)
-  function cityChoices(places) {
-    var seen = {};
-    (places || []).forEach(function (p) {
-      var c = String(p.city || '').trim();
-      if (c) { seen[c] = true; }
+  // the cities for type-ahead on every City box, as "City, Country" ("Invercargill,
+  // New Zealand"): those in the book and on the results sources (places and meetings).
+  // A city saved without its country ("Invercargill", from the old book) takes the
+  // country it has elsewhere, or New Zealand. Each once, in alphabetical order
+  // (macrons and capitals ignored).
+  function cityChoices(places, meetings) {
+    var full = {}, bare = {};
+    (places || []).concat(meetings || []).forEach(function (p) {
+      var c = String((p && p.city) || '').trim().replace(/\s*,\s*/g, ', ');
+      if (!c) { return; }
+      if (c.indexOf(',') > 0) { full[c.toLowerCase()] = full[c.toLowerCase()] || c; } else { bare[c] = true; }
     });
     var abc = new Intl.Collator('en', { sensitivity: 'base' });
-    return Object.keys(seen).sort(abc.compare);
+    Object.keys(bare).forEach(function (c) {
+      var known = Object.keys(full).some(function (k) { return abc.compare(k.split(', ')[0], c) === 0; });
+      if (!known) { full[(c + ', New Zealand').toLowerCase()] = c + ', New Zealand'; }
+    });
+    return Object.keys(full).map(function (k) { return full[k]; }).sort(abc.compare);
   }
 
   // the meetings a claim can choose from, most recent first, as the list shows them
@@ -1346,7 +1354,7 @@
       var loc = input('ed-loc-' + r.id, 'text', { value: r.location || '', maxlength: '80', list: 'claim-places' });
       var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80', list: 'claim-cities' });
       box.appendChild(field('Location', loc));
-      box.appendChild(field('City', city));
+      box.appendChild(field('City and country', city));
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
       box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
       var team = null;
@@ -1429,7 +1437,7 @@
           var city = input('pl-city-' + n, 'text', { value: p.city || '', maxlength: '80', list: 'claim-cities' });
           var why = input('pl-why-' + n, 'text', { maxlength: '300' });
           box.appendChild(field('Location', loc));
-          box.appendChild(field('City', city));
+          box.appendChild(field('City and country', city));
           box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
           var said = el('p', 'access-status');
           box.appendChild(button('Move these records', 'btn btn--sm', function () {
@@ -1551,7 +1559,7 @@
         var clist = $('claim-cities');
         if (clist) {
           clist.textContent = '';
-          cityChoices(data.places).forEach(function (c) {
+          cityChoices(data.places, data.meetings).forEach(function (c) {
             var o = el('option');
             o.value = c;
             clist.appendChild(o);
