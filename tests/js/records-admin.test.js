@@ -117,6 +117,10 @@ test('the claim form', () => {
     assert.equal(b, null, JSON.stringify(change));
     assert.match(w.toLowerCase(), new RegExp(words), JSON.stringify(change));
   }
+  // a note for the committee: sent tidied, only when written
+  assert.equal(A.claimBody(Object.assign({}, ok, { note: '  Checked   with the\n results ' }), EVENTS)[0].note,
+    'Checked with the results');
+  assert.equal('note' in A.claimBody(Object.assign({}, ok, { note: '  ' }), EVENTS)[0], false);
   // a relay: the team name and the runners are each optional, but not both
   const relayed = Object.assign({}, ok, { event: '4 x 100m Relay' });
   const [team] = A.claimBody(Object.assign({}, relayed, { team: 'NCAN A', runners: [] }), EVENTS);
