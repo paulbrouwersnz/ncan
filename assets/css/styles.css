@@ -4741,6 +4741,26 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table__act button + button { margin-left: .6rem; }
 .rec-mark { white-space: nowrap; }
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
+.rec-mark__tie { display: inline-block; padding: 0 .4rem; border-radius: 999px; background: var(--surface-tint); color: var(--accent);
+  font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }
+.rec-tl__tag--tie { color: var(--accent); }
+/* a tie: its records sit together, joined by a green bar, with the event named once */
+.rec-book-table tr.is-tie > td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.rec-book-table tr.is-tie-mid > td, .rec-book-table tr.is-tie-last > td { border-top: 1px dashed var(--line); }
+@media (max-width: 700px) {
+  .rec-book-table table.schedule tbody > tr.is-tie { box-shadow: inset 4px 0 0 var(--accent), var(--shadow-sm); }
+  .rec-book-table table.schedule tbody > tr.is-tie > td:first-child { box-shadow: none; }
+  .rec-book-table table.schedule tbody > tr.is-tie-first, .rec-book-table table.schedule tbody > tr.is-tie-mid {
+    border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+  .rec-book-table table.schedule tbody > tr.is-tie-mid, .rec-book-table table.schedule tbody > tr.is-tie-last {
+    margin-top: 0; border-top: 1px dashed var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
+  .rec-book-table table.schedule tbody > tr > td.rec-tie-same { display: none; }
+}
+.rec-book-table tr.is-editable { cursor: default; }
+.rec-book-table tr.is-editable:hover > td { background: var(--surface-tint); }
+.rec-book-table tr.is-editable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rec-same p { margin: 0 0 .5rem; }
+.rec-same .access-status:empty { display: none; }
 .rec-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; vertical-align: middle; }
 .rec-icon-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .rec-icon-btn.is-open { background: var(--accent); border-color: var(--accent); color: var(--surface); }
@@ -4749,6 +4769,18 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
   background: var(--yellow-500); color: #14261f; border: 2px solid var(--surface); font-size: .72rem; font-weight: 800; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center; }
 .rec-book-table tr.is-waiting > td { background: color-mix(in srgb, var(--yellow-500) 12%, var(--surface)); }
+/* phone width: each row is a card, so the card is shaded, not the cells inside it */
+@media (max-width: 700px) {
+  .rec-book-table table.schedule tbody > tr.is-waiting { background: color-mix(in srgb, var(--yellow-500) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--yellow-500) 45%, var(--line)); }
+  .rec-book-table table.schedule tbody > tr.is-editing { background: var(--surface-tint); box-shadow: inset 4px 0 0 var(--accent), var(--shadow-sm); }
+  .rec-book-table table.schedule tbody > tr.is-waiting > td, .rec-book-table tr.is-editing > td,
+  .rec-book-table table.schedule tbody > tr.is-editable:hover > td { background: transparent; }
+  .rec-book-table table.schedule tbody > tr.is-editing > td:first-child { box-shadow: none; }
+  .rec-book-table table.schedule tbody > tr.rec-book-table__edit { background: var(--surface-tint); box-shadow: inset 4px 0 0 var(--accent), var(--shadow-sm); }
+  .rec-book-table table.schedule tbody > tr.rec-book-table__edit > td { background: transparent; box-shadow: none; padding-left: 0; }
+  .rec-book-table table.schedule tbody > tr.rec-book-table__edit > td::before { content: none; }
+}
 .rec-mark__none { color: var(--text-soft); font-style: italic; }
 .rec-waiting { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; margin: 0 0 1rem;
   padding: .75rem 1rem; border: 1px solid var(--yellow-500); border-left-width: 4px; border-radius: 10px;
