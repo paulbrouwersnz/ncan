@@ -192,3 +192,13 @@ test('the timeline flags the strongest of two or more proposals', () => {
   const one = [{ kind: 'proposal', item: { mark: '9.41' } }];
   assert.strictEqual(A.markStrongest(one, null, '60m'), 0);
 });
+
+test('the record book changes, in words', () => {
+  assert.equal(A.changeText({ what: 'edited', gender: 'girls', grade: 9, event: '60m', mark: '9.81', fields: ['mark', 'value', 'location', 'city'] }),
+    'Edited Girls grade 9 60m (9.81): mark, place');
+  assert.equal(A.changeText({ what: 'removed', gender: 'boys', grade: 12, event: 'Long Jump', mark: '5.02' }), 'Deleted Boys grade 12 Long Jump (5.02)');
+  assert.equal(A.changeText({ what: 'settings', fields: ['names'] }), 'Changed how names show');
+  assert.equal(A.versionNote({ note: 'back to version 7' }), 'Undo: went back to version 7');
+  assert.equal(A.versionNote({ note: '' }), 'No reason given');
+  assert.deepEqual(A.undoneBy([{ version: 9 }, { version: 8 }, { version: 7 }], 8).map((h) => h.version), [9, 8]);
+});

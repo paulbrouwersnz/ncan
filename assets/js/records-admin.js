@@ -59,6 +59,35 @@
 
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
+  // what one saved version of the record book changed, in words ("Edited Girls grade 9 60m
+  // (9.80): mark, date"), for the list of changes an administrator can undo
+  var FIELD_WORDS = { mark: 'mark', value: null, wind: 'wind', date: 'date', meeting: 'meeting', meet: null,
+    location: 'place', city: 'place', holders: 'names', team: 'team', evidence: 'evidence link',
+    until: 'when it stood until', ratified: 'ratification', origin: null, names: 'how names show' };
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function fieldWords(fields) {
+    return uniq((fields || []).map(function (f) { return f in FIELD_WORDS ? FIELD_WORDS[f] : f; }).filter(Boolean));
+  }
+  function changeText(c) {
+    if (!c) { return ''; }
+    if (c.what === 'settings') { return 'Changed ' + fieldWords(c.fields).join(', '); }
+    var what = { added: 'Added', removed: 'Deleted', edited: 'Edited' }[c.what] || c.what;
+    var sex = c.gender ? c.gender.charAt(0).toUpperCase() + c.gender.slice(1) + ' ' : '';
+    var out = what + ' ' + sex + 'grade ' + c.grade + ' ' + c.event + (c.mark ? ' (' + c.mark + ')' : '');
+    var fields = fieldWords(c.fields);
+    return fields.length ? out + ': ' + fields.join(', ') : out;
+  }
+  // a version's note as it reads in the list ("back to version 7" was an undo)
+  function versionNote(h) {
+    var m = /^back to version (\d+)$/.exec((h && h.note) || '');
+    if (m) { return 'Undo: went back to version ' + m[1]; }
+    return (h && h.note) || 'No reason given';
+  }
+  // the versions an undo back to before version v takes away, newest first
+  function undoneBy(history, v) {
+    return (history || []).filter(function (h) { return h.version >= v; });
+  }
+
   function prettyDate(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     if (!m) { return iso || ''; }
@@ -756,7 +785,10 @@
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
-      var col = BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
+      // 'waiting': by how many proposals wait in each event (the badge in the last heading)
+      var col = bookSort.key === 'waiting'
+        ? { cmp: function (a, b) { return (waiting[keyOf(a)] || 0) - (waiting[keyOf(b)] || 0); } }
+        : BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
       shown.sort(function (a, b) {
         return (bookSort.waitingFirst ? (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) : 0) ||
           col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
@@ -805,9 +837,35 @@
         th.appendChild(sb);
         head.appendChild(th);
       });
-      var last = el('th');
+      var last = el('th', 'rec-book__waiting-head');
       last.scope = 'col';
-      last.appendChild(el('span', 'visually-hidden', 'History'));
+      if (open) {
+        // the proposals waiting, in all; choosing it sorts by how many wait in each event
+        var onW = bookSort.key === 'waiting' && !bookSort.waitingFirst;
+        if (onW) { last.setAttribute('aria-sort', bookSort.dir > 0 ? 'ascending' : 'descending'); }
+        var wb = el('button', 'ath-sort rec-sort-waiting' + (onW ? ' is-active' : ''));
+        wb.type = 'button';
+        wb.title = 'Sort by the number of proposals waiting';
+        wb.appendChild(el('span', 'visually-hidden', 'History. ' + plural(open, 'proposal', 'proposals') +
+          ' waiting: sort by the number in each event'));
+        var badge = el('span', 'rec-badge rec-badge--head', String(open));
+        badge.setAttribute('aria-hidden', 'true');
+        wb.appendChild(badge);
+        var arrow = el('span', 'ath-sort__arrow', onW ? (bookSort.dir > 0 ? '▲' : '▼') : '↕');
+        arrow.setAttribute('aria-hidden', 'true');
+        wb.appendChild(arrow);
+        wb.addEventListener('click', function () {
+          if (onW) { bookSort.dir = -bookSort.dir; } else { bookSort.key = 'waiting'; bookSort.dir = -1; }
+          bookSort.waitingFirst = false;
+          bookPage = 0;
+          drawBook();
+          var again = wrap.querySelector('.rec-sort-waiting');
+          if (again) { again.focus(); }
+        });
+        last.appendChild(wb);
+      } else {
+        last.appendChild(el('span', 'visually-hidden', 'History'));
+      }
       head.appendChild(last);
       var thead = el('thead');
       thead.appendChild(head);
@@ -1212,14 +1270,79 @@
           $('rec-names-status').textContent = 'Saved: the records page shows the new style within five minutes.';
         });
       });
-      $('rec-undo').addEventListener('click', function () {
-        send('/records/undo', { since: data.version }, $('rec-undo-status'), function (b) {
-          $('rec-undo-status').textContent = 'The record book is back to how it was (saved as version ' + b.version + ').';
-          load();
-        });
-      });
       drawBook();
       drawPlaces();
+    }
+
+    // the recent changes to the record book, newest first, each with what it changed; undoing
+    // one takes the book back to before it (and so undoes those after it), saved as a new version
+    var changesShown = 10;
+    function drawChanges() {
+      var box = $('rec-changes'), hist = data.history || [];
+      box.textContent = '';
+      if (!hist.length) { box.appendChild(el('p', 'mem-help', 'Nothing has been saved to the record book yet.')); return; }
+      var ol = el('ol', 'rec-changes');
+      hist.slice(0, changesShown).forEach(function (h, i) {
+        var li = el('li', 'rec-change' + (i === 0 ? ' rec-change--now' : ''));
+        var head = el('p', 'rec-change__head');
+        head.appendChild(el('b', null, 'Version ' + h.version));
+        if (i === 0) { head.appendChild(el('span', 'rec-change__tag', 'The book now')); }
+        var at = String(h.saved_at || '');
+        head.appendChild(el('span', 'rec-change__who',
+          day(at) + (at.slice(11, 16) ? ' at ' + at.slice(11, 16) : '') + (h.saved_by ? ', ' + h.saved_by : '')));
+        li.appendChild(head);
+        li.appendChild(el('p', 'rec-change__note', versionNote(h)));
+        var ch = h.changes || [];
+        if (ch.length) {
+          var ul = el('ul', 'rec-change__list');
+          ch.slice(0, 6).forEach(function (c) { ul.appendChild(el('li', null, changeText(c))); });
+          if (ch.length > 6) { ul.appendChild(el('li', null, 'and ' + (ch.length - 6) + ' more')); }
+          li.appendChild(ul);
+        } else if (h.changes) {
+          li.appendChild(el('p', 'mem-help', 'No records changed.'));
+        }
+        if (h.can_undo) {
+          var said = el('p', 'access-status');
+          said.setAttribute('role', 'status');
+          var confirmBox = el('div', 'rec-change__confirm');
+          confirmBox.hidden = true;
+          var go = button(i === 0 ? 'Undo this change' : 'Undo this and the changes after it', 'btn btn--ghost btn--sm', function () {
+            go.hidden = true;
+            confirmBox.hidden = false;
+            confirmBox.querySelector('button').focus();
+          });
+          var gone = undoneBy(hist, h.version);
+          confirmBox.appendChild(el('p', null, 'This takes the record book back to version ' + (h.version - 1) +
+            ', undoing ' + (gone.length === 1 ? 'this change' : 'these ' + gone.length + ' changes') + ':'));
+          var ul2 = el('ul', 'rec-change__list');
+          gone.forEach(function (g) { ul2.appendChild(el('li', null, 'Version ' + g.version + ': ' + versionNote(g))); });
+          confirmBox.appendChild(ul2);
+          confirmBox.appendChild(el('p', 'mem-help', 'The undo is saved as a new version, so it can be undone too. ' +
+            'Proposals ratified or declined in these changes aren’t reopened. The records page shows the result within five minutes.'));
+          var row = el('p', 'rec-change__row');
+          row.appendChild(button('Yes, go back to version ' + (h.version - 1), 'btn btn--sm', function () {
+            send('/records/undo', { version: h.version - 1, since: data.version }, said, function (b) {
+              $('rec-changes-status').textContent = 'The record book is back to version ' + (h.version - 1) +
+                ' (saved as version ' + b.version + ').';
+              load();
+            });
+          }));
+          row.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
+            confirmBox.hidden = true; go.hidden = false; go.focus(); said.textContent = '';
+          }));
+          confirmBox.appendChild(row);
+          li.appendChild(go);
+          li.appendChild(confirmBox);
+          li.appendChild(said);
+        }
+        ol.appendChild(li);
+      });
+      box.appendChild(ol);
+      if (hist.length > changesShown) {
+        box.appendChild(button('Show older changes', 'btn btn--ghost btn--sm', function () {
+          changesShown += 10; drawChanges();
+        }));
+      }
     }
 
     function load() {
@@ -1230,8 +1353,7 @@
         $('rec-main').hidden = false;
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
-        var last = (data.history || [])[0];
-        $('rec-undo-what').textContent = last ? 'The last change: ' + last.note + ' (' + last.saved_by + ', ' + last.saved_at + ').' : '';
+        if (canEdit()) { drawChanges(); }
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 
@@ -1262,7 +1384,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
