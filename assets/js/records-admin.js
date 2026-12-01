@@ -469,107 +469,12 @@
       return !!(data && data.can_ratify_alone && data.season_start && String(p.date) < data.season_start);
     };
 
-    // one proposal
-    function card(p) {
-      var li = el('li', 'rec-card rec-card--' + p.state);
-      li.appendChild(el('p', 'rec-card__what', p.event + ', grade ' + p.grade + ' ' + p.gender));
-      // the proposal and the current record, one above the other
-      var cmp = el('div', 'rec-compare');
-      function line(label, x, where, link, linkWords, after) {
-        var row = el('div', 'rec-compare__row' + (label === 'Proposed' ? ' rec-compare__row--new' : ''));
-        row.appendChild(el('span', 'rec-compare__label', label));
-        var body = el('div', 'rec-compare__body');
-        var top = el('p', 'rec-compare__top');
-        top.appendChild(el('b', null, x.performance || x.mark || ''));
-        var adj = windWords(win.NCANWind, data.events, p.event, x.mark, x.wind);
-        if (adj) {
-          var est = el('span', 'rec-compare__est', adj);
-          est.title = 'What the mark might have been with no wind, as on the athlete pages: a guide only';
-          top.appendChild(doc.createTextNode(' '));
-          top.appendChild(est);
-        }
-        top.appendChild(doc.createTextNode(' ' + whoHolds(x)));
-        body.appendChild(top);
-        var meta = el('p', 'rec-card__meta');
-        meta.appendChild(doc.createTextNode(where + '. '));
-        if (link) {
-          var a = el('a', null, linkWords);
-          a.href = link;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          meta.appendChild(a);
-          meta.appendChild(doc.createTextNode('. '));
-        }
-        if (after) { meta.appendChild(doc.createTextNode(after)); }
-        body.appendChild(meta);
-        row.appendChild(body);
-        cmp.appendChild(row);
-      }
-      var whereNew = prettyDate(p.date) + ', ' + [p.meeting, placeText(p)].filter(Boolean).join(', ');
-      line('Proposed', p, whereNew, p.evidence && p.evidence.url,
-        p.evidence && p.evidence.kind === 'result' ? 'The official result' : 'The evidence',
-        p.origin === 'claim' ? 'Claimed by ' + ((p.created || {}).by || 'staff') + '.' : 'From the collected results.');
-      (p.record || []).forEach(function (r, i) {
-        line(i ? 'Joint record' : 'Current record', r, prettyDate(r.date) + ', ' + [r.meeting, placeText(r)].filter(Boolean).join(', '),
-          r.url, r.evidence === 'result' ? 'The official result' : 'The evidence',
-          r.evidence === 'book' ? 'From the club’s record book; no evidence linked yet.' : '');
-      });
-      if (!(p.record || []).length) {
-        var none = el('div', 'rec-compare__row');
-        none.appendChild(el('span', 'rec-compare__label', 'Current record'));
-        none.appendChild(el('p', 'rec-compare__body rec-card__meta', 'None yet in this event.'));
-        cmp.appendChild(none);
-      }
-      li.appendChild(cmp);
-      if (p.state === 'proposed' || p.state === 'awaiting') {
-        li.appendChild(el('p', 'rec-card__compared', comparedText(p) + (p.race_grade && p.race_grade !== p.grade ?
-          ' Ran in the grade ' + p.race_grade + ' race.' : '')));
-        var same = sameAsRecord(p);
-        if (same !== null) {
-          li.appendChild(el('p', 'rec-flag rec-flag--look', same === 0
-            ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. Decline it, ' +
-              'saying so, rather than ratifying it twice.'
-            : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
-              ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
-              'right, edit the record under The record book if it’s the book’s, then decline this one, saying so.'));
-        }
-      }
-      var flags = flagLabels(p.flags);
-      if (flags.length) {
-        var ul = el('ul', 'rec-flags');
-        flags.forEach(function (f) {
-          var item = el('li', 'rec-flag rec-flag--' + f[1]);
-          item.appendChild(el('b', null, f[0] + (f[3] === 'wind_aided' && p.wind != null ? ' ' + (p.wind > 0 ? '+' : '') + p.wind : '')));
-          item.appendChild(doc.createTextNode(' ' + f[2]));
-          ul.appendChild(item);
-        });
-        li.appendChild(ul);
-      }
-      var state = el('p', 'rec-card__state', STATES[p.state] || p.state);
-      if (p.state === 'awaiting' && p.first) { state.textContent += ': ratified by ' + p.first.by + ' on ' + prettyDate(p.first.at) + '.'; }
-      if (p.state === 'ratified' && p.ratified) {
-        state.textContent += p.ratified.how === 'meeting' ? ' at the committee meeting of ' + prettyDate(p.ratified.meeting) +
-          ' (' + p.ratified.by + ').' : p.ratified.how === 'admin'
-          ? ' by ' + p.ratified.by + ', a club administrator, alone (a record from an earlier season).'
-          : ' by ' + p.ratified.by + ', seconded by ' + p.ratified.second + '.';
-      }
-      if (p.state === 'declined' && p.declined) { state.textContent += ' by ' + p.declined.by + ': ' + p.declined.why; }
-      if (p.state === 'withdrawn' && p.withdrawn) { state.textContent += ': ' + p.withdrawn.why; }
-      li.appendChild(state);
-      (p.notes || []).forEach(function (n) {
-        li.appendChild(el('p', 'rec-card__note', '“' + n.text + '” ' + n.by + ', ' + prettyDate(n.at)));
-      });
-      if (p.state === 'proposed' || p.state === 'awaiting') { li.appendChild(actions(p, flags)); }
-      return li;
-    }
-
-    function actions(p, flags) {
+    function actions(p, flags, after) {
       var box = el('div', 'rec-acts');
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
       var row = el('div', 'share-row__acts');
       box.appendChild(row);
-      var after = function () { load(); };
       // notes: anyone on staff
       var noteRow = el('div', 'share-row__why');
       noteRow.hidden = true;
@@ -641,109 +546,27 @@
       return box;
     }
 
-    // seasons hidden from the list, remembered on this device: {'2023/24': true}
-    var hidden = {};
-    try { hidden = JSON.parse(win.localStorage.getItem('ncan-records-hidden-seasons') || '{}') || {}; } catch (e) { hidden = {}; }
-    function drawSeasons(all) {
-      var box = $('rec-seasons');
-      box.textContent = '';
-      var seasons = seasonsOf(all);
-      box.hidden = seasons.length < 2;
-      if (box.hidden) { return; }
-      box.appendChild(el('span', 'rec-seasons__label', 'Seasons'));
-      seasons.forEach(function (s) {
-        var l = el('label', 'rec-check');
-        var c = el('input');
-        c.type = 'checkbox';
-        c.id = 'season-' + s.replace('/', '-');
-        c.checked = !hidden[s];
-        c.addEventListener('change', function () {
-          if (c.checked) { delete hidden[s]; } else { hidden[s] = true; }
-          try { win.localStorage.setItem('ncan-records-hidden-seasons', JSON.stringify(hidden)); } catch (e) { /* not kept */ }
-          drawProposals();
-        });
-        l.appendChild(c);
-        l.appendChild(doc.createTextNode(' ' + s + ' (' + all.filter(function (p) { return seasonOf(p.date) === s; }).length + ')'));
-        box.appendChild(l);
-      });
-    }
-
-    // which group is showing, kept across reloads of the list (an action reloads it)
-    var place = { key: null, index: 0 };
-    function pager(groups, at, top) {
-      var bar = el('div', 'rec-pager' + (top ? '' : ' rec-pager--end'));
-      var go = function (i) {
-        place = { key: groups[i].key, index: i };
-        drawProposals();
-        $('rec-proposals').scrollIntoView({ block: 'start' });
-      };
-      var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(at - 1); });
-      prev.disabled = at === 0;
-      var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(at + 1); });
-      next.disabled = at === groups.length - 1;
-      var g = groups[at];
-      if (top) {
-        var pick = el('select', 'rec-pager__pick');
-        pick.id = 'rec-group-pick';
-        pick.setAttribute('aria-label', 'Go to a group');
-        groups.forEach(function (x, i) {
-          var o = el('option', null, x.label + ' (' + (x.waiting ? x.waiting + ' waiting' : 'none waiting') + ')');
-          o.value = String(i);
-          pick.appendChild(o);
-        });
-        pick.value = String(at);
-        pick.addEventListener('change', function () { go(+pick.value); });
-        bar.appendChild(prev);
-        var where = el('p', 'rec-pager__where');
-        where.appendChild(el('b', null, g.label + ': '));
-        where.appendChild(doc.createTextNode((g.waiting ? plural(g.waiting, 'waiting', 'waiting') : 'none waiting') +
-          ' (' + (at + 1) + ' of ' + groups.length + ')'));
-        bar.appendChild(where);
-        bar.appendChild(pick);
-        bar.appendChild(next);
-      } else {
-        bar.appendChild(prev);
-        bar.appendChild(el('p', 'rec-pager__where', (at + 1) + ' of ' + groups.length));
-        bar.appendChild(next);
-      }
-      return bar;
-    }
-
-    function drawProposals() {
-      var out = $('rec-out');
-      out.textContent = '';
-      var all = data.proposals || [];
-      var open = all.filter(function (p) { return p.state === 'proposed' || p.state === 'awaiting'; });
-      var mine = committee() ? open.filter(function (p) { var s = nextStep(p, who.email); return s === 'ratify' || s === 'second'; }).length : 0;
-      $('rec-sum').textContent = (open.length ? plural(open.length, 'record waits', 'records wait') + ' for the committee' +
-        (committee() ? ', ' + mine + ' for you' : '') + '.' : 'Nothing waits for the committee.') +
-        (data.results_start ? ' Proposals come from the results collected since ' + prettyDate(data.results_start) +
-          '; anything older, and relays, are claimed below.' : '');
-      if (!all.length) { out.appendChild(el('p', 'mem-help', 'No proposed records.')); return; }
-      drawSeasons(all);
-      var shown = all.filter(function (p) { return !hidden[seasonOf(p.date)]; });
-      if (shown.length !== all.length) {
-        $('rec-sum').textContent += ' Showing ' + shown.length + ' of ' + all.length + ' (some seasons hidden).';
-      }
-      if (!shown.length) { out.appendChild(el('p', 'mem-help', 'None in the seasons ticked.')); return; }
-      var groups = groupsOf(sortProposals(shown, $('rec-sort').value, who.email), $('rec-group').value);
-      // stay on the same group after an action; if it's gone, the one that took its place
-      var at = 0;
-      groups.forEach(function (g, i) { if (g.key === place.key) { at = i; } });
-      if (groups.length && groups[at].key !== place.key) { at = Math.min(place.index || 0, groups.length - 1); }
-      var g = groups[at];
-      place = { key: g.key, index: at };
-      var paged = groups.length > 1 || $('rec-group').value !== 'all';
-      if (paged) { out.appendChild(pager(groups, at, true)); }
-      var ul = el('ul', 'share-list rec-list');
-      g.items.forEach(function (p) { ul.appendChild(card(p)); });
-      out.appendChild(ul);
-      if (paged && groups.length > 1) { out.appendChild(pager(groups, at, false)); }
+    // what the collected results changed in records already in the book
+    function drawChanged() {
       var ch = $('rec-changed');
       ch.textContent = '';
       (data.changed || []).forEach(function (c) {
-        ch.appendChild(el('p', 'rec-flag rec-flag--look', 'Record ' + c.record + ': ' + c.text + ' Check it, and edit it below if need be.'));
+        ch.appendChild(el('p', 'rec-flag rec-flag--look', 'Record ' + c.record + ': ' + c.text + ' Check it, and edit it in the table if need be.'));
       });
+    }
+    // the proposals waiting for the committee, counted by grade, gender and event
+    var isOpen = function (p) { return p.state === 'proposed' || p.state === 'awaiting'; };
+    var keyOf = function (x) { return x.grade + '|' + x.gender + '|' + x.event; };
+    function waitingBy() {
+      var n = {};
+      (data.proposals || []).filter(isOpen).forEach(function (p) { n[keyOf(p)] = (n[keyOf(p)] || 0) + 1; });
+      return n;
+    }
+    // "N waiting": shows only the events with proposals waiting, or everything again
+    function showWaiting(on) {
+      $('rec-book-waiting').checked = on;
+      bookPage = 0;
+      drawBook();
     }
 
     // the claim form: grade and gender choose the events
@@ -815,7 +638,7 @@
         send('/records/claims', got[0], $('claim-status'), function () {
           f.reset();
           fillEvents();
-          $('claim-status').textContent = 'Claimed: it’s waiting for the committee above.';
+          $('claim-status').textContent = 'Claimed: it’s waiting for the committee in its event’s History (the clock) in the record book above.';
           load();
         });
       });
@@ -848,6 +671,7 @@
     function markCell(r) {
       var span = el('span', 'rec-mark');
       var mark = r.mark || r.performance || '';
+      if (r.none) { span.appendChild(el('span', 'rec-mark__none', 'No record yet')); return span; }
       if (r.url) {
         var a = el('a', null, mark);
         a.href = r.url;
@@ -862,6 +686,30 @@
       if (w) { span.appendChild(el('span', 'rec-mark__wind', ' ' + w)); }
       return span;
     }
+    // the bar above the table: how many proposals wait, and a button to show just those events
+    function drawWaitingBar(open, events, mine, only) {
+      var bar = $('rec-waiting');
+      bar.textContent = '';
+      bar.classList.toggle('is-none', !open);
+      var p = el('p', 'rec-waiting__words');
+      if (!open) {
+        p.textContent = 'No proposed records wait for the committee.';
+      } else {
+        p.appendChild(el('b', null, plural(open, 'proposed record waits', 'proposed records wait') + ' for the committee'));
+        p.appendChild(doc.createTextNode(' in ' + plural(events, 'event', 'events') +
+          (committee() ? ', ' + mine + ' for you to act on' : '') +
+          '. They’re at the top of the table, shaded, with the number on their History button.'));
+      }
+      if (data.results_start) {
+        p.appendChild(doc.createTextNode(' Proposals come from the results collected since ' + prettyDate(data.results_start) +
+          '; anything older, and relays, are claimed below.'));
+      }
+      bar.appendChild(p);
+      if (open) {
+        bar.appendChild(button(only ? 'Show the whole record book' : 'Show only these ' + plural(events, 'event', 'events'),
+          'btn btn--sm', function () { showWaiting(!only); }));
+      }
+    }
     function fillCell(td, v) {
       if (v && v.nodeType) { td.appendChild(v); } else { td.textContent = v; }
     }
@@ -869,16 +717,34 @@
       var wrap = $('rec-book-list');
       wrap.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
-      var shown = book.filter(function (r) {
+      var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked;
+      var have = {};
+      book.forEach(function (r) { have[keyOf(r)] = true; });
+      var rows = book.slice();
+      (data.proposals || []).filter(isOpen).forEach(function (p) {
+        if (have[keyOf(p)]) { return; }
+        have[keyOf(p)] = true;
+        rows.push({ grade: p.grade, gender: p.gender, event: p.event, holders: [], mark: '', none: true });
+      });
+      var events = Object.keys(waiting).length, open = 0;
+      Object.keys(waiting).forEach(function (k) { open += waiting[k]; });
+      var mine = committee() ? (data.proposals || []).filter(function (p) {
+        var st = isOpen(p) && nextStep(p, who.email); return st === 'ratify' || st === 'second';
+      }).length : 0;
+      drawWaitingBar(open, events, mine, onlyWaiting);
+      var shown = rows.filter(function (r) {
+        if (onlyWaiting && !waiting[keyOf(r)]) { return false; }
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
       var col = BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
-      shown.sort(function (a, b) { return col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b); });
-      $('rec-book-sum').textContent = (q ? shown.length + ' of ' + plural(book.length, 'record', 'records') + ' match.'
+      shown.sort(function (a, b) {
+        return (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) || col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
+      });
+      $('rec-book-sum').textContent = (q || onlyWaiting ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
-        ' Choose History (the clock) for a record’s timeline: the proposals for it, the records it replaced, and the notes on each' +
-        (canEdit() ? '; or Edit (the pencil) to change it.' : '.');
+        ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
+        (canEdit() ? '; or Edit (the pencil) to change the record.' : '.');
       if (!shown.length) { wrap.appendChild(el('p', 'mem-help', 'No records match.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
@@ -914,14 +780,21 @@
       table.appendChild(thead);
       var tbody = el('tbody');
       shown.forEach(function (r) {
-        var tr = el('tr');
+        var w = waiting[keyOf(r)] || 0;
+        var tr = el('tr', w ? 'is-waiting' : '');
         BOOK_COLS.forEach(function (c) { var td = el('td'); fillCell(td, c.cell(r)); td.setAttribute('data-label', c.head); tr.appendChild(td); });
         var td = el('td', 'rec-book-table__act');
         var hb = iconButton(ICONS.history, 'History', function () { timeline(r, hb); });
         hb.setAttribute('aria-haspopup', 'dialog');
-        hb.setAttribute('aria-label', 'History: grade ' + r.grade + ' ' + r.gender + ' ' + r.event);
+        hb.setAttribute('aria-label', 'History: grade ' + r.grade + ' ' + r.gender + ' ' + r.event +
+          (w ? ', ' + plural(w, 'proposal', 'proposals') + ' waiting' : ''));
+        if (w) {
+          hb.classList.add('has-badge');
+          hb.title = 'History: ' + plural(w, 'proposal', 'proposals') + ' waiting';
+          hb.appendChild(el('span', 'rec-badge', String(w)));
+        }
         td.appendChild(hb);
-        if (canEdit()) {
+        if (canEdit() && !r.none) {
           var eb = iconButton(ICONS.edit, 'Edit', function () { panel(tr, eb, function (cell) { editor(r, cell); }); });
           eb.openIcon = [ICONS.cancel, 'Cancel'];
           eb.setAttribute('aria-label', 'Edit: grade ' + r.grade + ' ' + r.gender + ' ' + r.event);
@@ -1008,12 +881,6 @@
     // History: a dialog with the record's timeline, by the date of each meeting
     var TL_WORDS = { proposal: 'Proposed', current: 'Current record', previous: 'Earlier record',
       declined: 'Declined', withdrawn: 'Withdrawn' };
-    var allProposals = null;   // every proposal, decided ones too: fetched for the timeline once a load
-    function proposalsForTimeline() {
-      if ($('rec-all').checked && data) { return Promise.resolve(data.proposals || []); }
-      if (allProposals) { return Promise.resolve(allProposals); }
-      return N.get('/records/proposals?all=1').then(function (b) { allProposals = b.proposals || []; return allProposals; });
-    }
     var tlDialog = null;
     function timelineDialog() {
       if (tlDialog) { return tlDialog; }
@@ -1043,24 +910,22 @@
       d.from = from;
       $('rec-tl-head').textContent = 'Grade ' + r.grade + ' ' + r.gender + ', ' + r.event;
       var body = d.querySelector('.rec-tl-body');
+      var keep = body.scrollTop;
       body.textContent = '';
-      body.appendChild(el('p', 'mem-help', 'Getting the proposals\u2026'));
-      if (!d.open) { if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); } }
-      d.querySelector('.cal-form__close').focus();
-      proposalsForTimeline().then(function (props) { draw(props, ''); },
-        function () { draw([], 'The proposals couldn\u2019t be got, so only the records in the book show.'); });
-      function draw(props, problem) {
-        body.textContent = '';
-        var items = timelineOf(whole, props, r);
-        markStrongest(items, data && data.events, r.event);
-        if (problem) { body.appendChild(el('p', 'access-status', problem)); }
-        var ol = el('ol', 'rec-tl');
-        items.forEach(function (t) { ol.appendChild(timelineItem(t)); });
-        body.appendChild(ol);
-      }
+      var items = timelineOf(whole, data.proposals || [], r);
+      markStrongest(items, data && data.events, r.event);
+      // after ratifying, declining or a note: the page reloads and the timeline redraws
+      var again = function () { load().then(function () { if (d.open) { timeline(r, from); } }); };
+      var ol = el('ol', 'rec-tl');
+      items.forEach(function (t) { ol.appendChild(timelineItem(t, again)); });
+      body.appendChild(ol);
+      if (!d.open) {
+        if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
+        d.querySelector('.cal-form__close').focus();
+      } else { body.scrollTop = keep; }
     }
     function day(at) { return prettyDate(String(at || '').slice(0, 10)); }
-    function timelineItem(t) {
+    function timelineItem(t, again) {
       var x = t.item, book = t.kind === 'current' || t.kind === 'previous';
       var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : ''));
       var when = el('p', 'rec-tl__when');
@@ -1097,6 +962,30 @@
         (x.notes || []).forEach(function (n) { notes.push({ when: day(n.at), who: n.by || '', text: n.text || '' }); });
       }
       if (notes.length) { li.appendChild(notesList(notes)); }
+      // a proposal waiting: what needs a look, and what the committee can do with it
+      if (t.kind === 'proposal') {
+        var same = sameAsRecord(x);
+        if (same !== null) {
+          li.appendChild(el('p', 'rec-flag rec-flag--look', same === 0
+            ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. Decline it, ' +
+              'saying so, rather than ratifying it twice.'
+            : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
+              ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
+              'right, edit the record (the pencil) if it’s the book’s, then decline this one, saying so.'));
+        }
+        var flags = flagLabels(x.flags);
+        if (flags.length) {
+          var fl = el('ul', 'rec-flags');
+          flags.forEach(function (f) {
+            var item = el('li', 'rec-flag rec-flag--' + f[1]);
+            item.appendChild(el('b', null, f[0] + (f[3] === 'wind_aided' && x.wind != null ? ' ' + (x.wind > 0 ? '+' : '') + x.wind : '')));
+            item.appendChild(doc.createTextNode(' ' + f[2]));
+            fl.appendChild(item);
+          });
+          li.appendChild(fl);
+        }
+        li.appendChild(actions(x, flags, again));
+      }
       return li;
     }
     // where an entry came from: claimed by hand, proposed automatically from the collected
@@ -1197,6 +1086,7 @@
       $('rec-book').hidden = false;
       $('rec-book-admin').hidden = !canEdit();
       $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
+      $('rec-book-waiting').addEventListener('change', function () { showWaiting($('rec-book-waiting').checked); });
       var per = $('rec-book-per');
       try {
         var kept = win.localStorage.getItem('ncan-records-book-per');
@@ -1226,13 +1116,12 @@
     }
 
     function load() {
-      return N.get('/records/proposals' + ($('rec-all').checked ? '?all=1' : '')).then(function (r) {
+      return N.get('/records/proposals?all=1').then(function (r) {
         data = r;
-        allProposals = null;
         whole = data.book || [];
         book = whole.filter(function (r) { return !r.until; });
         $('rec-main').hidden = false;
-        drawProposals();
+        drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
         var last = (data.history || [])[0];
         $('rec-undo-what').textContent = last ? 'The last change: ' + last.note + ' (' + last.saved_by + ', ' + last.saved_at + ').' : '';
@@ -1257,38 +1146,6 @@
         return;
       }
       $('admin-status').hidden = true;
-      $('rec-all').addEventListener('change', load);
-      // the order: each person's own choice, remembered on this device
-      var sort = $('rec-sort');
-      Object.keys(SORTS).forEach(function (k) {
-        if (k === 'mine' && !N.atLeast(me, 'committee')) { return; }
-        var o = el('option', null, SORTS[k][0]);
-        o.value = k;
-        sort.appendChild(o);
-      });
-      try {
-        var kept = win.localStorage.getItem('ncan-records-sort');
-        if (kept && SORTS[kept] && (kept !== 'mine' || N.atLeast(me, 'committee'))) { sort.value = kept; }
-      } catch (e) { /* not kept */ }
-      sort.addEventListener('change', function () {
-        try { win.localStorage.setItem('ncan-records-sort', sort.value); } catch (e) { /* not kept */ }
-        if (data) { drawProposals(); }
-      });
-      var grouping = $('rec-group');
-      Object.keys(GROUPINGS).forEach(function (k) {
-        var o = el('option', null, GROUPINGS[k]);
-        o.value = k;
-        grouping.appendChild(o);
-      });
-      try {
-        var keptGroup = win.localStorage.getItem('ncan-records-group');
-        if (keptGroup && GROUPINGS[keptGroup]) { grouping.value = keptGroup; }
-      } catch (e) { /* not kept */ }
-      grouping.addEventListener('change', function () {
-        try { win.localStorage.setItem('ncan-records-group', grouping.value); } catch (e) { /* not kept */ }
-        place = { key: null, index: 0 };
-        if (data) { drawProposals(); }
-      });
       load().then(function () {
         if (!data) { return; }
         setUpClaim();
