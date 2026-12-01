@@ -981,7 +981,11 @@
     var ICONS = {
       history: SVG + '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.5H8"/><path d="M12 7.5V12l3 2"/></svg>',
       edit: SVG + '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',
-      cancel: SVG + '<path d="M6 6l12 12M18 6L6 18"/></svg>'
+      cancel: SVG + '<path d="M6 6l12 12M18 6L6 18"/></svg>',
+      claim: SVG + '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>' +
+        '<path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>',
+      results: SVG + '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+      book: SVG + '<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>'
     };
     function iconButton(icon, words, onClick) {
       var b = button('', 'btn btn--ghost btn--sm rec-icon-btn', onClick);
@@ -1064,6 +1068,7 @@
       when.appendChild(el('b', 'rec-tl__tag', TL_WORDS[t.kind]));
       if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', 'Strongest proposal')); }
       li.appendChild(when);
+      li.appendChild(originIcon(x.origin || 'book', book));
       var what = el('p', 'rec-tl__what');
       what.appendChild(markCell(book ? x : { mark: x.mark, wind: x.wind, url: x.evidence && x.evidence.url }));
       var holder = whoHolds(x);
@@ -1093,6 +1098,20 @@
       }
       if (notes.length) { li.appendChild(notesList(notes)); }
       return li;
+    }
+    // where an entry came from: claimed by hand, proposed automatically from the collected
+    // results, or the club's original record book
+    function originIcon(origin, isRecord) {
+      var then = isRecord ? ', then ratified' : '';
+      var words = origin === 'claim' ? 'Claimed by hand' + then
+        : origin === 'results' ? 'Proposed automatically from the collected results' + then
+          : 'From the club’s original record book';
+      var s = el('span', 'rec-tl__origin rec-tl__origin--' + (ICONS[origin] ? origin : 'book'));
+      s.innerHTML = ICONS[origin] || ICONS.book;
+      s.title = words;
+      s.setAttribute('role', 'img');
+      s.setAttribute('aria-label', words);
+      return s;
     }
     // the editor (administrators)
     function editor(r, cell) {
