@@ -4741,19 +4741,39 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table__act button + button { margin-left: .6rem; }
 .rec-mark { white-space: nowrap; }
 .rec-mark__wind { color: var(--text-soft); font-size: .9em; }
-.rec-history { margin: 0; }
-.rec-history caption { text-align: left; font-weight: 700; color: var(--heading); padding: .2rem 0 .5rem; }
-.rec-history td { vertical-align: top; }
-.rec-notes-btn { display: inline-flex; align-items: center; gap: .3rem; vertical-align: middle; }
-.rec-notes-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rec-notes-btn.is-open { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.rec-notes-btn__n { font-size: .8rem; font-weight: 700; }
-.rec-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; max-width: 48rem; }
+.rec-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; vertical-align: middle; }
+.rec-icon-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rec-icon-btn.is-open { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.rec-notes { list-style: none; margin: .5rem 0 0; padding: .5rem 0 0; border-top: 1px solid var(--line); display: grid; gap: .45rem; font-size: .9rem; }
 .rec-notes li { display: grid; gap: .05rem; overflow-wrap: anywhere; }
 .rec-notes__who { font-size: .8rem; color: var(--text-soft); }
-.rec-notes-box { padding: .4rem 0 .2rem; }
-.rec-notes-box__head { margin: 0 0 .5rem; font-weight: 700; color: var(--heading); }
-.rec-history .rec-notes { font-size: .88rem; min-width: 14rem; }
+/* History: a record's timeline in a dialog, by the date of each meeting. Proposals
+   yellow, the current record bold green, earlier records green, declined red */
+.rec-tl-dialog { width: min(50rem, calc(100vw - 2rem)); }
+.rec-tl-body { display: grid; gap: .9rem; }
+.rec-tl-body > p { margin: 0; }
+.rec-tl-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .85rem; color: var(--text-soft); }
+.rec-tl-key li::before { content: ''; display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; background: var(--tl); }
+.rec-tl { list-style: none; margin: 0; padding: 0 0 0 1.5rem; position: relative; display: grid; gap: .75rem; }
+.rec-tl::before { content: ''; position: absolute; left: .45rem; top: .6rem; bottom: .6rem; width: 2px; background: var(--line-strong); }
+.rec-tl__item { position: relative; padding: .65rem .9rem .75rem; border: 1px solid var(--line); border-left: 4px solid var(--tl);
+  border-radius: var(--radius-sm); background: var(--tl-bg, var(--surface)); }
+.rec-tl__item::before { content: ''; position: absolute; left: calc(-1.5rem + .45rem + 1px - .4rem - 4px); top: .95rem;
+  width: .8rem; height: .8rem; border-radius: 50%; background: var(--tl); box-shadow: 0 0 0 3px var(--bg); }
+.rec-tl__item p { margin: 0; }
+.rec-tl__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; font-size: .85rem; color: var(--text-soft); }
+.rec-tl__tag { color: var(--tl-text, var(--heading)); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+.rec-tl__item p.rec-tl__what { margin-top: .15rem; font-size: 1.05rem; color: var(--heading); }
+.rec-tl__meta { font-size: .9rem; color: var(--text-soft); overflow-wrap: anywhere; }
+.rec-tl-key__proposal, .rec-tl__item--proposal { --tl: var(--yellow-500); --tl-bg: var(--surface-warm); }
+.rec-tl-key__current, .rec-tl__item--current { --tl: var(--accent); --tl-bg: var(--surface-tint); --tl-text: var(--accent); }
+.rec-tl-key__previous, .rec-tl__item--previous { --tl: var(--accent); --tl-text: var(--accent); }
+.rec-tl-key__declined, .rec-tl__item--declined { --tl: var(--danger); --tl-bg: color-mix(in srgb, var(--danger) 7%, var(--surface)); --tl-text: var(--danger); }
+.rec-tl-key__withdrawn, .rec-tl__item--withdrawn { --tl: var(--line-strong); }
+.rec-tl__item--current { border-width: 2px 2px 2px 6px; border-color: var(--accent); }
+.rec-tl__item--current::before { left: calc(-1.5rem + .45rem + 1px - .4rem - 6px); }
+.rec-tl__item--current p.rec-tl__what { font-weight: 800; color: var(--accent); }
+.rec-tl-key__current { font-weight: 700; color: var(--accent); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
 #rec-book h3 { margin: 2rem 0 .6rem; }
