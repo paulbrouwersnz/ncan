@@ -882,7 +882,6 @@
       if (windAssisted(r)) {
         var wa = el('span', 'rec-mark__tie rec-mark__windy', 'Wind-assisted');
         wa.title = 'Wind-assisted: a following wind over +2.0 m/s';
-        span.appendChild(doc.createTextNode(' '));
         span.appendChild(wa);
       }
       if (r.copy && r.copy.url) {

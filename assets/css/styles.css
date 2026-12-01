@@ -4831,7 +4831,7 @@ ul.rec-ev-none__recs li { margin: .2rem 0; }
 .rec-ev-failed { margin: .4rem 0 0; padding-left: 1.2rem; font-size: .9em; overflow-wrap: anywhere; }
 .rec-mark__tie { display: inline-block; padding: 0 .4rem; border-radius: 999px; background: var(--surface-tint); color: var(--accent);
   font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }
-.rec-mark__windy { background: var(--surface-warm); color: var(--warn); }
+.rec-mark__windy { background: var(--surface-warm); color: var(--warn); display: block; width: fit-content; margin-top: .2rem; }
 .rec-tl__tag--tie { color: var(--accent); }
 /* a tie: its records sit together, joined by a green bar, with the event named once */
 .rec-book-table tr.is-tie > td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
