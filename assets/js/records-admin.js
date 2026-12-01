@@ -252,6 +252,26 @@
     return out;
   }
 
+  // the cities for type-ahead on every City box, as "City, Country" ("Invercargill,
+  // New Zealand"): those in the book and on the results sources (places and meetings).
+  // A city saved without its country ("Invercargill", from the old book) takes the
+  // country it has elsewhere, or New Zealand. Each once, in alphabetical order
+  // (macrons and capitals ignored).
+  function cityChoices(places, meetings) {
+    var full = {}, bare = {};
+    (places || []).concat(meetings || []).forEach(function (p) {
+      var c = String((p && p.city) || '').trim().replace(/\s*,\s*/g, ', ');
+      if (!c) { return; }
+      if (c.indexOf(',') > 0) { full[c.toLowerCase()] = full[c.toLowerCase()] || c; } else { bare[c] = true; }
+    });
+    var abc = new Intl.Collator('en', { sensitivity: 'base' });
+    Object.keys(bare).forEach(function (c) {
+      var known = Object.keys(full).some(function (k) { return abc.compare(k.split(', ')[0], c) === 0; });
+      if (!known) { full[(c + ', New Zealand').toLowerCase()] = c + ', New Zealand'; }
+    });
+    return Object.keys(full).map(function (k) { return full[k]; }).sort(abc.compare);
+  }
+
   // the meetings a claim can choose from, most recent first, as the list shows them
   // ("Interclub — 30 January 2021 (Ngā Puna Wai, Christchurch)"): {label: meeting}
   function meetingChoices(meetings) {
@@ -1332,9 +1352,9 @@
       var meet = input('ed-meet-' + r.id, 'text', { value: r.meeting || '', maxlength: '120' });
       box.appendChild(field('Meeting', meet, 'records-field records-field--grow'));
       var loc = input('ed-loc-' + r.id, 'text', { value: r.location || '', maxlength: '80', list: 'claim-places' });
-      var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80' });
+      var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80', list: 'claim-cities' });
       box.appendChild(field('Location', loc));
-      box.appendChild(field('City', city));
+      box.appendChild(field('City and country', city));
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
       box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
       var team = null;
@@ -1414,10 +1434,10 @@
           var box = el('div', 'rec-edit');
           var n = (data.places || []).indexOf(p);
           var loc = input('pl-loc-' + n, 'text', { value: p.location || '', maxlength: '80', list: 'claim-places' });
-          var city = input('pl-city-' + n, 'text', { value: p.city || '', maxlength: '80' });
+          var city = input('pl-city-' + n, 'text', { value: p.city || '', maxlength: '80', list: 'claim-cities' });
           var why = input('pl-why-' + n, 'text', { maxlength: '300' });
           box.appendChild(field('Location', loc));
-          box.appendChild(field('City', city));
+          box.appendChild(field('City and country', city));
           box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
           var said = el('p', 'access-status');
           box.appendChild(button('Move these records', 'btn btn--sm', function () {
@@ -1536,6 +1556,15 @@
         data = r;
         whole = data.book || [];
         book = whole.filter(function (r) { return !r.until; });
+        var clist = $('claim-cities');
+        if (clist) {
+          clist.textContent = '';
+          cityChoices(data.places, data.meetings).forEach(function (c) {
+            var o = el('option');
+            o.value = c;
+            clist.appendChild(o);
+          });
+        }
         $('rec-main').hidden = false;
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
@@ -1571,6 +1600,6 @@
   }
 
   return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
-    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
+    flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));

@@ -222,3 +222,12 @@ test('the record book Meeting column says a name once', () => {
   assert.equal(A.meetingPlace({ meeting: 'Canterbury Champs', location: 'Ngā Puna Wai', city: 'Christchurch' }), 'Canterbury Champs, Ngā Puna Wai, Christchurch');
   assert.equal(A.meetingPlace({ meeting: 'Rawhiti Domain', city: 'Christchurch' }), 'Rawhiti Domain, Christchurch');
 });
+
+test('cityChoices offers each city once with its country, alphabetically', () => {
+  assert.deepEqual(A.cityChoices([{ location: 'A', city: 'Timaru' }, { location: 'B', city: 'Christchurch, New Zealand' },
+    { location: 'C', city: 'Timaru' }, { location: 'D', city: '' }, { location: 'E', city: 'Ōamaru' }, { location: 'F', city: 'Christchurch' },
+    { location: 'G', city: 'christchurch,New Zealand' }],
+    [{ name: 'Ausi', city: 'Sydney, Australia' }, { name: 'Bare', city: 'Sydney' }]),
+    ['Christchurch, New Zealand', 'Ōamaru, New Zealand', 'Sydney, Australia', 'Timaru, New Zealand']);
+  assert.deepEqual(A.cityChoices(null), []);
+});
