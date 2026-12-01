@@ -2138,41 +2138,74 @@
 
     // the recent changes to the record book, newest first, each with what it changed; undoing
     // one takes the book back to before it (and so undoes those after it), saved as a new version
-    var changesShown = 10;
+    var changesPage = 0, CHANGES_PER = 10;
     function drawChanges() {
       var box = $('rec-changes'), hist = data.history || [];
       box.textContent = '';
       if (!hist.length) { box.appendChild(el('p', 'mem-help', 'Nothing has been saved to the record book yet.')); return; }
-      var ol = el('ol', 'rec-changes');
-      hist.slice(0, changesShown).forEach(function (h, i) {
-        var li = el('li', 'rec-change' + (i === 0 ? ' rec-change--now' : ''));
-        var head = el('p', 'rec-change__head');
-        head.appendChild(el('b', null, 'Version ' + h.version));
-        if (i === 0) { head.appendChild(el('span', 'rec-change__tag', 'The book now')); }
+      var pages = Math.ceil(hist.length / CHANGES_PER);
+      changesPage = Math.max(0, Math.min(changesPage, pages - 1));
+      var from = changesPage * CHANGES_PER, page = hist.slice(from, from + CHANGES_PER);
+      var wrap = el('div', 'table-wrap rec-ch-table');
+      var table = el('table', 'schedule');
+      table.setAttribute('aria-label', 'Changes to the record book, newest first');
+      var head = el('tr');
+      ['Version', 'Saved', 'Why', 'What changed', 'Undo'].forEach(function (t) { head.appendChild(el('th', null, t)); });
+      var thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = el('tbody');
+      page.forEach(function (h, k) {
+        var i = from + k;
+        var tr = el('tr', i === 0 ? 'is-now' : '');
+        var v = el('td', 'rec-ch-table__ver');
+        v.setAttribute('data-label', 'Version');
+        v.appendChild(el('b', null, String(h.version)));
+        if (i === 0) { v.appendChild(el('span', 'rec-change__tag', 'The book now')); }
+        tr.appendChild(v);
         var at = String(h.saved_at || '');
-        head.appendChild(el('span', 'rec-change__who',
-          day(at) + (at.slice(11, 16) ? ' at ' + at.slice(11, 16) : '') + (h.saved_by ? ', ' + h.saved_by : '')));
-        li.appendChild(head);
-        li.appendChild(el('p', 'rec-change__note', versionNote(h)));
+        var saved = el('td', 'rec-ch-table__saved');
+        saved.setAttribute('data-label', 'Saved');
+        saved.appendChild(el('span', null, day(at) + (at.slice(11, 16) ? ' at ' + at.slice(11, 16) : '')));
+        if (h.saved_by) { saved.appendChild(el('span', 'rec-ch-table__who', h.saved_by)); }
+        tr.appendChild(saved);
+        var why = el('td', null, versionNote(h));
+        why.setAttribute('data-label', 'Why');
+        tr.appendChild(why);
+        var what = el('td', 'rec-ch-table__what');
+        what.setAttribute('data-label', 'What changed');
         var ch = h.changes || [];
         if (ch.length) {
           var ul = el('ul', 'rec-change__list');
           ch.slice(0, 6).forEach(function (c) { ul.appendChild(el('li', null, changeText(c))); });
           if (ch.length > 6) { ul.appendChild(el('li', null, 'and ' + (ch.length - 6) + ' more')); }
-          li.appendChild(ul);
-        } else if (h.changes) {
-          li.appendChild(el('p', 'mem-help', 'No records changed.'));
+          what.appendChild(ul);
+        } else {
+          what.appendChild(el('span', 'rec-ch-table__none', h.changes ? 'No records changed' : '—'));
         }
+        tr.appendChild(what);
+        var act = el('td', 'rec-ch-table__act');
+        act.setAttribute('data-label', 'Undo');
+        tbody.appendChild(tr);
         if (h.can_undo) {
           var said = el('p', 'access-status');
           said.setAttribute('role', 'status');
+          var confirmRow = el('tr', 'rec-book-table__edit rec-ch-table__confirm');
+          confirmRow.hidden = true;
+          var cell = el('td');
+          cell.colSpan = 5;
           var confirmBox = el('div', 'rec-change__confirm');
-          confirmBox.hidden = true;
-          var go = button(i === 0 ? 'Undo this change' : 'Undo this and the changes after it', 'btn btn--ghost btn--sm', function () {
-            go.hidden = true;
-            confirmBox.hidden = false;
-            confirmBox.querySelector('button').focus();
+          var go = button(i === 0 ? 'Undo this' : 'Undo this and later', 'btn btn--ghost btn--sm', function () {
+            var open = confirmRow.hidden;
+            confirmRow.hidden = !open;
+            tr.classList.toggle('is-editing', open);
+            go.textContent = open ? 'Cancel' : (i === 0 ? 'Undo this' : 'Undo this and later');
+            go.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) { confirmBox.querySelector('button').focus(); } else { said.textContent = ''; }
           });
+          go.setAttribute('aria-label', i === 0 ? 'Undo version ' + h.version :
+            'Undo version ' + h.version + ' and the changes after it');
+          go.setAttribute('aria-expanded', 'false');
           var gone = undoneBy(hist, h.version);
           confirmBox.appendChild(el('p', null, 'This takes the record book back to version ' + (h.version - 1) +
             ', undoing ' + (gone.length === 1 ? 'this change' : 'these ' + gone.length + ' changes') + ':'));
@@ -2186,24 +2219,37 @@
             send('/records/undo', { version: h.version - 1, since: data.version }, said, function (b) {
               $('rec-changes-status').textContent = 'The record book is back to version ' + (h.version - 1) +
                 ' (saved as version ' + b.version + ').';
+              changesPage = 0;
               load();
             });
           }));
-          row.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
-            confirmBox.hidden = true; go.hidden = false; go.focus(); said.textContent = '';
-          }));
+          row.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () { go.click(); go.focus(); }));
           confirmBox.appendChild(row);
-          li.appendChild(go);
-          li.appendChild(confirmBox);
-          li.appendChild(said);
+          confirmBox.appendChild(said);
+          cell.appendChild(confirmBox);
+          confirmRow.appendChild(cell);
+          act.appendChild(go);
+          tr.appendChild(act);
+          tbody.appendChild(confirmRow);
+        } else {
+          tr.appendChild(act);
         }
-        ol.appendChild(li);
       });
-      box.appendChild(ol);
-      if (hist.length > changesShown) {
-        box.appendChild(button('Show older changes', 'btn btn--ghost btn--sm', function () {
-          changesShown += 10; drawChanges();
-        }));
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      box.appendChild(wrap);
+      if (pages > 1) {
+        var bar = el('div', 'rec-pager rec-pager--end');
+        var turn = function (p) { changesPage = p; drawChanges(); $('rec-changes').scrollIntoView({ block: 'start' }); };
+        var prev = button('← Newer', 'btn btn--ghost btn--sm', function () { turn(changesPage - 1); });
+        prev.disabled = changesPage === 0;
+        var next = button('Older →', 'btn btn--ghost btn--sm', function () { turn(changesPage + 1); });
+        next.disabled = changesPage === pages - 1;
+        bar.appendChild(prev);
+        bar.appendChild(el('p', 'rec-pager__where', 'Versions ' + page[0].version + '–' + page[page.length - 1].version +
+          ' (page ' + (changesPage + 1) + ' of ' + pages + ')'));
+        bar.appendChild(next);
+        box.appendChild(bar);
       }
     }
 
