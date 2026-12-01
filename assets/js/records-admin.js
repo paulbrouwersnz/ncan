@@ -92,7 +92,8 @@
   }
   // a record's timeline for its grade, girls or boys and event, by the date of the meeting:
   // the records in the book (the current one, and those it replaced) and the proposals that
-  // weren't ratified (open, declined or withdrawn: a ratified one is a record in the book)
+  // weren't ratified (open, declined or withdrawn: a ratified one is a record in the book),
+  // newest first
   var TIMELINE_KINDS = ['previous', 'current', 'proposal', 'declined', 'withdrawn'];
   function timelineOf(book, proposals, r) {
     var same = function (x) { return x.grade === r.grade && x.gender === r.gender && x.event === r.event; };
@@ -101,8 +102,8 @@
       out.push({ kind: p.state === 'declined' || p.state === 'withdrawn' ? p.state : 'proposal', item: p });
     });
     return out.sort(function (a, b) {
-      return String(a.item.date).localeCompare(String(b.item.date)) ||
-        TIMELINE_KINDS.indexOf(a.kind) - TIMELINE_KINDS.indexOf(b.kind);
+      return String(b.item.date).localeCompare(String(a.item.date)) ||
+        TIMELINE_KINDS.indexOf(b.kind) - TIMELINE_KINDS.indexOf(a.kind);
     });
   }
   // a record's notes as the page lists them: how it was ratified first, then the notes on

@@ -170,9 +170,9 @@ test('the record book: wind, how a record was ratified, and its history', () => 
     { id: 'c3', grade: 9, gender: 'girls', event: '60m', date: '2024-11-30', state: 'ratified' },
     { id: 'c4', grade: 9, gender: 'boys', event: '60m', date: '2021-01-01', state: 'proposed' }
   ];
-  // by the meeting's date: the ratified proposal is the book's record, so it shows once
+  // by the meeting's date, newest first: the ratified proposal is the book's record, so it shows once
   assert.deepEqual(A.timelineOf(book, props, book[1]).map((t) => t.item.id + ':' + t.kind),
-    ['r1:previous', 'c2:declined', 'r4:previous', 'r2:current', 'c1:proposal']);
+    ['c1:proposal', 'r2:current', 'r4:previous', 'c2:declined', 'r1:previous']);
   assert.deepEqual(A.timelineOf(book, [], book[2]).map((t) => t.item.id), ['r3']);
   const notes = A.notesOf({ ratified: { how: 'meeting', meeting: '2026-11-20' },
     notes: [{ at: '2026-11-21 09:00', by: 'a@club.example', kind: 'edit', text: 'Edited (mark): typo' }] });
