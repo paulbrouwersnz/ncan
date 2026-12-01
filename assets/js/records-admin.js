@@ -1523,8 +1523,56 @@
         }, function (e) { b.disabled = false; said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
       }));
       box.appendChild(uploadButton(r.url, said, r.copy));
+      if (r.copy) { box.appendChild(removeCopy(r.url, said)); }
       box.appendChild(said);
       return box;
+    }
+    // "Delete the copy": asks why (kept in the log), then deletes the club's copy of the link,
+    // which is then a link with no copy, to keep again or upload
+    function removeCopy(url, said) {
+      var wrap = el('span', 'rec-copy-remove');
+      var ask = el('span', 'rec-copy-remove__ask');
+      ask.hidden = true;
+      var why = el('input');
+      why.type = 'text';
+      why.maxLength = 300;
+      why.placeholder = 'Why (kept in the log)';
+      why.setAttribute('aria-label', 'Why the copy is being deleted (kept in the log)');
+      var open = button('Delete the copy', 'btn btn--ghost btn--sm', function () {
+        open.hidden = true;
+        ask.hidden = false;
+        why.focus();
+      });
+      var go = button('Delete it', 'btn btn--danger btn--sm', function () {
+        var reason = why.value.trim();
+        if (!reason) { said.textContent = 'Say why the copy is being deleted.'; why.focus(); return; }
+        go.disabled = true;
+        said.textContent = 'Deleting the copy…';
+        N.send('/records/evidence', { action: 'remove', url: url, why: reason }).then(function (res) {
+          go.disabled = false;
+          if (res.status >= 400) { said.textContent = (res.body && res.body.error) || 'That didn’t work (' + res.status + ').'; return; }
+          said.textContent = 'Deleted. This link has no club copy now.';
+          load();
+        }, function (e) { go.disabled = false; said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
+      });
+      go.setAttribute('aria-label', 'Delete the club’s copy of this link');
+      var cancel = button('Cancel', 'btn btn--ghost btn--sm', function () {
+        ask.hidden = true;
+        open.hidden = false;
+        why.value = '';
+        said.textContent = '';
+        open.focus();
+      });
+      why.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); go.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel.click(); }
+      });
+      ask.appendChild(why);
+      ask.appendChild(go);
+      ask.appendChild(cancel);
+      wrap.appendChild(open);
+      wrap.appendChild(ask);
+      return wrap;
     }
     // an administrator's own copy of a link: a page built in the browser (Athletic.net, a whole
     // AthleticLIVE meeting), saved as a PDF from their browser, or a picture of a results sheet
