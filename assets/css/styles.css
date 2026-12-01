@@ -4771,15 +4771,18 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl-key__declined, .rec-tl__item--declined { --tl: var(--danger); --tl-bg: color-mix(in srgb, var(--danger) 7%, var(--surface)); --tl-text: var(--danger); }
 .rec-tl-key__withdrawn, .rec-tl__item--withdrawn { --tl: var(--line-strong); }
 .rec-tl__item--current { border-width: 2px 2px 2px 6px; border-color: var(--accent); }
-.rec-tl__item--current::before { left: calc(-1.5rem + .45rem + 1px - .4rem - 6px); }
 .rec-tl__item--current p.rec-tl__what { font-weight: 800; color: var(--accent); }
 .rec-tl-key__current { font-weight: 700; color: var(--accent); }
 /* the strongest of two or more proposals waiting: a yellow star, and a heavier yellow edge */
 .rec-tl-key__strongest { font-weight: 700; color: var(--heading); }
-.rec-tl-key li.rec-tl-key__strongest::before { border-radius: 0; width: .9rem; height: .9rem; vertical-align: -.12rem; background: var(--yellow-500);
+.rec-tl-key li.rec-tl-key__current::before, .rec-tl-key li.rec-tl-key__strongest::before { border-radius: 0; width: .9rem; height: .9rem; vertical-align: -.12rem; background: var(--tl, var(--yellow-500));
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .rec-tl__item--strongest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
-.rec-tl__item--strongest::before { left: calc(-1.5rem + .45rem + 1px - .4rem - 6px); }
+/* the current record and the strongest proposal: a star in place of the dot, centred on the
+   line where the dot sits (green for the record, yellow for the proposal), and in the key */
+.rec-tl__item--current::before, .rec-tl__item--strongest::before { left: calc(-1.5rem + .45rem + 1px - .6rem - 6px); top: .78rem; width: 1.2rem; height: 1.2rem;
+  border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 1px var(--bg));
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .rec-tl__item--strongest p.rec-tl__what { font-weight: 800; }
 .rec-tl__tag--strongest { color: var(--heading); }
 .rec-tl__tag--strongest::before { content: '\2605\00a0'; color: var(--yellow-500); }
