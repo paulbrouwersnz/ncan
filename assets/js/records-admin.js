@@ -12,16 +12,18 @@
     POST /v1/records/claims/{id}/ratify      ratify, second, or ratify alone with
                                              the committee meeting's date
     POST /v1/records/claims/{id}/decline     with the reason
-    POST /v1/records/{record id}             correct a record or its holders' names
+    POST /v1/records/{record id}             edit a record, its evidence link or its
+                                             holders' names (administrators)
     POST /v1/records/places                  one spelling for a place: every record at
                                              it moves to the new location and city
     POST /v1/records/settings                how holders are named on /records/
     POST /v1/records/undo                    the record book back a version
-    (the committee's proposals also carry `book`: the current records with their
-    holders' first names and surnames, to correct one)
+    (the proposals also carry `book`: every record with its holders' first names
+    and surnames, evidence link and wind; one a later record replaced has `until`)
 
-  Coaches see the proposals, add notes and claim records; the committee (and
-  admins) ratify, decline and correct. Two committee members ratify each record:
+  Coaches see the proposals and the record book with its history, add notes and
+  claim records; the committee (and admins) ratify and decline; only admins edit
+  the record book, its places, how names show, and undo. Two committee members ratify each record:
   one ratifies, a different one seconds. One can ratify alone by giving the date
   of the committee meeting where it was agreed and minuted.
 
@@ -72,6 +74,31 @@
     return h.recorded || h.surname || h.first_name || '';
   }
   function holders(list) { return (list || []).map(holderName).join(', '); }
+  // the wind beside a mark, when it was recorded: "+1.2 m/s"
+  function windText(wind) {
+    if (wind === null || wind === undefined || wind === '' || isNaN(Number(wind))) { return ''; }
+    var w = Number(wind);
+    return (w > 0 ? '+' : w < 0 ? '−' : '') + Math.abs(w).toFixed(1) + ' m/s';
+  }
+  // how a record in the book was ratified
+  function ratifiedText(r) {
+    r = r || {};
+    var on = prettyDate(String(r.at || '').slice(0, 10));
+    if (r.how === 'book') { return 'From the club’s record book'; }
+    if (r.how === 'admin') { return 'By an administrator alone' + (on ? ', ' + on : ''); }
+    if (r.how === 'meeting') { return 'At the committee meeting of ' + prettyDate(r.meeting); }
+    if (r.how === 'two') { return 'By two committee members' + (on ? ', ' + on : ''); }
+    return '';
+  }
+  // a record's history: every record in the book for its grade, girls or boys and event,
+  // the current one first, then those it replaced, newest first
+  function historyOf(book, r) {
+    return (book || []).filter(function (x) {
+      return x.grade === r.grade && x.gender === r.gender && x.event === r.event;
+    }).sort(function (a, b) {
+      return (a.until ? 1 : 0) - (b.until ? 1 : 0) || String(b.date).localeCompare(String(a.date));
+    });
+  }
   function whoHolds(x) {
     var names = holders(x.holders);
     if (x.team) { return names ? x.team + ': ' + names : x.team; }
@@ -367,7 +394,7 @@
   function start(win) {
     var doc = win.document, N = win.NCAN;
     var $ = function (id) { return doc.getElementById(id); };
-    var data = null, who = null, book = [];
+    var data = null, who = null, book = [], whole = [];
 
     function el(tag, cls, words) {
       var e = doc.createElement(tag);
@@ -405,6 +432,7 @@
       }, function (e) { said.textContent = e.message || 'The club’s server couldn’t be reached.'; });
     }
     var committee = function () { return data && data.can_ratify; };
+    var canEdit = function () { return !!(data && data.can_edit); };
     // a proposal a club administrator can ratify alone: one from before this season
     var earlier = function (p) {
       return !!(data && data.can_ratify_alone && data.season_start && String(p.date) < data.season_start);
@@ -762,7 +790,8 @@
       });
     }
 
-    // the record book: the committee corrects a record, names the holders, undoes
+    // the record book: everyone here sees it and each record's history; administrators
+    // edit a record, rename places, choose how names show, and undo
     var bookSort = { key: 'grade', dir: 1 }, bookPage = 0;
     // how many records a page shows: the number box, kept on this device
     function bookPer() {
@@ -777,13 +806,34 @@
       { key: 'gender', head: 'Girls or boys', cmp: function (a, b) { return genderOrder(a) - genderOrder(b); },
         cell: function (r) { return r.gender === 'girls' ? 'Girls' : r.gender === 'boys' ? 'Boys' : r.gender; } },
       { key: 'event', head: 'Event', cmp: function (a, b) { return compareEvents(a.event, b.event); }, cell: function (r) { return r.event; } },
-      { key: 'mark', head: 'Mark', cmp: function (a, b) { return (parseFloat(a.performance) || 0) - (parseFloat(b.performance) || 0); },
-        cell: function (r) { return r.performance; } },
+      { key: 'mark', head: 'Mark', cmp: function (a, b) { return (parseFloat(a.mark) || 0) - (parseFloat(b.mark) || 0); },
+        cell: function (r) { return markCell(r); } },
       { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return whoHolds(r); } },
       { key: 'date', head: 'Date', cmp: byText(function (r) { return r.date; }), cell: function (r) { return prettyDate(r.date); }, dir: -1 },
       { key: 'meeting', head: 'Meeting', cmp: byText(function (r) { return r.meeting; }),
         cell: function (r) { return [r.meeting, placeText(r)].filter(Boolean).join(', '); } }
     ];
+    // the mark, linked to its evidence when the club holds one, with the wind when recorded
+    function markCell(r) {
+      var span = el('span', 'rec-mark');
+      var mark = r.mark || r.performance || '';
+      if (r.url) {
+        var a = el('a', null, mark);
+        a.href = r.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.title = 'The evidence (opens in a new tab)';
+        span.appendChild(a);
+      } else {
+        span.appendChild(doc.createTextNode(mark));
+      }
+      var w = windText(r.wind);
+      if (w) { span.appendChild(el('span', 'rec-mark__wind', ' ' + w)); }
+      return span;
+    }
+    function fillCell(td, v) {
+      if (v && v.nodeType) { td.appendChild(v); } else { td.textContent = v; }
+    }
     function drawBook() {
       var wrap = $('rec-book-list');
       wrap.textContent = '';
@@ -795,7 +845,9 @@
       var col = BOOK_COLS.filter(function (c) { return c.key === bookSort.key; })[0] || BOOK_COLS[1];
       shown.sort(function (a, b) { return col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b); });
       $('rec-book-sum').textContent = (q ? shown.length + ' of ' + plural(book.length, 'record', 'records') + ' match.'
-        : plural(book.length, 'record', 'records') + '.') + ' Choose Edit to change one.';
+        : plural(book.length, 'record', 'records') + '.') +
+        (canEdit() ? ' Choose History to see the records one replaced, or Edit to change it.'
+          : ' Choose History to see the records one replaced.');
       if (!shown.length) { wrap.appendChild(el('p', 'mem-help', 'No records match.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
@@ -824,7 +876,7 @@
       });
       var last = el('th');
       last.scope = 'col';
-      last.appendChild(el('span', 'visually-hidden', 'Edit'));
+      last.appendChild(el('span', 'visually-hidden', canEdit() ? 'History and edit' : 'History'));
       head.appendChild(last);
       var thead = el('thead');
       thead.appendChild(head);
@@ -832,11 +884,20 @@
       var tbody = el('tbody');
       shown.forEach(function (r) {
         var tr = el('tr');
-        BOOK_COLS.forEach(function (c) { var td = el('td', null, c.cell(r)); td.setAttribute('data-label', c.head); tr.appendChild(td); });
+        BOOK_COLS.forEach(function (c) { var td = el('td'); fillCell(td, c.cell(r)); td.setAttribute('data-label', c.head); tr.appendChild(td); });
         var td = el('td', 'rec-book-table__act');
-        var eb = button('Edit', null, function () { editor(r, tr, eb); });
-        eb.setAttribute('aria-expanded', 'false');
-        td.appendChild(eb);
+        var past = historyOf(whole, r).length - 1;
+        if (past > 0) {
+          var hb = button('History (' + past + ')', null, function () { panel(tr, hb, 'history', function (cell) { history(r, cell); }); });
+          hb.setAttribute('aria-expanded', 'false');
+          hb.title = plural(past, 'earlier record', 'earlier records') + ' for grade ' + r.grade + ' ' + r.gender + ' ' + r.event;
+          td.appendChild(hb);
+        }
+        if (canEdit()) {
+          var eb = button('Edit', null, function () { panel(tr, eb, 'edit', function (cell) { editor(r, cell); }); });
+          eb.setAttribute('aria-expanded', 'false');
+          td.appendChild(eb);
+        }
         tr.appendChild(td);
         tbody.appendChild(tr);
       });
@@ -856,26 +917,71 @@
         wrap.appendChild(bar);
       }
     }
-    // the editor opens in a row under the record's own; its Edit button reads Cancel while open
-    function editor(r, row, toggle) {
+    // a panel (the history, or the editor) opens in a row under the record's own, one at a
+    // time; its button reads Hide history or Cancel while open
+    var OPEN_WORDS = { edit: 'Cancel', history: 'Hide history' };
+    function panel(row, toggle, kind, fill) {
       var next = row.nextElementSibling;
-      if (next && next.className === 'rec-book-table__edit') {
+      if (next && next.classList.contains('rec-book-table__edit')) {
         next.parentNode.removeChild(next);
         row.classList.remove('is-editing');
-        toggle.textContent = 'Edit';
-        toggle.setAttribute('aria-expanded', 'false');
-        return;
+        next.toggle.textContent = next.words;
+        next.toggle.setAttribute('aria-expanded', 'false');
+        if (next.kind === kind) { return; }
       }
-      toggle.textContent = 'Cancel';
+      var extra = el('tr', 'rec-book-table__edit');
+      extra.kind = kind;
+      extra.toggle = toggle;
+      extra.words = toggle.textContent;
+      toggle.textContent = OPEN_WORDS[kind];
       row.classList.add('is-editing');
       toggle.setAttribute('aria-expanded', 'true');
-      var editRow = el('tr', 'rec-book-table__edit');
       var cell = el('td');
       cell.colSpan = BOOK_COLS.length + 1;
-      editRow.appendChild(cell);
+      extra.appendChild(cell);
+      row.parentNode.insertBefore(extra, row.nextSibling);
+      fill(cell);
+    }
+    // the records for this grade, girls or boys and event: the current one, then those it replaced
+    var HISTORY_COLS = ['Mark', 'Held by', 'Date', 'Meeting', 'Stood until', 'Ratified'];
+    function history(r, cell) {
+      var list = historyOf(whole, r);
+      var wrap = el('div', 'table-wrap rec-history');
+      var table = el('table', 'schedule');
+      table.appendChild(el('caption', null, 'Grade ' + r.grade + ' ' + r.gender + ', ' + r.event + ': ' +
+        plural(list.length, 'record', 'records') + ' in the book, the current one first'));
+      var head = el('tr');
+      HISTORY_COLS.forEach(function (h) {
+        var th = el('th', null, h);
+        th.scope = 'col';
+        head.appendChild(th);
+      });
+      var thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = el('tbody');
+      list.forEach(function (x) {
+        var tr = el('tr', x.until ? null : 'is-current');
+        [markCell(x), whoHolds(x), prettyDate(x.date), [x.meeting, placeText(x)].filter(Boolean).join(', '),
+          x.until ? prettyDate(x.until) : 'Current record', ratifiedText(x.ratified)].forEach(function (v, i) {
+          var td = el('td');
+          fillCell(td, v);
+          td.setAttribute('data-label', HISTORY_COLS[i]);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      cell.appendChild(wrap);
+    }
+    // the editor (administrators)
+    function editor(r, cell) {
       var box = el('div', 'rec-edit');
-      var mark = input('ed-mark-' + r.id, 'text', { value: r.performance.replace(/\s*\(.*\)$/, '') });
-      var wind = input('ed-wind-' + r.id, 'text', { value: (/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '' });
+      var markWas = r.mark || r.performance.replace(/\s*\(.*\)$/, '');
+      var windWas = r.wind === null || r.wind === undefined ? '' : String(r.wind);
+      var mark = input('ed-mark-' + r.id, 'text', { value: markWas });
+      var wind = input('ed-wind-' + r.id, 'text', { value: windWas });
       var date = input('ed-date-' + r.id, 'date', { value: r.date });
       box.appendChild(field('Mark', mark));
       box.appendChild(field('Wind', wind));
@@ -884,6 +990,8 @@
       var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80' });
       box.appendChild(field('Location', loc));
       box.appendChild(field('City', city));
+      var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
+      box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
       var team = null;
       if (r.relay) {
         team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
@@ -901,8 +1009,9 @@
       var said = el('p', 'access-status');
       box.appendChild(button('Save the changes', 'btn btn--sm', function () {
         var set = {};
-        if (mark.value.trim() !== r.performance.replace(/\s*\(.*\)$/, '')) { set.mark = mark.value.trim(); }
-        if (wind.value.trim() !== ((/\(([+-]?[\d.]+)\)/.exec(r.performance) || [])[1] || '')) { set.wind = wind.value.trim(); }
+        if (mark.value.trim() !== markWas) { set.mark = mark.value.trim(); }
+        if (wind.value.trim() !== windWas) { set.wind = wind.value.trim(); }
+        if (url.value.trim() !== (r.url || '')) { set.url = url.value.trim(); }
         if (date.value !== r.date) { set.date = date.value; }
         if (loc.value.trim() !== (r.location || '')) { set.location = loc.value.trim(); }
         if (city.value.trim() !== (r.city || '')) { set.city = city.value.trim(); }
@@ -913,7 +1022,6 @@
       }));
       box.appendChild(said);
       cell.appendChild(box);
-      row.parentNode.insertBefore(editRow, row.nextSibling);
       mark.focus();
     }
     function drawPlaces() {
@@ -949,6 +1057,7 @@
     }
     function setUpBook() {
       $('rec-book').hidden = false;
+      $('rec-book-admin').hidden = !canEdit();
       $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
       try {
@@ -981,10 +1090,11 @@
     function load() {
       return N.get('/records/proposals' + ($('rec-all').checked ? '?all=1' : '')).then(function (r) {
         data = r;
-        book = data.book || [];
+        whole = data.book || [];
+        book = whole.filter(function (r) { return !r.until; });
         $('rec-main').hidden = false;
         drawProposals();
-        if (committee() && !$('rec-book').hidden) { drawBook(); drawPlaces(); }
+        if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
         var last = (data.history || [])[0];
         $('rec-undo-what').textContent = last ? 'The last change: ' + last.note + ' (' + last.saved_by + ', ' + last.saved_at + ').' : '';
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
@@ -1043,13 +1153,13 @@
       load().then(function () {
         if (!data) { return; }
         setUpClaim();
-        if (committee()) { setUpBook(); }
+        if (data.book) { setUpBook(); }
       });
     }, function () { $('admin-status').textContent = 'The club’s server could not be reached.'; });
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, ratifiedText: ratifiedText, historyOf: historyOf, prettyDate: prettyDate, holderName: holderName, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingChoices: meetingChoices, placeChoices: placeChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));

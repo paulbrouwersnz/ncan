@@ -148,3 +148,22 @@ test('names as staff see them', () => {
   assert.equal(A.holderName({ first_name: null, surname: 'Dunn', recorded: 'D. Dunn' }), 'D. Dunn');
   assert.equal(A.prettyDate('2026-11-30 14:05'), '30 November 2026');
 });
+
+test('the record book: wind, how a record was ratified, and its history', () => {
+  assert.equal(A.windText(1.2), '+1.2 m/s');
+  assert.equal(A.windText(-0.4), '−0.4 m/s');
+  assert.equal(A.windText(0), '0.0 m/s');
+  assert.equal(A.windText(null), '');
+  assert.equal(A.ratifiedText({ how: 'book' }), 'From the club’s record book');
+  assert.equal(A.ratifiedText({ how: 'admin', at: '2026-11-30 14:05' }), 'By an administrator alone, 30 November 2026');
+  assert.equal(A.ratifiedText({ how: 'meeting', meeting: '2026-11-20' }), 'At the committee meeting of 20 November 2026');
+  assert.equal(A.ratifiedText(null), '');
+  const book = [
+    { id: 'r1', grade: 9, gender: 'girls', event: '60m', date: '2017-02-11', until: '2019-03-02' },
+    { id: 'r2', grade: 9, gender: 'girls', event: '60m', date: '2024-11-30', until: null },
+    { id: 'r3', grade: 9, gender: 'boys', event: '60m', date: '2020-01-01', until: null },
+    { id: 'r4', grade: 9, gender: 'girls', event: '60m', date: '2019-03-02', until: '2024-11-30' }
+  ];
+  assert.deepEqual(A.historyOf(book, book[1]).map((r) => r.id), ['r2', 'r4', 'r1']);
+  assert.deepEqual(A.historyOf(book, book[2]).map((r) => r.id), ['r3']);
+});

@@ -193,7 +193,7 @@
       <section class="section" id="rec-book" aria-labelledby="rec-book-heading" hidden>
         <div class="wrap">
           <h2 id="rec-book-heading">The record book</h2>
-          <p class="mem-help">The club&rsquo;s current children&rsquo;s records: the ones the public <a href="/records/">records page</a> shows. Only committee members and club administrators see this section, and only they can edit it; coaches don&rsquo;t see it. Use it to fix a record&rsquo;s mark, wind, date or place, or to fill in its holders&rsquo; first names and surnames. Every edit asks why, is kept in the log, can be undone below, and shows on the records page within five minutes. New records aren&rsquo;t added here: they come in by being ratified above.</p>
+          <p class="mem-help">The club&rsquo;s current children&rsquo;s records: the ones the public <a href="/records/">records page</a> shows. Coaches, committee members and club administrators all see this section. A mark links to its evidence when the club holds one, with the wind beside it when it was recorded. History shows the records each one replaced, with when and how each was ratified. Only club administrators can edit the book: a record&rsquo;s mark, wind, date, place or evidence link, or its holders&rsquo; first names and surnames. Every edit asks why, is kept in the log, can be undone below, and shows on the records page within five minutes. New records aren&rsquo;t added here: they come in by being ratified above.</p>
           <div class="rec-show">
             <p class="records-field records-field--grow"><label for="rec-book-find">Find a record</label><input type="search" id="rec-book-find" placeholder="event, grade, athlete or date"></p>
             <p class="records-field"><label for="rec-book-per">Records per page</label><input type="number" id="rec-book-per" min="1" max="1000" step="5" value="25" inputmode="numeric"></p>
@@ -201,6 +201,7 @@
           <p class="mem-help" id="rec-book-sum" role="status"></p>
           <div class="table-wrap rec-book-table" id="rec-book-list"></div>
 
+          <div id="rec-book-admin" hidden>
           <h3>Places</h3>
           <p class="mem-help">Where the records were set, with how many at each. Rename one to move all its records to another spelling (&ldquo;Nga Puna Wai&rdquo; to &ldquo;Ng&amacr; Puna Wai&rdquo;, say). The records page shows &ldquo;Location, City&rdquo;.</p>
           <ul class="rec-book" id="rec-places"></ul>
@@ -218,6 +219,7 @@
           <p class="mem-help" id="rec-undo-what"></p>
           <p><button type="button" class="btn btn--ghost btn--sm" id="rec-undo">Undo the last change to the record book</button></p>
           <p class="access-status" id="rec-undo-status" role="status"></p>
+          </div>
         </div>
       </section>
     </div>
