@@ -98,7 +98,7 @@
   function timelineOf(book, proposals, r) {
     var same = function (x) { return x.grade === r.grade && x.gender === r.gender && x.event === r.event; };
     var out = (book || []).filter(same).map(function (x) { return { kind: x.until ? 'previous' : 'current', item: x }; });
-    (proposals || []).filter(function (p) { return same(p) && p.state !== 'ratified'; }).forEach(function (p) {
+    (proposals || []).filter(function (p) { return same(p) && p.state !== 'ratified' && p.state !== 'matched'; }).forEach(function (p) {
       out.push({ kind: p.state === 'declined' || p.state === 'withdrawn' ? p.state : 'proposal', item: p });
     });
     return out.sort(function (a, b) {
@@ -672,6 +672,7 @@
       var span = el('span', 'rec-mark');
       var mark = r.mark || r.performance || '';
       if (r.none) { span.appendChild(el('span', 'rec-mark__none', 'No record yet')); return span; }
+      var tied = tiesOf(r);
       if (r.url) {
         var a = el('a', null, mark);
         a.href = r.url;
@@ -684,7 +685,18 @@
       }
       var w = windText(r.wind);
       if (w) { span.appendChild(el('span', 'rec-mark__wind', ' ' + w)); }
+      if (tied > 1) {
+        var tie = el('span', 'rec-mark__tie', 'Tie');
+        tie.title = 'A tie: ' + tied + ' athletes hold this record';
+        span.appendChild(doc.createTextNode(' '));
+        span.appendChild(tie);
+      }
       return span;
+    }
+    // how many hold a current record jointly (1 when it isn't a tie, 0 for a past record)
+    function tiesOf(r) {
+      if (r.until || r.none) { return 0; }
+      return book.filter(function (x) { return keyOf(x) === keyOf(r); }).length;
     }
     // the bar above the table: how many proposals wait, and a button to show just those events
     function drawWaitingBar(open, events, mine, only) {
@@ -741,10 +753,23 @@
       shown.sort(function (a, b) {
         return (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) || col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
       });
+      // a tie (two or more current records in one event) stays together, where its first one sorts
+      var tieAt = {}, grouped = [];
+      shown.forEach(function (r) {
+        if (r.none || tiesOf(r) < 2) { grouped.push(r); return; }
+        var k = keyOf(r);
+        if (!tieAt[k]) { tieAt[k] = []; grouped.push(tieAt[k]); }
+        tieAt[k].push(r);
+      });
+      shown = [];
+      grouped.forEach(function (g) {
+        if (!Array.isArray(g)) { shown.push(g); return; }
+        g.forEach(function (r, i) { r.tiePos = g.length < 2 ? '' : i === 0 ? 'first' : i === g.length - 1 ? 'last' : 'mid'; shown.push(r); });
+      });
       $('rec-book-sum').textContent = (q || onlyWaiting ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
-        (canEdit() ? '; or Edit (the pencil) to change the record.' : '.');
+        (canEdit() ? '. Double-click a record to edit it.' : '.');
       if (!shown.length) { wrap.appendChild(el('p', 'mem-help', 'No records match.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
@@ -773,7 +798,7 @@
       });
       var last = el('th');
       last.scope = 'col';
-      last.appendChild(el('span', 'visually-hidden', canEdit() ? 'History and edit' : 'History'));
+      last.appendChild(el('span', 'visually-hidden', 'History'));
       head.appendChild(last);
       var thead = el('thead');
       thead.appendChild(head);
@@ -781,8 +806,19 @@
       var tbody = el('tbody');
       shown.forEach(function (r) {
         var w = waiting[keyOf(r)] || 0;
-        var tr = el('tr', w ? 'is-waiting' : '');
-        BOOK_COLS.forEach(function (c) { var td = el('td'); fillCell(td, c.cell(r)); td.setAttribute('data-label', c.head); tr.appendChild(td); });
+        var tr = el('tr', (w ? 'is-waiting' : '') + (r.tiePos ? ' is-tie is-tie-' + r.tiePos : ''));
+        BOOK_COLS.forEach(function (c) {
+          var td = el('td');
+          // the rest of a tie: its grade, girls or boys and event are the first one's
+          if ((r.tiePos === 'mid' || r.tiePos === 'last') && (c.key === 'grade' || c.key === 'gender' || c.key === 'event')) {
+            td.className = 'rec-tie-same';
+            td.appendChild(el('span', 'visually-hidden', String(c.cell(r))));
+          } else {
+            fillCell(td, c.cell(r));
+          }
+          td.setAttribute('data-label', c.head);
+          tr.appendChild(td);
+        });
         var td = el('td', 'rec-book-table__act');
         var hb = iconButton(ICONS.history, 'History', function () { timeline(r, hb); });
         hb.setAttribute('aria-haspopup', 'dialog');
@@ -795,11 +831,22 @@
         }
         td.appendChild(hb);
         if (canEdit() && !r.none) {
-          var eb = iconButton(ICONS.edit, 'Edit', function () { panel(tr, eb, function (cell) { editor(r, cell); }); });
-          eb.openIcon = [ICONS.cancel, 'Cancel'];
-          eb.setAttribute('aria-label', 'Edit: grade ' + r.grade + ' ' + r.gender + ' ' + r.event);
-          eb.setAttribute('aria-expanded', 'false');
-          td.appendChild(eb);
+          var open = function () {
+            panel(tr, tr, function (cell) { editor(r, cell, function () { panel(tr, tr); tr.focus(); }); });
+          };
+          tr.classList.add('is-editable');
+          tr.tabIndex = 0;
+          tr.title = 'Double-click to edit';
+          tr.setAttribute('aria-label', 'Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ': press Enter to edit');
+          tr.addEventListener('dblclick', function (e) {
+            if (e.target.closest('a, button, input')) { return; }
+            var sel = win.getSelection && win.getSelection();
+            if (sel && sel.removeAllRanges) { sel.removeAllRanges(); }
+            open();
+          });
+          tr.addEventListener('keydown', function (e) {
+            if (e.target === tr && e.key === 'Enter') { e.preventDefault(); open(); }
+          });
         }
         tr.appendChild(td);
         tbody.appendChild(tr);
@@ -820,8 +867,8 @@
         wrap.appendChild(bar);
       }
     }
-    // the editor opens in a row under the record's own; its pencil becomes a cross (Cancel)
-    // while it's open, and choosing it again closes it
+    // the editor opens in a row under the record's own; opening it again (or Cancel, or
+    // Escape) closes it
     function setOpen(b, open) {
       var look = open ? b.openIcon : b.shutIcon;
       if (look) {
@@ -838,8 +885,9 @@
         next.parentNode.removeChild(next);
         row.classList.remove('is-editing');
         setOpen(next.toggle, false);
-        if (next.toggle === toggle) { return; }
+        if (next.toggle === toggle || !fill) { return; }
       }
+      if (!fill) { return; }
       var extra = el('tr', 'rec-book-table__edit');
       extra.toggle = toggle;
       setOpen(toggle, true);
@@ -932,6 +980,7 @@
       when.appendChild(el('span', null, prettyDate(x.date)));
       when.appendChild(el('b', 'rec-tl__tag', TL_WORDS[t.kind]));
       if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', 'Strongest proposal')); }
+      if (t.kind === 'current' && tiesOf(x) > 1) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--tie', 'Tie')); }
       li.appendChild(when);
       li.appendChild(originIcon(x.origin || 'book', book));
       var what = el('p', 'rec-tl__what');
@@ -966,12 +1015,28 @@
       if (t.kind === 'proposal') {
         var same = sameAsRecord(x);
         if (same !== null) {
-          li.appendChild(el('p', 'rec-flag rec-flag--look', same === 0
-            ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. Decline it, ' +
-              'saying so, rather than ratifying it twice.'
+          var swap = canEdit() && x.origin === 'results';
+          var look = el('div', 'rec-flag rec-flag--look rec-same');
+          look.appendChild(el('p', null, same === 0
+            ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. ' +
+              (swap ? 'Replace the record’s details with this result to keep its evidence, or decline it, saying so.'
+                : 'Decline it, saying so, rather than ratifying it twice.')
             : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
               ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
-              'right, edit the record (the pencil) if it’s the book’s, then decline this one, saying so.'));
+              'right. ' + (swap ? 'If it’s this result’s, replace the record’s details with it; if it’s the book’s, decline this one, saying so.'
+                : 'If it’s the book’s, decline this one, saying so; if it’s this result’s, a club administrator can replace the record’s details with it.')));
+          if (swap) {
+            var swapSaid = el('p', 'access-status');
+            swapSaid.setAttribute('role', 'status');
+            var swapBtn = button('Replace the record’s details with this result', 'btn btn--sm', function () {
+              send('/records/claims/' + x.id + '/replace', {}, swapSaid, again);
+            });
+            swapBtn.title = 'The record keeps its holder and ratification, and takes this result’s date, meeting, ' +
+              'place, wind and evidence link. The change is kept in the log and can be undone.';
+            look.appendChild(swapBtn);
+            look.appendChild(swapSaid);
+          }
+          li.appendChild(look);
         }
         var flags = flagLabels(x.flags);
         if (flags.length) {
@@ -1003,8 +1068,9 @@
       return s;
     }
     // the editor (administrators)
-    function editor(r, cell) {
+    function editor(r, cell, close) {
       var box = el('div', 'rec-edit');
+      box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } });
       var markWas = r.mark || r.performance.replace(/\s*\(.*\)$/, '');
       var windWas = r.wind === null || r.wind === undefined ? '' : String(r.wind);
       var mark = input('ed-mark-' + r.id, 'text', { value: markWas });
@@ -1047,6 +1113,38 @@
         if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
         send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });
       }));
+      box.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
+      // deleting: a reason, and a tick to say they mean it, before the button works
+      var what = 'grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' ' + (r.mark || '') + (whoHolds(r) ? ' (' + whoHolds(r) + ')' : '');
+      var del = el('div', 'rec-delete');
+      del.hidden = true;
+      del.appendChild(el('p', 'rec-delete__warn', 'Delete the ' + what + ' record from the record book? It comes off the public ' +
+        'records page within five minutes. Any record it replaced stands again, and the proposal it came from is declined. ' +
+        'The deletion is kept in the log, and Undo below brings the book back.'));
+      var delWhy = input('ed-delwhy-' + r.id, 'text', { maxlength: '300' });
+      del.appendChild(field('Why it’s deleted (kept in the log)', delWhy, 'records-field records-field--grow'));
+      var sure = input('ed-sure-' + r.id, 'checkbox');
+      var sureL = el('label', 'rec-check');
+      sureL.appendChild(sure);
+      sureL.appendChild(doc.createTextNode(' Yes, delete this record.'));
+      del.appendChild(sureL);
+      var delSaid = el('p', 'access-status');
+      delSaid.setAttribute('role', 'status');
+      var go = button('Delete the record', 'btn btn--sm btn--danger', function () {
+        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); });
+      });
+      var ready = function () { go.disabled = !(sure.checked && delWhy.value.trim()); };
+      sure.addEventListener('change', ready);
+      delWhy.addEventListener('input', ready);
+      ready();
+      del.appendChild(go);
+      del.appendChild(delSaid);
+      var delOpen = button('Delete this record…', 'btn btn--ghost btn--sm rec-delete__open', function () {
+        del.hidden = !del.hidden;
+        if (!del.hidden) { delWhy.focus(); }
+      });
+      box.appendChild(delOpen);
+      box.appendChild(del);
       box.appendChild(said);
       cell.appendChild(box);
       mark.focus();
