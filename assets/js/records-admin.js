@@ -1799,6 +1799,19 @@
       box.appendChild(field('City and country', city));
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
       box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
+      // the team and holders' names go with the record's fields, above Why
+      var team = null;
+      if (r.relay) {
+        team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
+        box.appendChild(field('Team name (optional)', team));
+      }
+      var names = (r.holders || []).map(function (h, i) {
+        var a = input('ed-first-' + r.id + '-' + i, 'text', { value: h.first_name || '' });
+        var b = input('ed-sur-' + r.id + '-' + i, 'text', { value: h.surname || '' });
+        box.appendChild(field('First name (recorded as ' + h.recorded + ')', a));
+        box.appendChild(field('Surname', b));
+        return [a, b];
+      });
       // Why and the buttons sit here, under the fields most edits change; Save sends every field
       var acts = el('div', 'rec-edit__acts');
       box.appendChild(acts);
@@ -1844,18 +1857,6 @@
           (data.evidence && data.evidence.serve === 'copies' ? ' (every record’s copy is served now anyway)' : '')));
         box.appendChild(sl);
       }
-      var team = null;
-      if (r.relay) {
-        team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
-        box.appendChild(field('Team name (optional)', team));
-      }
-      var names = (r.holders || []).map(function (h, i) {
-        var a = input('ed-first-' + r.id + '-' + i, 'text', { value: h.first_name || '' });
-        var b = input('ed-sur-' + r.id + '-' + i, 'text', { value: h.surname || '' });
-        box.appendChild(field('First name (recorded as ' + h.recorded + ')', a));
-        box.appendChild(field('Surname', b));
-        return [a, b];
-      });
       (r.holders || []).forEach(function (h, i) { box.appendChild(holderLink(r, h, i)); });
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
       acts.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
