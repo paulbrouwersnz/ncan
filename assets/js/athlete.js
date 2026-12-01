@@ -3023,7 +3023,11 @@
     now.textContent = '';
     var season = thisSeason(), said = seasonCounts(season);
     if (!said) { season = seasonKey(last); said = seasonCounts(season); }
-    now.appendChild(text('h3', 'ath-season-now__title', season === thisSeason() ? 'This season' : seasonName(season) + ' season'));
+    // say whether it's the season under way or the latest one with results
+    var current = season === thisSeason();
+    now.appendChild(text('p', 'ath-season-now__kicker' + (current ? ' ath-season-now__kicker--current' : ''),
+      current ? 'Current season' : 'Most recent season' + (thisSeason() ? ' \u00b7 nothing yet in ' + seasonName(thisSeason()) : '')));
+    now.appendChild(text('h3', 'ath-season-now__title', seasonName(season) + ' season'));
     now.appendChild(text('p', 'ath-season-now__line', said));
     var cards = bySeasonOf(all).map(function (s) { return s.season; }).filter(canCard);
     if (cards.length) {
@@ -3104,6 +3108,13 @@
       if (m.meeting) { td.appendChild(text('span', 'ath-records__sub', m.meeting)); }
       return td;
     };
+    // newest first, by the date of each entry's best mark; on the same date a record before a proposal
+    var STATE_ORDER = { current: 0, former: 1, proposed: 2 };
+    var dateOf = function (e) { return (e.marks[0] && e.marks[0].date) || ''; };
+    entries = entries.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) {
+      return dateOf(b.e) < dateOf(a.e) ? -1 : dateOf(b.e) > dateOf(a.e) ? 1
+        : (STATE_ORDER[a.e.state] || 0) - (STATE_ORDER[b.e.state] || 0) || a.i - b.i;
+    }).map(function (x) { return x.e; });
     entries.forEach(function (e) {
       var group = text('tbody', 'ath-records__group ath-records__group--' + e.state);
       var best = e.marks[0];
