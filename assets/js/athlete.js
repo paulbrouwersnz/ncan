@@ -57,6 +57,13 @@
   var CHARTS_FIRST = 4;     // charts shown before Show all charts
   var chartsAll = false;    // Show all charts pressed (for this visit)
   var eventsOff = {};    // events switched off with the chips
+  var EVENT_NAMES = [];  // every event with a chip, in chip order
+  function eventSlug(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  // the one event shown, when the chips show just one of several; else ''
+  function onlyEvent() {
+    var on = EVENT_NAMES.filter(function (n) { return !eventsOff[n]; });
+    return EVENT_NAMES.length > 1 && on.length === 1 ? on[0] : '';
+  }
 
   function text(tag, cls, value) {
     var el = document.createElement(tag);
@@ -398,7 +405,18 @@
     groups.forEach(function (g) {
       var marks = countable(g.results);
       var li = text('li', 'ath-pb');
-      li.appendChild(text('h3', 'ath-pb__event', g.name));
+      var h = text('h3', 'ath-pb__event');
+      var ev = g.results[0] && g.results[0].event;
+      if (ev && EVENT_NAMES.length > 1) {
+        var eb = text('button', 'ath-pb__event-btn', g.name);
+        eb.type = 'button';
+        eb.title = 'Show only ' + ev + ', on the charts';
+        eb.addEventListener('click', function () { showOnly(ev); showTab('track', 'charts', true); });
+        h.appendChild(eb);
+      } else {
+        h.textContent = g.name;
+      }
+      li.appendChild(h);
       var pb = best(marks);
       if (!pb) {
         li.appendChild(text('p', 'ath-pb__mark ath-pb__mark--none', 'No mark'));
@@ -2591,6 +2609,15 @@
     var groups = byEvent(rs);
     var f = filters();
     $('ath-clear').disabled = !isFiltered(f);
+    var only = onlyEvent(), line = $('ath-only');
+    if (line) {
+      line.hidden = !only;
+      if (only) { $('ath-only-name').textContent = only; }
+    }
+    // the address names the one event shown (#/sam-brown/track/long-jump)
+    if (tabsOn && tabNow === 'track' && location.hash !== tabAddress() && window.history && history.replaceState) {
+      history.replaceState(null, '', tabAddress());
+    }
     $('ath-status').textContent = rs.length === athlete.results.length
       ? ''
       : 'Showing ' + rs.length + ' of ' + athlete.results.length + ' results.';
@@ -2614,6 +2641,21 @@
     });
   }
 
+  // only this event shown ('' for every event); quiet: set the chips, draw nothing
+  var setChips = function () {};
+  function showOnly(name, quiet) {
+    eventsOff = {};
+    if (name) { EVENT_NAMES.forEach(function (n) { if (n !== name) { eventsOff[n] = true; } }); }
+    setChips();
+    if (!quiet) { render(); }
+  }
+  // the event in an address, by its slug; one this athlete hasn't done is ignored
+  function showOnlySlug(s, quiet) {
+    var name = EVENT_NAMES.filter(function (n) { return eventSlug(n) === s; })[0];
+    if (name) { showOnly(name, quiet); return true; }
+    return false;
+  }
+
   function setUp() {
     var seasons = {};
     athlete.results.forEach(function (r) { seasons[r.season] = 1; });
@@ -2625,28 +2667,44 @@
     }
 
     var chips = $('ath-events');
-    byEvent(athlete.results).forEach(function (g) {
+    EVENT_NAMES = byEvent(athlete.results).map(function (g) { return g.name; });
+    EVENT_NAMES.forEach(function (name) {
+      var wrap = text('span', 'ath-chip');
       var b = text('button', 'cal-filter__chip');
       b.type = 'button';
       b.setAttribute('aria-pressed', 'true');
       b.appendChild(text('span', 'cal-filter__dot'));
-      b.appendChild(document.createTextNode(g.name));
+      b.appendChild(document.createTextNode(name));
       b.addEventListener('click', function () {
-        eventsOff[g.name] = !eventsOff[g.name];
-        b.setAttribute('aria-pressed', eventsOff[g.name] ? 'false' : 'true');
+        eventsOff[name] = !eventsOff[name];
+        b.setAttribute('aria-pressed', eventsOff[name] ? 'false' : 'true');
         render();
       });
-      chips.appendChild(b);
+      wrap.appendChild(b);
+      // Only: this event and no other (shown on hover or focus; always on a phone)
+      if (EVENT_NAMES.length > 1) {
+        b.title = 'Double-click to show only ' + name;
+        b.addEventListener('dblclick', function () { showOnly(name); });
+        var o = text('button', 'ath-chip__only', 'Only');
+        o.type = 'button';
+        o.setAttribute('aria-label', 'Show only ' + name);
+        o.addEventListener('click', function () { showOnly(name); });
+        wrap.appendChild(o);
+      }
+      chips.appendChild(wrap);
     });
 
     // one filter bar, at the top of Track and field, for personal bests, charts and results
     ['ath-season', 'ath-team', 'ath-wind'].forEach(function (id) { $(id).addEventListener('change', render); });
 
-    function setChips() {
-      Array.prototype.forEach.call(chips.children, function (b) {
+    setChips = function () {
+      Array.prototype.forEach.call(chips.querySelectorAll('.cal-filter__chip'), function (b) {
         b.setAttribute('aria-pressed', eventsOff[b.textContent] ? 'false' : 'true');
       });
-    }
+    };
+    if ($('ath-only-all')) { $('ath-only-all').addEventListener('click', function () { showOnly(''); }); }
+    // an address naming one event (#/sam-brown/track/long-jump): only that event
+    if (here && here.event) { showOnlySlug(here.event, true); }
     function clearAll() {
       $('ath-season').value = ''; $('ath-team').value = ''; $('ath-wind').checked = false;
       eventsOff = {};
@@ -2824,7 +2882,9 @@
     return null;
   }
   function tabAddress() {
-    return '#/' + current + (tabNow ? '/' + tabNow + (tabNow === 'track' && viewNow !== 'results' ? '/' + viewNow : '') : '');
+    var only = tabNow === 'track' ? onlyEvent() : '';
+    return '#/' + current + (tabNow ? '/' + tabNow + (tabNow === 'track' && viewNow !== 'results' ? '/' + viewNow : '') +
+      (only ? '/' + eventSlug(only) : '') : '');
   }
   function tabsSetUp(available) {
     tabsOn = available;
@@ -3280,12 +3340,15 @@
     // an enlarged chart: /athlete/#/sam-brown/chart/100m-hurdles
     var c = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)\/chart\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(location.hash);
     if (c) { return { id: c[1], section: '', chart: c[2] }; }
-    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)(?:\/([a-z]+))?)?$/.exec(location.hash);
+    // a view and an event may follow Track and field: #/sam-brown/track/charts/long-jump
+    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?)?$/.exec(location.hash);
     if (m && RENAMED[m[2]]) {
       history.replaceState(null, '', '#/' + m[1] + '/' + RENAMED[m[2]]);
-      return { id: m[1], section: RENAMED[m[2]], view: '' };
+      return { id: m[1], section: RENAMED[m[2]], view: '', event: '' };
     }
-    return m ? { id: m[1], section: m[2] || '', view: m[3] || '' } : null;
+    if (!m) { return null; }
+    var third = m[3] || '', isView = VIEWS.indexOf(third) !== -1;
+    return { id: m[1], section: m[2] || '', view: isView ? third : '', event: isView ? (m[4] || '') : (m[4] ? '' : third) };
   }
   var here = route();
   if (!here) {
@@ -3330,6 +3393,11 @@
       return;
     }
     if (dlg && dlg.open) { zoomClose(true); return; }
+    // an address naming one event: only that one; Track and field without one: every event
+    if (now.section === 'track' && EVENT_NAMES.length) {
+      if (!(now.event && showOnlySlug(now.event, true)) && onlyEvent()) { eventsOff = {}; setChips(); }
+      render();
+    }
     if (now.section) { goTo(now.section, now.view); }
     else if (tabsOn) { showTab('overview', '', false); }
   });

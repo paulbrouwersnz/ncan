@@ -1328,6 +1328,42 @@ table.schedule.champs-table { min-width: 0; }
   box-shadow: var(--shadow-sm);
 }
 .ath-pb__event { margin: 0 0 .3rem; font-size: .95rem; color: var(--link); }
+/* the event's name: shows only that event, on the charts */
+.ath-pb__event-btn {
+  padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left;
+  cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.ath-pb__event-btn:hover { text-decoration-thickness: 2px; }
+.ath-pb__event-btn:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; border-radius: 4px; }
+
+/* an event chip and its Only button: the button shows on hover or keyboard focus,
+   and always where there's no hover (a phone) */
+.ath-chip { display: inline-flex; align-items: center; gap: .3rem; }
+.ath-chip__only {
+  padding: .2rem .55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--link);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .16s var(--ease);
+}
+.ath-chip:hover .ath-chip__only, .ath-chip:focus-within .ath-chip__only { opacity: 1; }
+.ath-chip__only:hover { background: var(--surface-tint); }
+.ath-chip__only:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+@media (hover: none) { .ath-chip__only { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ath-chip__only { transition: none; } }
+.ath-only { margin: .75rem 0 0; font-size: .9rem; color: var(--text-soft); }
+.ath-only strong { color: var(--heading); }
+.ath-only__all {
+  padding: 0; border: 0; background: none; font: inherit; color: var(--link); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.ath-only__all:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; border-radius: 4px; }
 .ath-pb__mark {
   margin: 0;
   font-family: var(--font-display);
