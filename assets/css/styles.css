@@ -4760,6 +4760,12 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table tr.is-editable:hover > td { background: var(--surface-tint); }
 .rec-book-table tr.is-editable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rec-same p { margin: 0 0 .5rem; }
+.btn--danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn--danger:disabled { opacity: .45; cursor: not-allowed; }
+.rec-delete__open { color: var(--danger); margin-left: auto; }
+.rec-delete { flex-basis: 100%; margin-top: .6rem; padding: .7rem .9rem; border-left: 4px solid var(--danger); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+.rec-delete__warn { margin: 0 0 .5rem; color: var(--danger); font-weight: 600; }
+.rec-delete .rec-check { display: block; margin: .3rem 0 .6rem; }
 .rec-same .access-status:empty { display: none; }
 .rec-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; vertical-align: middle; }
 .rec-icon-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

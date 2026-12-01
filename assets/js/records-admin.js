@@ -1114,6 +1114,37 @@
         send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; load(); });
       }));
       box.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
+      // deleting: a reason, and a tick to say they mean it, before the button works
+      var what = 'grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' ' + (r.mark || '') + (whoHolds(r) ? ' (' + whoHolds(r) + ')' : '');
+      var del = el('div', 'rec-delete');
+      del.hidden = true;
+      del.appendChild(el('p', 'rec-delete__warn', 'Delete the ' + what + ' record from the record book? It comes off the public ' +
+        'records page within five minutes. Any record it replaced stands again, and the proposal it came from is declined. ' +
+        'The deletion is kept in the log, and Undo below brings the book back.'));
+      var delWhy = input('ed-delwhy-' + r.id, 'text', { maxlength: '300' });
+      del.appendChild(field('Why it’s deleted (kept in the log)', delWhy, 'records-field records-field--grow'));
+      var sure = input('ed-sure-' + r.id, 'checkbox');
+      var sureL = el('label', 'rec-check');
+      sureL.appendChild(sure);
+      sureL.appendChild(doc.createTextNode(' Yes, delete this record.'));
+      del.appendChild(sureL);
+      var delSaid = el('p', 'access-status');
+      delSaid.setAttribute('role', 'status');
+      var go = button('Delete the record', 'btn btn--sm btn--danger', function () {
+        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); });
+      });
+      var ready = function () { go.disabled = !(sure.checked && delWhy.value.trim()); };
+      sure.addEventListener('change', ready);
+      delWhy.addEventListener('input', ready);
+      ready();
+      del.appendChild(go);
+      del.appendChild(delSaid);
+      var delOpen = button('Delete this record…', 'btn btn--ghost btn--sm rec-delete__open', function () {
+        del.hidden = !del.hidden;
+        if (!del.hidden) { delWhy.focus(); }
+      });
+      box.appendChild(delOpen);
+      box.appendChild(del);
       box.appendChild(said);
       cell.appendChild(box);
       mark.focus();
