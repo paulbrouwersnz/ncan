@@ -153,6 +153,18 @@ test('names as staff see them', () => {
   assert.equal(A.prettyDate('2026-11-30 14:05'), '30 November 2026');
 });
 
+test('records missing a wind reading: only events the wind counts in', () => {
+  const ev = { events: [{ name: '100m', wind: true }, { name: 'Long Jump', wind: true }, { name: '400m' }, { name: 'Shot Put 2 kg' }] };
+  assert.equal(A.windMissing(ev, { event: '100m', wind: null }), true);
+  assert.equal(A.windMissing(ev, { event: '100m' }), true);
+  assert.equal(A.windMissing(ev, { event: 'Long Jump', wind: '' }), true);
+  assert.equal(A.windMissing(ev, { event: '100m', wind: 0 }), false);
+  assert.equal(A.windMissing(ev, { event: 'Long Jump', wind: -1.2 }), false);
+  assert.equal(A.windMissing(ev, { event: '400m', wind: null }), false);
+  assert.equal(A.windMissing(ev, { event: 'Shot Put 2 kg' }), false);
+  assert.equal(A.windMissing(null, { event: '100m' }), false);
+});
+
 test('the record book: wind, how a record was ratified, and its history', () => {
   assert.equal(A.windText(1.2), '+1.2 m/s');
   assert.equal(A.windText(-0.4), '−0.4 m/s');

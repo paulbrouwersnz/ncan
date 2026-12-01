@@ -131,6 +131,12 @@
     if (r.wind === null || r.wind === undefined || r.wind === '' || isNaN(Number(r.wind))) { return false; }
     return Number(r.wind) > 2.0;
   }
+  // missing a wind reading: an event the wind counts in (the event list's 'wind') with no wind recorded
+  function windMissing(events, r) {
+    r = r || {};
+    var counts = ((events || {}).events || []).some(function (e) { return e.name === r.event && e.wind; });
+    return counts && (r.wind === null || r.wind === undefined || r.wind === '' || isNaN(Number(r.wind)));
+  }
   // how a record in the book was ratified
   function ratifiedText(r) {
     r = r || {};
@@ -948,8 +954,10 @@
       var wrap = $('rec-book-list');
       wrap.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
-      var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked;
+      var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked, onlyNoWind = $('rec-book-nowind').checked;
       var onlyUnlinked = canEdit() && $('rec-book-unlinked').checked, unlinked = onlyUnlinked ? unlinkedRecords() : {};
+      var noWindN = $('rec-book-nowind-n');
+      if (noWindN) { noWindN.textContent = ' (' + book.filter(function (r) { return windMissing(data.events, r); }).length + ')'; }
       var have = {};
       book.forEach(function (r) { have[keyOf(r)] = true; });
       var rows = book.slice();
@@ -967,6 +975,7 @@
       var shown = rows.filter(function (r) {
         if (onlyWaiting && !waiting[keyOf(r)]) { return false; }
         if (onlyWindy && !windAssisted(r)) { return false; }
+        if (onlyNoWind && (r.none || !windMissing(data.events, r))) { return false; }
         if (onlyUnlinked && (r.none || !unlinked[r.id])) { return false; }
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
@@ -992,7 +1001,7 @@
         if (!Array.isArray(g)) { shown.push(g); return; }
         g.forEach(function (r, i) { r.tiePos = g.length < 2 ? '' : i === 0 ? 'first' : i === g.length - 1 ? 'last' : 'mid'; shown.push(r); });
       });
-      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyUnlinked ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
+      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
         (canEdit() ? '. Double-click a record to edit it.' : '.');
@@ -2029,6 +2038,7 @@
       $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
       $('rec-book-waiting').addEventListener('change', function () { showWaiting($('rec-book-waiting').checked); });
       $('rec-book-windy').addEventListener('change', function () { bookPage = 0; drawBook(); });
+      $('rec-book-nowind').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-unlinked-wrap').hidden = !canEdit();
       $('rec-book-unlinked').addEventListener('change', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
@@ -2182,7 +2192,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
