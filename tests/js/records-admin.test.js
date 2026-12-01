@@ -236,3 +236,17 @@ test('cityChoices offers each city once with its country, alphabetically', () =>
     ['Christchurch, New Zealand', 'Ōamaru, New Zealand', 'Sydney, Australia', 'Timaru, New Zealand']);
   assert.deepEqual(A.cityChoices(null), []);
 });
+
+test('linking holders to athlete pages: the proposed note and the counts', () => {
+  assert.equal(A.linkNote({ name: 'Jane Jones', why: ['Initial and surname match', 'grade 9 then'] }),
+    'Jane Jones: initial and surname match, grade 9 then.');
+  assert.equal(A.linkNote({ name: 'Jo Jones', why: [] }), 'Jo Jones.');
+  assert.equal(A.linkNote(null), '');
+  assert.equal(A.linkSummary({ linked: 1, unlinked: 2, results: 1 }),
+    '1 of 3 holders linked to an athlete page; 1 record linked to the collected result it was set with.');
+  assert.equal(A.linkSummary({ linked: 0, unlinked: 1, results: 0 }),
+    '0 of 1 holder linked to an athlete page; 0 records linked to the collected result they were set with.');
+  assert.equal(A.changeText({ what: 'edited', gender: 'girls', grade: 9, event: '60m', mark: '9.80', fields: ['athlete', 'result'] }),
+    'Edited Girls grade 9 60m (9.80): athlete page, linked result');
+  assert.equal(A.changeText({ what: 'settings', fields: ['proposed_to'] }), 'Changed who sees proposed records');
+});

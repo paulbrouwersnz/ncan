@@ -63,7 +63,8 @@
   // (9.80): mark, date"), for the list of changes an administrator can undo
   var FIELD_WORDS = { mark: 'mark', value: null, wind: 'wind', date: 'date', meeting: 'meeting', meet: null,
     location: 'place', city: 'place', holders: 'names', team: 'team', evidence: 'evidence link',
-    until: 'when it stood until', ratified: 'ratification', origin: null, names: 'how names show' };
+    until: 'when it stood until', ratified: 'ratification', origin: null, names: 'how names show',
+    athlete: 'athlete page', result: 'linked result', proposed_to: 'who sees proposed records' };
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function fieldWords(fields) {
     return uniq((fields || []).map(function (f) { return f in FIELD_WORDS ? FIELD_WORDS[f] : f; }).filter(Boolean));
@@ -103,6 +104,20 @@
     return h.recorded || h.surname || h.first_name || '';
   }
   function holders(list) { return (list || []).map(holderName).join(', '); }
+
+  // linking holders to athlete pages: the note proposed for a chosen page ("Jane Jones: initial
+  // and surname match, grade 9 then."), and how many are linked
+  function linkNote(c) {
+    if (!c || !c.name) { return ''; }
+    var why = (c.why || []).join(', ');
+    return c.name + (why ? ': ' + why.charAt(0).toLowerCase() + why.slice(1) : '') + '.';
+  }
+  function linkSummary(n) {
+    if (!n) { return ''; }
+    var linked = n.linked || 0, all = linked + (n.unlinked || 0), res = n.results || 0;
+    return linked + ' of ' + plural(all, 'holder', 'holders') + ' linked to an athlete page; ' +
+      plural(res, 'record', 'records') + ' linked to the collected result ' + (res === 1 ? 'it was' : 'they were') + ' set with.';
+  }
   // the wind beside a mark, when it was recorded: "+1.2 m/s"
   function windText(wind) {
     if (wind === null || wind === undefined || wind === '' || isNaN(Number(wind))) { return ''; }
@@ -762,12 +777,33 @@
       { key: 'event', head: 'Event', cmp: function (a, b) { return compareEvents(a.event, b.event); }, cell: function (r) { return r.event; } },
       { key: 'mark', head: 'Mark', cmp: function (a, b) { return (parseFloat(a.mark) || 0) - (parseFloat(b.mark) || 0); },
         cell: function (r) { return markCell(r); } },
-      { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return whoHolds(r); } },
+      { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return holdersCell(r); } },
       { key: 'date', head: 'Date', cmp: byText(function (r) { return r.date; }), cell: function (r) { return prettyDate(r.date); }, dir: -1 },
       { key: 'meeting', head: 'Meeting', cmp: byText(function (r) { return r.meeting; }),
         cell: meetingPlace }
     ];
     // the mark, linked to its evidence when the club holds one, with the wind when recorded
+    // the holders, each linked to their athlete page where they're linked to one
+    function holdersCell(r) {
+      var pages = (data && data.pages) || {};
+      var page = function (h) { return h.athlete && pages[String(h.athlete)]; };
+      if (!(r.holders || []).some(function (h) { var p = page(h); return p && p.address; })) { return whoHolds(r); }
+      var span = el('span');
+      if (r.team) { span.appendChild(doc.createTextNode(r.team + ((r.holders || []).length ? ': ' : ''))); }
+      r.holders.forEach(function (h, i) {
+        if (i) { span.appendChild(doc.createTextNode(', ')); }
+        var p = page(h);
+        if (p && p.address) {
+          var a = el('a', null, holderName(h));
+          a.href = '/athlete/#/' + p.address;
+          a.title = 'Athlete page: ' + (p.name || holderName(h));
+          span.appendChild(a);
+        } else {
+          span.appendChild(doc.createTextNode(holderName(h)));
+        }
+      });
+      return span;
+    }
     function markCell(r) {
       var span = el('span', 'rec-mark');
       var mark = r.mark || r.performance || '';
@@ -1650,6 +1686,7 @@
         box.appendChild(field('Surname', b));
         return [a, b];
       });
+      (r.holders || []).forEach(function (h, i) { box.appendChild(holderLink(r, h, i)); });
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
       box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
       var said = el('p', 'access-status');
@@ -1720,6 +1757,178 @@
       cell.appendChild(box);
       mark.focus();
     }
+    // a holder's athlete page in the record's editor, with Unlink (linking is under Athlete pages)
+    function holderLink(r, h, i) {
+      var wrap = el('div', 'rec-holder-link');
+      var line = el('p', 'rec-holder-link__line');
+      wrap.appendChild(line);
+      line.appendChild(doc.createTextNode(holderName(h) + ': '));
+      if (!h.athlete) {
+        line.appendChild(doc.createTextNode('no athlete page linked. Link one under Athlete pages, below.'));
+        return wrap;
+      }
+      var p = (data.pages || {})[String(h.athlete)];
+      if (p && p.address) {
+        line.appendChild(doc.createTextNode('athlete page '));
+        var a = el('a', null, p.name || 'their page');
+        a.href = '/athlete/#/' + p.address;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        line.appendChild(a);
+      } else {
+        line.appendChild(doc.createTextNode('linked to an athlete page that no longer exists.'));
+      }
+      var undo = el('div', 'rec-holder-link__undo');
+      undo.hidden = true;
+      var why = input('ed-unlink-' + r.id + '-' + i, 'text', { maxlength: '300' });
+      undo.appendChild(field('Why unlink them (kept in the log)', why, 'records-field records-field--grow'));
+      var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
+      var go = button('Unlink', 'btn btn--sm', function () {
+        send('/records/' + r.id + '/link', { holder: i, athlete: null, why: why.value, since: data.version }, said,
+          function () { load(); loadLinks(); }, undo);
+      });
+      go.disabled = true;
+      why.addEventListener('input', function () { go.disabled = !why.value.trim(); });
+      undo.appendChild(go);
+      var open = button('Unlink…', 'btn btn--ghost btn--sm', function () { undo.hidden = false; why.focus(); });
+      open.setAttribute('aria-label', 'Unlink ' + holderName(h) + ' from their athlete page');
+      undo.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
+        undo.hidden = true;
+        why.value = '';
+        go.disabled = true;
+        open.focus();
+      }));
+      line.appendChild(doc.createTextNode(' '));
+      line.appendChild(open);
+      wrap.appendChild(undo);
+      wrap.appendChild(said);
+      return wrap;
+    }
+
+    // Athlete pages (administrators): the holders not linked to one, each with the pages that
+    // may be them, best first; nothing is linked until an administrator presses Link
+    var links = null, linksShown = 10, athleteIndex = null;
+    function loadLinks() {
+      if (!canEdit() || !$('rec-links')) { return Promise.resolve(); }
+      $('rec-links-status').textContent = links ? '' : 'Looking for athlete pages…';
+      return N.get('/records/links').then(function (r) {
+        links = r;
+        $('rec-links-status').textContent = '';
+        drawLinks();
+      }, function (e) { $('rec-links-status').textContent = (e && e.message) || 'The suggestions could not be loaded.'; });
+    }
+    function athleteNames() {
+      if (athleteIndex) { return Promise.resolve(athleteIndex); }
+      return N.get('/athletes').then(function (r) {
+        athleteIndex = {};
+        var dl = $('rec-athlete-names');
+        dl.textContent = '';
+        (r.athletes || []).forEach(function (a) {
+          var v = a.name + ' (' + (a.slug || a.id) + ')';
+          athleteIndex[v] = { athlete: a.id, name: a.name };
+          var o = el('option');
+          o.value = v;
+          dl.appendChild(o);
+        });
+        return athleteIndex;
+      }, function () { athleteIndex = null; });
+    }
+    function drawLinks() {
+      var box = $('rec-links');
+      if (!box) { return; }
+      box.textContent = '';
+      $('rec-links-sum').textContent = linkSummary(links ? links.counts : data.links);
+      if (!links) { return; }
+      var list = links.holders || [];
+      if (!list.length) {
+        box.appendChild(el('p', 'mem-help', 'Every holder with a surname is linked to an athlete page.'));
+        return;
+      }
+      list.slice(0, linksShown).forEach(function (x) { box.appendChild(linkItem(x)); });
+      if (list.length > linksShown) {
+        box.appendChild(button('Show more (' + (list.length - linksShown) + ' more)', 'btn btn--ghost btn--sm', function () {
+          linksShown += 10;
+          drawLinks();
+        }));
+      }
+    }
+    function linkItem(x) {
+      var item = el('div', 'rec-link');
+      var group = 'rl-' + x.record + '-' + x.holder;
+      item.appendChild(el('p', 'rec-link__what', 'Grade ' + x.grade + ' ' + x.gender + ' ' + x.event + ' ' + x.mark + ', ' +
+        prettyDate(x.date) + (x.until ? ' (a former record, until ' + prettyDate(x.until) + ')' : '')));
+      item.appendChild(el('p', 'rec-link__who', 'Held by ' + holderName(x) +
+        (x.gone ? '. Linked to an athlete page that no longer exists: link them again.' : '')));
+      var fs = el('fieldset', 'rec-link__choices');
+      fs.appendChild(el('legend', 'visually-hidden', 'Athlete page for ' + holderName(x)));
+      var chosen = null, noted = false;
+      var note = input(group + '-why', 'text', { maxlength: '300' });
+      var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
+      var go = button('Link', 'btn btn--sm', function () {
+        send('/records/' + x.record + '/link', { holder: x.holder, athlete: chosen.athlete, why: note.value, since: data.version },
+          said, function () { load(); loadLinks(); }, item);
+      });
+      go.disabled = true;
+      var ready = function () { go.disabled = !(chosen && note.value.trim()); };
+      var choose = function (c) {
+        chosen = c;
+        if (!noted) { note.value = linkNote(c); }
+        ready();
+      };
+      (x.candidates || []).forEach(function (c, i) {
+        var lab = el('label', 'rec-link__choice');
+        var r = el('input');
+        r.type = 'radio';
+        r.name = group;
+        r.id = group + '-' + i;
+        r.addEventListener('change', function () { choose(c); });
+        lab.appendChild(r);
+        lab.appendChild(doc.createTextNode(' '));
+        lab.appendChild(el('strong', null, c.name));
+        lab.appendChild(doc.createTextNode(': ' + (c.why || []).join(', ')));
+        fs.appendChild(lab);
+        if (c.address) {
+          var a = el('a', 'rec-link__page', 'View page');
+          a.href = '/athlete/#/' + c.address;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.setAttribute('aria-label', 'View ' + c.name + '’s athlete page');
+          lab.appendChild(doc.createTextNode(' '));
+          lab.appendChild(a);
+        }
+      });
+      if (!(x.candidates || []).length) {
+        fs.appendChild(el('p', 'mem-help', 'No athlete page fits this name, grade and gender.'));
+      }
+      // any other page, found by name
+      var other = el('label', 'rec-link__choice rec-link__other');
+      var ro = el('input');
+      ro.type = 'radio';
+      ro.name = group;
+      var find = input(group + '-find', 'text', { list: 'rec-athlete-names', placeholder: 'Start typing a name',
+        'aria-label': 'Another athlete page for ' + holderName(x) });
+      var fromFind = function () {
+        ro.checked = true;
+        var hit = athleteIndex && athleteIndex[find.value];
+        choose(hit ? { athlete: hit.athlete, name: hit.name, why: ['found by name'] } : null);
+      };
+      ro.addEventListener('change', fromFind);
+      find.addEventListener('focus', function () { athleteNames(); });
+      find.addEventListener('input', fromFind);
+      other.appendChild(ro);
+      other.appendChild(doc.createTextNode(' Another page: '));
+      other.appendChild(find);
+      fs.appendChild(other);
+      item.appendChild(fs);
+      note.addEventListener('input', function () { noted = true; ready(); });
+      item.appendChild(field('Note (kept in the log)', note, 'records-field records-field--grow'));
+      item.appendChild(go);
+      item.appendChild(said);
+      return item;
+    }
+
     function drawPlaces() {
       var ul = $('rec-places');
       ul.textContent = '';
@@ -1775,9 +1984,18 @@
           $('rec-names-status').textContent = 'Saved: the records page shows the new style within five minutes.';
         });
       });
+      var pto = $('rec-proposed-to');
+      pto.value = data.proposed_to || 'coach';
+      $('rec-proposed-save').addEventListener('click', function () {
+        send('/records/settings', { proposed_to: pto.value, why: $('rec-proposed-why').value }, $('rec-proposed-status'), function () {
+          $('rec-proposed-status').textContent = 'Saved.';
+          load();
+        });
+      });
       setUpEvidence();
       drawBook();
       drawPlaces();
+      loadLinks();
     }
 
     // the recent changes to the record book, newest first, each with what it changed; undoing
@@ -1868,7 +2086,7 @@
         $('rec-main').hidden = false;
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
-        if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); }
+        if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); drawLinks(); }
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 
@@ -1899,7 +2117,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
