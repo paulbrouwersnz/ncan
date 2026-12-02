@@ -67,6 +67,26 @@ test('results grouped by event in running order, then grade, gender and place', 
   assert.deepEqual(R.groupByEvent(null), []);
 });
 
+test('club records: the record the API says each result set', () => {
+  const none = {};
+  // current and former records count; a result the API matched to nothing doesn't, whatever the book keys say
+  assert.equal(R.isClubRecord(res({ record: { state: 'current', from: '2026-11-28' } }), none), true);
+  assert.equal(R.isClubRecord(res({ record: { state: 'former', from: '2024-11-30', until: '2025-12-06' } }), none), true);
+  assert.equal(R.isClubRecord(res({ record: null }), { anything: true }), false);
+  // proposed: its own chip, after a record and before a medal
+  const p = res({ record: { state: 'proposed', from: '2026-11-28' }, medal: 1 });
+  assert.equal(R.isClubRecord(p, none), false);
+  assert.deepEqual(R.reasons(p, none).slice(0, 2), ['proposed', 'medal']);
+  assert.equal(R.chipWords('proposed', p), 'Record proposed');
+  assert.equal(R.cardTone(['proposed']), 'yellow');
+  // a joint record says so
+  assert.equal(R.chipWords('record', res({ record: { state: 'current', joint: true } })), 'Joint club record');
+  assert.equal(R.chipWords('record', res({ record: { state: 'former' } })), 'Club record');
+  // club records first in the suggestions
+  const got = R.suggest([res({ key: 'a', medal: 1 }), res({ key: 'b', record: { state: 'former' } })], none);
+  assert.deepEqual(got.map((x) => x.key), ['b', 'a']);
+});
+
 test('club records: same meeting, event, grade, gender and performance', () => {
   const records = { records: [
     { grade: 11, gender: 'girls', event: '60m', performance: '8.10', source: 'https://example.anet.live/meets/80271' },

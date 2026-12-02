@@ -175,10 +175,21 @@
     });
     return keys;
   }
+  /* The API says which club record each result set ('record': {state 'current',
+     'former' or 'proposed', from, until, joint}, or null): by the result it's linked
+     to, or by its grade, gender, event, mark, date and holder. A former record counts:
+     it was the club record when it was set. Results from an older API have no
+     'record', and fall back to the record book keys. */
+  function setRecord(r) {
+    return r && r.record && (r.record.state === 'current' || r.record.state === 'former') ? r.record : null;
+  }
   function isClubRecord(r, keys) {
+    if (r && 'record' in r) { return !!setRecord(r); }
     if (!r || !r.grade || !keys) { return false; }
     return !!keys[recordKey(r.grade, r.gender, eventLabel(r), r.mark)];
   }
+  // proposed and waiting for the committee (only when the committee shows proposals to everyone)
+  function isProposedRecord(r) { return !!(r && r.record && r.record.state === 'proposed'); }
 
   /* Highlights ------------------------------------------------------------------ */
 
@@ -187,7 +198,7 @@
      year too */
   function reasons(r, keys) {
     var out = [];
-    if (isClubRecord(r, keys)) { out.push('record'); }
+    if (isClubRecord(r, keys)) { out.push('record'); } else if (isProposedRecord(r)) { out.push('proposed'); }
     if (r.medal >= 1 && r.medal <= 3) { out.push('medal'); }
     if (r.out && r.place >= 4 && r.place <= 10) { out.push('top10'); }
     if (r.pb === 'new') { out.push('pb'); }
@@ -197,7 +208,8 @@
   }
   // the words on a chip: "Club record", "1st", "Top 10", "PB", "First time", "Faster than last year"
   function chipWords(reason, r) {
-    if (reason === 'record') { return 'Club record'; }
+    if (reason === 'record') { return setRecord(r) && setRecord(r).joint ? 'Joint club record' : 'Club record'; }
+    if (reason === 'proposed') { return 'Record proposed'; }
     if (reason === 'medal') { return ordinal(r.medal); }
     if (reason === 'top10') { return 'Top 10'; }
     if (reason === 'pb') { return 'PB'; }
@@ -205,7 +217,7 @@
     if (reason === 'faster') { return 'Faster than last year'; }
     return '';
   }
-  var RANK = { record: 0, medal: 1, top10: 2, pb: 3, first: 4, faster: 5 };
+  var RANK = { record: 0, proposed: 1, medal: 2, top10: 3, pb: 4, first: 5, faster: 6 };
 
   /* The results worth a highlight, best first: club records, then medals (gold
      first), then new PBs, then first times; otherwise in the API's order.
@@ -278,7 +290,7 @@
   }
 
   // a highlight card is yellow for a club record or a medal, green for a PB or first time
-  function cardTone(why) { return why[0] === 'record' || why[0] === 'medal' ? 'yellow' : 'green'; }
+  function cardTone(why) { return why[0] === 'record' || why[0] === 'proposed' || why[0] === 'medal' ? 'yellow' : 'green'; }
 
   /* Names check -------------------------------------------------------------------
      How the public sees athletes' names, as the recap's maker chooses (the API
@@ -488,7 +500,7 @@
     parseHash: parseHash, pageHref: pageHref, plural: plural, ordinal: ordinal, longDate: longDate,
     shortDate: shortDate, dates: dates, where: where, meetingLine: meetingLine, windWords: windWords,
     eventLabel: eventLabel, paceWords: paceWords, lastYearWords: lastYearWords, groupLabel: groupLabel, placeWords: placeWords, stateLabel: stateLabel,
-    groupByEvent: groupByEvent, meetOf: meetOf, recordKeys: recordKeys, isClubRecord: isClubRecord,
+    groupByEvent: groupByEvent, meetOf: meetOf, recordKeys: recordKeys, isClubRecord: isClubRecord, isProposedRecord: isProposedRecord, setRecord: setRecord,
     reasons: reasons, chipWords: chipWords, suggest: suggest, toggle: toggle, cardTone: cardTone,
     namesCheck: namesCheck, NAME_STYLES: NAME_STYLES, nameStyle: nameStyle, excludedWords: excludedWords, recapFor: recapFor, startBody: startBody,
     INCLUDE: INCLUDE, includeFor: includeFor, includeKinds: includeKinds, included: included, includeCounts: includeCounts,

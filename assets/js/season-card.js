@@ -320,6 +320,16 @@
   // two or three lines about the season, the biggest news first
   function highlights(a, events, races, totals) {
     var out = [];
+    // club records set this season (a.records: [{event, mark, joint}]): the biggest news
+    var recs = a.records || [];
+    if (recs.length === 1) {
+      out.push('Set ' + (recs[0].joint ? 'a joint' : 'a') + ' club record: the ' + recs[0].event + ', ' + recs[0].mark + '.');
+    } else if (recs.length > 1) {
+      var evs = [];
+      recs.forEach(function (r) { if (evs.indexOf(r.event) < 0) { evs.push(r.event); } });
+      out.push('Set ' + recs.length + ' club records' + (evs.length > 1
+        ? ': ' + evs.slice(0, -1).join(', ') + ' and ' + evs[evs.length - 1] : ' in the ' + evs[0]) + '.');
+    }
     // the biggest PB gain, as a share of the old PB
     var big = null;
     events.forEach(function (e) {

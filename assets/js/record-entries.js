@@ -72,7 +72,9 @@
           ? { state: 'proposed', text: 'Record proposed' }
           : !m.until ? { state: 'current', text: 'Club record' }
           : { state: 'former', text: 'Club record ' + span(m.date, m.until) };
-        c.title = title(e) + (e.joint && c.state !== 'proposed' ? ', a joint record' : '');
+        c.joint = !!e.joint && c.state !== 'proposed';
+        c.event = e.event;
+        c.title = title(e) + (c.joint ? ', a joint record' : '');
         out[key(r.date, r.event, r.source)] = c;
       });
     });

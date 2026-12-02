@@ -1592,6 +1592,7 @@
     var prev = pbBefore(r), then = card.thens[card.then], span = card.spans[card.span];
     return window.NCANPbCard.facts({ kind: card.kind, name: NCAN.athlete && NCAN.athlete.name, surname: card.surname, showPlace: card.place, result: r, prev: prev,
       mark: markText(r), prevMark: prev ? markText(prev) : '', event: eventLabel(r), group: groupOf(r),
+      record: setRecordOf(r),
       pbsThisSeason: pbsInSeason(r), where: card.where ? cardWhere(r) : null, pbTitle: card.pbTitle,
       then: then ? { value: then.r.value, mark: markText(then.r), date: then.r.date, label: then.label } : null,
       progress: span ? { points: span.points.map(function (q) { return { value: q.value, date: q.date, mark: markText(q) }; }), span: span.span,
@@ -2026,6 +2027,13 @@
      and top-three places; and the season's cross country, road and relay races.
      The card's number is the season's place among the athlete's seasons: the
      first is their rookie card. */
+  /* The ratified club record a result set ({state, joint, ...} from recordChips), for the
+     shared cards; a proposal isn't on them, as a card can be shown to anyone. */
+  function setRecordOf(r) {
+    if (!r || !window.NCANRecordEntries) { return null; }
+    var c = recordChips[NCANRecordEntries.key(r.date, r.event, r.source)];
+    return c && c.state !== 'proposed' ? c : null;
+  }
   function seasonCardInput(season) {
     var track = (athlete.results || []).filter(function (r) { return seasonKey(r) === season; });
     var races = (athlete.offTrack || []).filter(function (r) { return seasonKey(r) === season; });
@@ -2076,7 +2084,11 @@
       today: isoOf(new Date()),
       firstDay: track.concat(races).reduce(function (m, r) { return !m || r.date < m ? r.date : m; }, '') || lastDay,
       lastDay: lastDay,
-      events: events, races: raceList
+      events: events, races: raceList,
+      // the club records set this season, oldest first: [{event, mark, joint}]
+      records: track.slice().sort(function (a, b) { return cmp(a.date, b.date); })
+        .filter(function (r) { return setRecordOf(r); })
+        .map(function (r) { return { event: eventLabel(r), mark: markText(r), joint: setRecordOf(r).joint }; })
     };
   }
   function seasonCardOpen(season, from) {

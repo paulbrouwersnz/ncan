@@ -315,3 +315,16 @@ test('a chosen file: a photo or a video, by its type or the ending of its name',
   assert.equal(SC.fileKind({ type: 'application/pdf', name: 'odd.mp4' }), null);    // a stated type wins
   assert.equal(SC.fileKind(null), null);
 });
+
+test('highlights: the club records set in the season come first', () => {
+  const events = [{ event: '100m', starts: 3 }, { event: 'Long Jump', starts: 2, field: true }];
+  const one = SC.facts({ name: 'Lily', events, records: [{ event: 'Long Jump', mark: '4.52m', joint: false }] });
+  assert.strictEqual(one.highlights[0], 'Set a club record: the Long Jump, 4.52m.');
+  const joint = SC.facts({ name: 'Lily', events, records: [{ event: '100m', mark: '13.20', joint: true }] });
+  assert.strictEqual(joint.highlights[0], 'Set a joint club record: the 100m, 13.20.');
+  const two = SC.facts({ name: 'Lily', events, records: [{ event: '100m', mark: '13.30' }, { event: '100m', mark: '13.20' }] });
+  assert.strictEqual(two.highlights[0], 'Set 2 club records in the 100m.');
+  const three = SC.facts({ name: 'Lily', events, records: [{ event: '100m', mark: '13.2' }, { event: '200m', mark: '27.9' }, { event: 'Long Jump', mark: '4.5m' }] });
+  assert.strictEqual(three.highlights[0], 'Set 3 club records: 100m, 200m and Long Jump.');
+  assert.ok(SC.facts({ name: 'Lily', events }).highlights.every((h) => !/club record/.test(h)));
+});
