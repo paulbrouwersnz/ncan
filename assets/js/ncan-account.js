@@ -14,7 +14,12 @@
                               err.status (401 = not signed in, 403 = not allowed,
                               404 = not found, or not one you can see), and
                               err.body, the API's reply (its "error", and more).
-    send(path, data)       -> Promise of {status, body}: a POST of JSON.
+    send(path, data)       -> Promise of {status, body}: a POST of JSON. When
+                              the API refuses a change because the person has
+                              made too many in a short time (429), a dialog in
+                              the middle of the page says so and counts down to
+                              when they can carry on, as well as the page's own
+                              message.
     sendFile(path, blob)   -> the same, for a POST of a file's bytes (a photo),
                               sent with the blob's own type.
     me()                   -> Promise of {email, role, athletes, own, acting,
@@ -79,14 +84,67 @@
     }).catch(function () { throw failure(0, 'The results service could not be reached.'); });
   }
 
+  // Too many changes in a short time (429): a dialog in the middle of the page,
+  // so it can't be missed, with the API's words and a countdown to when the
+  // person can carry on (its "retry_after", in seconds). One at a time.
+  var limitBox = null, limitTick = null;
+  function clock(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function tooMany(body) {
+    if (!document.body || !body) { return; }
+    if (!limitBox) {
+      limitBox = document.createElement('dialog');
+      limitBox.className = 'cal-dialog limit-dialog';
+      limitBox.setAttribute('role', 'alertdialog');
+      limitBox.setAttribute('aria-labelledby', 'limit-dialog-head');
+      limitBox.setAttribute('aria-describedby', 'limit-dialog-text');
+      limitBox.innerHTML = '<div class="cal-form"><div class="cal-form__head">' +
+        '<h2 id="limit-dialog-head">Too many changes for now</h2></div>' +
+        '<p id="limit-dialog-text"></p><p class="limit-dialog__count" hidden></p>' +
+        '<p class="limit-dialog__acts"><button type="button" class="btn btn--sm">OK</button></p></div>';
+      limitBox.querySelector('button').addEventListener('click', function () { limitBox.close(); });
+      limitBox.addEventListener('click', function (e) { if (e.target === limitBox) { limitBox.close(); } });
+      limitBox.addEventListener('close', function () {
+        clearInterval(limitTick);
+        if (limitBox.from && limitBox.from.focus) { limitBox.from.focus(); }
+      });
+      document.body.appendChild(limitBox);
+    }
+    limitBox.querySelector('#limit-dialog-text').textContent =
+      body.error || 'Nothing was saved: there have been too many changes in a short time. Please wait a few minutes.';
+    var count = limitBox.querySelector('.limit-dialog__count');
+    clearInterval(limitTick);
+    var secs = Number(body.retry_after) || 0;
+    count.hidden = !secs;
+    if (secs) {
+      var until = Date.now() + secs * 1000;
+      var show = function () {
+        var left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+        count.textContent = left ? 'Time left: ' + clock(left) : 'You can carry on now.';
+        if (!left) { clearInterval(limitTick); }
+      };
+      show();
+      limitTick = setInterval(show, 1000);
+    }
+    if (!limitBox.open) {
+      limitBox.from = document.activeElement;
+      if (limitBox.showModal) { limitBox.showModal(); } else { limitBox.setAttribute('open', ''); }
+    }
+    limitBox.querySelector('button').focus();
+  }
+  function answer(res) {
+    return res.json().catch(function () { return {}; }).then(function (body) {
+      if (res.status === 429) { tooMany(body); }
+      return { status: res.status, body: body };
+    });
+  }
+
   // A change (e.g. adding a meeting): resolves to {status, body} whatever the
   // status, so the page can show the API's own error message.
   function send(path, data) {
-    return post(path, data).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (body) {
-        return { status: res.status, body: body };
-      });
-    });
+    return post(path, data).then(answer);
   }
 
   // A file's bytes (an athlete's photo): {status, body} as for send().
@@ -97,11 +155,7 @@
       headers: { 'Content-Type': blob.type || 'application/octet-stream' },
       body: blob
     }).catch(function () { throw failure(0, 'The results service could not be reached.'); })
-      .then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (body) {
-          return { status: res.status, body: body };
-        });
-      });
+      .then(answer);
   }
 
   // "Someone signed in here recently", for the header link (account-link.js).

@@ -5426,6 +5426,12 @@ table.schedule.manage-mem { min-width: 640px; }
   overflow-x: hidden;
 }
 .cal-dialog::backdrop { background: rgba(6, 28, 22, .55); }
+/* too many changes (ncan-account.js): in the middle of the page, so it isn’t missed */
+.limit-dialog { max-width: 30rem; } .limit-dialog::backdrop { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.limit-dialog .cal-form__head h2 { color: var(--danger, #a33a3a); }
+.limit-dialog p { margin: 0; }
+.limit-dialog__count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.limit-dialog__acts { display: flex; justify-content: flex-end; }
 .cal-form { display: grid; gap: .9rem; padding: clamp(1.1rem, 3vw, 1.8rem); }
 .cal-form__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .cal-form__head h2 { margin: 0; font-size: 1.35rem; color: var(--heading); }
