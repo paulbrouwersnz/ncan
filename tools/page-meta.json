@@ -34,7 +34,7 @@
     },
     "/records/": {
       "title": "Children’s club records, grades 7 to 14",
-      "description": "The club’s best mark in every track, field and race walking event for grades 7 to 14, linked to the official results. Filter by grade, gender and event.",
+      "description": "The club’s best result in every track, field and race walking event for grades 7 to 14, linked to the official results. Filter by grade, gender and event.",
       "headline": "Children’s club records",
       "line": "The club’s best mark in every event, grades 7 to 14."
     },
