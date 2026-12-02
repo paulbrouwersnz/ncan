@@ -450,7 +450,7 @@
     if (v.length >= 4) {
       var near = v.filter(function (x) { return field ? x >= best * 0.95 : x <= best * 1.03; }).length;
       if (near >= 3 && near / v.length >= 0.6) {
-        add(kind, near + ' of ' + v.length + ' ' + ev + ' marks were within ' + (field ? '5%' : '3%') + ' of the season best (' + bestMark + '): rock steady all season.');
+        add(kind, near + ' of ' + v.length + ' ' + ev + ' results were within ' + (field ? '5%' : '3%') + ' of the season best (' + bestMark + '): rock steady all season.');
       }
     }
     // a run of new bests

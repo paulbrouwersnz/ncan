@@ -419,7 +419,7 @@
       li.appendChild(h);
       var pb = best(marks);
       if (!pb) {
-        li.appendChild(text('p', 'ath-pb__mark ath-pb__mark--none', 'No mark'));
+        li.appendChild(text('p', 'ath-pb__mark ath-pb__mark--none', 'No result'));
         li.appendChild(text('p', 'ath-pb__meta', g.results.length + ' result' + (g.results.length === 1 ? '' : 's') + ', none measured'));
       } else {
         var mark = text('p', 'ath-pb__mark');
@@ -453,17 +453,17 @@
             lp.appendChild(lk);
             lp.appendChild(document.createTextNode(' · ' + longDate(legal.date)));
           } else {
-            lp.textContent = 'No wind-legal mark yet';
+            lp.textContent = 'No wind-legal result yet';
           }
           li.appendChild(lp);
         }
         var sorted = marks.slice().sort(function (x, y) { return x.date < y.date ? -1 : 1; });
         if (sorted.length > 1) {
           li.appendChild(text('p', 'ath-pb__trend',
-            sorted.length + ' marks · first to latest ' +
+            sorted.length + ' results · first to latest ' +
             difference(sorted[0].value, sorted[sorted.length - 1].value, pb.field)));
         } else {
-          li.appendChild(text('p', 'ath-pb__trend', 'One mark so far'));
+          li.appendChild(text('p', 'ath-pb__trend', 'One result so far'));
         }
         li.appendChild(chartLink(pb));
       }
@@ -553,7 +553,7 @@
       card.appendChild(key);
     }
     if (!pts.length) {
-      card.appendChild(text('p', 'ath-chart__empty', 'No measured marks to chart.'));
+      card.appendChild(text('p', 'ath-chart__empty', 'No measured results to chart.'));
       return card;
     }
 
@@ -586,7 +586,7 @@
     var y = function (v) { var f = (v - lo) / (hi - lo); return field ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
 
     var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
-                         'aria-label': group.name + ' progression, ' + pts.length + ' marks' +
+                         'aria-label': group.name + ' progression, ' + pts.length + ' results' +
                                        (bySeason ? '; by season, one line per season on an April to March axis' +
                                                    (SEASONS_ON ? ', winter months shaded grey' : '')
                                                  : bands ? '; grey bands mark winter months' : '') +
@@ -778,7 +778,7 @@
                   (typeof p.wind === 'number' ? ', wind ' + (p.wind > 0 ? '+' : '') + p.wind.toFixed(1) : '') +
                   (p.unattached ? ', entered Unattached' : p.club ? '' : ', representing ' + p.team) + (isPb ? ', personal best' : isNewPb(p) ? ', a new personal best at the time' : '') +
                   (p.season ? ', ' + p.season + ' season' : '') + (isSb ? ', season best' : '') +
-                  (est ? '. ' + estWords(p, est) + ', a guide, not an official mark' : '') +
+                  (est ? '. ' + estWords(p, est) + ', a guide, not an official result' : '') +
                   (none ? '. No wind-adjusted estimate: the wind is beyond the ±' + WIND.limits(p.event).limit +
                           ' m/s limit for estimates' : '');
       g.setAttribute('aria-label', label);
@@ -826,13 +826,13 @@
       notes.push('Results without a recorded weight join the line before them.');
     }
     var unmeasured = group.results.length - pts.length;
-    if (unmeasured > 0) { notes.push(unmeasured + ' result' + (unmeasured === 1 ? '' : 's') + ' without a counted mark not charted.'); }
+    if (unmeasured > 0) { notes.push(unmeasured + ' result' + (unmeasured === 1 ? '' : 's') + ' without a time or distance that counts, not charted.'); }
     if (notes.length) { card.appendChild(text('p', 'ath-chart__note', notes.join(' '))); }
     if (adjusted) {
       // the event's limits, e.g. "Greyed out: no estimate (wind beyond ±4 m/s)"
       var lim = WIND.limits(pts[0].event);
       var wn = text('p', 'ath-chart__note ath-chart__note--wind',
-        'Wind-adjusted estimates are a guide, not official marks. The line joins the marks as run; dotted circles on dotted stalks: estimates. ' +
+        'Wind-adjusted estimates are a guide, not official results. The line joins the results as run; dotted circles on dotted stalks: estimates. ' +
         'Greyed out: no estimate (wind beyond ±' + lim.limit + ' m/s).' +
         (lim.rough < lim.limit ? ' Rough over ±' + lim.rough + ' m/s.' : '') +
         (opts.zoom ? ' Pick Wind-adjusted estimate in the key for a dashed line through the estimates.' : '') + ' ');
@@ -873,7 +873,7 @@
     var all = [];
     groups.forEach(function (g) { all = all.concat(countable(g.results)); });
     if (!all.length) {
-      out.appendChild(text('p', 'records-status', 'No measured marks to chart for these filters.'));
+      out.appendChild(text('p', 'records-status', 'No measured results to chart for these filters.'));
       pageSwitches(false, false);
       windKey(document.querySelector('main .ath-key'), false);
       return;
@@ -1112,7 +1112,7 @@
     zoom.card = null; zoom.at = -1;
     zoomDetails(null);
     if (!pts.length) {
-      out.appendChild(text('p', 'records-status', 'No measured marks in these dates.'));
+      out.appendChild(text('p', 'records-status', 'No measured results in these dates.'));
       keyCounts();
       return;
     }
@@ -1176,7 +1176,7 @@
       var n = links.filter(function (g) { return keyMatch(g, li.dataset.key); }).length;
       li.classList.toggle('is-none', n === 0);
       li.setAttribute('aria-pressed', zoom.key === li.dataset.key ? 'true' : 'false');
-      li.setAttribute('aria-label', li.dataset.words + ': ' + (n === 1 ? '1 mark' : n + ' marks') + ' on this chart. Highlight them');
+      li.setAttribute('aria-label', li.dataset.words + ': ' + (n === 1 ? '1 result' : n + ' results') + ' on this chart. Highlight them');
     });
   }
 
@@ -1194,7 +1194,7 @@
     var b = $('ath-zoom-download'), said = $('ath-zoom-said'), sel = $('ath-zoom-shape');
     var chartSvg = zoom.card && zoom.card.querySelector('svg.ath-chart__svg');
     if (!chartSvg || b.disabled) {
-      said.textContent = 'There are no marks in these dates to save.';
+      said.textContent = 'There are no results in these dates to save.';
       return;
     }
     var who = (window.NCAN && NCAN.athlete && NCAN.athlete.name) || '';
@@ -1343,7 +1343,7 @@
 
   function shareOpen() {
     if (!zoom.card || !zoom.card.querySelector('svg.ath-chart__svg')) {
-      $('ath-zoom-said').textContent = 'There are no marks in these dates to share.';
+      $('ath-zoom-said').textContent = 'There are no results in these dates to share.';
       return;
     }
     shareOpenWith(null);
@@ -1627,7 +1627,7 @@
       out.push({ r: q, label: label, words: label + ': ' + markText(q) + ', ' + longDate(q.date) });
     };
     add(pbBefore(r), 'Previous best');
-    add(before[0], 'First mark');
+    add(before[0], 'First result');
     var seasons = {};
     before.forEach(function (q) {
       if (!q.season || q.season === r.season) { return; }
@@ -1818,7 +1818,7 @@
       img.src = canvas.toDataURL('image/png');
       img.alt = 'The card: ' + (f.headline ? f.headline.toLowerCase() + ' for ' : '') + f.name + ', ' + f.event + ' ' + f.mark +
         (card.style === 'thennow' && f.then ? ', up from ' + f.then.mark + ' (' + f.then.label.toLowerCase() + ', ' + f.then.date + ')' : '') +
-        (card.style === 'progress' && f.progress ? ', with a line of ' + f.progress.points.length + ' marks (' + f.progress.span.toLowerCase() + ')' : '') +
+        (card.style === 'progress' && f.progress ? ', with a line of ' + f.progress.points.length + ' results (' + f.progress.span.toLowerCase() + ')' : '') +
         (f.better ? ' (' + f.better + ')' : '') + ', ' + f.meeting + ', ' + f.date + '.';
       img.hidden = false;
       sayShare(said, '');
@@ -2184,7 +2184,7 @@
     add('Meeting', p.meeting);
     if (typeof p.wind === 'number') { add('Wind', windText(p.wind) + ' m/s'); }
     var ze = windEst(p);
-    if (ze && ze.value !== p.value) { add('Wind adjusted', '≈ ' + formatValue(ze.value, p.field) + (ze.rough ? ' (rough)' : '') + ', a guide, not an official mark'); }
+    if (ze && ze.value !== p.value) { add('Wind adjusted', '≈ ' + formatValue(ze.value, p.field) + (ze.rough ? ' (rough)' : '') + ', a guide, not an official result'); }
     else if (noEstimate(p)) {
       add('Wind adjusted', 'No estimate: the wind speed exceeds the ±' + WIND.limits(p.event).limit + ' m/s limit for estimation');
     }
@@ -2297,7 +2297,7 @@
   function byColumn(k, d, a, b) {
     if (k === 'Date') { return d * cmp(a.date, b.date); }
     if (k === 'Event') { return d * (eventRank(a.event) - eventRank(b.event)); }
-    if (k === 'Mark') {
+    if (k === 'Result') {
       // marks only compare within an event: events in running order, then best first
       var c = eventRank(a.event) - eventRank(b.event);
       if (c) { return c; }
@@ -2404,7 +2404,7 @@
     var thead = document.createElement('thead');
     var hr = document.createElement('tr');
     // each heading sorts the table; the arrow shows the column and direction in use
-    ['Date', 'Event', 'Mark', 'Wind', 'Place', 'Age group', 'Meeting', 'Representing'].forEach(function (h) {
+    ['Date', 'Event', 'Result', 'Wind', 'Place', 'Age group', 'Meeting', 'Representing'].forEach(function (h) {
       var th = text('th');
       th.setAttribute('scope', 'col');
       var at = -1;
@@ -2486,7 +2486,7 @@
       tr.appendChild(when);
       var cells = [
         ['Event', r.event, null],   // with its multi-event, if any, added below
-        ['Mark', null, 'records-perf'],
+        ['Result', null, 'records-perf'],
         ['Wind', typeof r.wind === 'number' ? (r.wind > 0 ? '+' : '') + r.wind.toFixed(1) : '–', 'champs-num'],
         ['Place', r.place ? ordinal(r.place) + (r.of ? ' of ' + r.of : '') : '–', 'champs-num'],
         ['Age group', groupShort(r) || '–', 'champs-num'],
@@ -2507,7 +2507,7 @@
           // a pentathlon's 200m is still a 200m; say which multi-event it was part of
           td.appendChild(text('span', 'ath-combined', r.combined));
         }
-        if (c[0] === 'Mark') {
+        if (c[0] === 'Result') {
           var a = text('a', 'records-source', markText(r));
           a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Official result';
           // the mark on the left, its share icon on the right
@@ -2533,7 +2533,7 @@
           td.textContent = '';
           var assisted = windy(r);
           var w = text('span', 'champs-tag ath-badge ath-wind' + (assisted ? ' ath-wind--assisted' : ''), windText(r.wind));
-          w.title = assisted ? 'Wind-assisted: over +2.0 m/s, so not a legal mark' : 'Wind-legal';
+          w.title = assisted ? 'Wind-assisted: over +2.0 m/s, so not a legal result' : 'Wind-legal';
           var te = windEst(r);
           if (te && te.value !== r.value) { w.title += '. ' + estWords(r, te) + ' (a guide)'; }
           td.appendChild(w);
@@ -3161,7 +3161,7 @@
       count('proposed') ? count('proposed') + ' proposed' : ''].filter(Boolean).join(' \u00b7 ')));
     var table = text('table', 'ath-records__table');
     var head = text('tr');
-    ['Event', 'Mark', 'Set', 'Status'].forEach(function (h) {
+    ['Event', 'Result', 'Set', 'Status'].forEach(function (h) {
       var th = text('th', null, h);
       th.scope = 'col';
       head.appendChild(th);
@@ -3174,7 +3174,7 @@
       var td = text('td', 'ath-records__mark');
       var mark = m.result && m.result.source ? text('a', null, m.performance) : text('span', null, m.performance);
       if (mark.tagName === 'A') {
-        mark.href = m.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official result';
+        mark.href = m.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official results';
       }
       td.appendChild(mark);
       if (joint) { td.appendChild(text('span', 'ath-records__joint', 'Joint')); }
@@ -3216,7 +3216,7 @@
         var er = text('tr', 'ath-records__row ath-records__row--earlier');
         var lead = text('th', 'ath-records__event');
         lead.scope = 'row';
-        lead.appendChild(text('span', 'ath-records__sub', 'Earlier mark'));
+        lead.appendChild(text('span', 'ath-records__sub', 'Earlier result'));
         er.appendChild(lead);
         er.appendChild(markCell(m, false));
         er.appendChild(setCell(m));

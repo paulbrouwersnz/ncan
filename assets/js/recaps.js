@@ -165,7 +165,7 @@
     }
     if (D.windWords(r)) {
       var w = el('span', 'recap-row__wind' + (r.windy ? ' recap-row__wind--over' : ''), D.windWords(r));
-      if (r.windy) { w.title = 'Wind-assisted: over 2.0 m/s, so not a legal mark'; }
+      if (r.windy) { w.title = 'Wind-assisted: over 2.0 m/s, so not a legal result'; }
       what.appendChild(w);
     }
     li.appendChild(what);

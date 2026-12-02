@@ -137,7 +137,7 @@
     var wrap = el('div', 'table-wrap');
     var table = el('table', 'schedule review-table');
     var tr = el('tr');
-    ['Event', 'Grade', 'Place', 'Athlete', 'Mark'].forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; tr.appendChild(th); });
+    ['Event', 'Grade', 'Place', 'Athlete', 'Result'].forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; tr.appendChild(th); });
     var thead = el('thead'); thead.appendChild(tr); table.appendChild(thead);
     var tbody = el('tbody');
     day.proposed.forEach(function (r) {

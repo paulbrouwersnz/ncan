@@ -449,7 +449,7 @@
 
       var thead = document.createElement('thead');
       var hr = document.createElement('tr');
-      ['Athlete', 'Grade', 'Event', 'Place', 'Mark', 'Points'].forEach(function (label) {
+      ['Athlete', 'Grade', 'Event', 'Place', 'Result', 'Points'].forEach(function (label) {
         var th = text('th', null, label);
         th.setAttribute('scope', 'col');
         hr.appendChild(th);
@@ -487,11 +487,11 @@
         [['Grade', band, null],
          ['Event', r.event, null],
          ['Place', r.place ? ordinal(r.place) : '–', 'champs-num'],
-         ['Mark', r.mark || '–', 'champs-num'],
+         ['Result', r.mark || '–', 'champs-num'],
          ['Points', r.points, 'champs-num champs-points']].forEach(function (cell) {
-          var td = text('td', cell[2], cell[0] === 'Mark' && r.source ? null : cell[1]);
+          var td = text('td', cell[2], cell[0] === 'Result' && r.source ? null : cell[1]);
           td.setAttribute('data-label', cell[0]);
-          if (cell[0] === 'Mark' && r.source) {
+          if (cell[0] === 'Result' && r.source) {
             var a = text('a', 'records-source', cell[1]);
             a.href = r.source;
             a.target = '_blank';
@@ -587,7 +587,7 @@
       var table = text('table', 'champs-print__table');
       var thead = document.createElement('thead');
       var hr = document.createElement('tr');
-      ['Event', 'Winner', 'Mark'].forEach(function (label) {
+      ['Event', 'Winner', 'Result'].forEach(function (label) {
         var th = text('th', null, label);
         th.setAttribute('scope', 'col');
         hr.appendChild(th);

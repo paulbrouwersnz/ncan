@@ -39,7 +39,7 @@
 
   var FLAGS = {
     wind_aided: ['Wind-aided', 'warn', 'A following wind over 2.0 metres a second helps a sprinter or jumper ' +
-      'enough to make the mark unfair to compare, so World Athletics and Athletics NZ don’t accept such marks as ' +
+      'enough to make the result unfair to compare, so World Athletics and Athletics NZ don’t accept such results as ' +
       'records in the 200m and shorter, the hurdles, long jump and triple jump. The committee can still ratify it; ' +
       'the records page then shows it as wind-aided.'],
     weight_unproven: ['Weight not established', 'warn', 'The results don’t say which implement was thrown, so this ' +
@@ -51,7 +51,7 @@
       'belongs to before ratifying.'],
     changed: ['Result changed', 'look', 'Its result has changed since it was proposed (a correction, or the meeting ' +
       'read again). Check the official result before ratifying.'],
-    implausible: ['Check the mark', 'look', 'This beats the record by so much that it’s more likely a misread ' +
+    implausible: ['Check the result', 'look', 'This beats the record by so much that it’s more likely a misread ' +
       'result than a record. Check the official result before ratifying.']
   };
   var STATES = { proposed: 'Waiting for the committee', awaiting: 'Waiting for a second committee member',
@@ -61,7 +61,7 @@
 
   // what one saved version of the record book changed, in words ("Edited Girls grade 9 60m
   // (9.80): mark, date"), for the list of changes an administrator can undo
-  var FIELD_WORDS = { mark: 'mark', value: null, wind: 'wind', date: 'date', meeting: 'meeting', meet: null,
+  var FIELD_WORDS = { mark: 'result', value: null, wind: 'wind', date: 'date', meeting: 'meeting', meet: null,
     location: 'place', city: 'place', holders: 'names', team: 'team', evidence: 'evidence link',
     until: 'when it stood until', ratified: 'ratification', origin: null, names: 'how names show',
     athlete: 'athlete page', result: 'linked result', proposed_to: 'who sees proposed records' };
@@ -254,7 +254,7 @@
     if (v.gender !== 'girls' && v.gender !== 'boys') { return [null, 'Choose girls or boys.']; }
     if (eventsFor(events, grade, v.gender).indexOf(v.event) === -1) { return [null, 'Choose the event.']; }
     var mark = String(v.mark || '').trim();
-    if (!/^\d+([.:]\d+)*m?$/.test(mark)) { return [null, 'The mark: a time or distance, e.g. 12.41, 1:06.65 or 4.81.']; }
+    if (!/^\d+([.:]\d+)*m?$/.test(mark)) { return [null, 'The result: a time or distance, e.g. 12.41, 1:06.65 or 4.81.']; }
     var wind = String(v.wind || '').trim();
     if (wind && !/^[+-]?\d+(\.\d+)?$/.test(wind)) { return [null, 'The wind: a number like 1.2 or -0.4, or leave it empty.']; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) { return [null, 'Give the date.']; }
@@ -396,7 +396,7 @@
     });
     var wind = function (w) { return w == null ? '' : (w > 0 ? '+' : '') + w + ' m/s'; };
     var rows = [
-      ['Mark', r.mark, p.mark],
+      ['Result', r.mark, p.mark],
       ['Held by', whoHolds(r), whoHolds(p)],
       ['Date', prettyDate(r.date), prettyDate(p.date)],
       ['Meeting', r.meeting, p.meeting],
@@ -674,7 +674,7 @@
         }
         var confirm = el('div', 'rec-confirm');
         flags.forEach(function (f) {
-          if (f[3] === 'wind_aided') { confirm.appendChild(tick('wind_aided', 'We accept a wind-aided mark.')); }
+          if (f[3] === 'wind_aided') { confirm.appendChild(tick('wind_aided', 'We accept a wind-aided result.')); }
           if (f[3] === 'weight_unproven') { confirm.appendChild(tick('weight_unproven', 'We accept it without evidence of the weight thrown.')); }
         });
         if ((p.needs_a_look || []).length) { confirm.appendChild(tick('anyway', 'We’ve looked at what needed a look.')); }
@@ -888,7 +888,7 @@
       { key: 'gender', head: 'Girls or boys', cmp: function (a, b) { return genderOrder(a) - genderOrder(b); },
         cell: function (r) { return r.gender === 'girls' ? 'Girls' : r.gender === 'boys' ? 'Boys' : r.gender; } },
       { key: 'event', head: 'Event', cmp: function (a, b) { return compareEvents(a.event, b.event); }, cell: function (r) { return r.event; } },
-      { key: 'mark', head: 'Mark', cmp: function (a, b) { return (parseFloat(a.mark) || 0) - (parseFloat(b.mark) || 0); },
+      { key: 'mark', head: 'Result', cmp: function (a, b) { return (parseFloat(a.mark) || 0) - (parseFloat(b.mark) || 0); },
         cell: function (r) { return markCell(r); } },
       { key: 'holders', head: 'Held by', cmp: byText(whoHolds), cell: function (r) { return holdersCell(r); } },
       { key: 'date', head: 'Date', cmp: byText(function (r) { return r.date; }), cell: function (r) { return prettyDate(r.date); }, dir: -1 },
@@ -1361,10 +1361,10 @@
           var swap = canEdit();
           var look = el('div', 'rec-flag rec-flag--look rec-same');
           look.appendChild(el('p', null, same === 0
-            ? 'This looks like the record itself: the same mark, by the same athlete, on the same day. ' +
+            ? 'This looks like the record itself: the same result, by the same athlete, on the same day. ' +
               (swap ? 'To keep this result’s evidence, drag its icon (top right) onto the record to replace the record’s details with it; or decline it, saying so.'
                 : 'Decline it, saying so, rather than ratifying it twice.')
-            : 'This looks like the record itself: the same mark by the same athlete, ' + plural(same, 'day', 'days') +
+            : 'This looks like the record itself: the same result by the same athlete, ' + plural(same, 'day', 'days') +
               ' apart (a meeting over more than one day, or a date out in the book or the results). Check which date is ' +
               'right. ' + (swap ? 'If it’s this result’s, drag its icon (top right) onto the record to replace the record’s details with it; if it’s the book’s, decline this one, saying so.'
                 : 'If it’s the book’s, decline this one, saying so; if it’s this result’s, a club administrator can replace the record’s details with it.')));
@@ -1908,7 +1908,7 @@
       var mark = input('ed-mark-' + r.id, 'text', { value: markWas });
       var wind = input('ed-wind-' + r.id, 'text', { value: windWas });
       var date = input('ed-date-' + r.id, 'date', { value: r.date });
-      box.appendChild(field('Mark', mark));
+      box.appendChild(field('Result', mark));
       box.appendChild(field('Wind', wind));
       box.appendChild(field('Date', date));
       var meet = input('ed-meet-' + r.id, 'text', { value: r.meeting || '', maxlength: '120' });
@@ -2092,7 +2092,7 @@
           .filter(Boolean).join(', ') + '.';
       } else if (r.result_expected) {
         p.textContent = 'Not linked to its collected result yet. It’s found when the holder’s athlete page is linked, ' +
-          'if their result has the same date, event and mark.';
+          'if their result has the same date, event and time or distance.';
       } else if (data.results_start && r.date && r.date < data.results_start) {
         p.textContent = 'Set before the collected results begin (' + prettyDate(data.results_start) +
           '), so this record links to its athletes only.';
@@ -2218,7 +2218,7 @@
       var q = el('div', 'rec-quick');
       var line = el('p', 'rec-quick__what');
       line.appendChild(el('strong', null, c.name));
-      line.appendChild(doc.createTextNode(': their collected result matches exactly, with the same name, date, event and mark.'));
+      line.appendChild(doc.createTextNode(': their collected result matches exactly, with the same name, date, event and time or distance.'));
       if (c.address) {
         var a = el('a', 'rec-link__page', 'View page');
         a.href = '/athlete/#/' + c.address;
@@ -2230,7 +2230,7 @@
       }
       q.appendChild(line);
       var note = input(group + '-quick', 'text', { maxlength: '300',
-        value: 'Their collected result matches exactly: the same name, date, event and mark.' });
+        value: 'Their collected result matches exactly: the same name, date, event and time or distance.' });
       q.appendChild(field('Note (kept in the log)', note, 'records-field records-field--grow'));
       var go = button('Link to this result and athlete', 'btn btn--sm', function () {
         send('/records/' + x.record + '/link', { holder: x.holder, athlete: c.athlete, why: note.value, since: data.version },
