@@ -886,6 +886,13 @@
         wa.title = 'Wind-assisted: a following wind over +2.0 m/s';
         span.appendChild(wa);
       }
+      // a tie: beside the mark, above the evidence chips
+      if (tied > 1) {
+        var tie = el('span', 'rec-mark__tie', 'Tie');
+        tie.title = 'A tie: ' + tied + ' athletes hold this record';
+        span.appendChild(doc.createTextNode(' '));
+        span.appendChild(tie);
+      }
       // the club's copy and any other evidence: small chips on a line of their own under the mark
       var evs = el('span', 'rec-mark__ev');
       var chip = function (href, words, title, copy) {
@@ -911,12 +918,6 @@
         chip(m.url, 'Link ' + (i + 2), 'Other evidence for this record, link ' + (i + 2), false);
       });
       if (evs.firstChild) { span.appendChild(evs); }
-      if (tied > 1) {
-        var tie = el('span', 'rec-mark__tie', 'Tie');
-        tie.title = 'A tie: ' + tied + ' athletes hold this record';
-        span.appendChild(doc.createTextNode(' '));
-        span.appendChild(tie);
-      }
       return span;
     }
     // how many hold a current record jointly (1 when it isn't a tie, 0 for a past record)
