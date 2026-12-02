@@ -164,17 +164,33 @@
     });
   }
   // with two or more proposals waiting: flags the strongest (the fastest time, or the
-  // longest distance; equal best ones all). Returns how many it flagged.
+  // longest distance; equal best ones all). Wind-legal marks come first: when the best mark
+  // is wind-assisted (over +2.0 m/s), it's flagged the fastest (or longest) proposal instead,
+  // and the best wind-legal one is the strongest wind-legal proposal. Each flagged item gets
+  // `strongest` (the star) or `fastest`, and `tag`, its words. Returns how many got the star.
   function markStrongest(items, events, event) {
     var open = items.filter(function (t) { return t.kind === 'proposal' && markValue(t.item.mark) !== null; });
     if (open.length < 2) { return 0; }
     var ev = ((events || {}).events || []).filter(function (e) { return e.name === event; })[0];
     var far = ev ? ev.kind === 'distance' : /jump|vault|put|discus|javelin|hammer|throw|vortex/i.test(event);
-    var vals = open.map(function (t) { return markValue(t.item.mark); });
-    var best = far ? Math.max.apply(null, vals) : Math.min.apply(null, vals);
-    var n = 0;
-    open.forEach(function (t, i) { if (Math.abs(vals[i] - best) < 1e-9) { t.strongest = true; n += 1; } });
-    return n;
+    var better = function (a, b) { return far ? a > b + 1e-9 : a < b - 1e-9; };
+    var bestOf = function (list) {
+      var best = null;
+      list.forEach(function (t) { var v = markValue(t.item.mark); if (best === null || better(v, best)) { best = v; } });
+      return best;
+    };
+    var at = function (list, v) { return list.filter(function (t) { return Math.abs(markValue(t.item.mark) - v) < 1e-9; }); };
+    var windy = function (t) { return windAssisted(t.item) || (t.item.flags || []).indexOf('wind_aided') !== -1; };
+    var legal = open.filter(function (t) { return !windy(t); });
+    var best = bestOf(open), bestLegal = legal.length ? bestOf(legal) : null;
+    var star = function (list, words) { list.forEach(function (t) { t.strongest = true; t.tag = words; }); return list.length; };
+    if (bestLegal !== null && !better(best, bestLegal)) {
+      // a wind-legal mark is the best (or equal best): the strongest, as before; an equal
+      // wind-assisted one isn't, since the legal one comes first
+      return star(at(legal, bestLegal), 'Strongest proposal');
+    }
+    at(open, best).forEach(function (t) { t.fastest = true; t.tag = far ? 'Longest proposal' : 'Fastest proposal'; });
+    return bestLegal === null ? 0 : star(at(legal, bestLegal), 'Strongest wind-legal proposal');
   }
   // notes newest first, by when each was written; a note with no date goes last, and notes
   // written at the same moment keep their order
@@ -1287,11 +1303,13 @@
     function day(at) { return prettyDate(String(at || '').slice(0, 10)); }
     function timelineItem(t, again, ol, currents) {
       var x = t.item, book = t.kind === 'current' || t.kind === 'previous';
-      var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : ''));
+      var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : '') +
+        (t.fastest ? ' rec-tl__item--fastest' : ''));
       var when = el('p', 'rec-tl__when');
       when.appendChild(el('span', null, prettyDate(x.date)));
       when.appendChild(el('b', 'rec-tl__tag', TL_WORDS[t.kind]));
-      if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', 'Strongest proposal')); }
+      if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', t.tag || 'Strongest proposal')); }
+      if (t.fastest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--fastest', t.tag)); }
       if (t.kind === 'current' && tiesOf(x) > 1) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--tie', 'Tie')); }
       li.appendChild(when);
       var movable = t.kind === 'proposal' && canEdit() && currents.length;

@@ -218,6 +218,29 @@ test('the timeline flags the strongest of two or more proposals', () => {
   assert.strictEqual(A.markStrongest(one, null, '60m'), 0);
 });
 
+test('wind-legal proposals come first for the strongest', () => {
+  const A = require('../../assets/js/records-admin.js');
+  const p = (mark, wind, flags) => ({ kind: 'proposal', item: { mark, wind, flags: flags || [] } });
+  // the fastest is wind-assisted: it's the fastest proposal, and the best legal one the strongest
+  const items = [p('9.69', -0.6), p('9.66', -1.1), p('9.53', 3.4, ['wind_aided']), p('9.67', 3.3)];
+  assert.strictEqual(A.markStrongest(items, null, '60m'), 1);
+  assert.deepEqual(items.map((t) => [!!t.strongest, !!t.fastest, t.tag || '']),
+    [[false, false, ''], [true, false, 'Strongest wind-legal proposal'], [false, true, 'Fastest proposal'], [false, false, '']]);
+  // a legal mark that is the best: the strongest, as before
+  const legal = [p('9.50', 1.0), p('9.53', 3.4)];
+  A.markStrongest(legal, null, '60m');
+  assert.deepEqual(legal.map((t) => [!!t.strongest, !!t.fastest, t.tag || '']),
+    [[true, false, 'Strongest proposal'], [false, false, '']]);
+  // equal marks: the legal one is the strongest
+  const tie = [p('9.50', 2.5), p('9.50', 1.9)];
+  A.markStrongest(tie, null, '60m');
+  assert.ok(tie[1].strongest && !tie[0].strongest && !tie[0].fastest);
+  // all wind-assisted: the longest, and no star
+  const allWindy = [p('4.10m', 2.4), p('4.25m', 2.2)];
+  assert.strictEqual(A.markStrongest(allWindy, { events: [{ name: 'Long Jump', kind: 'distance' }] }, 'Long Jump'), 0);
+  assert.deepEqual(allWindy.map((t) => t.tag || ''), ['', 'Longest proposal']);
+});
+
 test('the record book changes, in words', () => {
   assert.equal(A.changeText({ what: 'edited', gender: 'girls', grade: 9, event: '60m', mark: '9.81', fields: ['mark', 'value', 'location', 'city'] }),
     'Edited Girls grade 9 60m (9.81): mark, place');

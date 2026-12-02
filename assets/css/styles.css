@@ -5040,6 +5040,11 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__item--current::after, .rec-tl__item--strongest::after { background: var(--tl); }
 .rec-tl__item--strongest p.rec-tl__what { font-weight: 800; }
 .rec-tl__tag--strongest { color: var(--heading); }
+/* the fastest (or longest) proposal when it's wind-assisted: a heavier edge but no star, which
+   goes to the strongest wind-legal one */
+.rec-tl__item--fastest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
+.rec-tl__item--fastest p.rec-tl__what { font-weight: 800; }
+.rec-tl__tag--fastest { color: var(--heading); }
 .rec-tl__tag--strongest::before { content: '\2605\00a0'; color: var(--yellow-500); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
