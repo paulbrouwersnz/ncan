@@ -2220,13 +2220,13 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 table.schedule { width: 100%; border-collapse: collapse; min-width: 580px; }
 table.schedule caption {
   text-align: left;
-  padding: 1.15rem 1.25rem;
+  padding: .85rem .9rem;
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--heading);
   border-bottom: 1px solid var(--line);
 }
-table.schedule th, table.schedule td { padding: .9rem 1.25rem; text-align: left; font-size: .94rem; }
+table.schedule th, table.schedule td { padding: .6rem .9rem; text-align: left; font-size: .94rem; }
 table.schedule thead th {
   background: var(--surface-tint);
   font-family: var(--font-display);
