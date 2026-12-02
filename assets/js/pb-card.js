@@ -214,7 +214,9 @@
       place: kind === 'result' || untitled ? '' : place,
       group: a.group || '',
       // out of the stadium: beating last year in the gold line, the pace, km this season
-      season: newpb ? seasonWords(a.pbsThisSeason || 0) : out && a.lastYear ? E.lastYearWords(a.lastYear) : '',
+      // a club record it set (record: {joint}; ratified ones only, as the card is shared) comes first
+      season: a.record ? (a.record.joint ? 'A joint club record!' : 'A club record!')
+        : newpb ? seasonWords(a.pbsThisSeason || 0) : out && a.lastYear ? E.lastYearWords(a.lastYear) : '',
       out: out,
       pace: out && a.pace > 0 ? E.pace(a.pace) : '',
       km: out && a.km > 0 ? E.km(a.km * 1000) + ' km raced this season' : ''

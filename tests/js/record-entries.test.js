@@ -44,9 +44,9 @@ test('the results that set a record get a chip; one from before the results begi
       { date: '2025-02-01', until: null, result: { date: '2025-02-01', event: 'Long Jump', source: src + 3 } }] },
   ];
   assert.deepEqual(R.chips(entries), {
-    [R.key('2025-01-10', '60m', src + 2)]: { state: 'current', text: 'Club record', title: 'Grade 9 girls 60m, a joint record' },
-    [R.key('2024-11-02', '60m', src + 1)]: { state: 'former', text: 'Club record 2024–2025',title: 'Grade 9 girls 60m, a joint record' },
-    [R.key('2025-02-01', 'Long Jump', src + 3)]: { state: 'proposed', text: 'Record proposed', title: 'Grade 9 girls Long Jump' },
+    [R.key('2025-01-10', '60m', src + 2)]: { state: 'current', joint: true, event: '60m', text: 'Club record', title: 'Grade 9 girls 60m, a joint record' },
+    [R.key('2024-11-02', '60m', src + 1)]: { state: 'former', joint: true, event: '60m', text: 'Club record 2024–2025', title: 'Grade 9 girls 60m, a joint record' },
+    [R.key('2025-02-01', 'Long Jump', src + 3)]: { state: 'proposed', joint: false, event: 'Long Jump', text: 'Record proposed', title: 'Grade 9 girls Long Jump' },
   });
   assert.deepEqual(R.chips(undefined), {});
 });

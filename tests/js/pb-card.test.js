@@ -389,3 +389,10 @@ test('out of the stadium: race win, pace on the bib, last year beaten, km this s
     assert.deepEqual(PB.overlaps(L), [], shape);
   }
 });
+
+test('facts: a club record the result set is the gold line', () => {
+  const r = run({ place: 1 });
+  assert.equal(PB.facts({ name: 'Sam', result: r, prev: run({ value: 14.42, mark: '14.42' }), pbsThisSeason: 2, record: { joint: false } }).season, 'A club record!');
+  assert.equal(PB.facts({ name: 'Sam', result: r, record: { joint: true } }).season, 'A joint club record!');
+  assert.equal(PB.facts({ name: 'Sam', result: r, prev: run({ value: 14.42, mark: '14.42' }), pbsThisSeason: 2 }).season, '2nd PB this season');
+});
