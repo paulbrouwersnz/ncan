@@ -164,17 +164,33 @@
     });
   }
   // with two or more proposals waiting: flags the strongest (the fastest time, or the
-  // longest distance; equal best ones all). Returns how many it flagged.
+  // longest distance; equal best ones all). Wind-legal marks come first: when the best mark
+  // is wind-assisted (over +2.0 m/s), it's flagged the fastest (or longest) proposal instead,
+  // and the best wind-legal one is the strongest wind-legal proposal. Each flagged item gets
+  // `strongest` (the star) or `fastest`, and `tag`, its words. Returns how many got the star.
   function markStrongest(items, events, event) {
     var open = items.filter(function (t) { return t.kind === 'proposal' && markValue(t.item.mark) !== null; });
     if (open.length < 2) { return 0; }
     var ev = ((events || {}).events || []).filter(function (e) { return e.name === event; })[0];
     var far = ev ? ev.kind === 'distance' : /jump|vault|put|discus|javelin|hammer|throw|vortex/i.test(event);
-    var vals = open.map(function (t) { return markValue(t.item.mark); });
-    var best = far ? Math.max.apply(null, vals) : Math.min.apply(null, vals);
-    var n = 0;
-    open.forEach(function (t, i) { if (Math.abs(vals[i] - best) < 1e-9) { t.strongest = true; n += 1; } });
-    return n;
+    var better = function (a, b) { return far ? a > b + 1e-9 : a < b - 1e-9; };
+    var bestOf = function (list) {
+      var best = null;
+      list.forEach(function (t) { var v = markValue(t.item.mark); if (best === null || better(v, best)) { best = v; } });
+      return best;
+    };
+    var at = function (list, v) { return list.filter(function (t) { return Math.abs(markValue(t.item.mark) - v) < 1e-9; }); };
+    var windy = function (t) { return windAssisted(t.item) || (t.item.flags || []).indexOf('wind_aided') !== -1; };
+    var legal = open.filter(function (t) { return !windy(t); });
+    var best = bestOf(open), bestLegal = legal.length ? bestOf(legal) : null;
+    var star = function (list, words) { list.forEach(function (t) { t.strongest = true; t.tag = words; }); return list.length; };
+    if (bestLegal !== null && !better(best, bestLegal)) {
+      // a wind-legal mark is the best (or equal best): the strongest, as before; an equal
+      // wind-assisted one isn't, since the legal one comes first
+      return star(at(legal, bestLegal), 'Strongest proposal');
+    }
+    at(open, best).forEach(function (t) { t.fastest = true; t.tag = far ? 'Longest proposal' : 'Fastest proposal'; });
+    return bestLegal === null ? 0 : star(at(legal, bestLegal), 'Strongest wind-legal proposal');
   }
   // notes newest first, by when each was written; a note with no date goes last, and notes
   // written at the same moment keep their order
@@ -600,6 +616,34 @@
     var earlier = function (p) {
       return !!(data && data.can_ratify_alone && data.season_start && String(p.date) < data.season_start);
     };
+
+    /* Add a note on a record (current or earlier) without changing it: anyone on staff. The
+       note is kept in the log and shows with the record's notes; the book gets no new
+       version. Returns [the button, the row it opens]. */
+    function recordNote(r, idPrefix, then) {
+      var row = el('div', 'share-row__why rec-note-row');
+      row.hidden = true;
+      var text = input(idPrefix + '-' + r.id, 'text', { maxlength: '600' });
+      row.appendChild(field('A note on this record (kept in the log)', text, 'records-field records-field--grow'));
+      var said = el('p', 'access-status');
+      said.setAttribute('role', 'status');
+      var add = button('Add the note', 'btn btn--sm', function () {
+        if (!text.value.trim()) { said.textContent = 'Write the note first.'; text.focus(); return; }
+        send('/records/' + r.id + '/note', { text: text.value }, said, function () {
+          text.value = '';
+          if (then) { then(); }
+        }, row);
+      });
+      row.appendChild(add);
+      row.appendChild(said);
+      var open = button('Add a note', null, function () {
+        row.hidden = !row.hidden;
+        open.setAttribute('aria-expanded', String(!row.hidden));
+        if (!row.hidden) { text.focus(); }
+      });
+      open.setAttribute('aria-expanded', 'false');
+      return [open, row];
+    }
 
     function actions(p, flags, after) {
       var box = el('div', 'rec-acts');
@@ -1259,11 +1303,13 @@
     function day(at) { return prettyDate(String(at || '').slice(0, 10)); }
     function timelineItem(t, again, ol, currents) {
       var x = t.item, book = t.kind === 'current' || t.kind === 'previous';
-      var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : ''));
+      var li = el('li', 'rec-tl__item rec-tl__item--' + t.kind + (t.strongest ? ' rec-tl__item--strongest' : '') +
+        (t.fastest ? ' rec-tl__item--fastest' : ''));
       var when = el('p', 'rec-tl__when');
       when.appendChild(el('span', null, prettyDate(x.date)));
       when.appendChild(el('b', 'rec-tl__tag', TL_WORDS[t.kind]));
-      if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', 'Strongest proposal')); }
+      if (t.strongest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--strongest', t.tag || 'Strongest proposal')); }
+      if (t.fastest) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--fastest', t.tag)); }
       if (t.kind === 'current' && tiesOf(x) > 1) { when.appendChild(el('b', 'rec-tl__tag rec-tl__tag--tie', 'Tie')); }
       li.appendChild(when);
       var movable = t.kind === 'proposal' && canEdit() && currents.length;
@@ -1299,6 +1345,15 @@
         notes = newestFirst(notes);
       }
       if (notes.length) { li.appendChild(notesList(notes)); }
+      if (book) {
+        var rn = recordNote(x, 'tl-note', again);
+        var nb = el('div', 'rec-acts rec-note');
+        var nr = el('div', 'share-row__acts');
+        nr.appendChild(rn[0]);
+        nb.appendChild(nr);
+        nb.appendChild(rn[1]);
+        li.appendChild(nb);
+      }
       // a proposal waiting: what needs a look, and what the committee can do with it
       if (t.kind === 'proposal') {
         var same = sameAsRecord(x);
@@ -1965,8 +2020,19 @@
           }
           body.holders = people;
         }
-        send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; if (saved) { saved(r); } load(); }, box);
+        send('/records/' + r.id, body, said, function (out) {
+          if (out && out.unchanged) {
+            // nothing saved or logged: the note in Why would be lost, so say where it goes
+            said.textContent = 'Nothing has changed. To keep a note without changing the record, use Add a note.';
+            return;
+          }
+          said.textContent = 'Saved.';
+          if (saved) { saved(r); }
+          load();
+        }, box);
       }));
+      var edNote = recordNote(r, 'ed-note', function () { load(); });
+      acts.appendChild(edNote[0]);
       acts.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
       // deleting: a reason, and a tick to say they mean it, before the button works
       var what = 'grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' ' + (r.mark || '') + (whoHolds(r) ? ' (' + whoHolds(r) + ')' : '');
@@ -2011,6 +2077,7 @@
       delOpen.setAttribute('aria-label', 'Delete this record');
       delOpen.setAttribute('aria-expanded', 'false');
       acts.appendChild(delOpen);
+      acts.appendChild(edNote[1]);
       acts.appendChild(del);
       acts.appendChild(said);
       cell.appendChild(box);
