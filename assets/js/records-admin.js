@@ -617,6 +617,57 @@
       return !!(data && data.can_ratify_alone && data.season_start && String(p.date) < data.season_start);
     };
 
+    /* Deleting a record (current or earlier; a club administrator): a reason and a tick to
+       say they mean it before the button works. Returns [the Delete button, its panel]. */
+    function deletePanel(r, idPrefix, box, then) {
+      var what = 'grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' ' + (r.mark || '') + (whoHolds(r) ? ' (' + whoHolds(r) + ')' : '');
+      var del = el('div', 'rec-delete');
+      del.hidden = true;
+      del.appendChild(el('p', 'rec-delete__warn', r.until
+        ? 'Delete the earlier ' + what + ' record from the record book? It comes out of this history and off the athlete’s ' +
+          'page. Any record it replaced stands until the next one that beats it, and the proposal it came from is declined. ' +
+          'The deletion is kept in the log, and Undo under Changes and undo brings the book back.'
+        : 'Delete the ' + what + ' record from the record book? It comes off the public ' +
+          'records page within five minutes. Any record it replaced stands again, and the proposal it came from is declined. ' +
+          'The deletion is kept in the log, and Undo below brings the book back.'));
+      var delWhy = input(idPrefix + '-delwhy-' + r.id, 'text', { maxlength: '300' });
+      del.appendChild(field('Why it’s deleted (kept in the log)', delWhy, 'records-field records-field--grow'));
+      var sure = input(idPrefix + '-sure-' + r.id, 'checkbox');
+      var sureL = el('label', 'rec-check');
+      sureL.appendChild(sure);
+      sureL.appendChild(doc.createTextNode(' Yes, delete this record.'));
+      del.appendChild(sureL);
+      var delSaid = el('p', 'access-status');
+      delSaid.setAttribute('role', 'status');
+      var go = button('Delete the record', 'btn btn--sm btn--danger', function () {
+        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { (then || load)(); }, box);
+      });
+      var ready = function () { go.disabled = !(sure.checked && delWhy.value.trim()); };
+      sure.addEventListener('change', ready);
+      delWhy.addEventListener('input', ready);
+      ready();
+      del.appendChild(go);
+      // Cancel closes the delete panel and forgets the reason and the tick
+      del.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
+        del.hidden = true;
+        delWhy.value = '';
+        sure.checked = false;
+        delSaid.textContent = '';
+        ready();
+        delOpen.setAttribute('aria-expanded', 'false');
+        delOpen.focus();
+      }));
+      del.appendChild(delSaid);
+      var delOpen = button('Delete', 'btn btn--danger btn--sm rec-delete__open', function () {
+        del.hidden = false;
+        delOpen.setAttribute('aria-expanded', 'true');
+        delWhy.focus();
+      });
+      delOpen.setAttribute('aria-label', 'Delete this record');
+      delOpen.setAttribute('aria-expanded', 'false');
+      return [delOpen, del];
+    }
+
     /* Add a note on a record (current or earlier) without changing it: anyone on staff. The
        note is kept in the log and shows with the record's notes; the book gets no new
        version. Returns [the button, the row it opens]. */
@@ -1355,6 +1406,12 @@
         nr.appendChild(rn[0]);
         nb.appendChild(nr);
         nb.appendChild(rn[1]);
+        // an earlier record has no row in the table, so it's deleted from here
+        if (t.kind === 'previous' && canEdit()) {
+          var dp = deletePanel(x, 'tl', nb, again);
+          nr.appendChild(dp[0]);
+          nb.appendChild(dp[1]);
+        }
         li.appendChild(nb);
       }
       // a proposal waiting: what needs a look, and what the committee can do with it
@@ -2044,48 +2101,8 @@
       var edNote = recordNote(r, 'ed-note', function () { load(); });
       acts.appendChild(edNote[0]);
       acts.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));
-      // deleting: a reason, and a tick to say they mean it, before the button works
-      var what = 'grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' ' + (r.mark || '') + (whoHolds(r) ? ' (' + whoHolds(r) + ')' : '');
-      var del = el('div', 'rec-delete');
-      del.hidden = true;
-      del.appendChild(el('p', 'rec-delete__warn', 'Delete the ' + what + ' record from the record book? It comes off the public ' +
-        'records page within five minutes. Any record it replaced stands again, and the proposal it came from is declined. ' +
-        'The deletion is kept in the log, and Undo below brings the book back.'));
-      var delWhy = input('ed-delwhy-' + r.id, 'text', { maxlength: '300' });
-      del.appendChild(field('Why it’s deleted (kept in the log)', delWhy, 'records-field records-field--grow'));
-      var sure = input('ed-sure-' + r.id, 'checkbox');
-      var sureL = el('label', 'rec-check');
-      sureL.appendChild(sure);
-      sureL.appendChild(doc.createTextNode(' Yes, delete this record.'));
-      del.appendChild(sureL);
-      var delSaid = el('p', 'access-status');
-      delSaid.setAttribute('role', 'status');
-      var go = button('Delete the record', 'btn btn--sm btn--danger', function () {
-        send('/records/' + r.id, { delete: true, confirm: r.id, why: delWhy.value }, delSaid, function () { load(); }, box);
-      });
-      var ready = function () { go.disabled = !(sure.checked && delWhy.value.trim()); };
-      sure.addEventListener('change', ready);
-      delWhy.addEventListener('input', ready);
-      ready();
-      del.appendChild(go);
-      // Cancel closes the delete panel and forgets the reason and the tick
-      del.appendChild(button('Cancel', 'btn btn--ghost btn--sm', function () {
-        del.hidden = true;
-        delWhy.value = '';
-        sure.checked = false;
-        delSaid.textContent = '';
-        ready();
-        delOpen.setAttribute('aria-expanded', 'false');
-        delOpen.focus();
-      }));
-      del.appendChild(delSaid);
-      var delOpen = button('Delete', 'btn btn--danger btn--sm rec-delete__open', function () {
-        del.hidden = false;
-        delOpen.setAttribute('aria-expanded', 'true');
-        delWhy.focus();
-      });
-      delOpen.setAttribute('aria-label', 'Delete this record');
-      delOpen.setAttribute('aria-expanded', 'false');
+      var dp = deletePanel(r, 'ed', box);
+      var delOpen = dp[0], del = dp[1];
       acts.appendChild(delOpen);
       acts.appendChild(edNote[1]);
       acts.appendChild(del);
