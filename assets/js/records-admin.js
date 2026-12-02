@@ -1011,6 +1011,13 @@
     function fillCell(td, v) {
       if (v && v.nodeType) { td.appendChild(v); } else { td.textContent = v; }
     }
+    // paging a table brings the top of that table into view, not the top of its section
+    function toTable(id) {
+      var box = $(id);
+      if (!box) { return; }
+      var t = box.classList.contains('table-wrap') ? box : (box.querySelector('.table-wrap') || box);
+      if (t.scrollIntoView) { t.scrollIntoView({ block: 'start' }); }
+    }
     function drawBook() {
       var wrap = $('rec-book-list');
       wrap.textContent = '';
@@ -1182,7 +1189,7 @@
       wrap.appendChild(table);
       if (pages > 1) {
         var bar = el('div', 'rec-pager rec-pager--end');
-        var go = function (i) { bookPage = i; drawBook(); $('rec-book-heading').scrollIntoView({ block: 'start' }); };
+        var go = function (i) { bookPage = i; drawBook(); toTable('rec-book-list'); };
         var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(bookPage - 1); });
         prev.disabled = bookPage === 0;
         var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(bookPage + 1); });
@@ -1818,7 +1825,7 @@
       box.appendChild(wrap);
       if (pages > 1) {
         var bar = el('div', 'rec-pager rec-pager--end');
-        var go = function (i) { evPage = i; drawUncopied(); $('rec-ev-none').scrollIntoView({ block: 'start' }); };
+        var go = function (i) { evPage = i; drawUncopied(); toTable('rec-ev-none'); };
         var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(evPage - 1); });
         prev.disabled = evPage === 0;
         var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(evPage + 1); });
@@ -2494,7 +2501,7 @@
       box.appendChild(wrap);
       if (pages > 1) {
         var bar = el('div', 'rec-pager rec-pager--end');
-        var turn = function (p) { changesPage = p; drawChanges(); $('rec-changes').scrollIntoView({ block: 'start' }); };
+        var turn = function (p) { changesPage = p; drawChanges(); toTable('rec-changes'); };
         var prev = button('← Newer', 'btn btn--ghost btn--sm', function () { turn(changesPage - 1); });
         prev.disabled = changesPage === 0;
         var next = button('Older →', 'btn btn--ghost btn--sm', function () { turn(changesPage + 1); });
