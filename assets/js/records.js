@@ -376,7 +376,7 @@
         updated.textContent = 'Records last updated ' + prettyDate(data.updated) + '.';
       }
       if (all.some(function (r) { return r.wind_aided; })) {
-        updated.textContent += ' Wind-aided: a following wind over 2.0 metres a second helps too much for the mark ' +
+        updated.textContent += ' Wind-aided: a following wind over 2.0 metres a second helps too much for the result ' +
           'to be generally accepted as a record; the club committee chose to ratify it.';
       }
 

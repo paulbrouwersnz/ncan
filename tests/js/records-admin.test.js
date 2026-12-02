@@ -19,7 +19,7 @@ test('how a proposal stands against the record', () => {
 test('flags: those needing a look first, each explained', () => {
   const f = A.flagLabels(['own_record', 'wind_aided', 'implausible']);
   assert.deepEqual(f.map((x) => [x[0], x[1], x[3]]), [
-    ['Check the mark', 'look', 'implausible'], ['Wind-aided', 'warn', 'wind_aided'], ['Their own record', 'info', 'own_record']]);
+    ['Check the result', 'look', 'implausible'], ['Wind-aided', 'warn', 'wind_aided'], ['Their own record', 'info', 'own_record']]);
   assert.match(f[1][2], /2\.0 metres a second/);
   assert.deepEqual(A.flagLabels(null), []);
 });
@@ -110,7 +110,7 @@ test('the claim form', () => {
   assert.deepEqual(body, { grade: 9, gender: 'girls', event: '60m', mark: '9.75', wind: '+1.1', date: '2017-02-11',
     meeting: 'Interclub', location: 'QEII Park', city: null, url: 'https://results.example/2017.pdf',
     holders: [{ first_name: 'Dee', surname: 'Dunn' }] });
-  for (const [change, words] of [[{ grade: '' }, 'grade'], [{ event: '100m' }, 'event'], [{ mark: 'fast' }, 'mark'],
+  for (const [change, words] of [[{ grade: '' }, 'grade'], [{ event: '100m' }, 'event'], [{ mark: 'fast' }, 'result'],
     [{ wind: 'gusty' }, 'wind'], [{ url: 'http://x.example' }, 'https'], [{ surname: '' }, 'surname'],
     [{ gender: 'boys', event: '4 x 100m Relay' }, 'event']]) {
     const [b, w] = A.claimBody(Object.assign({}, ok, change), EVENTS);
@@ -243,7 +243,7 @@ test('wind-legal proposals come first for the strongest', () => {
 
 test('the record book changes, in words', () => {
   assert.equal(A.changeText({ what: 'edited', gender: 'girls', grade: 9, event: '60m', mark: '9.81', fields: ['mark', 'value', 'location', 'city'] }),
-    'Edited Girls grade 9 60m (9.81): mark, place');
+    'Edited Girls grade 9 60m (9.81): result, place');
   assert.equal(A.changeText({ what: 'removed', gender: 'boys', grade: 12, event: 'Long Jump', mark: '5.02' }), 'Deleted Boys grade 12 Long Jump (5.02)');
   assert.equal(A.changeText({ what: 'settings', fields: ['names'] }), 'Changed how names show');
   assert.equal(A.versionNote({ note: 'back to version 7' }), 'Undo: went back to version 7');
@@ -261,7 +261,7 @@ test('dragging a proposal onto a record: the note proposed, and what changes', (
     'Championships 2025): the same performance, dated 2 March 2026 in the book.');
   const ch = A.replaceChanges(p, r);
   assert.equal(ch.sameAthlete, true);
-  assert.deepEqual(ch.rows.map((x) => x[0]), ['Mark', 'Held by', 'Date', 'Meeting', 'Evidence']);
+  assert.deepEqual(ch.rows.map((x) => x[0]), ['Result', 'Held by', 'Date', 'Meeting', 'Evidence']);
   assert.equal(A.replaceChanges(Object.assign({}, p, { holders: [{ first_name: 'Sam', surname: 'Coker' }] }), r).sameAthlete, false);
 });
 
