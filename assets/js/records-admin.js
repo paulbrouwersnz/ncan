@@ -1955,12 +1955,15 @@
       });
       // Why and the buttons sit here, under the fields most edits change; Save sends every field
       var acts = el('div', 'rec-edit__acts');
-      box.appendChild(acts);
-      box.appendChild(copyBox(r));
-      // other evidence links (a newspaper report, another results page): each kept like the main one
+      // other evidence links (a newspaper report, another results page): each kept like the main
+      // one. Rarely used, so folded away; it sits above Why and Save, which save its links.
       var MORE = 5;
-      var moreBox = el('div', 'rec-more');
-      moreBox.appendChild(el('p', 'rec-more__head', 'Other evidence links'));
+      var moreBox = el('details', 'rec-more');
+      var moreHead = el('summary', 'rec-more__head', 'Other evidence links');
+      moreBox.appendChild(moreHead);
+      function moreCount() {
+        moreHead.textContent = 'Other evidence links' + (moreInputs.length ? ' (' + moreInputs.length + ')' : '');
+      }
       var moreList = el('div', 'rec-more__list');
       moreBox.appendChild(moreList);
       var moreInputs = [], moreN = 0;
@@ -1976,12 +1979,14 @@
           row.parentNode.removeChild(row);
           moreInputs = moreInputs.filter(function (x) { return x !== inp; });
           addMore.disabled = moreInputs.length >= MORE;
+          moreCount();
           addMore.focus();
         }));
         if (link.url) { row.appendChild(copyBox(link)); }
         moreList.appendChild(row);
         moreInputs.push(inp);
         addMore.disabled = moreInputs.length >= MORE;
+        moreCount();
         return inp;
       }
       (r.more || []).forEach(moreRow);
@@ -1998,6 +2003,8 @@
           (data.evidence && data.evidence.serve === 'copies' ? ' (every record’s copy is served now anyway)' : '')));
         box.appendChild(sl);
       }
+      box.appendChild(acts);
+      box.appendChild(copyBox(r));
       box.appendChild(resultLine(r));
       (r.holders || []).forEach(function (h, i) { box.appendChild(holderLink(r, h, i)); });
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });

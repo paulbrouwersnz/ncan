@@ -4856,7 +4856,8 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-edit .rec-link .records-field { margin: 0 0 .9rem; }
 .rec-ev-saved { margin: 0 0 .6rem; }
 .rec-upload { display: inline-block; margin-left: .4rem; }
-.rec-more { margin: .6rem 0; padding: .6rem .8rem; border-left: 3px solid var(--line); }
+.rec-more { flex-basis: 100%; margin: .2rem 0 .6rem; padding: .4rem .8rem; border-left: 3px solid var(--line); }
+.rec-more[open] { padding-bottom: .6rem; }
 /* linking holders to athlete pages */
 .rec-holder-link { margin: .4rem 0; width: 100%; }
 .rec-holder-link__line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
@@ -4876,7 +4877,8 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-quick .records-field { margin: 0 0 .5rem; }
 .rec-quick__or { margin: .5rem 0 0; }
 .mem-help.rec-result-line { flex-basis: 100%; margin: .2rem 0 .4rem; }
-.rec-more__head { font-weight: 700; margin: 0 0 .4rem; }
+.rec-more__head { font-weight: 700; margin: 0; cursor: pointer; }
+.rec-more[open] > .rec-more__head { margin-bottom: .6rem; }
 .rec-more__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .5rem; }
 .rec-more__row .rec-copy { flex-basis: 100%; }
 .records-source--more { font-size: .8em; margin-left: .15rem; }
