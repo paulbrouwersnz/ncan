@@ -3161,7 +3161,7 @@
       count('proposed') ? count('proposed') + ' proposed' : ''].filter(Boolean).join(' \u00b7 ')));
     var table = text('table', 'ath-records__table');
     var head = text('tr');
-    ['Event', 'Result', 'Set', 'Status'].forEach(function (h) {
+    ['Event', 'Result', 'Wind', 'Set', 'Status'].forEach(function (h) {
       var th = text('th', null, h);
       th.scope = 'col';
       head.appendChild(th);
@@ -3170,14 +3170,36 @@
     thead.appendChild(head);
     table.appendChild(thead);
     var CHIP = { current: 'Club record', former: 'Former record', proposed: 'Proposed' };
+    var hasWind = function (m) { return m.wind !== null && m.wind !== undefined && m.wind !== '' && !isNaN(Number(m.wind)); };
+    // wind-assisted: a following wind over +2.0 m/s, or ratified (or flagged) as wind-aided
+    var windy = function (m) { return !!m.wind_aided || (hasWind(m) && Number(m.wind) > 2.0); };
     var markCell = function (m, joint) {
       var td = text('td', 'ath-records__mark');
-      var mark = m.result && m.result.source ? text('a', null, m.performance) : text('span', null, m.performance);
-      if (mark.tagName === 'A') {
-        mark.href = m.result.source; mark.target = '_blank'; mark.rel = 'noopener'; mark.title = 'Official results';
+      // the result itself (the wind has its own column); linked to the collected result's
+      // official results, else to the record's evidence
+      var shown = m.mark || m.performance;
+      var href = (m.result && m.result.source) || m.evidence || '';
+      var mark = href ? text('a', null, shown) : text('span', null, shown);
+      if (href) {
+        mark.href = href; mark.target = '_blank'; mark.rel = 'noopener';
+        mark.title = m.result && m.result.source ? 'Official results' : 'Evidence';
       }
       td.appendChild(mark);
       if (joint) { td.appendChild(text('span', 'ath-records__joint', 'Joint')); }
+      if (windy(m)) {
+        var wa = text('span', 'ath-records__windy', 'Wind-assisted');
+        wa.title = 'Wind-assisted: a following wind over +2.0 m/s';
+        td.appendChild(wa);
+      }
+      return td;
+    };
+    var windCell = function (m) {
+      var td = text('td', 'ath-records__wind');
+      if (hasWind(m)) {
+        var w = Number(m.wind);
+        td.textContent = (w > 0 ? '+' : w < 0 ? '−' : '') + Math.abs(w).toFixed(1);
+        td.title = 'Wind, m/s';
+      }
       return td;
     };
     var setCell = function (m) {
@@ -3203,6 +3225,7 @@
       ev.appendChild(text('span', 'ath-records__sub', 'Grade ' + e.grade + ' ' + (e.gender || '')));
       tr.appendChild(ev);
       tr.appendChild(markCell(best, e.joint));
+      tr.appendChild(windCell(best));
       tr.appendChild(setCell(best));
       var st = text('td', 'ath-records__status');
       st.appendChild(text('span', 'ath-records__chip ath-records__chip--' + e.state, CHIP[e.state] || ''));
@@ -3219,6 +3242,7 @@
         lead.appendChild(text('span', 'ath-records__sub', 'Earlier result'));
         er.appendChild(lead);
         er.appendChild(markCell(m, false));
+        er.appendChild(windCell(m));
         er.appendChild(setCell(m));
         var until = text('td', 'ath-records__status');
         if (m.until) { until.appendChild(text('span', 'ath-records__sub', 'Until ' + longDate(m.until))); }
