@@ -293,3 +293,10 @@ test('linking holders to athlete pages: the proposed note and the counts', () =>
     'Edited Girls grade 9 60m (9.80): athlete page, linked result');
   assert.equal(A.changeText({ what: 'settings', fields: ['proposed_to'] }), 'Changed who sees proposed records');
 });
+
+test('slashDates gives dd/mm/yyyy with and without leading zeros', () => {
+  const t = A.slashDates('2011-02-09');
+  assert.equal(t, '09/02/2011 9/2/2011');
+  for (const q of ['09/02/2011', '9/2/2011', '02/2011', '2/2011']) { assert.ok(t.includes(q), q); }
+  assert.equal(A.slashDates(''), '');
+});

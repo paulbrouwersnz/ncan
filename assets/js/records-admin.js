@@ -89,6 +89,14 @@
     return (history || []).filter(function (h) { return h.version >= v; });
   }
 
+  // A date as people in New Zealand type it, both ways: '19/02/2011 19/2/2011', so Find matches
+  // dd/mm/yyyy with or without leading zeros, and parts such as '02/2011'.
+  function slashDates(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    if (!m) { return ''; }
+    return m[3] + '/' + m[2] + '/' + m[1] + ' ' + (+m[3]) + '/' + (+m[2]) + '/' + m[1];
+  }
+
   function prettyDate(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     if (!m) { return iso || ''; }
@@ -1096,7 +1104,7 @@
         if (onlyWindy && !windAssisted(r)) { return false; }
         if (onlyNoWind && (r.none || !windMissing(data.events, r))) { return false; }
         if (onlyUnlinked && (r.none || !unlinked[r.id])) { return false; }
-        return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
+        return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), slashDates(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
       // 'waiting': by how many proposals wait in each event (the badge in the last heading)
@@ -2583,7 +2591,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, slashDates: slashDates, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
