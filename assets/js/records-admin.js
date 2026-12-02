@@ -187,6 +187,8 @@
     });
     return out;
   }
+  var RELAY_RUNNERS = 4;   // the club's relay rules: four runners, in running order
+
   function whoHolds(x) {
     var names = holders(x.holders);
     if (x.team) { return names ? x.team + ': ' + names : x.team; }
@@ -1855,13 +1857,27 @@
       var team = null;
       if (r.relay) {
         team = input('ed-team-' + r.id, 'text', { value: r.team || '', maxlength: '40' });
-        box.appendChild(field('Team name (optional)', team));
+        var teamRow = el('div', 'rec-edit__runner');
+        teamRow.appendChild(field('Team name (optional)', team));
+        box.appendChild(teamRow);
       }
-      var names = (r.holders || []).map(function (h, i) {
-        var a = input('ed-first-' + r.id + '-' + i, 'text', { value: h.first_name || '' });
-        var b = input('ed-sur-' + r.id + '-' + i, 'text', { value: h.surname || '' });
-        box.appendChild(field('First name (recorded as ' + h.recorded + ')', a));
-        box.appendChild(field('Surname', b));
+      // a relay: four runner rows in running order, filled where the runners are known; a
+      // blank row is a runner not known. Anyone else: one row for each holder.
+      var rows = (r.holders || []).slice();
+      if (r.relay) {
+        while (rows.length < RELAY_RUNNERS) { rows.push({}); }
+      }
+      var names = rows.map(function (h, i) {
+        var a = input('ed-first-' + r.id + '-' + i, 'text', { value: h.first_name || '', maxlength: '40' });
+        var b = input('ed-sur-' + r.id + '-' + i, 'text', { value: h.surname || '', maxlength: '60' });
+        // a runner's recorded name would widen their row out of line, so it goes in a hover note
+        var was = h.recorded && !r.relay ? ' (recorded as ' + h.recorded + ')' : '';
+        if (r.relay && h.recorded) { a.title = b.title = 'Recorded as ' + h.recorded; }
+        // a relay's runner gets a row of their own, so first name and surname stay together
+        var row = r.relay ? el('div', 'rec-edit__runner') : box;
+        row.appendChild(field((r.relay ? 'Runner ' + (i + 1) + ': first name' : 'First name') + was, a));
+        row.appendChild(field(r.relay ? 'Runner ' + (i + 1) + ': surname' : 'Surname', b));
+        if (r.relay) { box.appendChild(row); }
         return [a, b];
       });
       // Why and the buttons sit here, under the fields most edits change; Save sends every field
@@ -1929,7 +1945,15 @@
         if (city.value.trim() !== (r.city || '')) { set.city = city.value.trim(); }
         if (team && team.value.trim() !== (r.team || '')) { set.team = team.value.trim(); }
         var body = { set: set, why: why.value };
-        if (names.length) { body.holders = names.map(function (n) { return { first_name: n[0].value, surname: n[1].value }; }); }
+        if (names.length) {
+          var people = names.map(function (n) { return { first_name: n[0].value.trim(), surname: n[1].value.trim() }; });
+          if (r.relay) {
+            // each runner named needs a surname; blank rows are left out by the server
+            var half = people.filter(function (n) { return n.first_name && !n.surname; });
+            if (half.length) { said.textContent = 'Give each runner’s surname, or clear their row.'; return; }
+          }
+          body.holders = people;
+        }
         send('/records/' + r.id, body, said, function () { said.textContent = 'Saved.'; if (saved) { saved(r); } load(); }, box);
       }));
       acts.appendChild(button('Cancel', 'btn btn--ghost btn--sm', close));

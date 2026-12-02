@@ -5043,6 +5043,8 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__tag--strongest::before { content: '\2605\00a0'; color: var(--yellow-500); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
+/* a relay's team name and each runner on a row of their own */
+.rec-edit__runner { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
 #rec-book h3 { margin: 2rem 0 .6rem; }
 /* the records page: an assumed weight under the mark */
 .records-perf__note { display: block; max-width: 11rem; margin-top: .15rem; font-size: .78rem; font-weight: 400;
