@@ -1024,9 +1024,6 @@
       var q = $('rec-book-find').value.trim().toLowerCase();
       var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked, onlyNoWind = $('rec-book-nowind').checked;
       var onlyUnlinked = canEdit() && $('rec-book-unlinked').checked, unlinked = onlyUnlinked ? unlinkedRecords() : {};
-      var onlyNoResult = canEdit() && $('rec-book-noresult').checked;
-      var noResultN = $('rec-book-noresult-n');
-      if (noResultN) { noResultN.textContent = ' (' + book.filter(resultMissing).length + ')'; }
       var noWindN = $('rec-book-nowind-n');
       if (noWindN) { noWindN.textContent = ' (' + book.filter(function (r) { return windMissing(data.events, r); }).length + ')'; }
       var have = {};
@@ -1048,7 +1045,6 @@
         if (onlyWindy && !windAssisted(r)) { return false; }
         if (onlyNoWind && (r.none || !windMissing(data.events, r))) { return false; }
         if (onlyUnlinked && (r.none || !unlinked[r.id])) { return false; }
-        if (onlyNoResult && (r.none || !resultMissing(r))) { return false; }
         return !q || [r.event, 'grade ' + r.grade, r.gender, whoHolds(r), r.date, prettyDate(r.date), r.meeting]
           .join(' ').toLowerCase().indexOf(q) !== -1;
       });
@@ -1073,11 +1069,11 @@
         if (!Array.isArray(g)) { shown.push(g); return; }
         g.forEach(function (r, i) { r.tiePos = g.length < 2 ? '' : i === 0 ? 'first' : i === g.length - 1 ? 'last' : 'mid'; shown.push(r); });
       });
-      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked || onlyNoResult ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
+      $('rec-book-sum').textContent = (q || onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked ? shown.length + ' of ' + plural(rows.length, 'row', 'rows') + ' shown.'
         : plural(book.length, 'record', 'records') + '.') +
         ' Choose History (the clock) for a record’s timeline, where the committee acts on its proposals' +
         (canEdit() ? '. Double-click a record to edit it.' : '.');
-      if (!shown.length) { wrap.appendChild(el('p', 'rec-book-table__none', q ? 'No records match “' + $('rec-book-find').value.trim() + '”' + (onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked || onlyNoResult ? ' with the boxes ticked' : '') + '. Check the spelling, or clear the box to see them all.' : 'No records match the boxes ticked.')); return; }
+      if (!shown.length) { wrap.appendChild(el('p', 'rec-book-table__none', q ? 'No records match “' + $('rec-book-find').value.trim() + '”' + (onlyWaiting || onlyWindy || onlyNoWind || onlyUnlinked ? ' with the boxes ticked' : '') + '. Check the spelling, or clear the box to see them all.' : 'No records match the boxes ticked.')); return; }
       var per = bookPer(), pages = Math.ceil(shown.length / per);
       bookPage = Math.max(0, Math.min(bookPage, pages - 1));
       var from = bookPage * per, all = shown.length;
@@ -2190,7 +2186,6 @@
       return ids;
     }
     // a record that could be linked to its collected result and isn't (current records only)
-    function resultMissing(r) { return !!(r && r.result_expected && !r.result && !r.until); }
     function linkCount() {
       var n = $('rec-book-unlinked-n');
       if (n) { n.textContent = ' (' + Object.keys(unlinkedRecords()).length + ')'; }
@@ -2370,8 +2365,6 @@
       $('rec-book-nowind').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-unlinked-wrap').hidden = !canEdit();
       $('rec-book-unlinked').addEventListener('change', function () { bookPage = 0; drawBook(); });
-      $('rec-book-noresult-wrap').hidden = !canEdit();
-      $('rec-book-noresult').addEventListener('change', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
       try {
         var kept = win.localStorage.getItem('ncan-records-book-per');
