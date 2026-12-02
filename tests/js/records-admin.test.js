@@ -197,8 +197,12 @@ test('the record book: wind, how a record was ratified, and its history', () => 
   assert.deepEqual(A.timelineOf(book, [], book[2]).map((t) => t.item.id), ['r3']);
   const notes = A.notesOf({ ratified: { how: 'meeting', meeting: '2026-11-20' },
     notes: [{ at: '2026-11-21 09:00', by: 'a@club.example', kind: 'edit', text: 'Edited (mark): typo' }] });
-  assert.deepEqual(notes.map((n) => n.text), ['Ratified: At the committee meeting of 20 November 2026.', 'Edited (mark): typo']);
-  assert.equal(notes[1].when, '21 November 2026');
+  // newest first: the edit on the 21st comes before the ratification at the meeting on the 20th
+  assert.deepEqual(notes.map((n) => n.text), ['Edited (mark): typo', 'Ratified: At the committee meeting of 20 November 2026.']);
+  assert.equal(notes[0].when, '21 November 2026');
+  const many = A.notesOf({ notes: [{ at: '2025-01-01 08:00', text: 'old' }, { text: 'undated' },
+    { at: '2026-03-01 08:00', text: 'new' }, { at: '2026-03-01 08:00', text: 'new too' }] });
+  assert.deepEqual(many.map((n) => n.text), ['new', 'new too', 'old', 'undated']);
 });
 
 test('the timeline flags the strongest of two or more proposals', () => {

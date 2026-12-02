@@ -176,16 +176,25 @@
     open.forEach(function (t, i) { if (Math.abs(vals[i] - best) < 1e-9) { t.strongest = true; n += 1; } });
     return n;
   }
-  // a record's notes as the page lists them: how it was ratified first, then the notes on
-  // the proposal it came from and the reason for each edit, oldest first
+  // notes newest first, by when each was written; a note with no date goes last, and notes
+  // written at the same moment keep their order
+  function newestFirst(notes) {
+    return notes.map(function (n, i) { return { n: n, i: i }; }).sort(function (a, b) {
+      var x = String(a.n.at || ''), y = String(b.n.at || '');
+      if (x !== y) { return x < y ? 1 : -1; }
+      return a.i - b.i;
+    }).map(function (o) { return o.n; });
+  }
+  // a record's notes as the page lists them, newest first: how it was ratified, the notes on
+  // the proposal it came from, the reason for each edit, and what happened to its evidence
   function notesOf(r) {
     var out = [];
     var how = ratifiedText(r.ratified);
-    if (how) { out.push({ when: '', who: '', text: 'Ratified: ' + how + '.' }); }
+    if (how) { out.push({ at: (r.ratified || {}).at || (r.ratified || {}).meeting || '', when: '', who: '', text: 'Ratified: ' + how + '.' }); }
     (r.notes || []).forEach(function (n) {
-      out.push({ when: prettyDate(String(n.at || '').slice(0, 10)), who: n.by || '', text: n.text || '' });
+      out.push({ at: n.at || '', when: prettyDate(String(n.at || '').slice(0, 10)), who: n.by || '', text: n.text || '' });
     });
-    return out;
+    return newestFirst(out);
   }
   var RELAY_RUNNERS = 4;   // the club's relay rules: four runners, in running order
 
@@ -1281,12 +1290,13 @@
         if (t.kind === 'proposal' && x.compared) { said.push(comparedText(x)); }
         li.appendChild(el('p', 'rec-tl__meta', said.join(' ')));
         if (x.state === 'declined' && x.declined) {
-          notes.push({ when: day(x.declined.at), who: x.declined.by || '', text: 'Declined: ' + (x.declined.why || '') });
+          notes.push({ at: x.declined.at, when: day(x.declined.at), who: x.declined.by || '', text: 'Declined: ' + (x.declined.why || '') });
         }
         if (x.state === 'withdrawn' && x.withdrawn) {
-          notes.push({ when: day(x.withdrawn.at), who: '', text: 'Withdrawn: ' + (x.withdrawn.why || '') });
+          notes.push({ at: x.withdrawn.at, when: day(x.withdrawn.at), who: '', text: 'Withdrawn: ' + (x.withdrawn.why || '') });
         }
-        (x.notes || []).forEach(function (n) { notes.push({ when: day(n.at), who: n.by || '', text: n.text || '' }); });
+        (x.notes || []).forEach(function (n) { notes.push({ at: n.at, when: day(n.at), who: n.by || '', text: n.text || '' }); });
+        notes = newestFirst(notes);
       }
       if (notes.length) { li.appendChild(notesList(notes)); }
       // a proposal waiting: what needs a look, and what the committee can do with it
