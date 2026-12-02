@@ -4848,7 +4848,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-ev-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .5rem; border: 1px solid var(--line);
   border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.5; color: var(--text-soft); text-decoration: none; background: var(--surface); }
 .rec-ev-chip:hover, .rec-ev-chip:focus-visible { color: var(--accent); border-color: var(--accent); }
-.rec-ev-chip svg { width: .85rem; height: .85rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rec-ev-chip svg { flex: none; width: .85rem; height: .85rem; min-width: .85rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the record editor: Why and its buttons under the place and evidence link */
 .rec-edit__acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
 .rec-edit__acts .rec-delete, .rec-edit__acts .access-status { flex-basis: 100%; }
