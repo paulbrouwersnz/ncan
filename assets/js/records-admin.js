@@ -1107,10 +1107,14 @@
         return (bookSort.waitingFirst ? (waiting[keyOf(b)] ? 1 : 0) - (waiting[keyOf(a)] ? 1 : 0) : 0) ||
           col.cmp(a, b) * bookSort.dir || byRecordsPage(a, b);
       });
-      // a tie (two or more current records in one event) stays together, where its first one sorts
+      // a tie (two or more current records in one event) stays together, where its first one sorts,
+      // when sorted by grade, girls or boys, event or proposals. Sorted by result, holder, date or
+      // meeting, every record takes its own place (each still says Tie), so dates run in order.
+      var keepTies = ['grade', 'gender', 'event', 'waiting'].indexOf(bookSort.key) !== -1 || !bookSort.key;
       var tieAt = {}, grouped = [];
       shown.forEach(function (r) {
-        if (r.none || tiesOf(r) < 2) { grouped.push(r); return; }
+        r.tiePos = '';
+        if (!keepTies || r.none || tiesOf(r) < 2) { grouped.push(r); return; }
         var k = keyOf(r);
         if (!tieAt[k]) { tieAt[k] = []; grouped.push(tieAt[k]); }
         tieAt[k].push(r);
