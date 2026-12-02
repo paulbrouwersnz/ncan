@@ -1077,6 +1077,29 @@
       var t = box.classList.contains('table-wrap') ? box : (box.querySelector('.table-wrap') || box);
       if (t.scrollIntoView) { t.scrollIntoView({ block: 'start' }); }
     }
+    // a pager under a table: First and Previous on the left, where we are in the middle, Next and
+    // Last on the right. words: [first, previous, next, last], e.g. newest/newer/older/oldest
+    function pagerBar(page, pages, where, go, words) {
+      words = words || ['First', 'Previous', 'Next', 'Last'];
+      var bar = el('div', 'rec-pager rec-pager--end');
+      var side = function (cls) { return el('div', 'rec-pager__side ' + cls); };
+      var left = side('rec-pager__side--start'), right = side('rec-pager__side--end');
+      var b = function (text, label, to, off) {
+        var btn = button(text, 'btn btn--ghost btn--sm', function () { go(to); });
+        btn.setAttribute('aria-label', label);
+        btn.disabled = off;
+        return btn;
+      };
+      left.appendChild(b('« ' + words[0], words[0] + ' page', 0, page === 0));
+      left.appendChild(b('← ' + words[1], words[1] + ' page', page - 1, page === 0));
+      right.appendChild(b(words[2] + ' →', words[2] + ' page', page + 1, page === pages - 1));
+      right.appendChild(b(words[3] + ' »', words[3] + ' page', pages - 1, page === pages - 1));
+      bar.appendChild(left);
+      bar.appendChild(el('p', 'rec-pager__where', where));
+      bar.appendChild(right);
+      return bar;
+    }
+
     function drawBook() {
       var wrap = $('rec-book-list');
       wrap.textContent = '';
@@ -1247,17 +1270,9 @@
       table.appendChild(tbody);
       wrap.appendChild(table);
       if (pages > 1) {
-        var bar = el('div', 'rec-pager rec-pager--end');
-        var go = function (i) { bookPage = i; drawBook(); toTable('rec-book-list'); };
-        var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(bookPage - 1); });
-        prev.disabled = bookPage === 0;
-        var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(bookPage + 1); });
-        next.disabled = bookPage === pages - 1;
-        bar.appendChild(prev);
-        bar.appendChild(el('p', 'rec-pager__where', 'Records ' + (from + 1) + '–' + (from + shown.length) + ' of ' + all +
-          ' (page ' + (bookPage + 1) + ' of ' + pages + ')'));
-        bar.appendChild(next);
-        wrap.appendChild(bar);
+        wrap.appendChild(pagerBar(bookPage, pages,
+          'Records ' + (from + 1) + '–' + (from + shown.length) + ' of ' + all + ' (page ' + (bookPage + 1) + ' of ' + pages + ')',
+          function (i) { bookPage = i; drawBook(); toTable('rec-book-list'); }));
       }
     }
     // the editor opens in a row under the record's own; opening it again (or Cancel, or
@@ -1889,17 +1904,9 @@
       wrap.appendChild(table);
       box.appendChild(wrap);
       if (pages > 1) {
-        var bar = el('div', 'rec-pager rec-pager--end');
-        var go = function (i) { evPage = i; drawUncopied(); toTable('rec-ev-none'); };
-        var prev = button('← Previous', 'btn btn--ghost btn--sm', function () { go(evPage - 1); });
-        prev.disabled = evPage === 0;
-        var next = button('Next →', 'btn btn--ghost btn--sm', function () { go(evPage + 1); });
-        next.disabled = evPage === pages - 1;
-        bar.appendChild(prev);
-        bar.appendChild(el('p', 'rec-pager__where', 'Links ' + (from + 1) + '–' + (from + page.length) + ' of ' + order.length +
-          ' (page ' + (evPage + 1) + ' of ' + pages + ')'));
-        bar.appendChild(next);
-        wrap.appendChild(bar);
+        wrap.appendChild(pagerBar(evPage, pages,
+          'Links ' + (from + 1) + '–' + (from + page.length) + ' of ' + order.length + ' (page ' + (evPage + 1) + ' of ' + pages + ')',
+          function (i) { evPage = i; drawUncopied(); toTable('rec-ev-none'); }));
       }
     }
 
@@ -2529,17 +2536,9 @@
       wrap.appendChild(table);
       box.appendChild(wrap);
       if (pages > 1) {
-        var bar = el('div', 'rec-pager rec-pager--end');
-        var turn = function (p) { changesPage = p; drawChanges(); toTable('rec-changes'); };
-        var prev = button('← Newer', 'btn btn--ghost btn--sm', function () { turn(changesPage - 1); });
-        prev.disabled = changesPage === 0;
-        var next = button('Older →', 'btn btn--ghost btn--sm', function () { turn(changesPage + 1); });
-        next.disabled = changesPage === pages - 1;
-        bar.appendChild(prev);
-        bar.appendChild(el('p', 'rec-pager__where', 'Versions ' + page[0].version + '–' + page[page.length - 1].version +
-          ' (page ' + (changesPage + 1) + ' of ' + pages + ')'));
-        bar.appendChild(next);
-        wrap.appendChild(bar);
+        wrap.appendChild(pagerBar(changesPage, pages,
+          'Versions ' + page[0].version + '–' + page[page.length - 1].version + ' (page ' + (changesPage + 1) + ' of ' + pages + ')',
+          function (p) { changesPage = p; drawChanges(); toTable('rec-changes'); }, ['Newest', 'Newer', 'Older', 'Oldest']));
       }
     }
 
