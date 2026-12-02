@@ -1565,6 +1565,9 @@ table.schedule.champs-table { min-width: 0; }
 .ath-records__sub { display: block; color: var(--text-soft); font-size: .86rem; line-height: 1.35; }
 .ath-records__mark { white-space: nowrap; font-weight: 700; }
 .ath-records__row--earlier .ath-records__mark { font-weight: 600; }
+.ath-records__wind { white-space: nowrap; color: var(--text-soft); }
+.ath-records__windy { display: block; width: fit-content; margin-top: .25rem; padding: 0 .45rem; border-radius: 999px;
+  background: var(--surface-warm); color: var(--warn); font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .ath-records__joint {
   margin-left: .4rem; font-size: .72rem; font-weight: 700; padding: .05rem .4rem; border-radius: 1rem;
   border: 1px solid var(--link); color: var(--link);
@@ -1583,6 +1586,9 @@ table.schedule.champs-table { min-width: 0; }
   .ath-records__table th, .ath-records__table td { padding: 0; }
   .ath-records__event { grid-column: 1; grid-row: 1; }
   .ath-records__mark { grid-column: 2; grid-row: 1; text-align: right; }
+  .ath-records__windy { margin-left: auto; }
+  .ath-records__wind { grid-column: 2; grid-row: 2; text-align: right; font-size: .86rem; }
+  .ath-records__wind:not(:empty)::before { content: "Wind "; }
   .ath-records__set, .ath-records__status { grid-column: 1 / -1; }
   .ath-records__status .ath-records__sub { display: inline; }
   .ath-records__chip + .ath-records__sub { margin-left: .4rem; }
