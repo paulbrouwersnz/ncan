@@ -5026,25 +5026,28 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__item--strongest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
 /* the current record and the strongest proposal: a star in place of the dot, centred on the
    line where the dot sits (green for the record, yellow for the proposal) */
-.rec-tl__item--current, .rec-tl__item--strongest { --bl: 6px; --star: 1.2rem; --ring: 3px; }
+.rec-tl__item--current, .rec-tl__item--strongest, .rec-tl__item--fastest { --bl: 6px; --star: 1.2rem; --ring: 3px; }
 /* ::before is the star's outline, drawn wider in the page colour, with the notch between its feet
    filled so the line stops as far below them as above the top: the same gap all round the star,
    like the dots' ring; ::after is the star itself on top of it */
-.rec-tl__item--current::before, .rec-tl__item--strongest::before,
-.rec-tl__item--current::after, .rec-tl__item--strongest::after {
+.rec-tl__item--current::before, .rec-tl__item--strongest::before, .rec-tl__item--fastest::before,
+.rec-tl__item--current::after, .rec-tl__item--strongest::after, .rec-tl__item--fastest::after {
   content: ''; position: absolute; border-radius: 0; box-shadow: none; --w: var(--star);
   left: calc(-1.5rem + .45rem + 1px - var(--bl) - var(--w) / 2); top: calc(1.38rem - var(--w) / 2); width: var(--w); height: var(--w);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
-.rec-tl__item--current::before, .rec-tl__item--strongest::before { --w: calc(var(--star) * 1.32); background: var(--bg);
+.rec-tl__item--current::before, .rec-tl__item--strongest::before, .rec-tl__item--fastest::before { --w: calc(var(--star) * 1.32); background: var(--bg);
   clip-path: none; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3Cpolygon points='21,91 50,70 79,91' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 132 132'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3Cpolygon points='21,91 50,70 79,91' stroke='%23000' stroke-width='32' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 .rec-tl__item--current::after, .rec-tl__item--strongest::after { background: var(--tl); }
 .rec-tl__item--strongest p.rec-tl__what { font-weight: 800; }
 .rec-tl__tag--strongest { color: var(--heading); }
-/* the fastest (or longest) proposal when it's wind-assisted: a heavier edge but no star, which
-   goes to the strongest wind-legal one */
+/* the fastest (or longest) proposal when it's wind-assisted: a heavier edge and a star outline,
+   since the filled star goes to the strongest wind-legal one */
 .rec-tl__item--fastest { border-width: 2px 2px 2px 6px; border-color: var(--yellow-500); }
 .rec-tl__item--fastest p.rec-tl__what { font-weight: 800; }
+.rec-tl__item--fastest::after { --w: calc(var(--star) * 1.12); background: var(--tl); clip-path: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 112 112'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' fill='none' stroke='%23000' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 112 112'%3E%3Cpolygon points='50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35' fill='none' stroke='%23000' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 .rec-tl__tag--fastest { color: var(--heading); }
+.rec-tl__tag--fastest::before { content: '\2606\00a0'; color: var(--yellow-500); }
 .rec-tl__tag--strongest::before { content: '\2605\00a0'; color: var(--yellow-500); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
 .rec-edit .records-field { margin: 0; }
