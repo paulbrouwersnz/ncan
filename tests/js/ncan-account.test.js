@@ -37,10 +37,14 @@ function find(root, test) {
 
 function setUp(replies) {
   const requests = [];
+  const urls = [];
+  const reloads = [];
   const sandbox = {
-    location: { hostname: 'ncan.nz', href: 'https://ncan.nz/admin/' },
+    location: { hostname: 'ncan.nz', href: 'https://ncan.nz/admin/', reload() { reloads.push(this.href); } },
     document: { createElement: makeEl, createTextNode: (t) => ({ text: t, children: [] }) },
+    localStorage: { setItem() {}, removeItem() {}, getItem() { return null; } },
     fetch(url, opts) {
+      urls.push(url);
       requests.push(JSON.parse(opts.body));
       const r = replies.shift();
       return Promise.resolve({ status: r.status, json: () => Promise.resolve(r.body || {}) });
@@ -50,8 +54,10 @@ function setUp(replies) {
   vm.runInNewContext(SRC, sandbox);
   const box = makeEl('div');
   sandbox.NCAN.signIn(box, 'Admins only.');
+  const codeForm = find(box, (e) => /signin__code/.test(e.className));
   return {
-    requests,
+    requests, urls, reloads, sandbox, codeForm,
+    code: find(codeForm, (e) => e.tag === 'input'),
     input: find(box, (e) => e.tag === 'input'),
     button: find(box, (e) => e.tag === 'button'),
     form: find(box, (e) => e.tag === 'form'),
@@ -98,6 +104,60 @@ test('a refused address can be fixed straight away', async () => {
   await settle();
   assert.equal(p.button.disabled, false);
   assert.match(p.status.textContent, /doesn’t look like an email address/);
+});
+
+test('the code box shows once the email is sent, and signs in', async () => {
+  const p = setUp([SENT, { status: 200, body: { ok: true, next: 'https://ncan.nz/athletes/' } }]);
+  assert.equal(p.codeForm.hidden, true, 'no code box before an email is sent');
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  assert.equal(p.codeForm.hidden, false);
+  assert.match(p.status.textContent, /Type the code in below, or use the link/);
+  p.code.value = ' 123 456 ';
+  p.codeForm.fire('submit');
+  await settle();
+  assert.match(p.urls[1], /\/auth\/verify-code$/);
+  assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123 456' });
+  assert.equal(p.sandbox.location.href, 'https://ncan.nz/athletes/');
+  assert.deepEqual(p.reloads, [], 'another page loads by itself');
+  assert.match(p.status.textContent, /signed in/);
+});
+
+test('a code for the page it is on reloads that page', async () => {
+  const p = setUp([SENT, { status: 200, body: { ok: true, next: 'https://ncan.nz/admin/#/x' } }]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.code.value = '123456';
+  p.codeForm.fire('submit');
+  await settle();
+  assert.deepEqual(p.reloads, ['https://ncan.nz/admin/#/x']);
+});
+
+test('a wrong code says so and can be typed again', async () => {
+  const p = setUp([SENT, { status: 400, body: { error: 'That code didn’t work.' } }]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.code.value = '111111';
+  p.codeForm.fire('submit');
+  await settle();
+  assert.equal(p.status.textContent, 'That code didn’t work.');
+  assert.equal(p.code.value, '');
+  assert.equal(p.codeForm.hidden, false);
+  assert.equal(find(p.codeForm, (e) => e.tag === 'button').disabled, false);
+  assert.equal(p.sandbox.location.href, 'https://ncan.nz/admin/');
+});
+
+test('changing the address puts the code box away', async () => {
+  const p = setUp([SENT]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.input.value = 'paul@brouwers.nz';
+  p.input.fire('input');
+  assert.equal(p.codeForm.hidden, true);
 });
 
 // --- where people go after signing in -------------------------------------

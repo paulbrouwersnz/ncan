@@ -6,7 +6,8 @@
   Athlete results are not part of this website: they come from the API at
   https://api.ncan.nz/v1/ (the private ncan-api project), and only to someone
   signed in. Families see their own children; coaches and administrators see
-  everyone. Sign-in is by an emailed link, so there is no password; the API
+  everyone. Sign-in is by an emailed six-digit code or link, so there is no
+  password; the API
   keeps a cookie for the signed-in person, which this page never sees.
 
   window.NCAN:
@@ -29,8 +30,10 @@
                               in, so the header's Sign in / My NCAN link
                               (account-link.js) only asks the API when it might
                               be "My NCAN".
-    signIn(el, intro, next, head) -> fills el with a sign-in form; the emailed link
-                              comes back to `next` (by default, this page as it is).
+    signIn(el, intro, next, head) -> fills el with a sign-in form: an email
+                              address, then a box for the six-digit code from the
+                              email. The code, or the email's link, comes back to
+                              `next` (by default, this page as it is).
     account(el, who)       -> fills el with "Signed in as ... Sign out".
     home(who)              -> where someone lands after signing in with nowhere
                               else to go: /me/ (My NCAN) for everyone, which
@@ -239,7 +242,8 @@
 
   var CONTACT = 'ncanathletics@gmail.com';
 
-  // A sign-in box: email address -> the API emails a link that brings them back here.
+  // A sign-in box: email address -> the API emails a six-digit code and a link. The
+  // code is typed in here; the link (from another device, say) brings them back.
   function signIn(box, intro, next, head) {
     box.textContent = '';
     box.hidden = false;
@@ -247,8 +251,8 @@
     box.appendChild(el('h3', 'signin__head', head || 'Sign in to see results'));
     box.appendChild(el('p', null, intro ||
       'Athlete results are for club families, coaches, the committee and club administrators. ' +
-      'Enter the email address the club has for you, and we’ll email you a link to sign in. ' +
-      'There is no password.'));
+      'Enter the email address the club has for you, and we’ll email you a six-digit code ' +
+      'to type in here, and a link: either one signs you in. There is no password.'));
     var form = el('form', 'signin__form');
     form.noValidate = false;
     var field = el('p', 'records-field records-field--grow');
@@ -261,24 +265,45 @@
     input.required = true;
     field.appendChild(label);
     field.appendChild(input);
-    var button = el('button', 'btn btn--accent', 'Email me a sign-in link');
+    var button = el('button', 'btn btn--accent', 'Email me a sign-in code');
     button.type = 'submit';
     form.appendChild(field);
     form.appendChild(button);
     box.appendChild(form);
+
+    // after a send: the six digits from the email
+    var codeForm = el('form', 'signin__form signin__code');
+    codeForm.hidden = true;
+    var codeField = el('p', 'records-field');
+    var codeLabel = el('label', null, 'Sign-in code');
+    codeLabel.htmlFor = 'signin-code';
+    var codeInput = el('input', 'signin__digits');
+    codeInput.id = 'signin-code';
+    codeInput.setAttribute('inputmode', 'numeric');
+    codeInput.setAttribute('autocomplete', 'one-time-code');
+    codeInput.setAttribute('maxlength', '9');       // room for "123 456"
+    codeInput.required = true;
+    codeField.appendChild(codeLabel);
+    codeField.appendChild(codeInput);
+    var codeButton = el('button', 'btn btn--accent', 'Sign in');
+    codeButton.type = 'submit';
+    codeForm.appendChild(codeField);
+    codeForm.appendChild(codeButton);
+    box.appendChild(codeForm);
+
     var said = el('p', 'signin__status');
     said.setAttribute('role', 'status');
     box.appendChild(said);
-    // the API never says whether it knows an address, so say what to do if no link comes
-    var help = el('p', 'signin__help', 'No link after a few minutes? Check your spam folder. ' +
+    // the API never says whether it knows an address, so say what to do if no email comes
+    var help = el('p', 'signin__help', 'No email after a few minutes? Check your spam folder. ' +
       'The club may have a different address for you: email ');
     var mailto = el('a', null, CONTACT);
     mailto.href = 'mailto:' + CONTACT;
     help.appendChild(mailto);
     help.appendChild(document.createTextNode('.'));
     box.appendChild(help);
-    // what the email is used for (Privacy Act IPP 3): sign-in links, nothing else
-    var note = el('p', 'signin__privacy', 'We use your email address only to send sign-in links. ');
+    // what the email is used for (Privacy Act IPP 3): sign-in codes and links, nothing else
+    var note = el('p', 'signin__privacy', 'We use your email address only to send sign-in codes and links. ');
     var more = el('a', null, 'How the club handles your information');
     more.href = '/privacy/';
     note.appendChild(more);
@@ -294,7 +319,44 @@
         sent = null;
         button.disabled = false;
         said.textContent = '';
+        codeForm.hidden = true;                 // a code is for the address it was sent to
+        codeInput.value = '';
       }
+    });
+
+    // Signed in: on to `next` as the API has it (the page the code was asked for
+    // from). The same page with only its # changed doesn't load again by itself.
+    function goOn(to) {
+      var here = String(location.href).split('#')[0];
+      location.href = to;
+      if (String(to).split('#')[0] === here && location.reload) { location.reload(); }
+    }
+
+    codeForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (sent === null) { return; }
+      codeButton.disabled = true;
+      said.textContent = 'Checking…';
+      post('/auth/verify-code', { email: sent, code: codeInput.value.trim() })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (res.status === 200 && data.ok) {
+              remember(true);
+              said.textContent = 'You’re signed in. Taking you on…';
+              goOn(data.next || location.href);
+              return;
+            }
+            if (res.status === 429) { said.textContent = 'Too many tries. Please try again in 15 minutes.'; }
+            else { said.textContent = data.error || 'That code didn’t work. Ask for a new code, or use the link in the email.'; }
+            codeButton.disabled = false;
+            codeInput.value = '';
+            if (codeInput.focus) { codeInput.focus(); }
+          });
+        })
+        .catch(function (err) {
+          said.textContent = err.message;
+          codeButton.disabled = false;
+        });
     });
 
     form.addEventListener('submit', function (e) {
@@ -307,8 +369,12 @@
           return res.json().catch(function () { return {}; }).then(function (data) {
             if (res.status === 202) {
               sent = email;
-              said.textContent = (data.message || 'Check your email for a sign-in link.') +
-                ' Wrong address? Change it above and send again.';
+              said.textContent = (data.message || 'Check your email for a sign-in code.') +
+                ' Type the code in below, or use the link in the email. Wrong address? Change it above and send again.';
+              codeForm.hidden = false;
+              codeButton.disabled = false;
+              codeInput.value = '';
+              if (codeInput.focus) { codeInput.focus(); }
               return;
             }
             if (res.status === 429) { said.textContent = 'Too many requests. Please try again in 15 minutes.'; }
