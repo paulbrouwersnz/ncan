@@ -5880,6 +5880,9 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .hr-fields { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0 0 1rem; }
 .hr-fields dt { color: var(--text-soft); }
 .hr-fields dd { margin: 0; overflow-wrap: anywhere; }
+/* the result dialog: room above each section heading, so a button never sits against the next one */
+#hr-one-out > h3 { margin: 1.6rem 0 .5rem; }
+#hr-one-out > h3:first-child { margin-top: 0; }
 .hr-one-probs { padding-left: 1.2rem; }
 .hr-one-probs .hr-prob--error { background: none; color: var(--danger); }
 .hr-history { list-style: none; margin: 0; padding: 0; }
