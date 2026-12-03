@@ -225,3 +225,65 @@ test('once this browser has used a passkey, its button comes first', async () =>
   assert.equal(again.box.children.findIndex((c) => /signin__passkey/.test(c.className)), 2, 'right under the intro');
   assert.match(again.passkey.className, /btn--ghost/);
 });
+
+// Your profile's "Add a passkey", with the API and the browser stood in for
+function profile(createImpl) {
+  const ids = {};
+  for (const id of ['passkeys', 'passkey-list', 'passkey-status', 'passkey-add', 'passkey-none',
+    'passkey-unsupported', 'passkey-acting']) { ids[id] = makeEl(id === 'passkey-add' ? 'button' : 'div'); }
+  ids.passkeys.hidden = true;
+  const sent = [];
+  let ticket = 0;
+  const created = [];
+  const N = {
+    me: () => Promise.resolve({ email: 'paul@ncan.nz' }),
+    get: () => Promise.resolve({ available: true, passkeys: [] }),
+    send(path, body) {
+      sent.push(path);
+      if (path === '/me/passkeys/options') {
+        ticket += 1;
+        return Promise.resolve({ status: 200, body: { ticket: 'T' + ticket, options: { challenge: 'c' + ticket } } });
+      }
+      return Promise.resolve({ status: 200, body: { passkeys: [], passkey: { name: 'Phone' }, got: body } });
+    },
+    passkey: {
+      supported: () => true,
+      creationOptions: (o) => o,
+      toJSON: (c) => c,
+      trouble: (err) => (err && err.name === 'NotAllowedError' ? 'No passkey was used. Try again, or get a code by email.' : 'Sorry.'),
+    },
+  };
+  const win = {
+    NCAN: N,
+    document: { getElementById: (id) => ids[id], createElement: makeEl },
+    navigator: { credentials: { create(o) { created.push(o.publicKey); return createImpl(o.publicKey); } } },
+  };
+  P.start(win);
+  return { ids, sent, created };
+}
+
+test('Add a passkey asks the browser straight from the click, with options fetched ahead', async () => {
+  const p = profile(() => Promise.resolve({ id: 'cred' }));
+  await settle();
+  assert.deepEqual(p.sent, ['/me/passkeys/options'], 'fetched when the page loads');
+  p.ids['passkey-add'].fire('click');
+  assert.equal(p.created.length, 1, 'the browser is asked at once, not after a wait on the network');
+  assert.equal(p.created[0].challenge, 'c1');
+  await settle();
+  assert.deepEqual(p.sent, ['/me/passkeys/options', '/me/passkeys/add', '/me/passkeys/options'],
+    'added with its ticket, then a fresh one ready for the next');
+  assert.match(p.ids['passkey-status'].textContent, /Phone/);
+});
+
+test('a refused passkey says what the browser said, and the next try uses a fresh ticket', async () => {
+  const err = Object.assign(new Error('The operation either timed out or was not allowed.'), { name: 'NotAllowedError' });
+  const p = profile(() => Promise.reject(err));
+  await settle();
+  p.ids['passkey-add'].fire('click');
+  await settle();
+  assert.equal(p.ids['passkey-status'].textContent,
+    'No passkey was used. Try again, or get a code by email. (Your browser said: The operation either timed out or was not allowed.)');
+  assert.equal(p.ids['passkey-add'].disabled, false);
+  p.ids['passkey-add'].fire('click');
+  assert.equal(p.created[1].challenge, 'c2', 'a new ticket each try');
+});
