@@ -151,6 +151,34 @@
       });
     }
 
+    // The API's options are fetched ahead, so the click asks the browser for a
+    // passkey straight away: some browsers (Safari) refuse one asked for after a
+    // wait on the network, as if the person had said no. A ticket lasts 5
+    // minutes and works once, so a fresh one is fetched after each try and
+    // when it's 4 minutes old.
+    var READY_MS = 4 * 60 * 1000;
+    var ready = null;           // { at, ticket, options }
+    var fetching = null;
+    function prepare() {
+      ready = null;
+      if (fetching) { return fetching; }
+      fetching = N.send('/me/passkeys/options', {}).then(function (r) {
+        fetching = null;
+        if (r.status !== 200) { throw new Error((r.body && r.body.error) || 'Sorry, a passkey can’t be added just now.'); }
+        ready = { at: Date.now(), ticket: r.body.ticket, options: r.body.options };
+        return ready;
+      }, function (err) { fetching = null; throw err; });
+      return fetching;
+    }
+    function fresh() { return ready && Date.now() - ready.at < READY_MS ? ready : null; }
+
+    // what went wrong, with the browser's own words when it gave any
+    function trouble(err) {
+      var text = N.passkey.trouble(err);
+      var said = err && err.message && String(err.message).trim();
+      return said && text.indexOf(said) < 0 ? text + ' (Your browser said: ' + said + ')' : text;
+    }
+
     function add() {
       if (busy) { return; }
       busy = true;
@@ -160,21 +188,28 @@
         busy = false;
         addButton.disabled = false;
         status.textContent = text;
+        prepare().catch(function () { /* said when they next try */ });
       }
-      N.send('/me/passkeys/options', {}).then(function (r) {
-        if (r.status !== 200) { return stop((r.body && r.body.error) || 'Sorry, a passkey can’t be added just now.'); }
-        return win.navigator.credentials.create({ publicKey: N.passkey.creationOptions(r.body.options) })
-          .then(function (cred) {
-            if (!cred) { return stop(N.passkey.trouble({ name: 'NotAllowedError' })); }
-            status.textContent = 'Checking…';
-            return N.send('/me/passkeys/add', { ticket: r.body.ticket, credential: N.passkey.toJSON(cred) })
-              .then(function (r2) {
-                if (r2.status !== 200) { return stop((r2.body && r2.body.error) || 'Sorry, the passkey wasn’t added.'); }
-                show(r2.body.passkeys);
-                stop(addedText(r2.body.passkey));
-              });
-          }, function (err) { stop(N.passkey.trouble(err)); });
-      }, function (err) { stop(err.message); });
+      function create(got) {
+        var asked;
+        try {
+          asked = win.navigator.credentials.create({ publicKey: N.passkey.creationOptions(got.options) });
+        } catch (err) { return stop(trouble(err)); }
+        ready = null;                   // this ticket is spent
+        return asked.then(function (cred) {
+          if (!cred) { return stop(N.passkey.trouble({ name: 'NotAllowedError' })); }
+          status.textContent = 'Checking…';
+          return N.send('/me/passkeys/add', { ticket: got.ticket, credential: N.passkey.toJSON(cred) })
+            .then(function (r2) {
+              if (r2.status !== 200) { return stop((r2.body && r2.body.error) || 'Sorry, the passkey wasn’t added.'); }
+              show(r2.body.passkeys);
+              stop(addedText(r2.body.passkey));
+            });
+        }, function (err) { stop(trouble(err)); });
+      }
+      var got = fresh();
+      if (got) { return create(got); }  // straight from the click
+      prepare().then(create, function (err) { stop(err.message); });
     }
 
     addButton.addEventListener('click', add);
@@ -194,6 +229,8 @@
         if (!data.available) {
           addButton.hidden = true;
           status.textContent = 'Passkeys aren’t available yet. Sign in with the emailed code.';
+        } else if (!addButton.hidden) {
+          prepare().catch(function () { /* said when they press Add */ });
         }
         show(data.passkeys);
         if (who.acting) {          // their own passkeys stay theirs: shown, not changed, while acting

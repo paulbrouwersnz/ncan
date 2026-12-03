@@ -397,8 +397,9 @@
   // monospaced font as the code in the email. Typing a digit moves on to the
   // next box; Backspace in an empty box goes back one; the arrow keys move.
   // Pasting the code, or a phone filling it in from the email or a text, spreads
-  // it across the boxes. `id` goes on the first box, for its <label>.
-  function codeCells(id, label) {
+  // it across the boxes. `id` goes on the first box, for its <label>. `whenFull`
+  // runs as the last digit goes in (typed, pasted or filled in).
+  function codeCells(id, label, whenFull) {
     var wrap = el('div', 'code-cells');
     wrap.setAttribute('role', 'group');
     wrap.setAttribute('aria-label', label || 'Sign-in code');
@@ -415,6 +416,10 @@
       var i = from;
       for (var k = 0; k < digits.length && i < cells.length; k += 1, i += 1) { cells[i].value = digits.charAt(k); }
       focusAt(i < cells.length ? i : cells.length - 1);
+      if (i >= cells.length) { done(); }
+    }
+    function done() {
+      if (whenFull && cells.every(function (c) { return /^\d$/.test(c.value); })) { whenFull(); }
     }
     function add(i) {
       var c = el('input', 'code-cells__cell');
@@ -429,6 +434,7 @@
         if (digits.length <= 1) {
           c.value = digits;
           if (digits && i < cells.length - 1) { focusAt(i + 1); }
+          else if (digits) { done(); }
           return;
         }
         spread(i, digits);
@@ -529,7 +535,11 @@
     var codeField = el('p', 'records-field');
     var codeLabel = el('label', null, 'Sign-in code');
     codeLabel.htmlFor = 'signin-code';
-    var code = codeCells('signin-code', 'Sign-in code');
+    // the last digit in: on to Sign in, and send it
+    var code = codeCells('signin-code', 'Sign-in code', function () {
+      if (codeButton.focus) { codeButton.focus(); }
+      sendCode();
+    });
     codeField.appendChild(codeLabel);
     codeField.appendChild(code.el);
     var codeButton = el('button', 'btn btn--accent', 'Sign in');
@@ -636,7 +646,10 @@
 
     codeForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (sent === null) { return; }
+      sendCode();
+    });
+    function sendCode() {
+      if (sent === null || codeButton.disabled) { return; }
       // Enter in any box sends the code, once all six digits are in
       if (!code.full()) {
         said.textContent = 'Enter all six digits of the code from the email.';
@@ -665,7 +678,7 @@
           said.textContent = err.message;
           codeButton.disabled = false;
         });
-    });
+    }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();

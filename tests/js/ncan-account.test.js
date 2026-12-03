@@ -186,17 +186,21 @@ test('the code is six boxes, and each digit moves on to the next', async () => {
 });
 
 test('a pasted or autofilled code spreads across the boxes', async () => {
-  const p = setUp([SENT]);
+  const WRONG = { status: 400, body: { error: 'That code didn’t work.' } };
+  const p = setUp([SENT, WRONG, WRONG]);
   p.input.value = 'paul@ncan.nz';
   p.form.fire('submit');
   await settle();
   p.cells[0].value = '123 456';            // the phone fills the first box with the whole code
   p.cells[0].fire('input');
   assert.deepEqual(p.cells.map((c) => c.value), ['1', '2', '3', '4', '5', '6']);
-  p.cells.forEach((c) => { c.value = ''; });
+  await settle();
+  assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123456' }, 'a full code goes at once');
   const ev = p.cells[3].fire('paste', { clipboardData: { getData: () => '654-321' } });
   assert.equal(ev.prevented, true);
   assert.deepEqual(p.cells.map((c) => c.value), ['6', '5', '4', '3', '2', '1'], 'a whole code fills from the first box');
+  await settle();
+  assert.deepEqual(p.requests[2], { email: 'paul@ncan.nz', code: '654321' });
 });
 
 test('Backspace in an empty box goes back and clears the one before', async () => {
@@ -229,6 +233,22 @@ test('Enter sends the code only once all six digits are in', async () => {
   p.codeForm.fire('submit');
   await settle();
   assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123456' });
+});
+
+test('the last digit goes to Sign in and sends the code', async () => {
+  const p = setUp([SENT, { status: 200, body: { ok: true, next: 'https://ncan.nz/athletes/' } }]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.type('12345');
+  assert.equal(p.requests.length, 1, 'not yet');
+  focused = [];
+  p.type('123456');
+  assert.equal(focused[focused.length - 1], find(p.codeForm, (e) => e.tag === 'button'), 'on to Sign in');
+  await settle();
+  assert.equal(p.requests.length, 2, 'sent once');
+  assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123456' });
+  assert.match(p.status.textContent, /signed in/);
 });
 
 test('changing the address puts the code box away', async () => {
