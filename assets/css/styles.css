@@ -4981,6 +4981,9 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 /* History: a record's timeline in a dialog, by the date of each meeting. Proposals
    yellow, the current record bold green, earlier records green, declined red */
 .rec-tl-dialog { width: min(50rem, calc(100vw - 2rem)); }
+/* the record editor in a dialog (records-admin.js editDialog) */
+.rec-edit-dialog { width: min(56rem, calc(100vw - 2rem)); }
+.rec-edit-dialog .rec-edit { padding-top: 0; }
 .rec-tl-body { display: grid; gap: .9rem; }
 .rec-tl-body > p { margin: 0; }
 .rec-tl { list-style: none; margin: 0; padding: 0 0 0 1.5rem; position: relative; display: grid; gap: .75rem; }
