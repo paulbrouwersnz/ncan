@@ -106,7 +106,7 @@
 
     <section class="section hr-section" id="hand-results" aria-labelledby="page-heading" hidden>
       <div class="wrap">
-        <p class="mem-help">Read only for now: adding, editing and deleting results come in a later update.</p>
+        <p class="mem-help" id="hr-help">Coaches and the committee read the results here; club administrators change them.</p>
         <div class="hr-tabs" role="tablist" aria-label="Views">
           <button type="button" role="tab" class="hr-tab" id="hr-tab-results" aria-controls="hr-results" aria-selected="true">Results</button>
           <button type="button" role="tab" class="hr-tab" id="hr-tab-meetings" aria-controls="hr-meetings" aria-selected="false">Meetings</button>
@@ -134,6 +134,7 @@
             <p class="records-field"><label for="hr-to">To</label>
               <input type="date" id="hr-to"></p>
             <p class="records-field"><button type="button" class="btn btn--ghost btn--sm" id="hr-clear">Clear</button></p>
+            <p class="records-field hr-add"><button type="button" class="btn btn--sm" id="hr-add" hidden>Add a result</button></p>
           </form>
           <div class="hr-problems" id="hr-problems"></div>
           <p class="hr-summary" id="hr-summary" role="status"></p>
