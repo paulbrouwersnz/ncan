@@ -716,13 +716,14 @@
   }
 
   // "Coaches and committee: sign in to plan sessions", which opens the sign-in form; the
-  // emailed link comes back to `next` (by default, this page as it is)
+  // emailed code or link comes back to `next` (by default, this page as it is)
   function offerSignIn(next) {
     signInBox.textContent = '';
     var open = button('Coaches and committee: sign in to plan sessions', 'btn btn--ghost btn--sm', function () {
       open.remove();
       NCAN.signIn(signInBox, 'Coaches, the committee and club administrators make the training plans. Enter the ' +
-        'email address the club has for you, and we’ll email you a link to sign in. There is no password.', next);
+        'email address the club has for you, and we’ll email you a six-digit code and a link: either ' +
+        'one signs you in. There is no password.', next);
       var h = signInBox.querySelector('h3');
       if (h) { h.textContent = 'Sign in to plan training'; }
     });

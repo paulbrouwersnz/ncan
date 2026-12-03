@@ -4570,6 +4570,9 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .training-signin, .training-signin.signin { margin: 0 0 1.5rem; }   /* under the "Training plans" heading */
 .signin__head { margin: 0 0 .5rem; color: var(--heading); }
 .signin__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; margin-top: 1rem; }
+.signin__form[hidden] { display: none; }
+/* the six digits from the email: big, spaced, and wide enough for "123 456" */
+.signin__digits { width: 9.5ch; font-size: 1.35rem; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
 .signin__status { margin: .9rem 0 0; font-weight: 600; color: var(--heading); }
 .signin__status:empty { display: none; }
 .signin__help { margin: 1.1rem 0 0; font-size: .95rem; }
