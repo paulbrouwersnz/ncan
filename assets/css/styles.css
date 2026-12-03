@@ -5885,6 +5885,18 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .hr-change__by { color: var(--text-soft); font-size: .88rem; }
 .hr-change__why { font-style: italic; }
 .hr-change__fields { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
+/* the Changes tab's list sits in a card: give its entries room inside it */
+#hr-change-out .hr-change { padding: .8rem 1rem; }
+#hr-change-out .hr-history > .hr-change:last-child { border-bottom: 0; }
+#hr-change-out > p { margin: 0; padding: .8rem 1rem; }
+/* the result dialog scrolls inside its rounded edge, so the corners stay round */
+.hr-dialog { overflow: hidden; }
+.hr-dialog > .cal-form { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.hr-tab__n { margin-left: .45rem; vertical-align: .1em; }
+.hr-tab__n:empty { display: none; }
+.hr-per { width: 6.5rem; }
+.hr-m-only { margin-top: 0; }
+.hr-results th .ath-sort, .hr-meetings th .ath-sort { white-space: nowrap; }
 @media (max-width: 34rem) {
   .hr-fields { grid-template-columns: 1fr; gap: 0; }
   .hr-fields dd { margin-bottom: .4rem; }

@@ -98,22 +98,43 @@
   }
 
   /* The pager: First, Previous, where we are, Next, Last ---------------------- */
+  // Pages count from 1. The buttons match the record book's.
   function pager(page, pages, where, go) {
     var bar = el('div', 'rec-pager rec-pager--end');
-    var left = el('div', 'rec-pager__side');
-    var right = el('div', 'rec-pager__side');
-    var first = button('First', function () { go(1); });
-    var prev = button('Previous', function () { go(page - 1); });
-    var next = button('Next', function () { go(page + 1); });
-    var last = button('Last', function () { go(pages); });
-    first.disabled = prev.disabled = page <= 1;
-    next.disabled = last.disabled = page >= pages;
-    left.appendChild(first); left.appendChild(prev);
-    right.appendChild(next); right.appendChild(last);
+    var left = el('div', 'rec-pager__side rec-pager__side--start');
+    var right = el('div', 'rec-pager__side rec-pager__side--end');
+    function b(text, label, to, off) {
+      var btn = button(text, function () { go(to); }, 'btn btn--ghost btn--sm');
+      btn.setAttribute('aria-label', label);
+      btn.disabled = off;
+      return btn;
+    }
+    left.appendChild(b('« First', 'First page', 1, page <= 1));
+    left.appendChild(b('← Previous', 'Previous page', page - 1, page <= 1));
+    right.appendChild(b('Next →', 'Next page', page + 1, page >= pages));
+    right.appendChild(b('Last »', 'Last page', pages, page >= pages));
     bar.appendChild(left);
     bar.appendChild(el('p', 'rec-pager__where', where));
     bar.appendChild(right);
     return bar;
+  }
+  function count(n) { return Number(n).toLocaleString('en-NZ'); }
+  function perPage(id, key, fallback, max, changed) {
+    var box = $(id);
+    try { var kept = window.localStorage.getItem(key); if (kept) { box.value = kept; } } catch (e) { /* not kept */ }
+    function value() {
+      var n = Math.round(Number(box.value));
+      return n >= 1 ? Math.min(n, max) : fallback;
+    }
+    var later;
+    box.addEventListener('input', function () {
+      clearTimeout(later);
+      later = setTimeout(function () {
+        try { window.localStorage.setItem(key, String(value())); } catch (e) { /* not kept */ }
+        changed();
+      }, 300);
+    });
+    return value;
   }
   function toTop(id) {
     var box = $(id);
@@ -190,18 +211,22 @@
     var th = el('th');
     th.scope = 'col';
     if (!key) { th.textContent = words; return th; }
-    var on = state.sort.replace(/^-/, '') === key;
+    var on = state.sort.replace(/^-/, '') === key || (!state.sort && key === 'date');
     var down = state.sort === '-' + key || (!state.sort && key === 'date');
-    th.setAttribute('aria-sort', on || (!state.sort && key === 'date') ? (down ? 'descending' : 'ascending') : 'none');
-    var b = el('button', 'hr-sort', words);
+    if (on) { th.setAttribute('aria-sort', down ? 'descending' : 'ascending'); }
+    var b = el('button', 'ath-sort' + (on ? ' is-active' : ''), words);
     b.type = 'button';
+    b.appendChild(el('span', 'ath-sort__arrow', on ? (down ? '▼' : '▲') : '↕'));
     b.addEventListener('click', function () {
       // date and problems start newest (most) first; the rest A to Z
       var newestFirst = key === 'date' || key === 'problems';
-      if (on || (!state.sort && key === 'date')) { state.sort = down ? key : '-' + key; }
+      if (on) { state.sort = down ? key : '-' + key; }
       else { state.sort = newestFirst ? '-' + key : key; }
       state.page = 1;
-      loadResults();
+      loadResults().then(function () {
+        var again = document.querySelector('#hr-list .ath-sort.is-active');
+        if (again) { again.focus(); }
+      });
     });
     th.appendChild(b);
     return th;
@@ -237,9 +262,7 @@
     problemChips(countsOf(r.counts));
     var from = (r.page - 1) * r.per_page + 1;
     var to = Math.min(r.total, r.page * r.per_page);
-    $('hr-summary').textContent = r.total
-      ? (r.total === 1 ? '1 result.' : r.total + ' results' + (r.pages > 1 ? ', showing ' + from + '–' + to : '') + '.')
-      : 'No results match.';
+    $('hr-summary').textContent = r.total ? (r.total === 1 ? '1 result.' : count(r.total) + ' results.') : 'No results match.';
     var out = $('hr-list');
     out.textContent = '';
     if (!r.results.length) { return; }
@@ -296,7 +319,8 @@
     table.appendChild(tbody);
     out.appendChild(table);
     if (r.pages > 1) {
-      out.appendChild(pager(r.page, r.pages, 'Page ' + r.page + ' of ' + r.pages, function (p) {
+      out.appendChild(pager(r.page, r.pages, 'Results ' + count(from) + '–' + count(to) + ' of ' + count(r.total),
+                            function (p) {
         state.page = p;
         loadResults().then(function () { toTop('hr-list'); });
       }));
@@ -319,6 +343,7 @@
     var q = {};
     Object.keys(f).forEach(function (k) { q[k] = f[k]; });
     q.page = state.page;
+    q.per_page = resultsPer();
     var mine = ++asked;
     $('hr-summary').textContent = 'Loading…';
     exportLinks(f);
@@ -333,6 +358,7 @@
   }
 
   var typing;
+  var resultsPer = function () { return 50; };
   function setUpFilters() {
     FIELDS.forEach(function (k) {
       var box = $('hr-' + k);
@@ -343,6 +369,7 @@
       });
     });
     $('hr-filters').addEventListener('submit', function (e) { e.preventDefault(); });
+    resultsPer = perPage('hr-per', 'ncan-hand-results-per', 50, 500, function () { state.page = 1; loadResults(); });
     $('hr-clear').addEventListener('click', function () {
       FIELDS.forEach(function (k) { $('hr-' + k).value = ''; });
       state.problem = '';
@@ -639,12 +666,13 @@
     out.textContent = 'Loading…';
     return NCAN.get('/hand-results/changes' + query({ page: changePage })).then(function (r) {
       out.textContent = '';
-      if (!r.changes.length) { out.appendChild(el('p', 'mem-help', 'No changes yet.')); return; }
+      if (!r.changes.length) { out.appendChild(el('p', 'rec-book-table__none', 'No changes yet.')); return; }
       var ul = el('ul', 'hr-history');
       r.changes.forEach(function (c) { ul.appendChild(changeItem(c, true)); });
       out.appendChild(ul);
       if (r.pages > 1) {
-        out.appendChild(pager(r.page, r.pages, 'Page ' + r.page + ' of ' + r.pages, function (p) {
+        var cf = (r.page - 1) * r.per_page + 1, ct = Math.min(r.total, r.page * r.per_page);
+        out.appendChild(pager(r.page, r.pages, 'Changes ' + count(cf) + '–' + count(ct) + ' of ' + count(r.total), function (p) {
           changePage = p;
           loadChanges().then(function () { toTop('hr-change-out'); });
         }));
@@ -735,22 +763,102 @@
     return box;
   }
 
-  var COLS_M = ['Date', 'Meeting', 'Type', 'Results', 'With problems', 'Without a page', 'Checked'];
+  // [words, sort key, first direction: 1 A to Z / smallest, -1 newest / most]
+  var COLS_M = [['Date', 'date', -1], ['Meeting', 'meeting', 1], ['Type', 'type', 1], ['Results', 'results', -1],
+                ['With problems', 'with_problems', -1], ['Without a page', 'without_page', -1], ['Checked', 'checked', -1]];
+  var NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+  var mSort = { key: 'date', dir: -1 }, mPage = 1;
+  var meetingsPer = function () { return 25; };
+  function mValue(m, key) {
+    if (key === 'date') { return m.from || ''; }
+    if (key === 'type') { return (m.types || []).join(', '); }
+    if (key === 'checked') { return m.checked ? 1 : 0; }
+    if (key === 'meeting') { return m.meeting; }
+    return m[key] || 0;
+  }
+  function mCompare(a, b) {
+    var x = mValue(a, mSort.key), y = mValue(b, mSort.key);
+    var c = mSort.dir * (typeof x === 'number' ? x - y : NAMES.compare(x, y));
+    // ties: newest first, then by name
+    return c || NAMES.compare(b.from || '', a.from || '') || NAMES.compare(a.meeting, b.meeting);
+  }
+  var M_ONLY = [['hr-m-problems', function (m) { return m.with_problems > 0; }],
+                ['hr-m-nopage', function (m) { return m.without_page > 0; }],
+                ['hr-m-unchecked', function (m) { return !m.checked; }],
+                ['hr-m-empty', function (m) { return !m.results; }]];
+  function shownMeetings() {
+    var q = $('hr-m-find').value.trim().toLowerCase();
+    var type = $('hr-m-type').value;
+    return meetings.filter(function (m) {
+      if (q && (m.meeting + ' ' + dateSpan(m) + ' ' + (m.from || '')).toLowerCase().indexOf(q) === -1) { return false; }
+      if (type && (m.types || []).indexOf(type) === -1) { return false; }
+      return M_ONLY.every(function (o) { return !$(o[0]).checked || o[1](m); });
+    }).sort(mCompare);
+  }
+  function mHead(c) {
+    var th = el('th');
+    th.scope = 'col';
+    var on = mSort.key === c[1];
+    if (on) { th.setAttribute('aria-sort', mSort.dir > 0 ? 'ascending' : 'descending'); }
+    var b = el('button', 'ath-sort' + (on ? ' is-active' : ''), c[0]);
+    b.type = 'button';
+    b.appendChild(el('span', 'ath-sort__arrow', on ? (mSort.dir > 0 ? '▲' : '▼') : '↕'));
+    b.addEventListener('click', function () {
+      if (on) { mSort.dir = -mSort.dir; } else { mSort.key = c[1]; mSort.dir = c[2]; }
+      mPage = 1;
+      drawMeetings();
+      var again = document.querySelector('#hr-meeting-out .ath-sort.is-active');
+      if (again) { again.focus(); }
+    });
+    th.appendChild(b);
+    return th;
+  }
   function drawMeetings() {
     var out = $('hr-meeting-out');
     out.textContent = '';
+    // the tab's badge: every meeting
+    $('hr-tab-meetings-n').textContent = meetings.length ? count(meetings.length) : '';
+    // each filter box shows how many it would show, and hides when that's none
+    M_ONLY.forEach(function (o) {
+      var n = meetings.filter(o[1]).length;
+      $(o[0] + '-n').textContent = ' (' + count(n) + ')';
+      if (!n) { $(o[0]).checked = false; }
+      $(o[0]).closest('p').hidden = !n;
+    });
+    var types = {};
+    meetings.forEach(function (m) { (m.types || []).forEach(function (t) { types[t] = true; }); });
+    var sel = $('hr-m-type'), had = sel.value;
+    sel.textContent = '';
+    [''].concat(Object.keys(types).sort(NAMES.compare)).forEach(function (t) {
+      var o = el('option', null, t || 'Any');
+      o.value = t;
+      sel.appendChild(o);
+    });
+    sel.value = types[had] ? had : '';
+
+    var shown = shownMeetings();
+    $('hr-m-summary').textContent = shown.length === meetings.length
+      ? count(meetings.length) + (meetings.length === 1 ? ' meeting.' : ' meetings.')
+      : count(shown.length) + ' of ' + count(meetings.length) + ' meetings.';
+    if (!shown.length) {
+      out.appendChild(el('p', 'rec-book-table__none', meetings.length
+        ? 'No meetings match. Clear the Find box or the ticked boxes to see them all.' : 'No meetings yet.'));
+      return;
+    }
+    var per = meetingsPer(), pages = Math.max(1, Math.ceil(shown.length / per));
+    if (mPage > pages) { mPage = pages; }
+    var from = (mPage - 1) * per;
+    var page = shown.slice(from, from + per);
+
     var table = el('table', 'schedule hr-meetings');
     var thead = el('thead');
     var tr = el('tr');
-    COLS_M.concat(isAdmin ? [''] : []).forEach(function (w) {
-      var th = el('th', null, w);
-      th.scope = 'col';
-      tr.appendChild(th);
-    });
+    COLS_M.forEach(function (c) { tr.appendChild(mHead(c)); });
+    if (isAdmin) { var blank = el('th'); blank.scope = 'col'; blank.appendChild(el('span', 'visually-hidden', 'Change')); tr.appendChild(blank); }
     thead.appendChild(tr);
     table.appendChild(thead);
     var tbody = el('tbody');
-    meetings.forEach(function (m) {
+    page.forEach(function (m) {
       var row = el('tr');
       row.appendChild(el('td', null, dateSpan(m)));
       var mc = el('td');
@@ -804,6 +912,24 @@
     });
     table.appendChild(tbody);
     out.appendChild(table);
+    if (pages > 1) {
+      out.appendChild(pager(mPage, pages, 'Meetings ' + count(from + 1) + '–' + count(from + page.length) + ' of ' +
+                            count(shown.length), function (p) {
+        mPage = p;
+        drawMeetings();
+        toTop('hr-meeting-out');
+      }));
+    }
+  }
+  function setUpMeetingFilters() {
+    var later;
+    $('hr-m-find').addEventListener('input', function () {
+      clearTimeout(later);
+      later = setTimeout(function () { mPage = 1; drawMeetings(); }, 200);
+    });
+    $('hr-m-type').addEventListener('change', function () { mPage = 1; drawMeetings(); });
+    M_ONLY.forEach(function (o) { $(o[0]).addEventListener('change', function () { mPage = 1; drawMeetings(); }); });
+    meetingsPer = perPage('hr-m-per', 'ncan-hand-results-meetings-per', 25, 500, function () { mPage = 1; drawMeetings(); });
   }
   var seasonsDone = false;
   function loadMeetings() {
@@ -893,6 +1019,7 @@
     }
     setUpTabs();
     setUpFilters();
+    setUpMeetingFilters();
     Promise.all([loadMeetings(), loadResults()]).then(function () {
       $('admin-status').hidden = true;
       $('hand-results').hidden = false;

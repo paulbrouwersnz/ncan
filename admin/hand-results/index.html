@@ -109,7 +109,7 @@
         <p class="mem-help" id="hr-help">Coaches and the committee read the results here; club administrators change them.</p>
         <div class="hr-tabs" role="tablist" aria-label="Views">
           <button type="button" role="tab" class="hr-tab" id="hr-tab-results" aria-controls="hr-results" aria-selected="true">Results</button>
-          <button type="button" role="tab" class="hr-tab" id="hr-tab-meetings" aria-controls="hr-meetings" aria-selected="false">Meetings</button>
+          <button type="button" role="tab" class="hr-tab" id="hr-tab-meetings" aria-controls="hr-meetings" aria-selected="false">Meetings<span class="rec-badge rec-badge--head hr-tab__n" id="hr-tab-meetings-n" aria-label="meetings"></span></button>
           <button type="button" role="tab" class="hr-tab" id="hr-tab-changes" aria-controls="hr-changes" aria-selected="false">Changes</button>
         </div>
 
@@ -133,6 +133,8 @@
               <input type="date" id="hr-from"></p>
             <p class="records-field"><label for="hr-to">To</label>
               <input type="date" id="hr-to"></p>
+            <p class="records-field"><label for="hr-per">Results per page</label>
+              <input type="number" id="hr-per" min="1" max="500" step="5" value="50" inputmode="numeric" class="hr-per"></p>
             <p class="records-field"><button type="button" class="btn btn--ghost btn--sm" id="hr-clear">Clear</button></p>
             <p class="records-field hr-add"><button type="button" class="btn btn--sm" id="hr-add" hidden>Add a result</button></p>
           </form>
@@ -143,7 +145,22 @@
         </div>
 
         <div id="hr-meetings" role="tabpanel" aria-labelledby="hr-tab-meetings" hidden>
-          <p class="mem-help">Every meeting the results come from, newest first. Choose one to see its results.</p>
+          <p class="mem-help">Every meeting the results come from, newest first. Choose one to see its results, or a column heading to sort by it.</p>
+          <form class="hr-filters" id="hr-m-filters" novalidate autocomplete="off" onsubmit="return false">
+            <p class="records-field records-field--grow"><label for="hr-m-find">Find</label>
+              <input type="search" id="hr-m-find" placeholder="Meeting name, year or date"></p>
+            <p class="records-field"><label for="hr-m-type">Type</label>
+              <select id="hr-m-type"><option value="">Any</option></select></p>
+            <p class="records-field"><label for="hr-m-per">Meetings per page</label>
+              <input type="number" id="hr-m-per" min="1" max="500" step="5" value="25" inputmode="numeric" class="hr-per"></p>
+          </form>
+          <div class="rec-show hr-m-only">
+            <p class="rec-show__all"><label><input type="checkbox" id="hr-m-problems"> Only meetings with problems<span id="hr-m-problems-n"></span></label></p>
+            <p class="rec-show__all"><label><input type="checkbox" id="hr-m-nopage"> Only meetings with results that reach no page<span id="hr-m-nopage-n"></span></label></p>
+            <p class="rec-show__all"><label><input type="checkbox" id="hr-m-unchecked"> Only meetings not on the checked list<span id="hr-m-unchecked-n"></span></label></p>
+            <p class="rec-show__all"><label><input type="checkbox" id="hr-m-empty"> Only meetings with no club results<span id="hr-m-empty-n"></span></label></p>
+          </div>
+          <p class="hr-summary" id="hr-m-summary" role="status"></p>
           <div class="table-wrap hr-table" id="hr-meeting-out"></div>
         </div>
 
