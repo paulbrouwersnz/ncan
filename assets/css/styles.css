@@ -5889,3 +5889,18 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
   .hr-fields { grid-template-columns: 1fr; gap: 0; }
   .hr-fields dd { margin-bottom: .4rem; }
 }
+.hr-add { margin-left: auto !important; }
+.hr-results tbody tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hr-results tbody tr[tabindex] { cursor: default; }
+.hr-edit__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem .8rem; }
+.hr-edit__grid .records-field { margin: 0; }
+.hr-edit__grid input, .hr-edit__grid select, .hr-ask input[type="text"] { width: 100%; font: inherit; padding: .45rem .6rem;
+  border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: inherit; }
+.hr-ask { margin: .8rem 0 0; }
+.hr-ask .records-field { margin: 0 0 .4rem; }
+.hr-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.hr-tick { display: block; margin: .4rem 0; }
+.hr-note-box { padding: .6rem .8rem; background: var(--surface-tint); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; margin: 0 0 1rem; }
+.hr-meeting-edit { padding: .8rem 0; }
+.hr-meeting-edit-row > td { background: var(--surface-tint); }

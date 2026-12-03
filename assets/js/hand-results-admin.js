@@ -1,15 +1,19 @@
 /*
   hand-results-admin.js - Hand-entered results (/admin/hand-results/): the results
-  typed in by hand, for coaches, the committee and club administrators. Read only
-  for now: adding, editing and deleting come later.
+  typed in by hand, for coaches, the committee and club administrators to read,
+  and for administrators to add, edit, delete, change a whole meeting, and undo.
 
   Everything comes from the club's API (see assets/js/ncan-account.js):
-    GET /v1/hand-results               a page of results, filtered and sorted, with
-                                       each one's problems and a count of each kind
-    GET /v1/hand-results/{rid}         one result and every change to it
-    GET /v1/hand-results/meetings      every meeting the results come from
-    GET /v1/hand-results/changes       the change log, a page at a time
-    GET /v1/hand-results/export        administrators: what's shown, as CSV or JSON
+    GET  /v1/hand-results               a page of results, filtered and sorted, with
+                                        each one's problems and a count of each kind
+    GET  /v1/hand-results/{rid}         one result and every change to it
+    GET  /v1/hand-results/meetings      every meeting the results come from
+    GET  /v1/hand-results/changes       the change log, a page at a time
+    GET  /v1/hand-results/export        administrators: what's shown, as CSV or JSON
+    POST /v1/hand-results               administrators: add a result
+    POST /v1/hand-results/{rid}         ... edit or delete one (with the version read)
+    POST /v1/hand-results/meeting       ... rename, re-date, re-type, re-source, check or delete a meeting
+    POST /v1/hand-results/undo          ... undo a change
 */
 (function () {
   'use strict';
@@ -42,6 +46,17 @@
   var KIND_WORDS = {};
   KINDS.forEach(function (k) { KIND_WORDS[k[0]] = k[1]; });
   function kindWords(k) { return KIND_WORDS[k] || k; }
+  // The API sends the counts as [{kind, results}]: {kind: results}.
+  function countsOf(list) {
+    var out = {};
+    if (Array.isArray(list)) {
+      list.forEach(function (c) { if (c && c.kind) { out[c.kind] = c.results; } });
+    } else if (list && typeof list === 'object') { out = list; }
+    return out;
+  }
+
+  var TYPES = ['Interclub', 'Championships', 'School', 'Colgate Games', 'Masters', 'Twilight',
+               'Quadrathon', 'Relays', 'Sub-centre', 'Cross country', 'Road', 'Trail'];
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function prettyDate(d) {
@@ -68,6 +83,20 @@
     return parts.length ? '?' + parts.join('&') : '';
   }
 
+  // A change: {status, body} from the API; the API's own words on a refusal.
+  // (A 429 already shows the shared "too many changes" dialog: ncan-account.js.)
+  function send(path, data) {
+    return NCAN.send(path, data).then(function (r) {
+      if (r.status >= 400) {
+        var e = new Error((r.body && r.body.error) || 'Sorry, that could not be saved.');
+        e.status = r.status;
+        e.body = r.body || {};
+        throw e;
+      }
+      return r.body;
+    }, function (e) { throw e; });
+  }
+
   /* The pager: First, Previous, where we are, Next, Last ---------------------- */
   function pager(page, pages, where, go) {
     var bar = el('div', 'rec-pager rec-pager--end');
@@ -89,6 +118,54 @@
   function toTop(id) {
     var box = $(id);
     if (box && box.getBoundingClientRect().top < 0) { box.scrollIntoView({ block: 'start' }); }
+  }
+
+  // A reason box and a button that stays off until there is a reason (and, with
+  // `tick`, a tick): the shape of every change on this page.
+  function askWhy(label, go, opts) {
+    opts = opts || {};
+    var box = el('div', 'hr-ask');
+    var p = el('p', 'records-field records-field--grow');
+    var id = 'hr-why-' + Math.random().toString(36).slice(2);
+    var lab = el('label', null, opts.prompt || 'Why (kept in the change log)');
+    lab.htmlFor = id;
+    var input = el('input');
+    input.type = 'text';
+    input.id = id;
+    input.maxLength = 300;
+    p.appendChild(lab);
+    p.appendChild(input);
+    box.appendChild(p);
+    var tick = null;
+    if (opts.tick) {
+      var tl = el('label', 'hr-tick');
+      tick = el('input');
+      tick.type = 'checkbox';
+      tl.appendChild(tick);
+      tl.appendChild(document.createTextNode(' ' + opts.tick));
+      box.appendChild(tl);
+    }
+    var acts = el('p', 'hr-acts');
+    var go_ = button(label, function () {
+      go_.disabled = true;
+      status.textContent = 'Saving…';
+      go(input.value.trim()).then(function () { status.textContent = ''; }, function (e) {
+        status.textContent = (e && e.message) || 'Sorry, that could not be saved.';
+        ready();
+      });
+    }, opts.danger ? 'btn btn--sm btn--danger' : 'btn btn--sm');
+    acts.appendChild(go_);
+    if (opts.cancel) { acts.appendChild(button('Cancel', opts.cancel)); }
+    box.appendChild(acts);
+    var status = el('p', 'access-status');
+    status.setAttribute('role', 'status');
+    box.appendChild(status);
+    function ready() { go_.disabled = !input.value.trim() || (tick && !tick.checked); }
+    input.addEventListener('input', ready);
+    if (tick) { tick.addEventListener('change', ready); }
+    ready();
+    box.focusFirst = function () { input.focus(); };
+    return box;
   }
 
   /* Results -------------------------------------------------------------------- */
@@ -119,7 +196,7 @@
     var b = el('button', 'hr-sort', words);
     b.type = 'button';
     b.addEventListener('click', function () {
-      // date and changed start newest first; the rest A to Z
+      // date and problems start newest (most) first; the rest A to Z
       var newestFirst = key === 'date' || key === 'problems';
       if (on || (!state.sort && key === 'date')) { state.sort = down ? key : '-' + key; }
       else { state.sort = newestFirst ? '-' + key : key; }
@@ -130,7 +207,7 @@
     return th;
   }
 
-  function problemChips(counts, total) {
+  function problemChips(counts) {
     var box = $('hr-problems');
     box.textContent = '';
     var kinds = KINDS.filter(function (k) { return counts[k[0]]; });
@@ -157,7 +234,7 @@
   }
 
   function drawResults(r) {
-    problemChips(r.counts || {}, r.total);
+    problemChips(countsOf(r.counts));
     var from = (r.page - 1) * r.per_page + 1;
     var to = Math.min(r.total, r.page * r.per_page);
     $('hr-summary').textContent = r.total
@@ -178,6 +255,14 @@
       var probs = x.problems || [];
       if (probs.some(function (p) { return p.level === 'error'; })) { tr.className = 'hr-row--error'; }
       else if (probs.length) { tr.className = 'hr-row--warning'; }
+      if (isAdmin) {
+        tr.tabIndex = 0;
+        tr.title = 'Double-click, or press Enter, to edit';
+        tr.addEventListener('dblclick', function () { openOne(x.rid, true); });
+        tr.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && e.target === tr) { openOne(x.rid, true); }
+        });
+      }
       tr.appendChild(el('td', null, prettyDate(x.date)));
       var who = el('td');
       var name = button(x.athlete || '—', function () { openOne(x.rid); }, 'hr-link');
@@ -266,30 +351,110 @@
     });
   }
 
-  /* One result and its history -------------------------------------------------- */
-  var SHOWN = [['rid', 'Id'], ['athlete', 'Athlete'], ['date', 'Date'], ['meeting', 'Meeting'],
-               ['type', 'Meeting type'], ['oos', 'Cross country, road or trail'], ['event', 'Event'],
-               ['mark', 'Result'], ['wind', 'Wind'], ['place', 'Place'], ['of', 'Of'], ['grade', 'Grade'],
-               ['gender', 'Girls or boys'], ['division', 'Division'], ['team', 'Team'], ['implement', 'Implement'],
-               ['source', 'Source'], ['added', 'Added'], ['added_by', 'Added by'], ['changed', 'Changed'],
-               ['changed_by', 'Changed by']];
+  // Everything changed: the list, the meetings and the change log are read again.
+  function refreshAll() {
+    loadResults();
+    loadMeetings();
+    if (changesLoaded) { loadChanges(); }
+  }
 
-  function openOne(rid) {
+  /* One result: its fields, problems and history; an administrator edits it ------ */
+  // [field, words, how it's typed: text | number | date | select list]
+  var EDITABLE = [
+    ['athlete', 'Athlete', 'text'], ['date', 'Date', 'date'], ['meeting', 'Meeting', 'text'],
+    ['type', 'Meeting type', TYPES], ['oos', 'Cross country, road or trail', ['', 'Cross country', 'Road', 'Trail']],
+    ['event', 'Event', 'text'], ['mark', 'Result', 'text'], ['wind', 'Wind (m/s)', 'number'],
+    ['place', 'Place', 'number'], ['of', 'Of', 'number'], ['grade', 'Grade', ['', '7', '8', '9', '10', '11', '12', '13', '14']],
+    ['gender', 'Girls or boys', ['', 'girls', 'boys']], ['division', 'Division', 'text'], ['team', 'Team', 'text'],
+    ['implement', 'Implement', 'text'], ['source', 'Source (web address)', 'text']
+  ];
+  var NUMERIC = { wind: true, place: true, of: true, grade: true };
+  var SHOWN_TOO = [['rid', 'Id'], ['added', 'Added'], ['added_by', 'Added by'], ['changed', 'Changed'],
+                   ['changed_by', 'Changed by']];
+
+  function openDialog(head) {
     var d = $('hr-one');
-    $('hr-one-head').textContent = rid;
+    $('hr-one-head').textContent = head;
     $('hr-one-out').textContent = 'Loading…';
     if (d.showModal && !d.open) { d.showModal(); } else { d.setAttribute('open', ''); }
-    NCAN.get('/hand-results/' + encodeURIComponent(rid)).then(drawOne, function (e) {
+  }
+
+  function openOne(rid, edit, note) {
+    openDialog(rid);
+    NCAN.get('/hand-results/' + encodeURIComponent(rid)).then(function (r) { drawOne(r, edit, note); }, function (e) {
       $('hr-one-out').textContent = (e && e.message) || 'Sorry, that result could not be loaded.';
     });
   }
 
-  function drawOne(x) {
-    $('hr-one-head').textContent = (x.athlete || x.rid) + ', ' + (x.event_shown || x.event);
+  // The API answers {result, history}.
+  function drawOne(r, edit, note) {
+    var x = (r && r.result) || r || {};
+    var hist = (r && r.history) || [];
+    $('hr-one-head').textContent = (x.athlete || x.rid) + ', ' + (x.event_shown || x.event || '');
     var out = $('hr-one-out');
     out.textContent = '';
+    if (note) { out.appendChild(el('p', 'hr-note-box', note)); }
+    if (isAdmin && edit) {
+      out.appendChild(editForm(x, function (saved, words) { drawOne(saved, false, words); refreshAll(); },
+                               function () { drawOne(r, false); }));
+    } else {
+      out.appendChild(fieldList(x));
+      if (isAdmin) {
+        var acts = el('p', 'hr-acts');
+        acts.appendChild(button('Edit', function () { drawOne(r, true); }, 'btn btn--sm'));
+        var delBox = el('div');
+        acts.appendChild(button('Delete…', function () {
+          delBox.textContent = '';
+          var ask = askWhy('Delete the result', function (why) {
+            return send('/hand-results/' + x.rid, { 'delete': true, version: x.version, why: why }).then(function () {
+              $('hr-one-out').textContent = '';
+              $('hr-one-out').appendChild(el('p', 'hr-note-box', x.rid + ' is deleted. Undo it under Changes if that was a mistake.'));
+              refreshAll();
+            }, conflict);
+          }, { tick: 'Yes, delete this result', danger: true, cancel: function () { delBox.textContent = ''; } });
+          delBox.appendChild(ask);
+          ask.focusFirst();
+        }, 'btn btn--ghost btn--sm'));
+        out.appendChild(acts);
+        out.appendChild(delBox);
+      }
+    }
+    var probs = x.problems || [];
+    out.appendChild(el('h3', null, probs.length ? 'Problems' : 'No problems found'));
+    if (probs.length) {
+      var ul = el('ul', 'hr-one-probs');
+      probs.forEach(function (p) {
+        var li = el('li', 'hr-prob--' + p.level);
+        li.appendChild(el('strong', null, kindWords(p.kind) + (p.level === 'error' ? ' (error)' : '') + ': '));
+        li.appendChild(document.createTextNode(p.text));
+        ul.appendChild(li);
+      });
+      out.appendChild(ul);
+    }
+    out.appendChild(el('h3', null, 'Changes'));
+    if (!hist.length) { out.appendChild(el('p', 'mem-help', 'None yet.')); return; }
+    var hl = el('ul', 'hr-history');
+    hist.forEach(function (c) { hl.appendChild(changeItem(c)); });
+    out.appendChild(hl);
+  }
+
+  // A 409: the result changed (or went) since it was read: show it as it is now.
+  function conflict(e) {
+    if (e && e.status === 409) {
+      var now = e.body && e.body.result;
+      if (now && now.rid) {
+        openOne(now.rid, false, 'Not saved: someone changed this result while you were editing it. Here it is as it ' +
+          'stands now. Make your change again if it’s still needed.');
+        refreshAll();
+        return Promise.reject(new Error(e.message));
+      }
+    }
+    return Promise.reject(e);
+  }
+
+  function fieldList(x) {
     var dl = el('dl', 'hr-fields');
-    SHOWN.forEach(function (f) {
+    EDITABLE.concat(SHOWN_TOO).forEach(function (f) {
       var v = x[f[0]];
       if (v === null || v === undefined || v === '') { return; }
       if (f[0] === 'date') { v = prettyDate(v); }
@@ -306,49 +471,139 @@
       } else { dd.textContent = String(v); }
       dl.appendChild(dd);
     });
-    dl.appendChild(el('dt', null, 'Athlete page'));
-    var pd = el('dd');
-    if (x.page) {
-      var pa = el('a', null, x.address || String(x.page));
-      pa.href = '/athlete/#/' + (x.address || x.page);
-      pd.appendChild(pa);
-    } else { pd.textContent = x.lands || 'None'; }
-    dl.appendChild(pd);
-    out.appendChild(dl);
-
-    var probs = x.problems || [];
-    out.appendChild(el('h3', null, probs.length ? 'Problems' : 'No problems found'));
-    if (probs.length) {
-      var ul = el('ul', 'hr-one-probs');
-      probs.forEach(function (p) {
-        var li = el('li', 'hr-prob--' + p.level);
-        li.appendChild(el('strong', null, kindWords(p.kind) + (p.level === 'error' ? ' (error)' : '') + ': '));
-        li.appendChild(document.createTextNode(p.text));
-        ul.appendChild(li);
-      });
-      out.appendChild(ul);
+    if (x.rid) {
+      dl.appendChild(el('dt', null, 'Athlete page'));
+      var pd = el('dd');
+      if (x.page) {
+        var pa = el('a', null, x.address || String(x.page));
+        pa.href = '/athlete/#/' + (x.address || x.page);
+        pd.appendChild(pa);
+      } else { pd.textContent = x.lands || 'None'; }
+      dl.appendChild(pd);
     }
+    return dl;
+  }
 
-    var hist = x.history || [];
-    out.appendChild(el('h3', null, 'Changes'));
-    if (!hist.length) { out.appendChild(el('p', 'mem-help', 'None yet.')); return; }
-    var hl = el('ul', 'hr-history');
-    hist.forEach(function (c) { hl.appendChild(changeItem(c)); });
-    out.appendChild(hl);
+  // The fields to send: changed ones only for an edit (an emptied one is taken off),
+  // the filled ones for a new result. Numbers go as numbers.
+  function changedFields(x, form, isNew) {
+    var out = {};
+    EDITABLE.forEach(function (f) {
+      var box = form.querySelector('[name="' + f[0] + '"]');
+      var v = box.value.trim();
+      var was = x[f[0]] === null || x[f[0]] === undefined ? '' : String(x[f[0]]);
+      if (!isNew && v === was) { return; }
+      if (isNew && v === '') { return; }
+      out[f[0]] = v === '' ? null : (NUMERIC[f[0]] && !isNaN(+v) ? +v : v);
+    });
+    return out;
+  }
+
+  function editForm(x, saved, cancel) {
+    var isNew = !x.rid;
+    var form = el('form', 'hr-edit');
+    form.noValidate = true;
+    form.autocomplete = 'off';
+    var grid = el('div', 'hr-edit__grid');
+    EDITABLE.forEach(function (f) {
+      var p = el('p', 'records-field');
+      var id = 'hr-f-' + f[0];
+      var lab = el('label', null, f[1]);
+      lab.htmlFor = id;
+      var box;
+      var v = x[f[0]] === null || x[f[0]] === undefined ? '' : String(x[f[0]]);
+      if (Array.isArray(f[2])) {
+        box = el('select');
+        var opts = f[2].slice();
+        if (v && opts.indexOf(v) === -1) { opts.push(v); }        // keep what's stored, even if unusual
+        if (opts[0] !== '') { opts.unshift(''); }
+        opts.forEach(function (o) {
+          var op = el('option', null, o || '—');
+          op.value = o;
+          box.appendChild(op);
+        });
+      } else {
+        box = el('input');
+        box.type = f[2] === 'date' ? 'date' : 'text';
+        if (f[2] === 'number') { box.inputMode = 'decimal'; }
+      }
+      box.id = id;
+      box.name = f[0];
+      box.value = v;
+      p.appendChild(lab);
+      p.appendChild(box);
+      grid.appendChild(p);
+    });
+    form.appendChild(grid);
+    form.appendChild(el('p', 'mem-help', isNew
+      ? 'Athlete, date, meeting, meeting type, event, result and source are needed. The result is checked before it’s saved.'
+      : 'Clear a box to take that field off. The result is checked again before it’s saved.'));
+    var ask = askWhy(isNew ? 'Add the result' : 'Save the changes', function (why) {
+      var fields = changedFields(x, form, isNew);
+      if (!Object.keys(fields).length) {
+        return Promise.reject(new Error(isNew ? 'Fill in the result first.' : 'Nothing has changed.'));
+      }
+      if (isNew) {
+        return send('/hand-results', { results: [fields], why: why }).then(function (r) {
+          var rid = r.rids && r.rids[0];
+          return NCAN.get('/hand-results/' + rid).then(function (one) {
+            saved(one, rid + ' is added. It reaches the athlete pages after the next collect.');
+          });
+        });
+      }
+      return send('/hand-results/' + x.rid, { fields: fields, version: x.version, why: why }).then(function (r) {
+        saved(r, 'Saved. It reaches the athlete pages after the next collect.');
+      }, conflict);
+    }, { cancel: cancel });
+    form.appendChild(ask);
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    setTimeout(function () { var first = form.querySelector('input,select'); if (first) { first.focus(); } }, 0);
+    return form;
+  }
+
+  function addResult() {
+    openDialog('Add a result');
+    var out = $('hr-one-out');
+    out.textContent = '';
+    var blank = {};
+    var m = ($('hr-meeting').value || '').trim();
+    var known = meetings.filter(function (x) { return x.meeting === m; })[0];
+    if (known) {               // start from the meeting being looked at
+      blank.meeting = known.meeting;
+      if (known.from === known.to) { blank.date = known.from; }
+      if ((known.types || []).length === 1) { blank.type = known.types[0]; }
+      if ((known.sources || []).length === 1) { blank.source = known.sources[0]; }
+    }
+    out.appendChild(editForm(blank, function (one, words) { drawOne(one, false, words); refreshAll(); },
+                             function () { $('hr-one').close(); }));
   }
 
   /* The change log --------------------------------------------------------------- */
   var ACTIONS = { move: 'Moved from the file in git', add: 'Added', 'import': 'Imported',
-                  edit: 'Edited', 'delete': 'Deleted', undo: 'Undid a change' };
-  function changeItem(c) {
+                  edit: 'Edited', 'delete': 'Deleted', undo: 'Undid a change', meeting: 'Changed a meeting' };
+  var SET_WORDS = { meeting: 'renamed to', date: 'date', type: 'type', source: 'source' };
+  function changeItem(c, withUndo) {
     var li = el('li', 'hr-change');
     var head = el('p', 'hr-change__head');
-    head.appendChild(el('strong', null, ACTIONS[c.action] || c.action));
+    var what = ACTIONS[c.action] || c.action;
+    if (c.action === 'meeting' && c.deleted) { what = 'Deleted a meeting'; }
+    head.appendChild(el('strong', null, what));
     var n = c.results || (c.rids || []).length;
-    if (c.athlete) { head.appendChild(document.createTextNode(': ' + c.athlete)); }
+    if (c.action === 'meeting') {
+      var bits = [c.meeting];
+      Object.keys(c.sets || {}).forEach(function (k) {
+        bits.push((SET_WORDS[k] || k) + ' ' + (k === 'date' ? prettyDate(c.sets[k]) : c.sets[k]));
+      });
+      if (!(c.sets && c.sets.meeting) && c.checked && c.checked.before.join('|') !== c.checked.after.join('|')) {
+        bits.push(c.checked.after.length > c.checked.before.length ? 'put on the checked list' : 'taken off the checked list');
+      }
+      head.appendChild(document.createTextNode(': ' + bits.join(', ') +
+        (n ? ' (' + n + (n === 1 ? ' result' : ' results') + ')' : '')));
+    } else if (c.athlete) { head.appendChild(document.createTextNode(': ' + c.athlete)); }
     else if (n) { head.appendChild(document.createTextNode(': ' + n + (n === 1 ? ' result' : ' results'))); }
+    if (c.undoes) { head.appendChild(document.createTextNode(' (change ' + c.undoes + ')')); }
     li.appendChild(head);
-    li.appendChild(el('p', 'hr-change__by', prettyWhen(c.at) + (c.by ? ' by ' + c.by : '')));
+    li.appendChild(el('p', 'hr-change__by', 'Change ' + c.id + ', ' + prettyWhen(c.at) + (c.by ? ' by ' + c.by : '')));
     if (c.why) { li.appendChild(el('p', 'hr-change__why', '“' + c.why + '”')); }
     if (c.fields && c.fields.length) {
       var ul = el('ul', 'hr-change__fields');
@@ -358,10 +613,27 @@
       });
       li.appendChild(ul);
     }
+    if (withUndo && isAdmin && c.can_undo) {
+      var box = el('div');
+      var undo = button('Undo this change…', function () {
+        undo.hidden = true;
+        box.textContent = '';
+        var ask = askWhy('Undo it', function (why) {
+          return send('/hand-results/undo', { log: c.id, why: why }).then(function () { refreshAll(); });
+        }, { cancel: function () { box.textContent = ''; undo.hidden = false; } });
+        box.appendChild(ask);
+        ask.focusFirst();
+      });
+      li.appendChild(undo);
+      li.appendChild(box);
+    } else if (withUndo && isAdmin && c.action !== 'move') {
+      li.appendChild(el('p', 'hr-note', 'Can’t be undone now: something it changed has changed since. Undo the later change first.'));
+    }
     return li;
   }
 
   var changePage = 1;
+  var changesLoaded = false;
   function loadChanges() {
     var out = $('hr-change-out');
     out.textContent = 'Loading…';
@@ -369,7 +641,7 @@
       out.textContent = '';
       if (!r.changes.length) { out.appendChild(el('p', 'mem-help', 'No changes yet.')); return; }
       var ul = el('ul', 'hr-history');
-      r.changes.forEach(function (c) { ul.appendChild(changeItem(c)); });
+      r.changes.forEach(function (c) { ul.appendChild(changeItem(c, true)); });
       out.appendChild(ul);
       if (r.pages > 1) {
         out.appendChild(pager(r.page, r.pages, 'Page ' + r.page + ' of ' + r.pages, function (p) {
@@ -383,15 +655,94 @@
   /* Meetings -------------------------------------------------------------------- */
   var meetings = [];
   function dateSpan(m) {
+    if (!m.from) { return ''; }
     return m.from === m.to ? prettyDate(m.from) : prettyDate(m.from) + ' – ' + prettyDate(m.to);
   }
+
+  // An administrator's changes to one meeting, in a row under it.
+  function meetingForm(m, close) {
+    var box = el('div', 'hr-meeting-edit');
+    var grid = el('div', 'hr-edit__grid');
+    function field(name, words, input) {
+      var p = el('p', 'records-field');
+      var id = 'hr-m-' + name;
+      var lab = el('label', null, words);
+      lab.htmlFor = id;
+      input.id = id;
+      p.appendChild(lab);
+      p.appendChild(input);
+      grid.appendChild(p);
+      return input;
+    }
+    var nameBox = el('input'); nameBox.type = 'text'; nameBox.value = m.meeting;
+    field('name', 'Name', nameBox);
+    var dateBox = el('input'); dateBox.type = 'date';
+    var oneDay = m.from && m.from === m.to;
+    dateBox.value = oneDay ? m.from : '';
+    dateBox.disabled = !oneDay && m.results > 0;
+    field('date', oneDay || !m.results ? 'Date' : 'Date (more than one day: change each result)', dateBox);
+    var typeBox = el('select');
+    var types = TYPES.slice();
+    (m.types || []).forEach(function (t) { if (types.indexOf(t) === -1) { types.push(t); } });
+    [''].concat(types).forEach(function (t) {
+      var o = el('option', null, t || ((m.types || []).length > 1 ? 'Mixed: leave as they are' : '—'));
+      o.value = t;
+      typeBox.appendChild(o);
+    });
+    typeBox.value = (m.types || []).length === 1 ? m.types[0] : '';
+    field('type', 'Type', typeBox);
+    var sourceBox = el('input'); sourceBox.type = 'text';
+    sourceBox.value = (m.sources || []).length === 1 ? m.sources[0] : '';
+    sourceBox.placeholder = (m.sources || []).length > 1 ? 'More than one: leave empty to keep them' : '';
+    field('source', 'Source (web address)', sourceBox);
+    box.appendChild(grid);
+    var tl = el('label', 'hr-tick');
+    var checkedBox = el('input'); checkedBox.type = 'checkbox'; checkedBox.checked = !!m.checked;
+    tl.appendChild(checkedBox);
+    tl.appendChild(document.createTextNode(' On the checked list (every club result in it has been read)'));
+    box.appendChild(tl);
+
+    var ask = askWhy('Save the changes', function (why) {
+      var body = { meeting: m.meeting, why: why };
+      if (nameBox.value.trim() && nameBox.value.trim() !== m.meeting) { body.name = nameBox.value.trim(); }
+      if (!dateBox.disabled && dateBox.value && dateBox.value !== (oneDay ? m.from : '')) { body.date = dateBox.value; }
+      if (typeBox.value && !((m.types || []).length === 1 && m.types[0] === typeBox.value)) { body.type = typeBox.value; }
+      if (sourceBox.value.trim() && !((m.sources || []).length === 1 && m.sources[0] === sourceBox.value.trim())) {
+        body.source = sourceBox.value.trim();
+      }
+      if (checkedBox.checked !== !!m.checked) { body.checked = checkedBox.checked; }
+      if (Object.keys(body).length === 2) { return Promise.reject(new Error('Nothing has changed.')); }
+      return send('/hand-results/meeting', body).then(function () { refreshAll(); });
+    }, { cancel: close });
+    box.appendChild(ask);
+
+    if (m.results) {
+      var delBox = el('div');
+      var del = button('Delete the meeting…', function () {
+        del.hidden = true;
+        delBox.textContent = '';
+        delBox.appendChild(askWhy('Delete all ' + m.results + (m.results === 1 ? ' result' : ' results'), function (why) {
+          return send('/hand-results/meeting', { meeting: m.meeting, 'delete': true, why: why }).then(function () {
+            refreshAll();
+          });
+        }, { tick: 'Yes, delete every result of ' + m.meeting, danger: true,
+             cancel: function () { delBox.textContent = ''; del.hidden = false; } }));
+      }, 'btn btn--ghost btn--sm');
+      box.appendChild(del);
+      box.appendChild(delBox);
+    }
+    setTimeout(function () { nameBox.focus(); }, 0);
+    return box;
+  }
+
+  var COLS_M = ['Date', 'Meeting', 'Type', 'Results', 'With problems', 'Without a page', 'Checked'];
   function drawMeetings() {
     var out = $('hr-meeting-out');
     out.textContent = '';
     var table = el('table', 'schedule hr-meetings');
     var thead = el('thead');
     var tr = el('tr');
-    ['Date', 'Meeting', 'Type', 'Results', 'With problems', 'Without a page'].forEach(function (w) {
+    COLS_M.concat(isAdmin ? [''] : []).forEach(function (w) {
       var th = el('th', null, w);
       th.scope = 'col';
       tr.appendChild(th);
@@ -414,18 +765,47 @@
         }, 'hr-link'));
       } else {
         mc.appendChild(document.createTextNode(m.meeting));
-        mc.appendChild(el('span', 'hr-note', ' Checked: no club results.'));
+        mc.appendChild(el('span', 'hr-note', ' No club results.'));
       }
       row.appendChild(mc);
       row.appendChild(el('td', null, (m.types || []).join(', ')));
       row.appendChild(el('td', 'hr-num', String(m.results)));
       row.appendChild(el('td', 'hr-num' + (m.with_problems ? ' hr-warn' : ''), m.with_problems ? String(m.with_problems) : ''));
       row.appendChild(el('td', 'hr-num' + (m.without_page ? ' hr-warn' : ''), m.without_page ? String(m.without_page) : ''));
+      row.appendChild(el('td', null, m.checked ? 'Yes' : ''));
       tbody.appendChild(row);
+      if (isAdmin) {
+        var ac = el('td');
+        var formRow = el('tr', 'hr-meeting-edit-row');
+        formRow.hidden = true;
+        var cell = el('td');
+        cell.colSpan = COLS_M.length + 1;
+        formRow.appendChild(cell);
+        var edit = button('Change', function () {
+          var open = formRow.hidden;
+          formRow.hidden = !open;
+          edit.textContent = open ? 'Cancel' : 'Change';
+          edit.setAttribute('aria-expanded', open ? 'true' : 'false');
+          cell.textContent = '';
+          if (open) {
+            cell.appendChild(meetingForm(m, function () {
+              formRow.hidden = true;
+              edit.textContent = 'Change';
+              edit.setAttribute('aria-expanded', 'false');
+              edit.focus();
+            }));
+          }
+        });
+        edit.setAttribute('aria-expanded', 'false');
+        ac.appendChild(edit);
+        row.appendChild(ac);
+        tbody.appendChild(formRow);
+      }
     });
     table.appendChild(tbody);
     out.appendChild(table);
   }
+  var seasonsDone = false;
   function loadMeetings() {
     return NCAN.get('/hand-results/meetings').then(function (r) {
       meetings = r.meetings || [];
@@ -436,24 +816,27 @@
         var o = el('option');
         o.value = m.meeting;
         list.appendChild(o);
+        if (!m.from) { return; }
         // a season runs April to March: 2024/25 from April 2024
         var y = +m.from.slice(0, 4), mo = +m.from.slice(5, 7);
-        var s = mo >= 4 ? y : y - 1;
-        seasons[s] = true;
+        seasons[mo >= 4 ? y : y - 1] = true;
       });
-      var sel = $('hr-season');
-      Object.keys(seasons).sort().reverse().forEach(function (s) {
-        var o = el('option', null, s + '/' + String(+s + 1).slice(2));
-        o.value = s + '/' + String(+s + 1).slice(2);
-        sel.appendChild(o);
-      });
+      if (!seasonsDone) {
+        seasonsDone = true;
+        var sel = $('hr-season');
+        Object.keys(seasons).sort().reverse().forEach(function (s) {
+          var w = s + '/' + String(+s + 1).slice(2);
+          var o = el('option', null, w);
+          o.value = w;
+          sel.appendChild(o);
+        });
+      }
       drawMeetings();
     }, function () { $('hr-meeting-out').textContent = 'Sorry, the meetings could not be loaded.'; });
   }
 
   /* Tabs ------------------------------------------------------------------------- */
   var TABS = ['results', 'meetings', 'changes'];
-  var changesLoaded = false;
   function showTab(name) {
     TABS.forEach(function (t) {
       var on = t === name;
@@ -481,7 +864,8 @@
 
   /* Start ------------------------------------------------------------------------ */
   if (window.NCANHandResultsTest) {
-    window.NCANHandResultsTest.api = { prettyDate: prettyDate, windWords: windWords, query: query, kindWords: kindWords };
+    window.NCANHandResultsTest.api = { prettyDate: prettyDate, windWords: windWords, query: query,
+                                       kindWords: kindWords, countsOf: countsOf, changedFields: changedFields };
     return;
   }
   NCAN.me().then(function (who) {
@@ -501,6 +885,12 @@
       return;
     }
     isAdmin = NCAN.atLeast(who, 'admin');
+    if (isAdmin) {
+      $('hr-help').textContent = 'Double-click a result, or select it and press Enter, to edit it. Every change asks why, ' +
+        'is checked before it’s saved, and can be undone under Changes. Changes reach the athlete pages after the next collect.';
+      $('hr-add').hidden = false;
+      $('hr-add').addEventListener('click', addResult);
+    }
     setUpTabs();
     setUpFilters();
     Promise.all([loadMeetings(), loadResults()]).then(function () {
