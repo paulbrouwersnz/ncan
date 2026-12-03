@@ -5884,6 +5884,9 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 /* the result dialog: room above each section heading, so a button never sits against the next one */
 #hr-one-out > h3 { margin: 1.6rem 0 .5rem; }
 #hr-one-out > h3:first-child { margin-top: 0; }
+.hr-source-link { margin-left: .4rem; font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.hr-source-link::after { content: " 97"; }
+.hr-source-link[hidden] { display: none; }
 .hr-one-probs { padding-left: 1.2rem; }
 .hr-one-probs .hr-prob--error { background: none; color: var(--danger); }
 .hr-history { list-style: none; margin: 0; padding: 0; }

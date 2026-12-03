@@ -662,6 +662,26 @@
     return Promise.reject(e);
   }
 
+  // the source box's label carries a link to what's typed in it, kept in step as it changes
+  function sourceLink(lab, box) {
+    var a = el('a', 'hr-source-link', 'Open');
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-label', 'Open the source in a new tab');
+    function update() {
+      var u = box.value.trim();
+      var ok = /^https?:\/\/\S+$/i.test(u);
+      a.hidden = !ok;
+      if (ok) { a.href = u; a.title = u; } else { a.removeAttribute('href'); }
+    }
+    // a click on the link opens it, without moving into the box
+    a.addEventListener('click', function (e) { e.stopPropagation(); });
+    box.addEventListener('input', update);
+    lab.appendChild(document.createTextNode(' '));
+    lab.appendChild(a);
+    update();
+  }
+
   function fieldList(x) {
     var dl = el('dl', 'hr-fields');
     EDITABLE.concat(SHOWN_TOO).forEach(function (f) {
@@ -769,6 +789,7 @@
       box.value = v;
       p.appendChild(lab);
       p.appendChild(box);
+      if (f[0] === 'source') { sourceLink(lab, box); }
       grid.appendChild(p);
     });
     form.appendChild(grid);
