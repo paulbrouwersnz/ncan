@@ -70,6 +70,8 @@
       said: function (n) { return plural(n, 'thing', 'things') + ' to look at'; } },
     { key: 'recaps', href: '/admin/recaps/', words: 'Recaps to review',
       said: function (n) { return plural(n, 'meeting recap needs', 'meeting recaps need') + ' a look: published three seasons ago'; } },
+    { key: 'hand', href: '/admin/hand-results/', words: 'Hand-entered results to check', strip: false,
+      said: function (n) { return plural(n, 'hand-entered result has', 'hand-entered results have') + ' an open problem'; } },
     { key: 'parkrun', href: '/admin/parkrun/', words: 'parkrun problems',
       said: function (n) { return plural(n, 'parkrun problem', 'parkrun problems') + ' to look at'; } },
     { key: 'clips', href: '/admin/shared/', words: 'Clip space over', flag: '80%', badge: false,
@@ -79,7 +81,8 @@
   // {review, recaps, shares, clips} -> the strip's items, in order; none when nothing waits
   function waiting(counts) {
     counts = counts || {};
-    return ITEMS.filter(function (it) { return counts[it.key] > 0; }).map(function (it) {
+    // `strip` false keeps it to its box's badge: a standing count, not something just arrived
+    return ITEMS.filter(function (it) { return it.strip !== false && counts[it.key] > 0; }).map(function (it) {
       var n = counts[it.key];
       var href = typeof it.href === 'function' ? it.href(counts) : it.href;
       return { key: it.key, href: href, words: it.words, count: it.flag || n, said: it.said(n) };
@@ -129,7 +132,8 @@
         counts.shares = r.live || 0;
         counts.clips = r.clips && r.clips.warn ? 1 : 0;
       }, quiet),
-      N.get('/admin/parkrun').then(function (r) { counts.parkrun = (r && r.waiting) || 0; }, quiet)
+      N.get('/admin/parkrun').then(function (r) { counts.parkrun = (r && r.waiting) || 0; }, quiet),
+      N.get('/hand-results/summary').then(function (r) { counts.hand = (r && r.open) || 0; }, quiet)
     ]).then(function () { return counts; });
   }
 

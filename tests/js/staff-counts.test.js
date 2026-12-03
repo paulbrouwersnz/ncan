@@ -149,3 +149,9 @@ test('the counts come from the three admin lists, leaving out what failed', asyn
     assert.deepEqual(asked, ['/club-champs/waiting']);
   }
 });
+
+test('hand-entered results get a badge on their box but stay out of the strip', () => {
+  assert.deepEqual(C.waiting({ hand: 2700 }), []);
+  assert.deepEqual(C.badges({ hand: 3 })['admin-count-hand'], ['3', '3 hand-entered results have an open problem']);
+  assert.deepEqual(C.badges({ hand: 1 })['admin-count-hand'], ['1', '1 hand-entered result has an open problem']);
+});

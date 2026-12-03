@@ -5897,6 +5897,22 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .hr-per { width: 6.5rem; }
 .hr-m-only { margin-top: 0; }
 .hr-results th .ath-sort, .hr-meetings th .ath-sort { white-space: nowrap; }
+.hr-prob--resolved { background: var(--surface-tint); color: var(--text-soft); text-decoration: line-through; text-decoration-thickness: 1px; }
+.hr-one-probs li.hr-prob--resolved { background: none; text-decoration: none; }
+.hr-one-probs li.hr-prob--resolved > strong { text-decoration: line-through; }
+.hr-one-probs li { margin: 0 0 .5rem; }
+.hr-resolved { display: block; font-size: .88rem; color: var(--text-soft); font-style: italic; }
+.hr-one-probs .hr-resolve { display: block; margin: .35rem 0 0; }
+.hr-notes { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.hr-notes-n { display: inline-block; margin-top: .2rem; font-size: .78rem; color: var(--text-soft); white-space: nowrap; }
+.hr-tick-cell { width: 2.2rem; text-align: center; }
+.hr-tick-cell input { width: 1.05rem; height: 1.05rem; cursor: pointer; }
+.hr-bulk { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin: 0 0 .8rem; padding: .8rem 1rem;
+  background: var(--surface-tint); border-left: 4px solid var(--accent); border-radius: var(--radius-sm, 8px); }
+.hr-bulk .hr-ask { flex: 1 1 22rem; margin: 0; }
+.hr-bulk .records-field { margin: 0; }
+.hr-bulk select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--text); max-width: 100%; }
+.hr-bulk__n { margin: 0; font-weight: 700; align-self: center; flex-basis: 100%; }
 @media (max-width: 34rem) {
   .hr-fields { grid-template-columns: 1fr; gap: 0; }
   .hr-fields dd { margin-bottom: .4rem; }

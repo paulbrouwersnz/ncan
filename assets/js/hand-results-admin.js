@@ -45,6 +45,7 @@
   ];
   var KIND_WORDS = {};
   KINDS.forEach(function (k) { KIND_WORDS[k[0]] = k[1]; });
+  var ERRORS = { missing: 1, unreadable: 1, bad_date: 1, unknown_event: 1, bad_grade: 1, bad_place: 1, bad_value: 1 };
   function kindWords(k) { return KIND_WORDS[k] || k; }
   // The API sends the counts as [{kind, results}]: {kind: results}.
   function countsOf(list) {
@@ -153,7 +154,7 @@
     var input = el('input');
     input.type = 'text';
     input.id = id;
-    input.maxLength = 300;
+    input.maxLength = opts.max || 300;
     p.appendChild(lab);
     p.appendChild(input);
     box.appendChild(p);
@@ -191,7 +192,8 @@
 
   /* Results -------------------------------------------------------------------- */
   var state = { sort: '', page: 1, problem: '' };
-  var FIELDS = ['q', 'meeting', 'season', 'kind', 'grade', 'gender', 'event', 'from', 'to'];
+  var FIELDS = ['q', 'meeting', 'season', 'kind', 'grade', 'gender', 'event', 'from', 'to', 'status', 'notes'];
+  var ticked = {};          // rid -> its row's open warnings, for the bulk bar (this page only)
   var isAdmin = false;
   var asked = 0;          // only the latest answer is drawn
 
@@ -269,6 +271,21 @@
     var table = el('table', 'schedule hr-results');
     var thead = el('thead');
     var hr = el('tr');
+    if (isAdmin) {
+      var all = el('th', 'hr-tick-cell');
+      all.scope = 'col';
+      var ab = el('input');
+      ab.type = 'checkbox';
+      ab.setAttribute('aria-label', 'Tick every result on this page');
+      ab.checked = r.results.length > 0 && r.results.every(function (x) { return ticked[x.rid]; });
+      ab.addEventListener('change', function () {
+        r.results.forEach(function (x) { if (ab.checked) { ticked[x.rid] = x.problems || []; } else { delete ticked[x.rid]; } });
+        $('hr-list').querySelectorAll('tbody .hr-tick-cell input').forEach(function (b) { b.checked = ab.checked; });
+        bulkBar();
+      });
+      all.appendChild(ab);
+      hr.appendChild(all);
+    }
     COLS.forEach(function (c) { hr.appendChild(sortHead(c[0], c[1])); });
     thead.appendChild(hr);
     table.appendChild(thead);
@@ -276,8 +293,23 @@
     r.results.forEach(function (x) {
       var tr = el('tr');
       var probs = x.problems || [];
-      if (probs.some(function (p) { return p.level === 'error'; })) { tr.className = 'hr-row--error'; }
-      else if (probs.length) { tr.className = 'hr-row--warning'; }
+      var open = probs.filter(function (p) { return !p.resolved; });
+      if (open.some(function (p) { return p.level === 'error'; })) { tr.className = 'hr-row--error'; }
+      else if (open.length) { tr.className = 'hr-row--warning'; }
+      if (isAdmin) {
+        var tc = el('td', 'hr-tick-cell');
+        var tb = el('input');
+        tb.type = 'checkbox';
+        tb.checked = !!ticked[x.rid];
+        tb.setAttribute('aria-label', 'Tick ' + (x.athlete || x.rid) + ', ' + (x.event_shown || x.event || ''));
+        tb.addEventListener('change', function () {
+          if (tb.checked) { ticked[x.rid] = probs; } else { delete ticked[x.rid]; }
+          bulkBar();
+        });
+        tb.addEventListener('dblclick', function (e) { e.stopPropagation(); });
+        tc.appendChild(tb);
+        tr.appendChild(tc);
+      }
       if (isAdmin) {
         tr.tabIndex = 0;
         tr.title = 'Double-click, or press Enter, to edit';
@@ -307,11 +339,16 @@
       if (probs.length) {
         var ul = el('ul', 'hr-probs');
         probs.forEach(function (p) {
-          var li = el('li', 'hr-prob hr-prob--' + p.level, kindWords(p.kind));
-          li.title = p.text;
+          var li = el('li', 'hr-prob hr-prob--' + (p.resolved ? 'resolved' : p.level), (p.resolved ? '✓ ' : '') + kindWords(p.kind));
+          li.title = p.resolved ? 'Resolved by ' + p.resolved.by + ': ' + p.resolved.why : p.text;
           ul.appendChild(li);
         });
         pc.appendChild(ul);
+      }
+      if (x.notes && x.notes.length) {
+        var nn = el('span', 'hr-notes-n', '✎ ' + x.notes.length);
+        nn.title = x.notes.length === 1 ? '1 note' : x.notes.length + ' notes';
+        pc.appendChild(nn);
       }
       tr.appendChild(pc);
       tbody.appendChild(tr);
@@ -325,6 +362,61 @@
         loadResults().then(function () { toTop('hr-list'); });
       }));
     }
+  }
+
+  // With rows ticked: mark one kind of warning resolved on them all (or open it again),
+  // with one reason.
+  function bulkBar() {
+    var bar = $('hr-bulk');
+    if (!bar) { return; }
+    var rids = Object.keys(ticked);
+    bar.textContent = '';
+    bar.hidden = !rids.length;
+    if (!rids.length) { return; }
+    var openKinds = {}, doneKinds = {};
+    rids.forEach(function (rid) {
+      (ticked[rid] || []).forEach(function (p) {
+        if (ERRORS[p.kind]) { return; }
+        var into = p.resolved ? doneKinds : openKinds;
+        into[p.kind] = (into[p.kind] || 0) + 1;
+      });
+    });
+    bar.appendChild(el('p', 'hr-bulk__n', rids.length === 1 ? '1 result ticked' : rids.length + ' results ticked'));
+    var p = el('p', 'records-field');
+    var lab = el('label', null, 'Do');
+    var sel = el('select');
+    sel.id = 'hr-bulk-do';
+    lab.htmlFor = sel.id;
+    function opt(value, words) { var o = el('option', null, words); o.value = value; sel.appendChild(o); }
+    KINDS.forEach(function (k) {
+      if (openKinds[k[0]]) { opt('resolve:' + k[0], 'Mark “' + k[1] + '” resolved (' + openKinds[k[0]] + ')'); }
+    });
+    KINDS.forEach(function (k) {
+      if (doneKinds[k[0]]) { opt('reopen:' + k[0], 'Open “' + k[1] + '” again (' + doneKinds[k[0]] + ')'); }
+    });
+    p.appendChild(lab);
+    p.appendChild(sel);
+    var clear = button('Untick all', function () {
+      ticked = {};
+      $('hr-list').querySelectorAll('.hr-tick-cell input').forEach(function (b) { b.checked = false; });
+      bulkBar();
+    }, 'btn btn--ghost btn--sm');
+    if (!sel.options.length) {
+      bar.appendChild(el('p', 'hr-note', 'None of the ticked results has a warning to resolve. Errors are fixed by editing.'));
+      bar.appendChild(clear);
+      return;
+    }
+    bar.appendChild(p);
+    var ask = askWhy('Do it', function (why) {
+      var v = sel.value.split(':');
+      return send('/hand-results/resolve', { rids: rids, kind: v[1], why: why, reopen: v[0] === 'reopen' }).then(function (r) {
+        var n = (r && r.rids || []).length;
+        refreshAll();
+        $('hr-summary').textContent = (n === 1 ? '1 result' : n + ' results') + (v[0] === 'reopen' ? ' opened again.' : ' marked resolved.');
+      });
+    }, { prompt: 'Why (kept in the change log), for example “Checked against the PDF: correct”' });
+    bar.appendChild(ask);
+    bar.appendChild(clear);
   }
 
   function exportLinks(f) {
@@ -349,6 +441,8 @@
     exportLinks(f);
     return NCAN.get('/hand-results' + query(q)).then(function (r) {
       if (mine !== asked) { return; }
+      ticked = {};
+      bulkBar();
       drawResults(r);
     }, function (e) {
       if (mine !== asked) { return; }
@@ -451,12 +545,62 @@
     if (probs.length) {
       var ul = el('ul', 'hr-one-probs');
       probs.forEach(function (p) {
-        var li = el('li', 'hr-prob--' + p.level);
+        var li = el('li', 'hr-prob--' + (p.resolved ? 'resolved' : p.level));
         li.appendChild(el('strong', null, kindWords(p.kind) + (p.level === 'error' ? ' (error)' : '') + ': '));
         li.appendChild(document.createTextNode(p.text));
+        if (p.resolved) {
+          li.appendChild(el('span', 'hr-resolved', 'Resolved by ' + p.resolved.by + ', ' + prettyWhen(p.resolved.at) +
+                                                     ': “' + p.resolved.why + '”'));
+        }
+        if (isAdmin && p.level === 'warning') {
+          var box = el('div');
+          var b = button(p.resolved ? 'Open again…' : 'Mark resolved…', function () {
+            b.hidden = true;
+            box.textContent = '';
+            var ask = askWhy(p.resolved ? 'Open it again' : 'Mark resolved', function (why) {
+              return send('/hand-results/resolve', { rids: [x.rid], kind: p.kind, why: why, reopen: !!p.resolved })
+                .then(function () { openOne(x.rid); refreshAll(); });
+            }, { prompt: p.resolved ? 'Why open it again?' : 'Why is it fine? For example “Checked against the PDF: correct”',
+                 cancel: function () { box.textContent = ''; b.hidden = false; } });
+            box.appendChild(ask);
+            ask.focusFirst();
+          }, 'btn btn--ghost btn--sm hr-resolve');
+          li.appendChild(b);
+          li.appendChild(box);
+        }
         ul.appendChild(li);
       });
       out.appendChild(ul);
+    }
+    var notes = (x.notes || []).slice().reverse();
+    out.appendChild(el('h3', null, notes.length ? 'Notes' : 'No notes'));
+    if (notes.length) {
+      var nl = el('ul', 'hr-notes');
+      notes.forEach(function (n) {
+        var li = el('li', 'hr-change');
+        li.appendChild(el('p', null, n.text));
+        li.appendChild(el('p', 'hr-change__by', prettyWhen(n.at) + ' by ' + n.by));
+        nl.appendChild(li);
+      });
+      out.appendChild(nl);
+    }
+    if (isAdmin) {
+      var noteBox = el('div');
+      var nb = button('Add a note…', function () {
+        nb.hidden = true;
+        noteBox.textContent = '';
+        var ask = askWhy('Add the note', function (text) {
+          return send('/hand-results/note', { rid: x.rid, text: text }).then(function (got) {
+            drawOne(got, false);
+            refreshAll();
+          });
+        }, { prompt: 'Note (kept with the result, with who and when)', max: 1000,
+             cancel: function () { noteBox.textContent = ''; nb.hidden = false; } });
+        noteBox.appendChild(ask);
+        ask.focusFirst();
+      }, 'btn btn--ghost btn--sm');
+      out.appendChild(nb);
+      out.appendChild(noteBox);
     }
     out.appendChild(el('h3', null, 'Changes'));
     if (!hist.length) { out.appendChild(el('p', 'mem-help', 'None yet.')); return; }
@@ -607,13 +751,15 @@
 
   /* The change log --------------------------------------------------------------- */
   var ACTIONS = { move: 'Moved from the file in git', add: 'Added', 'import': 'Imported',
-                  edit: 'Edited', 'delete': 'Deleted', undo: 'Undid a change', meeting: 'Changed a meeting' };
+                  edit: 'Edited', 'delete': 'Deleted', undo: 'Undid a change', meeting: 'Changed a meeting',
+                  note: 'Added a note', resolve: 'Marked resolved', reopen: 'Opened again' };
   var SET_WORDS = { meeting: 'renamed to', date: 'date', type: 'type', source: 'source' };
   function changeItem(c, withUndo) {
     var li = el('li', 'hr-change');
     var head = el('p', 'hr-change__head');
     var what = ACTIONS[c.action] || c.action;
     if (c.action === 'meeting' && c.deleted) { what = 'Deleted a meeting'; }
+    if (c.kind && (c.action === 'resolve' || c.action === 'reopen')) { what += ' (' + kindWords(c.kind) + ')'; }
     head.appendChild(el('strong', null, what));
     var n = c.results || (c.rids || []).length;
     if (c.action === 'meeting') {

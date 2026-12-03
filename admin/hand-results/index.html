@@ -133,6 +133,10 @@
               <input type="date" id="hr-from"></p>
             <p class="records-field"><label for="hr-to">To</label>
               <input type="date" id="hr-to"></p>
+            <p class="records-field"><label for="hr-status">Problems</label>
+              <select id="hr-status"><option value="">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></p>
+            <p class="records-field"><label for="hr-notes">Notes</label>
+              <select id="hr-notes"><option value="">Any</option><option value="yes">With notes</option><option value="no">Without notes</option></select></p>
             <p class="records-field"><label for="hr-per">Results per page</label>
               <input type="number" id="hr-per" min="1" max="500" step="5" value="50" inputmode="numeric" class="hr-per"></p>
             <p class="records-field"><button type="button" class="btn btn--ghost btn--sm" id="hr-clear">Clear</button></p>
@@ -141,6 +145,7 @@
           <div class="hr-problems" id="hr-problems"></div>
           <p class="hr-summary" id="hr-summary" role="status"></p>
           <p class="hr-export" id="hr-export" hidden>Download what&rsquo;s shown: <a id="hr-export-csv" href="#">CSV</a> &middot; <a id="hr-export-json" href="#">JSON</a></p>
+          <div class="hr-bulk" id="hr-bulk" hidden></div>
           <div class="table-wrap hr-table" id="hr-list"></div>
         </div>
 
