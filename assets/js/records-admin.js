@@ -1362,7 +1362,15 @@
       if (edDialog && !edDialog.open && edDialog.refocus) {
         var back = doc.querySelector('.rec-book-table tr[data-id="' + edDialog.refocus + '"]');
         edDialog.refocus = null;
-        if (back) { back.focus(); }
+        if (back) {
+          back.focus();
+          if (back.scrollIntoView) { back.scrollIntoView({ block: 'center' }); }
+          // pulse the saved row for a few seconds so it's easy to find after the table redraws
+          back.classList.remove('is-saved');
+          void back.offsetWidth;
+          back.classList.add('is-saved');
+          win.setTimeout(function () { back.classList.remove('is-saved'); }, 3600);
+        }
         return;
       }
       if (!edDialog || !edDialog.open || !edDialog.record) { return; }
