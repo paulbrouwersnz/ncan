@@ -175,12 +175,13 @@
         </div>
 
         <div id="hr-upload" role="tabpanel" aria-labelledby="hr-tab-upload" hidden>
-          <p class="mem-help">Add a meeting&rsquo;s results from a CSV file, or paste the rows from a spreadsheet. The first row names the columns: <code>athlete</code>, <code>event</code>, <code>result</code>, <code>gender</code>, <code>grade</code>, <code>division</code>, <code>wind</code>, <code>place</code>, <code>of</code>, <code>round</code>, <code>implement</code>, <code>date</code> and <code>source</code>, in any order (<a id="hr-up-template" href="#" download="hand-results-template.csv">a blank file to start from</a>). The meeting&rsquo;s details below fill any cell left blank. Check first: every row is checked and nothing is saved while any row has an error. The help below says what each column takes.</p>
+          <p class="mem-help">Add a meeting&rsquo;s results from a CSV file, or paste the rows from a spreadsheet. The first row names the columns: <code>athlete</code>, <code>event</code>, <code>result</code>, <code>gender</code>, <code>grade</code>, <code>division</code>, <code>wind</code>, <code>place</code>, <code>of</code>, <code>round</code>, <code>implement</code>, <code>date</code> and <code>source</code>, in any order (<a id="hr-up-template" href="#" download="hand-results-template.csv">a blank file to start from</a>). The meeting&rsquo;s details below fill any cell left blank. <strong>Only include North Canterbury athletes, and athletes likely to join the club this season.</strong> Leave every other athlete&rsquo;s results out of the file. Check first: every row is checked and nothing is saved while any row has an error. The help below says what each column takes.</p>
           <details class="planner-help hr-up-help" id="hr-up-help">
             <summary>The upload file, column by column</summary>
             <div class="planner-help__body">
               <h3>The file</h3>
               <ul>
+                <li><strong>Only North Canterbury athletes, and athletes likely to join the club this season.</strong> Before uploading, delete every other athlete&rsquo;s rows from the meeting&rsquo;s results. The club keeps results only for its own athletes, not for children from other clubs or schools.</li>
                 <li><strong>One header row, then one result per row.</strong> The header names the columns, in any order and in any case (<code>Athlete</code> and <code>athlete</code> are the same). Leave out the columns you don&rsquo;t need.</li>
                 <li><strong>A CSV file</strong> (in a spreadsheet: Save as, then CSV UTF-8), <strong>or rows pasted</strong> straight from a spreadsheet, header first. Cells are separated by commas or tabs.</li>
                 <li><strong>At most 2,000 results and 1 MB</strong> at a time. Upload one meeting at a time.</li>
@@ -192,7 +193,7 @@
               <h3>Needed in every row</h3>
               <p>Each row needs these, from its own cell or from the form: <code>athlete</code>, <code>event</code>, <code>result</code>, <code>date</code>, <code>meeting</code>, <code>type</code> and <code>source</code>.</p>
               <ul>
-                <li><code>athlete</code> (or <code>name</code>): the athlete&rsquo;s name exactly as on their page or the members list. Examples: <code>Sophia McMaster</code>, <code>Griffin Beker</code>. If the name matches no page, or more than one, the row warns &ldquo;Won&rsquo;t reach a page&rdquo;: fix the spelling or give <code>athlete page</code>.</li>
+                <li><code>athlete</code> (or <code>name</code>): the athlete&rsquo;s name exactly as on their page or the members list. Examples: <code>Aroha Example</code>, <code>Tom Example</code>. If the name matches no page, or more than one, the row warns &ldquo;Won&rsquo;t reach a page&rdquo;: fix the spelling or give <code>athlete page</code>.</li>
                 <li><code>event</code>: an event name a result already uses. Examples: <code>60m</code>, <code>100m</code>, <code>200m</code>, <code>400m</code>, <code>800m</code>, <code>1500m</code>, <code>80m Hurdles</code>, <code>High Jump</code>, <code>Long Jump</code>, <code>Triple Jump</code>, <code>Shot Put</code>, <code>Discus</code>, <code>Javelin</code>, <code>Vortex</code>. <code>100</code> becomes <code>100m</code>; <code>LJ</code>, <code>HJ</code> and <code>TJ</code> become Long, High and Triple Jump; <code>Shot</code> becomes Shot Put; a round on the end (<code>100m - Final</code>) is taken off; <code>Pent 200</code> is the 200m in a pentathlon. A cross country, road or trail race&rsquo;s event is its distance, such as <code>2000m</code>. A name no result has used is an error, which suggests close ones (&ldquo;Did you mean Long Jump?&rdquo;).</li>
                 <li><code>result</code> (or <code>mark</code>, <code>time</code>, <code>distance</code>): a time, a distance, or a code.
                   <ul>
@@ -212,9 +213,17 @@
               <ul>
                 <li><code>gender</code> (or <code>sex</code>): <code>girls</code> or <code>boys</code>. <code>girl</code>, <code>boy</code>, <code>women</code>, <code>men</code>, <code>woman</code>, <code>man</code>, <code>female</code>, <code>male</code>, <code>F</code> and <code>M</code> are read as girls or boys too. Anything else is an error.</li>
                 <li><code>grade</code>: a children&rsquo;s grade, <code>7</code> to <code>14</code> (7 is the youngest). <code>Grade 12</code>, <code>Gr 12</code> and <code>G12</code> are read as 12. <strong>Leave it blank for anyone older</strong>: seniors and masters get their age group (Under 16 to Under 20, Senior, Masters) from their birth year on the members list. <code>U16</code> or <code>Senior</code> here is an error: put it in <code>division</code>.</li>
-                <li><code>division</code>: the age group or race the meeting printed, kept as published. Examples: <code>Under 12</code>, <code>Year 6</code>, <code>Senior Women</code>, <code>Men 35</code>. For cross country, road and trail it decides the athlete&rsquo;s grade; on the track it is only shown.</li>
-                <li><code>athlete page</code> (or <code>page</code>, <code>id</code>): the number at the end of the athlete&rsquo;s page address, when the name alone won&rsquo;t do (two athletes share it, or the meeting spelt it differently). Examples: <code>26803866</code>, <code>900000006</code>. Whole numbers only.</li>
-                <li><code>team</code>: the team or school the meeting entered them under, as published. <strong>Leave it blank for North Canterbury.</strong> Examples: <code>Woodend School</code>, <code>Canterbury</code>.</li>
+                <li><code>division</code>: the race or age group exactly as the meeting printed it, for a cross country, road or trail result. It is shown beside the result as published; it doesn&rsquo;t set the athlete&rsquo;s grade, which comes from <code>grade</code> or, for adults, their birth year. Leave it blank on the track. Any text is accepted, but keep to the forms already used so the same race reads the same way:
+                  <ul>
+                    <li>Children by age: <code>Under 10</code>, <code>Under 12</code>, <code>Under 14</code>, <code>Under 16</code>, <code>Under 18</code>, <code>Under 20</code>, with gender when printed: <code>Girls Under 12</code>, <code>Boys Under 14</code>, <code>Women Under 18</code>, <code>Men Under 18</code>. Mixed races: <code>Under 12 Mixed</code>, <code>U16 Mixed</code>.</li>
+                    <li>Children by school year: <code>Year 5</code> to <code>Year 9</code>.</li>
+                    <li>Juniors and seniors: <code>Junior</code>, <code>Junior Men</code>, <code>Senior</code>, <code>Senior Women</code>, <code>Senior Men</code>, <code>Open Women</code>, <code>Open Men</code>, <code>Women 20-34</code>.</li>
+                    <li>Masters: <code>Masters Women</code>, <code>Masters Men</code>, <code>Masters 35-49</code>, <code>Men Masters 50+</code>, or a five-year band such as <code>Men 35</code>, <code>Men 60</code>, <code>Women 40</code>, <code>M45</code>.</li>
+                    <li>Anything the meeting added, after a comma or in brackets: <code>Under 16, 2 x 1.5km</code>, <code>Senior Men (team disqualified)</code>, <code>Masters Women, non-championship team</code>.</li>
+                  </ul>
+                  Write <code>Under 18</code>, not <code>Under18</code> or <code>U18</code>, and <code>Senior Women</code> with capitals.</li>
+                <li><code>athlete page</code> (or <code>page</code>, <code>id</code>): only when the name alone won&rsquo;t do (two athletes share it, or the meeting spelt it differently). It takes the athlete&rsquo;s page number: their athletic.net athlete number, which AthleticLIVE results carry, or one from <code>900000001</code> up for an athlete given a page by hand. Examples: <code>26803866</code>, <code>900000006</code>. The athlete&rsquo;s page doesn&rsquo;t show this number yet, so for now leave this column out and fix the name if Check says it won&rsquo;t reach a page.</li>
+                <li><code>team</code>: the team or school the meeting entered them under, as published. <strong>Leave it blank for North Canterbury.</strong> Use it for a club member entered under their school, or an athlete likely to join, never for another club&rsquo;s athletes. Examples: <code>Woodend School</code>, <code>Canterbury</code>.</li>
                 <li><code>member</code>: <code>yes</code> (or <code>true</code>, <code>y</code>, <code>1</code>, <code>x</code>) for a club member entered under another team, such as their school, so they are matched to the members list. Leave it blank otherwise; <code>no</code> is the same as blank.</li>
               </ul>
 
@@ -237,14 +246,14 @@
               <h3>An example</h3>
               <p>With Meeting, Type, Date and Source filled in on the form:</p>
               <pre class="hr-up-sample">athlete,event,result,gender,grade,wind,place,of,round,implement,team
-Sophia McMaster,100m,13.42,girls,12,+1.4,3,8,final,,
-Griffin Beker,100m,16.61,boys,10,-0.3,1,6,heat,,
-Griffin Beker,Long Jump,3.85,boys,10,+0.8,4,12,,,
-Isla Edwards,Shot Put,7.12,girls,11,,2,9,,3kg,
+Aroha Example,100m,13.42,girls,12,+1.4,3,8,final,,
+Tom Example,100m,16.61,boys,10,-0.3,1,6,heat,,
+Tom Example,Long Jump,3.85,boys,10,+0.8,4,12,,,
+Mia Example,Shot Put,7.12,girls,11,,2,9,,3kg,
 Sam Example,Javelin,DNS,boys,13,,,,,,Woodend School</pre>
               <p>A senior&rsquo;s row leaves <code>grade</code> blank and may give a <code>division</code>:</p>
               <pre class="hr-up-sample">athlete,event,result,gender,division,place,of
-Jess Hendren,High Jump,1.70m,women,Senior Women,1,5</pre>
+Jo Example,High Jump,1.70m,women,Senior Women,1,5</pre>
 
               <h3>What Check warns about</h3>
               <ul>
