@@ -5912,6 +5912,7 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .hr-tick-cell input { width: 1.05rem; height: 1.05rem; cursor: pointer; }
 .hr-bulk { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin: 0 0 .8rem; padding: .8rem 1rem;
   background: var(--surface-tint); border-left: 4px solid var(--accent); border-radius: var(--radius-sm, 8px); }
+.hr-bulk[hidden] { display: none; }
 .hr-bulk .hr-ask { flex: 1 1 22rem; margin: 0; }
 .hr-bulk .records-field { margin: 0; }
 .hr-bulk select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--text); max-width: 100%; }
