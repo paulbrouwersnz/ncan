@@ -1341,8 +1341,22 @@
       d.record = r.id;
       d.saved = saved;
       $('rec-edit-head').textContent = 'Edit grade ' + r.grade + ' ' + r.gender + ', ' + r.event;
-      d.querySelector('.cal-form__meta').textContent = (r.mark || r.performance) +
-        (whoHolds(r) ? ' · ' + whoHolds(r) : '') + ' · ' + prettyDate(r.date) + (r.until ? ' · an earlier record' : '');
+      var meta = d.querySelector('.cal-form__meta');
+      meta.textContent = '';
+      var shown = r.mark || r.performance || '';
+      // the result links to its evidence, as it does in the table
+      if (r.url) {
+        var ev = el('a', null, shown);
+        ev.href = r.url;
+        ev.target = '_blank';
+        ev.rel = 'noopener';
+        ev.title = 'The evidence (opens in a new tab)';
+        meta.appendChild(ev);
+      } else {
+        meta.appendChild(doc.createTextNode(shown));
+      }
+      meta.appendChild(doc.createTextNode((whoHolds(r) ? ' · ' + whoHolds(r) : '') + ' · ' +
+        prettyDate(r.date) + (r.until ? ' · an earlier record' : '')));
       var body = d.querySelector('.rec-edit-body');
       var keep = body.scrollTop;
       body.textContent = '';
