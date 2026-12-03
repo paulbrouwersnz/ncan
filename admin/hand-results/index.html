@@ -106,11 +106,16 @@
 
     <section class="section hr-section" id="hand-results" aria-labelledby="page-heading" hidden>
       <div class="wrap">
+        <div class="hr-apply" id="hr-apply" hidden>
+          <p class="hr-apply__words" id="hr-apply-words" role="status"></p>
+          <p class="hr-apply__go"><button type="button" class="btn btn--sm" id="hr-apply-go">Apply now</button></p>
+        </div>
         <p class="mem-help" id="hr-help">Coaches and the committee read the results here; club administrators change them.</p>
         <div class="hr-tabs" role="tablist" aria-label="Views">
           <button type="button" role="tab" class="hr-tab" id="hr-tab-results" aria-controls="hr-results" aria-selected="true">Results</button>
           <button type="button" role="tab" class="hr-tab" id="hr-tab-meetings" aria-controls="hr-meetings" aria-selected="false">Meetings<span class="rec-badge rec-badge--head hr-tab__n" id="hr-tab-meetings-n" aria-label="meetings"></span></button>
           <button type="button" role="tab" class="hr-tab" id="hr-tab-changes" aria-controls="hr-changes" aria-selected="false">Changes</button>
+          <button type="button" role="tab" class="hr-tab" id="hr-tab-upload" aria-controls="hr-upload" aria-selected="false" hidden>Upload</button>
         </div>
 
         <div id="hr-results" role="tabpanel" aria-labelledby="hr-tab-results">
@@ -167,6 +172,30 @@
           </div>
           <p class="hr-summary" id="hr-m-summary" role="status"></p>
           <div class="table-wrap hr-table" id="hr-meeting-out"></div>
+        </div>
+
+        <div id="hr-upload" role="tabpanel" aria-labelledby="hr-tab-upload" hidden>
+          <p class="mem-help">Add a meeting&rsquo;s results from a CSV file, or paste the rows from a spreadsheet. The first row names the columns: <code>athlete</code>, <code>event</code>, <code>result</code>, <code>gender</code>, <code>grade</code>, <code>division</code>, <code>wind</code>, <code>place</code>, <code>of</code>, <code>round</code>, <code>implement</code>, <code>date</code> and <code>source</code>, in any order (<a id="hr-up-template" href="#" download="hand-results-template.csv">a blank file to start from</a>). The meeting&rsquo;s details below fill any cell left blank. Check first: every row is checked and nothing is saved while any row has an error.</p>
+          <form class="hr-filters hr-up-form" id="hr-up-form" novalidate autocomplete="off">
+            <p class="records-field records-field--grow"><label for="hr-up-meeting">Meeting</label>
+              <input type="text" id="hr-up-meeting" list="hr-meeting-list" placeholder="South Island Colgate Games 2023"></p>
+            <p class="records-field"><label for="hr-up-type">Type</label>
+              <select id="hr-up-type"><option value="">Choose</option></select></p>
+            <p class="records-field"><label for="hr-up-date">Date</label>
+              <input type="date" id="hr-up-date"></p>
+            <p class="records-field"><label for="hr-up-oos">Cross country, road or trail</label>
+              <select id="hr-up-oos"><option value="">No: track and field</option><option>Cross country</option><option>Road</option><option>Trail</option></select></p>
+            <p class="records-field records-field--grow"><label for="hr-up-source">Source (web address of the results)</label>
+              <input type="url" id="hr-up-source" placeholder="https://"></p>
+            <p class="records-field records-field--grow"><label for="hr-up-file">CSV file</label>
+              <input type="file" id="hr-up-file" accept=".csv,.tsv,.txt,text/csv,text/plain"></p>
+            <p class="records-field records-field--grow hr-up-paste"><label for="hr-up-text">Or paste the rows, header first</label>
+              <textarea id="hr-up-text" rows="6" spellcheck="false"></textarea></p>
+            <p class="hr-acts"><button type="button" class="btn btn--sm" id="hr-up-check">Check</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="hr-up-clear">Clear</button></p>
+          </form>
+          <p class="hr-summary" id="hr-up-summary" role="status"></p>
+          <div id="hr-up-out"></div>
         </div>
 
         <div id="hr-changes" role="tabpanel" aria-labelledby="hr-tab-changes" hidden>
