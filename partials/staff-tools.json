@@ -29,6 +29,8 @@
      "blurb": "Check and confirm club champs results before they count in the standings."},
     {"title": "Club records", "href": "/admin/records/", "lowest": "coach", "group": "Results and meetings", "count": "records",
      "blurb": "New children’s club records from the results, and claims for older ones and relays, for the committee to ratify."},
+    {"title": "Hand-entered results", "href": "/admin/hand-results/", "lowest": "coach", "group": "Results and meetings", "count": "hand",
+     "blurb": "Results typed in from meetings AthleticLIVE doesn’t cover: find and check their problems, add notes, and fix them."},
     {"title": "Training plans", "href": "/junior-athletics/#training", "lowest": "coach", "group": "Coaching",
      "blurb": "Write, schedule and release the junior training plans, or start from the latest one."},
     {"title": "Resources", "href": "/resources/", "lowest": "coach", "group": "Coaching",
