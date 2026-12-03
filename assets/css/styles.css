@@ -4939,6 +4939,20 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-book-table tr.is-editable { cursor: default; }
 .rec-book-table tr.is-editable:hover > td { background: var(--surface-tint); }
 .rec-book-table tr.is-editable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the row just saved in the edit dialog pulses three times (records-admin.js editRedraw) */
+.rec-book-table tr.is-saved > td { animation: rec-saved-pulse 1.1s ease-in-out 3; }
+@keyframes rec-saved-pulse {
+  /* from and back to the row's own shade (a yellow 'proposals waiting' row stays yellow) */
+  45% { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); }
+}
+@media (max-width: 700px) {
+  .rec-book-table table.schedule tbody > tr.is-saved { animation: rec-saved-pulse 1.1s ease-in-out 3; }
+  .rec-book-table table.schedule tbody > tr.is-saved > td { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-book-table tr.is-saved > td, .rec-book-table table.schedule tbody > tr.is-saved { animation: none; }
+  .rec-book-table tr.is-saved > td { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+}
 .rec-same p { margin: 0 0 .5rem; }
 .btn--danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn--danger:disabled { opacity: .45; cursor: not-allowed; }
