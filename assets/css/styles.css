@@ -5954,3 +5954,6 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .ath-hand-edit svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; }
 .ath-hand-edit:hover, .ath-hand-edit:focus-visible { color: var(--link); background: var(--surface-tint); }
+
+/* Hand-entered results: "Set by the type." under Where it was run */
+.hr-where-note { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-soft); }

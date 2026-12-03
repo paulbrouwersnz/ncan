@@ -487,7 +487,7 @@
   // [field, words, how it's typed: text | number | date | select list]
   var EDITABLE = [
     ['athlete', 'Athlete', 'text'], ['date', 'Date', 'date'], ['meeting', 'Meeting', 'text'],
-    ['type', 'Meeting type', TYPES], ['oos', 'Cross country, road or trail', ['', 'Cross country', 'Road', 'Trail']],
+    ['type', 'Meeting type', TYPES], ['oos', 'Where it was run', ['', 'Cross country', 'Road', 'Trail']],
     ['event', 'Event', 'text'], ['mark', 'Result', 'text'], ['wind', 'Wind (m/s)', 'number'],
     ['place', 'Place', 'number'], ['of', 'Of', 'number'], ['grade', 'Grade', ['', '7', '8', '9', '10', '11', '12', '13', '14']],
     ['gender', 'Girls or boys', ['', 'girls', 'boys']], ['division', 'Division', 'text'], ['team', 'Team', 'text'],
@@ -696,6 +696,33 @@
 
   // The fields to send: changed ones only for an edit (an emptied one is taken off),
   // the filled ones for a new result. Numbers go as numbers.
+  // Where it was run follows a cross country, road or trail type: a meeting of that type
+  // can only have been run there. Any other type (a Championships, say) leaves it open.
+  var OFF_TRACK = { 'Cross country': true, 'Road': true, 'Trail': true };
+  function lockWhere(typeBox, whereBox) {
+    var note = el('span', 'hr-where-note', ' (set by the type)');
+    note.hidden = true;
+    var lab = whereBox.parentNode.querySelector('label');
+    (lab || whereBox.parentNode).appendChild(note);
+    function set(v) {
+      if (whereBox.value === v) { return; }
+      whereBox.value = v;
+      whereBox.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function sync() {
+      var t = typeBox.value;
+      var locked = !!OFF_TRACK[t];
+      if (locked) { set(t); }
+      // the type set it and now doesn't: back to Track, to choose again
+      else if (whereBox.disabled) { set(''); }
+      whereBox.disabled = locked;
+      note.hidden = !locked;
+    }
+    typeBox.addEventListener('change', sync);
+    sync();
+    return sync;
+  }
+
   function changedFields(x, form, isNew) {
     var out = {};
     EDITABLE.forEach(function (f) {
@@ -728,7 +755,7 @@
         if (v && opts.indexOf(v) === -1) { opts.push(v); }        // keep what's stored, even if unusual
         if (opts[0] !== '') { opts.unshift(''); }
         opts.forEach(function (o) {
-          var op = el('option', null, o || '—');
+          var op = el('option', null, o || (f[0] === 'oos' ? 'Track' : '—'));
           op.value = o;
           box.appendChild(op);
         });
@@ -745,6 +772,7 @@
       grid.appendChild(p);
     });
     form.appendChild(grid);
+    lockWhere(form.querySelector('[name="type"]'), form.querySelector('[name="oos"]'));
     form.appendChild(el('p', 'mem-help', isNew
       ? 'Athlete, date, meeting, meeting type, event, result and source are needed. The result is checked before it’s saved.'
       : 'Clear a box to take that field off. The result is checked again before it’s saved.'));
@@ -1173,7 +1201,7 @@
     var sel = $('hr-up-type');
     TYPES.forEach(function (t) { var o = el('option', null, t); o.value = t; sel.appendChild(o); });
     $('hr-up-template').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(TEMPLATE);
-    $('hr-up-oos').addEventListener('change', function () { if ($('hr-up-oos').value) { sel.value = $('hr-up-oos').value; } });
+    lockWhere(sel, $('hr-up-oos'));
     UP_BOXES.forEach(function (id) {
       $(id).addEventListener('input', upStale);
       $(id).addEventListener('change', upStale);
@@ -1181,6 +1209,7 @@
     $('hr-up-check').addEventListener('click', upCheck);
     $('hr-up-clear').addEventListener('click', function () {
       $('hr-up-form').reset();
+      $('hr-up-type').dispatchEvent(new Event('change'));   // unlock Where it was run again
       upReport = null;
       $('hr-up-out').textContent = '';
       $('hr-up-summary').textContent = '';
@@ -1294,6 +1323,7 @@
                                             warnings_seen: !!rep.warnings }).then(function (got) {
         upReport = null;
         $('hr-up-form').reset();
+        $('hr-up-type').dispatchEvent(new Event('change'));   // unlock Where it was run again
         out.textContent = '';
         $('hr-up-summary').textContent = 'Added ' + plural(got.results, 'result') + ', as one change: undo it under ' +
           'Changes if that was a mistake. Press Apply now to bring them onto the athlete pages.';
