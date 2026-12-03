@@ -380,3 +380,84 @@ test('me() remembers whether someone is signed in, for the header link', async (
   assert.equal(await N.me(), null);
   assert.equal('ncan-signed-in' in store, false);
 });
+
+// ------------------------------------------------------------ waiting to be approved from the link
+
+// setUp, with a hand-run clock for the checks every 3 seconds
+function setUpWaiting(replies) {
+  const timers = [];
+  const p = setUp(replies);
+  p.sandbox.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  p.sandbox.clearTimeout = (id) => { if (timers[id - 1]) { timers[id - 1].fn = null; } };
+  p.tick = async () => {
+    const due = timers.splice(0).filter((t) => t.fn);
+    due.forEach((t) => t.fn());
+    await settle();
+    await settle();
+    return due.length;
+  };
+  p.timers = timers;
+  return p;
+}
+const WAITING = { status: 202, body: { message: 'If that address is one the club has, a sign-in code and link are on their way.', wait: 'w-secret', minutes: 30 } };
+
+test('the box waits to be approved from the link, and signs in when it is', async () => {
+  const p = setUpWaiting([WAITING, { status: 202, body: { waiting: true } },
+    { status: 200, body: { ok: true, next: 'https://ncan.nz/athletes/' } }]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  assert.match(p.status.textContent, /link can sign in this one instead/);
+  assert.equal(p.timers[0].ms, 3000);
+  await p.tick();
+  assert.match(p.urls[1], /\/auth\/wait$/);
+  assert.deepEqual(p.requests[1], { wait: 'w-secret' });
+  assert.equal(p.sandbox.location.href, 'https://ncan.nz/admin/', 'still waiting');
+  await p.tick();
+  assert.equal(p.sandbox.location.href, 'https://ncan.nz/athletes/');
+  assert.match(p.status.textContent, /Approved from your email/);
+  assert.equal(await p.tick(), 0, 'no more checks once signed in');
+});
+
+test('the code signing in stops the waiting', async () => {
+  const p = setUpWaiting([WAITING, { status: 200, body: { ok: true, next: 'https://ncan.nz/athletes/' } }]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.type('123456');
+  await settle();
+  assert.match(p.urls[1], /\/auth\/verify-code$/);
+  assert.equal(await p.tick(), 0);
+  assert.equal(p.urls.length, 2);
+});
+
+test('changing the address stops the waiting', async () => {
+  const p = setUpWaiting([WAITING]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.input.value = 'paul@brouwers.nz';
+  p.input.fire('input');
+  assert.equal(await p.tick(), 0);
+  assert.equal(p.urls.length, 1);
+});
+
+test('the waiting stops when the link would have run out', async () => {
+  const p = setUpWaiting([Object.assign({}, WAITING, { body: Object.assign({}, WAITING.body, { minutes: 1e-6 }) })]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  await new Promise((r) => setTimeout(r, 5));
+  await p.tick();
+  assert.equal(p.urls.length, 1, 'no check after the time is up');
+  assert.equal(await p.tick(), 0);
+});
+
+test('without a waiting secret there is no waiting, and no mention of it', async () => {
+  const p = setUpWaiting([SENT]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  assert.doesNotMatch(p.status.textContent, /another device/);
+  assert.equal(p.timers.length, 0);
+});
