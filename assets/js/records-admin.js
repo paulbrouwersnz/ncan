@@ -1100,16 +1100,26 @@
       return bar;
     }
 
+    // a filter box's count beside it; with none to show, the box is unticked and hidden
+    function filterCount(id, n) {
+      var box = $(id), count = $(id + '-n');
+      if (count) { count.textContent = ' (' + n + ')'; }
+      if (!n) { box.checked = false; }
+      box.closest('p').hidden = !n;
+    }
+
     function drawBook() {
       var wrap = $('rec-book-list');
       wrap.textContent = '';
       var q = $('rec-book-find').value.trim().toLowerCase();
-      var waiting = waitingBy(), onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked, onlyNoWind = $('rec-book-nowind').checked, onlyNoEv = $('rec-book-noev').checked;
+      var waiting = waitingBy();
+      // each filter box shows how many it would show, and is hidden (and unticked) when that's none
+      filterCount('rec-book-waiting', Object.keys(waiting).length);
+      filterCount('rec-book-windy', book.filter(windAssisted).length);
+      filterCount('rec-book-nowind', book.filter(function (r) { return windMissing(data.events, r); }).length);
+      filterCount('rec-book-noev', book.filter(function (r) { return !r.url; }).length);
+      var onlyWaiting = $('rec-book-waiting').checked, onlyWindy = $('rec-book-windy').checked, onlyNoWind = $('rec-book-nowind').checked, onlyNoEv = $('rec-book-noev').checked;
       var onlyUnlinked = canEdit() && $('rec-book-unlinked').checked, unlinked = onlyUnlinked ? unlinkedRecords() : {};
-      var noWindN = $('rec-book-nowind-n');
-      if (noWindN) { noWindN.textContent = ' (' + book.filter(function (r) { return windMissing(data.events, r); }).length + ')'; }
-      var noEvN = $('rec-book-noev-n');
-      if (noEvN) { noEvN.textContent = ' (' + book.filter(function (r) { return !r.url; }).length + ')'; }
       var have = {};
       book.forEach(function (r) { have[keyOf(r)] = true; });
       var rows = book.slice();
@@ -2292,8 +2302,9 @@
     }
     // a record that could be linked to its collected result and isn't (current records only)
     function linkCount() {
-      var n = $('rec-book-unlinked-n');
-      if (n) { n.textContent = ' (' + Object.keys(unlinkedRecords()).length + ')'; }
+      var was = $('rec-book-unlinked').checked;
+      filterCount('rec-book-unlinked', canEdit() ? Object.keys(unlinkedRecords()).length : 0);
+      if (was && !$('rec-book-unlinked').checked) { drawBook(); }
     }
     function linkFor(r, i) {
       var x = links && (links.holders || []).filter(function (y) { return y.record === r.id && y.holder === i; })[0];
@@ -2469,7 +2480,6 @@
       $('rec-book-windy').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-nowind').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-noev').addEventListener('change', function () { bookPage = 0; drawBook(); });
-      $('rec-book-unlinked-wrap').hidden = !canEdit();
       $('rec-book-unlinked').addEventListener('change', function () { bookPage = 0; drawBook(); });
       var per = $('rec-book-per');
       try {
