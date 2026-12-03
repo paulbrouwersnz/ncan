@@ -5932,3 +5932,25 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
   border-radius: 0 8px 8px 0; margin: 0 0 1rem; }
 .hr-meeting-edit { padding: .8rem 0; }
 .hr-meeting-edit-row > td { background: var(--surface-tint); }
+
+/* Hand-entered results, step 7: Apply now, the upload and its report, and the athlete
+   page's pencil on a hand-entered result (administrators only) */
+.hr-apply { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+  margin: 0 0 1rem; padding: .7rem 1rem; background: var(--surface-tint); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); }
+.hr-apply[hidden] { display: none; }
+.hr-apply__words { margin: 0; flex: 1 1 18rem; }
+.hr-apply__words.is-busy::before { margin-right: .5rem; }
+.hr-apply__go { margin: 0; }
+.hr-up-form textarea { width: 100%; font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: .85rem; }
+.hr-up-paste { flex-basis: 100%; }
+#hr-up-summary.is-busy::before { margin-right: .5rem; }
+.hr-up-probs { margin: 0; padding: 0; list-style: none; }
+.hr-up-probs li + li { margin-top: .25rem; }
+.hr-up-rows td { vertical-align: top; }
+.ath-hand-edit { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+  border-radius: 50%; color: var(--text-soft); }
+.ath-hand-edit svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+.ath-hand-edit:hover, .ath-hand-edit:focus-visible { color: var(--link); background: var(--surface-tint); }

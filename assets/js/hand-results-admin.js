@@ -14,6 +14,10 @@
     POST /v1/hand-results/{rid}         ... edit or delete one (with the version read)
     POST /v1/hand-results/meeting       ... rename, re-date, re-type, re-source, check or delete a meeting
     POST /v1/hand-results/undo          ... undo a change
+    POST /v1/hand-results/import        ... upload a meeting's results (checked first, nothing
+                                            saved while any row has an error)
+    GET|POST /v1/hand-results/apply     ... Apply now: a collect, so changes reach athlete pages
+    POST /v1/records/evidence/upload    ... a PDF of a source that blocks downloads
 */
 (function () {
   'use strict';
@@ -551,6 +555,41 @@
         if (p.resolved) {
           li.appendChild(el('span', 'hr-resolved', 'Resolved by ' + p.resolved.by + ', ' + prettyWhen(p.resolved.at) +
                                                      ': “' + p.resolved.why + '”'));
+        }
+        if (isAdmin && p.kind === 'source' && !p.resolved && x.source) {
+          // a page that blocks downloads: the administrator's own PDF of it, as the club's copy
+          var pick = el('input');
+          pick.type = 'file';
+          pick.accept = 'application/pdf,image/png,image/jpeg,image/webp';
+          pick.hidden = true;
+          var upStatus = el('span', 'access-status');
+          upStatus.setAttribute('role', 'status');
+          var ub = button('Upload a PDF of the source…', function () { pick.click(); }, 'btn btn--ghost btn--sm hr-resolve');
+          pick.addEventListener('change', function () {
+            var f = pick.files && pick.files[0];
+            if (!f) { return; }
+            ub.disabled = true;
+            upStatus.textContent = 'Uploading…';
+            upStatus.classList.add('is-busy');
+            NCAN.sendFile('/records/evidence/upload?url=' + encodeURIComponent(x.source) + '&name=' +
+                          encodeURIComponent(f.name), f).then(function (res) {
+              upStatus.classList.remove('is-busy');
+              if (res.status >= 400) {
+                ub.disabled = false;
+                upStatus.textContent = (res.body && res.body.error) || 'Sorry, that could not be uploaded.';
+                return;
+              }
+              openOne(x.rid, false, 'The PDF is kept as the club’s copy of ' + x.source + ', for every result from it.');
+              refreshAll();
+            }, function (e) {
+              ub.disabled = false;
+              upStatus.classList.remove('is-busy');
+              upStatus.textContent = (e && e.message) || 'Sorry, that could not be uploaded.';
+            });
+          });
+          li.appendChild(ub);
+          li.appendChild(pick);
+          li.appendChild(upStatus);
         }
         if (isAdmin && p.level === 'warning') {
           var box = el('div');
@@ -1107,6 +1146,203 @@
     }, function () { $('hr-meeting-out').textContent = 'Sorry, the meetings could not be loaded.'; });
   }
 
+  /* Upload: a meeting's results from a CSV file, or rows pasted from a spreadsheet ---- */
+  // The import's columns (ncan/hand_import.py), for a blank file to start from.
+  var TEMPLATE = 'athlete,event,result,gender,grade,division,wind,place,of,round,implement,date,source\r\n';
+  var upText = '';          // what was checked: the file's text or the rows pasted
+  var upReport = null;
+  var UP_BOXES = ['hr-up-file', 'hr-up-text', 'hr-up-meeting', 'hr-up-type', 'hr-up-date', 'hr-up-source', 'hr-up-oos'];
+
+  function upMeeting() {
+    return { meeting: $('hr-up-meeting').value.trim(), type: $('hr-up-type').value, date: $('hr-up-date').value,
+             source: $('hr-up-source').value.trim(), oos: $('hr-up-oos').value };
+  }
+  function upRead() {
+    var f = $('hr-up-file').files && $('hr-up-file').files[0];
+    if (f) { return f.text(); }
+    return Promise.resolve($('hr-up-text').value);
+  }
+  // Anything changed after a check: it must be checked again before it's added.
+  function upStale() {
+    if (!upReport) { return; }
+    upReport = null;
+    $('hr-up-out').textContent = '';
+    $('hr-up-summary').textContent = 'Changed since the check: check it again.';
+  }
+  function setUpUpload() {
+    var sel = $('hr-up-type');
+    TYPES.forEach(function (t) { var o = el('option', null, t); o.value = t; sel.appendChild(o); });
+    $('hr-up-template').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(TEMPLATE);
+    $('hr-up-oos').addEventListener('change', function () { if ($('hr-up-oos').value) { sel.value = $('hr-up-oos').value; } });
+    UP_BOXES.forEach(function (id) {
+      $(id).addEventListener('input', upStale);
+      $(id).addEventListener('change', upStale);
+    });
+    $('hr-up-check').addEventListener('click', upCheck);
+    $('hr-up-clear').addEventListener('click', function () {
+      $('hr-up-form').reset();
+      upReport = null;
+      $('hr-up-out').textContent = '';
+      $('hr-up-summary').textContent = '';
+    });
+  }
+  function upCheck() {
+    var btn = $('hr-up-check');
+    btn.disabled = true;
+    upReport = null;
+    $('hr-up-out').textContent = '';
+    $('hr-up-summary').textContent = 'Checking every row…';
+    $('hr-up-summary').classList.add('is-busy');
+    upRead().then(function (text) {
+      upText = text;
+      return send('/hand-results/import', { text: text, meeting: upMeeting(), check: true });
+    }).then(function (rep) {
+      btn.disabled = false;
+      $('hr-up-summary').classList.remove('is-busy');
+      upReport = rep;
+      drawReport(rep, true);
+    }, function (e) {
+      btn.disabled = false;
+      $('hr-up-summary').classList.remove('is-busy');
+      $('hr-up-summary').textContent = (e && e.message) || 'Sorry, that could not be checked.';
+    });
+  }
+  function plural(n, one) { return count(n) + ' ' + one + (n === 1 ? '' : 's'); }
+  function drawReport(rep, onlyProblems) {
+    var out = $('hr-up-out');
+    out.textContent = '';
+    var n = rep.results || 0;
+    $('hr-up-summary').textContent = plural(n, 'result') + ': ' + (rep.errors
+      ? plural(rep.errors, 'error') + ' to fix in the file. Nothing is saved while there are any.'
+      : rep.warnings ? 'no errors, and ' + plural(rep.warnings, 'warning') + ' to look at.' : 'no problems found.');
+    if ((rep.file || []).length) {
+      out.appendChild(el('h3', null, 'Problems with the file'));
+      var fl = el('ul', 'hr-one-probs');
+      rep.file.forEach(function (t) { fl.appendChild(el('li', 'hr-prob--error', t)); });
+      out.appendChild(fl);
+    }
+    var srcs = rep.sources || [];
+    var missing = srcs.filter(function (s) { return !s.copy; }).length;
+    if (missing) {
+      out.appendChild(el('p', 'mem-help', (srcs.length === 1 ? 'Its source has' : missing + ' of its ' + srcs.length +
+        ' sources have') + ' no club copy yet: the club keeps a copy when the results are added. A website that blocks ' +
+        'downloads (Athletic.net, SportSplits) needs a PDF of the page uploaded: open a result and use “Upload a PDF of the source”.'));
+    }
+    var rows = rep.rows || [];
+    var withProblems = rows.filter(function (row) { return (row.problems || []).length; }).length;
+    if (rows.length) {
+      if (withProblems && withProblems < rows.length) {
+        var lab = el('label', 'hr-tick');
+        var only = el('input');
+        only.type = 'checkbox';
+        only.checked = onlyProblems;
+        only.addEventListener('change', function () { drawReport(rep, only.checked); });
+        lab.appendChild(only);
+        lab.appendChild(document.createTextNode(' Only the ' + plural(withProblems, 'row') + ' with problems'));
+        var p = el('p', 'rec-show__all');
+        p.appendChild(lab);
+        out.appendChild(p);
+      }
+      var wrap = el('div', 'table-wrap hr-table');
+      var table = el('table', 'schedule hr-results hr-up-rows');
+      var head = el('tr');
+      ['Line', 'Athlete', 'Event', 'Result', 'Date', 'Lands on', 'Problems'].forEach(function (w) {
+        var th = el('th', null, w);
+        th.scope = 'col';
+        head.appendChild(th);
+      });
+      var thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = el('tbody');
+      rows.forEach(function (row) {
+        var probs = row.problems || [];
+        if (onlyProblems && withProblems && !probs.length) { return; }
+        var x = row.result || {};
+        var tr = el('tr');
+        if (probs.some(function (p) { return p.level === 'error'; })) { tr.className = 'hr-row--error'; }
+        else if (probs.length) { tr.className = 'hr-row--warning'; }
+        var lands = row.name ? row.name : row.page ? 'Page ' + row.page : 'No page';
+        [String(row.line), x.athlete || '', (x.event || '') + (x.round ? ' (' + x.round + ')' : ''),
+         (x.mark || '') + (x.wind ? ' ' + windWords(x.wind) : ''), prettyDate(x.date), lands].forEach(function (v, i) {
+          var td = el('td', null, v);
+          td.setAttribute('data-label', ['Line', 'Athlete', 'Event', 'Result', 'Date', 'Lands on'][i]);
+          tr.appendChild(td);
+        });
+        var pc = el('td');
+        pc.setAttribute('data-label', 'Problems');
+        if (probs.length) {
+          var ul = el('ul', 'hr-one-probs hr-up-probs');
+          probs.forEach(function (p) {
+            var li = el('li', 'hr-prob--' + p.level);
+            li.appendChild(el('strong', null, kindWords(p.kind) + (p.level === 'error' ? ' (error)' : '') + ': '));
+            li.appendChild(document.createTextNode(p.text));
+            ul.appendChild(li);
+          });
+          pc.appendChild(ul);
+        } else { pc.textContent = '–'; }
+        tr.appendChild(pc);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      out.appendChild(wrap);
+    }
+    if (rep.errors || !n) { return; }
+    var ask = askWhy('Add the ' + plural(n, 'result'), function (why) {
+      return send('/hand-results/import', { text: upText, meeting: upMeeting(), why: why,
+                                            warnings_seen: !!rep.warnings }).then(function (got) {
+        upReport = null;
+        $('hr-up-form').reset();
+        out.textContent = '';
+        $('hr-up-summary').textContent = 'Added ' + plural(got.results, 'result') + ', as one change: undo it under ' +
+          'Changes if that was a mistake. Press Apply now to bring them onto the athlete pages.';
+        refreshAll();
+        applyState();
+      });
+    }, { prompt: 'Why (kept in the change log), for example “Colgate Games 2023, from the published results”',
+         tick: rep.warnings ? 'I’ve looked at the warnings: add them anyway' : null });
+    out.appendChild(ask);
+  }
+
+  /* Apply now: a collect, so the changes reach the athlete pages ------------------ */
+  var applyTimer;
+  function applyWords(st) {
+    var c = (st && st.collect) || {};
+    if (st && st.running) {
+      return 'Bringing the changes onto the athlete pages' + (c.started ? ' (started ' + prettyWhen(c.started) + ')' : '') +
+        '. This takes a few minutes.';
+    }
+    if (c.state === 'failed') {
+      return 'The last update of the athlete pages stopped' + (c.finished ? ' (' + prettyWhen(c.finished) + ')' : '') +
+        (c.message ? ': ' + c.message : '') + '.';
+    }
+    if (c.finished) { return 'Athlete pages last updated ' + prettyWhen(c.finished) + '. Changes since then show after Apply now.'; }
+    return 'Changes show on the athlete pages after Apply now.';
+  }
+  function drawApply(st) {
+    var running = !!(st && st.running);
+    $('hr-apply').hidden = false;
+    $('hr-apply-words').textContent = applyWords(st);
+    $('hr-apply-words').classList.toggle('is-busy', running);
+    $('hr-apply-go').disabled = running;
+    $('hr-apply-go').textContent = running ? 'Applying…' : 'Apply now';
+    clearTimeout(applyTimer);
+    if (running) { applyTimer = setTimeout(applyState, 5000); }
+  }
+  function applyState() {
+    if (!isAdmin) { return Promise.resolve(); }
+    return NCAN.get('/hand-results/apply').then(drawApply, function () { /* the line stays as it was */ });
+  }
+  function applyNow() {
+    $('hr-apply-go').disabled = true;
+    send('/hand-results/apply', {}).then(drawApply, function (e) {
+      if (e && e.status === 409 && e.body && e.body.collect) { drawApply(e.body); return; }
+      $('hr-apply-words').textContent = (e && e.message) || 'Sorry, that could not be started.';
+      $('hr-apply-go').disabled = false;
+    });
+  }
+
   /* Tabs ------------------------------------------------------------------------- */
   var TABS = ['results', 'meetings', 'changes'];
   function showTab(name) {
@@ -1159,9 +1395,15 @@
     isAdmin = NCAN.atLeast(who, 'admin');
     if (isAdmin) {
       $('hr-help').textContent = 'Double-click a result, or select it and press Enter, to edit it. Every change asks why, ' +
-        'is checked before it’s saved, and can be undone under Changes. Changes reach the athlete pages after the next collect.';
+        'is checked before it’s saved, and can be undone under Changes. Changes reach the athlete pages when you press ' +
+        'Apply now (or at the next collect).';
       $('hr-add').hidden = false;
       $('hr-add').addEventListener('click', addResult);
+      TABS.push('upload');
+      $('hr-tab-upload').hidden = false;
+      setUpUpload();
+      $('hr-apply-go').addEventListener('click', applyNow);
+      applyState();
     }
     setUpTabs();
     setUpFilters();
@@ -1169,6 +1411,9 @@
     Promise.all([loadMeetings(), loadResults()]).then(function () {
       $('admin-status').hidden = true;
       $('hand-results').hidden = false;
+      // from an athlete's page: /admin/hand-results/?edit=h00042 opens that result
+      var asked = /[?&](edit|rid)=(h\d{5,7})\b/.exec(window.location.search);
+      if (asked) { openOne(asked[2], asked[1] === 'edit' && isAdmin); }
     });
   });
 }());

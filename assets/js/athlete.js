@@ -2476,6 +2476,19 @@
     out.appendChild(wrap);
   }
 
+  // A result typed in by hand carries its id (`hand`) only for a club administrator (the
+  // API takes it off for anyone else): a pencil opens it on the hand-entered results page.
+  function handPencil(r) {
+    if (!r.hand) { return null; }
+    var a = text('a', 'ath-hand-edit');
+    a.href = '/admin/hand-results/?edit=' + encodeURIComponent(r.hand);
+    a.title = 'Edit this hand-entered result';
+    a.setAttribute('aria-label', 'Edit this hand-entered result (' + r.hand + ')');
+    a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/>' +
+      '<path d="M13 7l4 4"/></svg>';
+    return a;
+  }
+
   function row(r, pbs, sbs) {
       var tr = document.createElement('tr');
       // dd/mm/yyyy in the table; the full date is kept for screen readers and on hover
@@ -2513,6 +2526,8 @@
           // the mark on the left, its share icon on the right
           var ml = text('div', 'ath-markline');
           ml.appendChild(a);
+          var pen = handPencil(r);
+          if (pen) { ml.appendChild(pen); }
           if (cardable(r)) { ml.appendChild(cardButton(r, cardKind(r, pbs, sbs))); }
           td.appendChild(ml);
           if (pbs[pbKey(r)] === r) { td.appendChild(text('span', 'champs-tag champs-tag--next ath-badge', 'Personal best')); }
@@ -2605,6 +2620,8 @@
               keep.appendChild(oosCardButton(r, leg ? r.oos + ' relay' + (/\d+m$/.test(r.event) ? ' ' + inKm(r.event.match(/(\d+m)$/)[1]) : '') : r.oos + ' ' + race));
               td.appendChild(keep);
             } else { td.appendChild(a); }
+            var hp = handPencil(r);
+            if (hp) { td.appendChild(hp); }
             if (leg && leg.team_mark) { td.appendChild(text('span', 'ath-combined', 'Team ' + leg.team_mark)); }
           }
           tr.appendChild(td);
