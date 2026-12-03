@@ -4139,6 +4139,9 @@ p.plan__coach { margin: .5rem 0 1rem; }
 .planner-help__body h3 { margin: 1rem 0 .3rem; font-size: 1rem; color: var(--heading); }
 .planner-help__body ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
 .planner-help__body li + li { margin-top: .3rem; }
+.planner-help__body ul ul { margin-top: .3rem; list-style: circle; }
+.hr-up-help { margin: 0 0 1rem; }
+.hr-up-sample { margin: .3rem 0 .6rem; padding: .6rem .8rem; overflow-x: auto; background: var(--surface-tint); border-radius: 6px; font-size: .85rem; line-height: 1.45; }
 @media print { .planner-help { display: none !important; } }
 
 /* phones: each time slot's groups under its time */
