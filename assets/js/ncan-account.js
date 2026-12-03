@@ -575,6 +575,7 @@
     input.addEventListener('input', function () {
       if (sent !== null && input.value.trim() !== sent) {
         sent = null;
+        stopWait();
         button.disabled = false;
         said.textContent = '';
         codeForm.hidden = true;                 // a code is for the address it was sent to
@@ -588,6 +589,43 @@
       var here = String(location.href).split('#')[0];
       location.href = to;
       if (String(to).split('#')[0] === here && location.reload) { location.reload(); }
+    }
+
+    // Waiting to be approved: the email's link, opened on another device (a phone,
+    // say), can sign this browser in instead ("Sign in the device that asked").
+    // Checks every 3 seconds until the link would run out, the code or a passkey
+    // signs in, or the address is changed or sent again.
+    var waitFor = null, waitTimer = null;
+    function stopWait() {
+      waitFor = null;
+      if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; }
+    }
+    function startWait(secret, minutes) {
+      stopWait();
+      if (!secret || typeof setTimeout !== 'function') { return; }
+      var mine = { until: Date.now() + (minutes || 30) * 60000 };
+      waitFor = mine;
+      var again = function (ms) { if (waitFor === mine) { waitTimer = setTimeout(check, ms); } };
+      var check = function () {
+        waitTimer = null;
+        if (waitFor !== mine) { return; }
+        if (Date.now() > mine.until) { waitFor = null; return; }
+        post('/auth/wait', { wait: secret }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (waitFor !== mine) { return; }
+            if (res.status === 200 && data.ok) {
+              waitFor = null;
+              remember(true);
+              said.textContent = 'Approved from your email. You’re signed in. Taking you on…';
+              goOn(data.next || location.href);
+              return;
+            }
+            if (res.status === 429) { waitFor = null; return; }     // the code and link still work
+            again(3000);
+          });
+        }, function () { again(6000); });                          // offline for a moment: try again
+      };
+      again(3000);
     }
 
     // Passkeys: the button asks at once. Where the browser can, the email box also
@@ -608,6 +646,7 @@
         }, 270000);
         passkeySignIn(next, 'conditional', mine.signal).then(function (to) {
           clearTimeout(renew);
+          stopWait();
           passkeyHint(true);
           said.textContent = 'You’re signed in. Taking you on…';
           goOn(to);
@@ -634,6 +673,7 @@
         pkButton.disabled = true;
         said.textContent = 'Use your passkey when your device asks…';
         passkeySignIn(next).then(function (to) {
+          stopWait();
           passkeyHint(true);
           said.textContent = 'You’re signed in. Taking you on…';
           goOn(to);
@@ -662,6 +702,7 @@
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
             if (res.status === 200 && data.ok) {
+              stopWait();
               remember(true);
               said.textContent = 'You’re signed in. Taking you on…';
               goOn(data.next || location.href);
@@ -691,7 +732,10 @@
             if (res.status === 202) {
               sent = email;
               said.textContent = (data.message || 'Check your email for a sign-in code.') +
-                ' Type the code in below, or use the link in the email. Wrong address? Change it above and send again.';
+                ' Type the code in below, or use the link in the email.' +
+                (data.wait ? ' Opened on another device, such as your phone, the link can sign in this one instead.' : '') +
+                ' Wrong address? Change it above and send again.';
+              startWait(data.wait, data.minutes);
               codeForm.hidden = false;
               codeButton.disabled = false;
               code.clear();
