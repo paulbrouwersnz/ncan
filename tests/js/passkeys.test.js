@@ -201,3 +201,27 @@ test('Your profile: a passkey described', () => {
   assert.match(P.removeText({ name: 'My phone' }, 2), /Your other passkeys and the emailed code still work/);
   assert.match(P.addedText({ name: 'Passkey on Mac' }), /^Added “Passkey on Mac”/);
 });
+
+test('before this browser has a passkey, it is a quiet line under the email box', () => {
+  const p = setUp([], []);
+  const top = p.box.children.findIndex((c) => /signin__passkey/.test(c.className));
+  const form = p.box.children.findIndex((c) => c.tag === 'form');
+  const line = p.box.children[top];
+  assert.ok(top > form, 'after the email form');
+  assert.match(line.className, /signin__passkey--later/);
+  assert.match(line.children[0].text, /Added a passkey on Your profile\?/);
+  assert.equal(p.passkey.className, 'signin__link');
+});
+
+test('once this browser has used a passkey, its button comes first', async () => {
+  const store = {};
+  const localStorage = { setItem(k, v) { store[k] = v; }, removeItem(k) { delete store[k]; }, getItem(k) { return k in store ? store[k] : null; } };
+  const p = setUp([OPTIONS, { status: 200, body: { ok: true, next: 'https://ncan.nz/athletes/' } }],
+    [() => Promise.resolve(credential())], { localStorage });
+  p.passkey.fire('click');
+  await settle();
+  assert.equal(store['ncan-passkey'], '1', 'remembered after a passkey sign-in');
+  const again = setUp([], [], { localStorage });
+  assert.equal(again.box.children.findIndex((c) => /signin__passkey/.test(c.className)), 2, 'right under the intro');
+  assert.match(again.passkey.className, /btn--ghost/);
+});

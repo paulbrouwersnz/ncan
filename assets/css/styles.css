@@ -4579,7 +4579,27 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 /* the six digits from the email: big, spaced, and wide enough for "123 456" */
 .signin__passkey { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0 0; }
 .signin__or { color: var(--text-soft); font-size: .95rem; }
-.signin__digits { width: 9.5ch; font-size: 1.35rem; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+/* before this browser has a passkey: a quiet line, not a second button */
+.signin__passkey--later { display: block; font-size: .95rem; color: var(--text-soft); }
+.signin__link {
+  font: inherit; color: var(--link); background: none; border: 0; padding: 0;
+  text-decoration: underline; text-underline-offset: .15em; cursor: pointer;
+}
+.signin__link:hover { color: var(--heading); }
+.signin__link:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+.signin__link:disabled { opacity: .6; cursor: default; }
+/* the sign-in code as six boxes, in the code's font from the email (ncan-api: api.py CODE_FONT) */
+.code-cells { display: flex; gap: .5rem; flex-wrap: nowrap; }
+.records-field .code-cells__cell {
+  width: 2.75rem; min-width: 0; height: 3.4rem; padding: 0;
+  text-align: center; caret-color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 1.75rem; font-weight: 700; line-height: 1;
+}
+@media (max-width: 22rem) {
+  .code-cells { gap: .35rem; }
+  .records-field .code-cells__cell { width: 2.4rem; height: 3rem; font-size: 1.5rem; }
+}
 .signin__status { margin: .9rem 0 0; font-weight: 600; color: var(--heading); }
 .signin__status:empty { display: none; }
 .signin__help { margin: 1.1rem 0 0; font-size: .95rem; }

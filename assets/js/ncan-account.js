@@ -172,6 +172,17 @@
   // "Someone signed in here recently", for the header link (account-link.js).
   // Only a hint: the API's cookie decides, and this is cleared on a 401.
   var HINT = 'ncan-signed-in';
+  // Whether this browser has a passkey for the site: set when one is added or
+  // used, cleared when Your profile lists none. Only a hint, for where the
+  // sign-in box puts its passkey button.
+  var PK_HINT = 'ncan-passkey';
+  function passkeyHint(on) {
+    try {
+      if (on === undefined) { return localStorage.getItem(PK_HINT) === '1'; }
+      if (on) { localStorage.setItem(PK_HINT, '1'); } else { localStorage.removeItem(PK_HINT); }
+    } catch (e) { /* storage blocked: the quiet passkey line shows */ }
+    return !!on;
+  }
   function remember(who) {
     try {
       if (who) { localStorage.setItem(HINT, '1'); } else { localStorage.removeItem(HINT); }
@@ -382,6 +393,84 @@
     });
   }
 
+  // The six-digit sign-in code as six boxes, one digit each, in the same
+  // monospaced font as the code in the email. Typing a digit moves on to the
+  // next box; Backspace in an empty box goes back one; the arrow keys move.
+  // Pasting the code, or a phone filling it in from the email or a text, spreads
+  // it across the boxes. `id` goes on the first box, for its <label>.
+  function codeCells(id, label) {
+    var wrap = el('div', 'code-cells');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', label || 'Sign-in code');
+    var cells = [];
+    function focusAt(i) {
+      var c = cells[Math.max(0, Math.min(cells.length - 1, i))];
+      if (c.focus) { c.focus(); }
+      if (c.select) { c.select(); }
+    }
+    // several digits at once (a paste, or the phone's autofill): from the first
+    // box if it's the whole code, otherwise from the box they went into
+    function spread(at, digits) {
+      var from = digits.length >= cells.length ? 0 : at;
+      var i = from;
+      for (var k = 0; k < digits.length && i < cells.length; k += 1, i += 1) { cells[i].value = digits.charAt(k); }
+      focusAt(i < cells.length ? i : cells.length - 1);
+    }
+    function add(i) {
+      var c = el('input', 'code-cells__cell');
+      c.id = i === 0 ? id : id + '-' + (i + 1);
+      c.setAttribute('inputmode', 'numeric');
+      c.setAttribute('pattern', '[0-9]*');
+      c.setAttribute('autocomplete', i === 0 ? 'one-time-code' : 'off');
+      c.setAttribute('aria-label', 'Digit ' + (i + 1) + ' of 6');
+      c.addEventListener('focus', function () { if (c.select) { c.select(); } });
+      c.addEventListener('input', function () {
+        var digits = String(c.value).replace(/\D/g, '');
+        if (digits.length <= 1) {
+          c.value = digits;
+          if (digits && i < cells.length - 1) { focusAt(i + 1); }
+          return;
+        }
+        spread(i, digits);
+      });
+      c.addEventListener('keydown', function (e) {
+        if (e.key === 'Backspace' && !c.value && i > 0) {
+          e.preventDefault();
+          cells[i - 1].value = '';
+          focusAt(i - 1);
+        } else if (e.key === 'ArrowLeft' && i > 0) {
+          e.preventDefault();
+          focusAt(i - 1);
+        } else if (e.key === 'ArrowRight' && i < cells.length - 1) {
+          e.preventDefault();
+          focusAt(i + 1);
+        }
+      });
+      c.addEventListener('paste', function (e) {
+        var data = e.clipboardData || window.clipboardData;
+        var digits = data && data.getData ? String(data.getData('text')).replace(/\D/g, '') : '';
+        if (!digits) { return; }
+        e.preventDefault();
+        spread(i, digits);
+      });
+      cells.push(c);
+      wrap.appendChild(c);
+    }
+    for (var n = 0; n < 6; n += 1) { add(n); }
+    return {
+      el: wrap,
+      cells: cells,
+      value: function () { return cells.map(function (c) { return c.value; }).join(''); },
+      full: function () { return cells.every(function (c) { return /^\d$/.test(c.value); }); },
+      clear: function () { cells.forEach(function (c) { c.value = ''; }); },
+      // the first empty box, or the first if they're all filled
+      focus: function () {
+        for (var i = 0; i < cells.length; i += 1) { if (!cells[i].value) { focusAt(i); return; } }
+        focusAt(0);
+      },
+    };
+  }
+
   // A sign-in box: email address -> the API emails a six-digit code and a link. The
   // code is typed in here; the link (from another device, say) brings them back.
   function signIn(box, intro, next, head) {
@@ -393,16 +482,28 @@
       'Athlete results are for club families, coaches, the committee and club administrators. ' +
       'Enter the email address the club has for you, and we’ll email you a six-digit code ' +
       'to type in here, and a link: either one signs you in. There is no password.'));
-    // a passkey, for those who've added one on Your profile
+    // A passkey only works once it's been added on Your profile, after signing
+    // in with a code. So the email comes first; the passkey button leads only in
+    // a browser that has used or added one here before, and otherwise is a quiet
+    // line under the email box that says where passkeys come from.
     var withPasskey = passkeysSupported();
+    var pkKnown = withPasskey && passkeyHint();
     var pkButton = null;
+    var pkLater = null;
     if (withPasskey) {
-      var pkRow = el('p', 'signin__passkey');
-      pkButton = el('button', 'btn btn--ghost', 'Sign in with a passkey');
+      if (pkKnown) {
+        var pkRow = el('p', 'signin__passkey');
+        pkButton = el('button', 'btn btn--ghost', 'Sign in with a passkey');
+        pkRow.appendChild(pkButton);
+        pkRow.appendChild(el('span', 'signin__or', 'Or get a code by email:'));
+        box.appendChild(pkRow);
+      } else {
+        pkLater = el('p', 'signin__passkey signin__passkey--later');
+        pkLater.appendChild(document.createTextNode('Added a passkey on Your profile? '));
+        pkButton = el('button', 'signin__link', 'Sign in with a passkey');
+        pkLater.appendChild(pkButton);
+      }
       pkButton.type = 'button';
-      pkRow.appendChild(pkButton);
-      pkRow.appendChild(el('span', 'signin__or', 'Or get a code by email:'));
-      box.appendChild(pkRow);
     }
     var form = el('form', 'signin__form');
     form.noValidate = false;
@@ -428,19 +529,15 @@
     var codeField = el('p', 'records-field');
     var codeLabel = el('label', null, 'Sign-in code');
     codeLabel.htmlFor = 'signin-code';
-    var codeInput = el('input', 'signin__digits');
-    codeInput.id = 'signin-code';
-    codeInput.setAttribute('inputmode', 'numeric');
-    codeInput.setAttribute('autocomplete', 'one-time-code');
-    codeInput.setAttribute('maxlength', '9');       // room for "123 456"
-    codeInput.required = true;
+    var code = codeCells('signin-code', 'Sign-in code');
     codeField.appendChild(codeLabel);
-    codeField.appendChild(codeInput);
+    codeField.appendChild(code.el);
     var codeButton = el('button', 'btn btn--accent', 'Sign in');
     codeButton.type = 'submit';
     codeForm.appendChild(codeField);
     codeForm.appendChild(codeButton);
     box.appendChild(codeForm);
+    if (pkLater) { box.appendChild(pkLater); }
 
     var said = el('p', 'signin__status');
     said.setAttribute('role', 'status');
@@ -471,7 +568,7 @@
         button.disabled = false;
         said.textContent = '';
         codeForm.hidden = true;                 // a code is for the address it was sent to
-        codeInput.value = '';
+        code.clear();
       }
     });
 
@@ -501,6 +598,7 @@
         }, 270000);
         passkeySignIn(next, 'conditional', mine.signal).then(function (to) {
           clearTimeout(renew);
+          passkeyHint(true);
           said.textContent = 'You’re signed in. Taking you on…';
           goOn(to);
         }, function (err) {
@@ -526,6 +624,7 @@
         pkButton.disabled = true;
         said.textContent = 'Use your passkey when your device asks…';
         passkeySignIn(next).then(function (to) {
+          passkeyHint(true);
           said.textContent = 'You’re signed in. Taking you on…';
           goOn(to);
         }, function (err) {
@@ -538,9 +637,15 @@
     codeForm.addEventListener('submit', function (e) {
       e.preventDefault();
       if (sent === null) { return; }
+      // Enter in any box sends the code, once all six digits are in
+      if (!code.full()) {
+        said.textContent = 'Enter all six digits of the code from the email.';
+        code.focus();
+        return;
+      }
       codeButton.disabled = true;
       said.textContent = 'Checking…';
-      post('/auth/verify-code', { email: sent, code: codeInput.value.trim() })
+      post('/auth/verify-code', { email: sent, code: code.value() })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
             if (res.status === 200 && data.ok) {
@@ -552,8 +657,8 @@
             if (res.status === 429) { said.textContent = 'Too many tries. Please try again in 15 minutes.'; }
             else { said.textContent = data.error || 'That code didn’t work. Ask for a new code, or use the link in the email.'; }
             codeButton.disabled = false;
-            codeInput.value = '';
-            if (codeInput.focus) { codeInput.focus(); }
+            code.clear();
+            code.focus();
           });
         })
         .catch(function (err) {
@@ -576,8 +681,8 @@
                 ' Type the code in below, or use the link in the email. Wrong address? Change it above and send again.';
               codeForm.hidden = false;
               codeButton.disabled = false;
-              codeInput.value = '';
-              if (codeInput.focus) { codeInput.focus(); }
+              code.clear();
+              code.focus();
               return;
             }
             if (res.status === 429) { said.textContent = 'Too many requests. Please try again in 15 minutes.'; }
@@ -626,7 +731,7 @@
 
   window.NCAN = { api: API, get: get, send: send, sendFile: sendFile, me: me, signIn: signIn, account: account,
     home: home, safeNext: safeNext, nextFromHash: nextFromHash, signInLink: signInLink,
-    RANK: RANK, atLeast: atLeast, coachesNote: coachesNote,
+    RANK: RANK, atLeast: atLeast, coachesNote: coachesNote, codeCells: codeCells,
     passkey: { supported: passkeysSupported, signIn: passkeySignIn, creationOptions: creationOptions,
-      requestOptions: requestOptions, toJSON: credentialJSON, trouble: passkeyTrouble } };
+      requestOptions: requestOptions, toJSON: credentialJSON, trouble: passkeyTrouble, hint: passkeyHint } };
 }());

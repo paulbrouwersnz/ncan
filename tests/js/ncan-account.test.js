@@ -19,7 +19,13 @@ function makeEl(tag) {
     appendChild(c) { this.children.push(c); return c; },
     setAttribute(k, v) { this.attrs[k] = v; },
     addEventListener(type, fn) { (handlers[type] = handlers[type] || []).push(fn); },
-    fire(type) { (handlers[type] || []).forEach((fn) => fn({ preventDefault() {} })); },
+    fire(type, ev) {
+      const event = Object.assign({ prevented: false, preventDefault() { this.prevented = true; } }, ev || {});
+      (handlers[type] || []).forEach((fn) => fn(event));
+      return event;
+    },
+    focus() { focused.push(this); },
+    select() {},
   };
   let text = '';
   Object.defineProperty(e, 'textContent', {
@@ -27,6 +33,14 @@ function makeEl(tag) {
     set(v) { text = v; if (v === '') { e.children = []; } },
   });
   return e;
+}
+
+let focused = [];
+
+function findAll(root, test, out = []) {
+  if (test(root)) { out.push(root); }
+  for (const c of root.children) { findAll(c, test, out); }
+  return out;
 }
 
 function find(root, test) {
@@ -55,9 +69,11 @@ function setUp(replies) {
   const box = makeEl('div');
   sandbox.NCAN.signIn(box, 'Admins only.');
   const codeForm = find(box, (e) => /signin__code/.test(e.className));
+  focused = [];
+  const cells = findAll(codeForm, (e) => e.tag === 'input');
   return {
-    requests, urls, reloads, sandbox, codeForm,
-    code: find(codeForm, (e) => e.tag === 'input'),
+    requests, urls, reloads, sandbox, codeForm, cells,
+    type(digits) { digits.split('').forEach((d, i) => { cells[i].value = d; cells[i].fire('input'); }); },
     input: find(box, (e) => e.tag === 'input'),
     button: find(box, (e) => e.tag === 'button'),
     form: find(box, (e) => e.tag === 'form'),
@@ -114,11 +130,11 @@ test('the code box shows once the email is sent, and signs in', async () => {
   await settle();
   assert.equal(p.codeForm.hidden, false);
   assert.match(p.status.textContent, /Type the code in below, or use the link/);
-  p.code.value = ' 123 456 ';
+  p.type('123456');
   p.codeForm.fire('submit');
   await settle();
   assert.match(p.urls[1], /\/auth\/verify-code$/);
-  assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123 456' });
+  assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123456' });
   assert.equal(p.sandbox.location.href, 'https://ncan.nz/athletes/');
   assert.deepEqual(p.reloads, [], 'another page loads by itself');
   assert.match(p.status.textContent, /signed in/);
@@ -129,7 +145,7 @@ test('a code for the page it is on reloads that page', async () => {
   p.input.value = 'paul@ncan.nz';
   p.form.fire('submit');
   await settle();
-  p.code.value = '123456';
+  p.type('123456');
   p.codeForm.fire('submit');
   await settle();
   assert.deepEqual(p.reloads, ['https://ncan.nz/admin/#/x']);
@@ -140,14 +156,79 @@ test('a wrong code says so and can be typed again', async () => {
   p.input.value = 'paul@ncan.nz';
   p.form.fire('submit');
   await settle();
-  p.code.value = '111111';
+  p.type('111111');
   p.codeForm.fire('submit');
   await settle();
   assert.equal(p.status.textContent, 'That code didn’t work.');
-  assert.equal(p.code.value, '');
+  assert.deepEqual(p.cells.map((c) => c.value), ['', '', '', '', '', ''], 'all six boxes cleared');
+  assert.equal(focused[focused.length - 1], p.cells[0], 'back to the first box');
   assert.equal(p.codeForm.hidden, false);
   assert.equal(find(p.codeForm, (e) => e.tag === 'button').disabled, false);
   assert.equal(p.sandbox.location.href, 'https://ncan.nz/admin/');
+});
+
+test('the code is six boxes, and each digit moves on to the next', async () => {
+  const p = setUp([SENT]);
+  assert.equal(p.cells.length, 6);
+  assert.equal(p.cells[0].id, 'signin-code', 'the label points at the first box');
+  assert.equal(p.cells[0].attrs.autocomplete, 'one-time-code');
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  focused = [];
+  p.cells[0].value = '7';
+  p.cells[0].fire('input');
+  assert.equal(focused[focused.length - 1], p.cells[1]);
+  p.cells[1].value = 'x';
+  p.cells[1].fire('input');
+  assert.equal(p.cells[1].value, '', 'only digits');
+  assert.equal(focused[focused.length - 1], p.cells[1], 'stays put on a non-digit');
+});
+
+test('a pasted or autofilled code spreads across the boxes', async () => {
+  const p = setUp([SENT]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.cells[0].value = '123 456';            // the phone fills the first box with the whole code
+  p.cells[0].fire('input');
+  assert.deepEqual(p.cells.map((c) => c.value), ['1', '2', '3', '4', '5', '6']);
+  p.cells.forEach((c) => { c.value = ''; });
+  const ev = p.cells[3].fire('paste', { clipboardData: { getData: () => '654-321' } });
+  assert.equal(ev.prevented, true);
+  assert.deepEqual(p.cells.map((c) => c.value), ['6', '5', '4', '3', '2', '1'], 'a whole code fills from the first box');
+});
+
+test('Backspace in an empty box goes back and clears the one before', async () => {
+  const p = setUp([SENT]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.type('12');
+  focused = [];
+  const ev = p.cells[2].fire('keydown', { key: 'Backspace' });
+  assert.equal(ev.prevented, true);
+  assert.equal(p.cells[1].value, '');
+  assert.equal(focused[0], p.cells[1]);
+});
+
+test('Enter sends the code only once all six digits are in', async () => {
+  const p = setUp([SENT, { status: 200, body: { ok: true, next: 'https://ncan.nz/athletes/' } }]);
+  p.input.value = 'paul@ncan.nz';
+  p.form.fire('submit');
+  await settle();
+  p.type('12345');
+  focused = [];
+  p.codeForm.fire('submit');
+  await settle();
+  assert.equal(p.requests.length, 1, 'nothing sent');
+  assert.match(p.status.textContent, /all six digits/);
+  assert.equal(focused[0], p.cells[5], 'to the empty box');
+  p.cells[5].value = '6';
+  p.cells[5].fire('input');
+  p.codeForm.fire('submit');
+  await settle();
+  assert.deepEqual(p.requests[1], { email: 'paul@ncan.nz', code: '123456' });
 });
 
 test('changing the address puts the code box away', async () => {

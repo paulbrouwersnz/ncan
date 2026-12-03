@@ -76,6 +76,8 @@
       list.textContent = '';
       known.forEach(function (p) { list.appendChild(row(p)); });
       $('passkey-none').hidden = known.length > 0;
+      // so this browser's sign-in box offers the passkey first next time, or stops
+      if (N.passkey.hint) { N.passkey.hint(known.length > 0); }
     }
 
     function row(p) {
