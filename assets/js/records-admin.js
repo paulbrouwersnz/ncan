@@ -1248,9 +1248,10 @@
         td.appendChild(hb);
         if (canEdit() && !r.none) {
           var open = function () {
-            panel(tr, tr, function (cell) { editor(r, cell, function () { panel(tr, tr); tr.focus(); }); });
+            editDialog(r, tr);
           };
           tr.classList.add('is-editable');
+          tr.dataset.id = r.id;
           tr.tabIndex = 0;
           tr.title = 'Double-click to edit';
           tr.setAttribute('aria-label', 'Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ': press Enter to edit');
@@ -1274,37 +1275,6 @@
           'Records ' + (from + 1) + '–' + (from + shown.length) + ' of ' + all + ' (page ' + (bookPage + 1) + ' of ' + pages + ')',
           function (i) { bookPage = i; drawBook(); toTable('rec-book-list'); }));
       }
-    }
-    // the editor opens in a row under the record's own; opening it again (or Cancel, or
-    // Escape) closes it
-    function setOpen(b, open) {
-      var look = open ? b.openIcon : b.shutIcon;
-      if (look) {
-        b.innerHTML = look[0];
-        b.title = look[1];
-        b.setAttribute('aria-label', look[1] + (b.getAttribute('aria-label') || '').replace(/^[^:]*/, ''));
-      }
-      b.classList.toggle('is-open', open);
-      b.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    function panel(row, toggle, fill) {
-      var next = row.nextElementSibling;
-      if (next && next.classList.contains('rec-book-table__edit')) {
-        next.parentNode.removeChild(next);
-        row.classList.remove('is-editing');
-        setOpen(next.toggle, false);
-        if (next.toggle === toggle || !fill) { return; }
-      }
-      if (!fill) { return; }
-      var extra = el('tr', 'rec-book-table__edit');
-      extra.toggle = toggle;
-      setOpen(toggle, true);
-      row.classList.add('is-editing');
-      var cell = el('td');
-      cell.colSpan = BOOK_COLS.length + 1;
-      extra.appendChild(cell);
-      row.parentNode.insertBefore(extra, row.nextSibling);
-      fill(cell);
     }
     var SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">';
     var ICONS = {
@@ -1332,6 +1302,85 @@
         ul.appendChild(li);
       });
       return ul;
+    }
+
+    // Edit: the editor in a dialog over the page, shaded behind like History. Save, Cancel,
+    // Escape, × or a click on the shade close it; after a note or a link it redraws from the
+    // reloaded book, so what it shows stays current
+    var edDialog = null;
+    function editDialog(r, from, saved) {
+      if (!edDialog) {
+        edDialog = el('dialog', 'cal-dialog rec-edit-dialog');
+        edDialog.setAttribute('aria-labelledby', 'rec-edit-head');
+        var inner = el('div', 'cal-form');
+        var head = el('div', 'cal-form__head');
+        var h = el('h2');
+        h.id = 'rec-edit-head';
+        head.appendChild(h);
+        var x = el('button', 'cal-form__close', '×');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Close');
+        x.addEventListener('click', function () { edDialog.close(); });
+        head.appendChild(x);
+        inner.appendChild(head);
+        inner.appendChild(el('p', 'cal-form__meta'));
+        inner.appendChild(el('div', 'rec-edit-body'));
+        edDialog.appendChild(inner);
+        edDialog.addEventListener('click', function (e) { if (e.target === edDialog) { edDialog.close(); } });
+        // Escape is the editor's own Cancel; the dialog's cancel event would close it anyway
+        edDialog.addEventListener('close', function () {
+          edDialog.querySelector('.rec-edit-body').textContent = '';
+          var f = edDialog.from;
+          edDialog.record = null;
+          if (f && f.isConnected) { f.focus(); }
+        });
+        doc.body.appendChild(edDialog);
+      }
+      var d = edDialog;
+      d.from = from;
+      d.record = r.id;
+      d.saved = saved;
+      $('rec-edit-head').textContent = 'Edit grade ' + r.grade + ' ' + r.gender + ', ' + r.event;
+      d.querySelector('.cal-form__meta').textContent = (r.mark || r.performance) +
+        (whoHolds(r) ? ' · ' + whoHolds(r) : '') + ' · ' + prettyDate(r.date) + (r.until ? ' · an earlier record' : '');
+      var body = d.querySelector('.rec-edit-body');
+      var keep = body.scrollTop;
+      body.textContent = '';
+      editor(r, body, function () { d.close(); }, function (x) {
+        if (d.saved) { d.saved(x); }
+        // the reload after saving redraws the table: focus goes back to the record's new row
+        d.refocus = x.id;
+        d.close();
+      });
+      if (!d.open) {
+        if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
+        var first = body.querySelector('input');
+        if (first) { first.focus(); }
+      } else { body.scrollTop = keep; }
+    }
+    function editRedraw() {
+      if (edDialog && !edDialog.open && edDialog.refocus) {
+        var back = doc.querySelector('.rec-book-table tr[data-id="' + edDialog.refocus + '"]');
+        edDialog.refocus = null;
+        if (back) { back.focus(); }
+        return;
+      }
+      if (!edDialog || !edDialog.open || !edDialog.record) { return; }
+      var r = (whole || []).filter(function (x) { return x.id === edDialog.record; })[0];
+      if (!r) { edDialog.close(); return; }
+      // a field changed and not saved yet: leave the dialog as it is rather than lose it
+      var typed = [].slice.call(edDialog.querySelectorAll('.rec-edit-body input, .rec-edit-body textarea'))
+        .some(function (i) {
+          // a note or an athlete link saves on its own and reloads, so those don't count
+          if (i.closest('.rec-note-row, .rec-link-slot')) { return false; }
+          if (i.type === 'checkbox' || i.type === 'radio') { return i.checked !== i.defaultChecked; }
+          return i.value !== i.defaultValue;
+        });
+      if (typed) { return; }
+      var from = edDialog.from;
+      // a reload redraws the table: point focus back at the same record's new row
+      var row = doc.querySelector('.rec-book-table tr[data-id="' + r.id + '"]');
+      editDialog(r, row || from, edDialog.saved);
     }
 
     // History: a dialog with the record's timeline, by the date of each meeting
@@ -1863,13 +1912,8 @@
           edits.forEach(function (x) { x.textContent = 'Edit'; });
         };
         var toggle = function (r, eb) {
-          var was = eb.textContent === 'Cancel';
           close();
-          if (was) { eb.focus(); return; }
-          eb.textContent = 'Cancel';
-          edRow.hidden = false;
-          tr.classList.add('is-editing');
-          editor(r, edCell, function () { close(); eb.focus(); }, function (x) { evSaved = x.id; });
+          editDialog(r, eb, function (x) { evSaved = x.id; });
         };
         g.items.forEach(function (it) {
           var line = el('p', 'rec-ev-table__item');
@@ -2068,7 +2112,7 @@
       var serveCopy = null;
       if (r.copy) {
         serveCopy = input('ed-serve-' + r.id, 'checkbox');
-        serveCopy.checked = !!r.serve_copy;
+        serveCopy.checked = serveCopy.defaultChecked = !!r.serve_copy;
         var sl = el('label', 'rec-check rec-edit__serve');
         sl.appendChild(serveCopy);
         sl.appendChild(doc.createTextNode(' Link the records page to the club’s copy, not the original' +
@@ -2560,6 +2604,7 @@
         drawChanged();
         if (!$('rec-book').hidden) { drawBook(); if (canEdit()) { drawPlaces(); } }
         if (canEdit()) { drawChanges(); drawEvidence(); drawUncopied(); linkCount(); }
+        editRedraw();
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 
