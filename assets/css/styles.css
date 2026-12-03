@@ -830,6 +830,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }
 .profile-athlete__btn:hover { color: var(--accent); }
 .profile-left__head { font-size: .95rem; margin: 1.4rem 0 0; color: var(--text-soft); }
+/* Passkeys on Your profile (assets/js/my-passkeys.js): each one's name, when it was added and used */
+.passkey__text { flex: 1 1 18rem; }
+.passkey__meta { margin: .15rem 0 0; font-size: .9rem; color: var(--text-soft); }
+.passkey__rename { flex: 1 1 100%; margin-top: 0; }
+#passkey-add { margin-top: 1rem; }
 /* the account line, on a light section here (it is white on the green page heads) */
 .me-account .account-line { margin: 0 0 .5rem; color: var(--text-soft); }
 .me-account .account-line__out { color: var(--link); }
@@ -4572,6 +4577,8 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .signin__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; margin-top: 1rem; }
 .signin__form[hidden] { display: none; }
 /* the six digits from the email: big, spaced, and wide enough for "123 456" */
+.signin__passkey { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0 0; }
+.signin__or { color: var(--text-soft); font-size: .95rem; }
 .signin__digits { width: 9.5ch; font-size: 1.35rem; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
 .signin__status { margin: .9rem 0 0; font-weight: 600; color: var(--heading); }
 .signin__status:empty { display: none; }

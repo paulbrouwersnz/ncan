@@ -33,7 +33,15 @@
     signIn(el, intro, next, head) -> fills el with a sign-in form: an email
                               address, then a box for the six-digit code from the
                               email. The code, or the email's link, comes back to
-                              `next` (by default, this page as it is).
+                              `next` (by default, this page as it is). Where the
+                              browser can use passkeys, a "Sign in with a passkey"
+                              button too, and the email box offers saved passkeys.
+    passkey                -> passkeys (another way to sign in, added on Your
+                              profile): supported(), signIn(next, mediation,
+                              signal), creationOptions(json) and requestOptions(json)
+                              (the API's options as the browser wants them),
+                              toJSON(credential) (the browser's answer as the API
+                              wants it), trouble(err) (what went wrong, in words).
     account(el, who)       -> fills el with "Signed in as ... Sign out".
     home(who)              -> where someone lands after signing in with nowhere
                               else to go: /me/ (My NCAN) for everyone, which
@@ -242,6 +250,138 @@
 
   var CONTACT = 'ncanathletics@gmail.com';
 
+  // ------------------------------------------------------------ passkeys
+  // A passkey is kept by the person's phone, computer or password manager, which
+  // signs in once they unlock it (fingerprint, face or PIN). The API checks it
+  // (ncan-api: ncan/passkeys.py); this only passes the API's options to the
+  // browser, and the browser's answer back. The emailed code always works too.
+
+  function b64ToBuf(s) {
+    s = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) { s += '='; }
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { out[i] = bin.charCodeAt(i); }
+    return out.buffer;
+  }
+
+  function bufToB64(buf) {
+    if (!buf) { return null; }
+    var bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf.buffer || buf, buf.byteOffset || 0,
+      buf.byteLength);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function passkeysSupported() {
+    var P = window.PublicKeyCredential;
+    var c = window.navigator && window.navigator.credentials;
+    return !!(P && c && typeof c.get === 'function' && typeof c.create === 'function');
+  }
+
+  function ids(list) {
+    return (list || []).map(function (c) {
+      var d = { type: c.type || 'public-key', id: b64ToBuf(c.id) };
+      if (c.transports) { d.transports = c.transports; }
+      return d;
+    });
+  }
+
+  // the API's options (JSON, binary parts as base64url) as the browser wants them
+  function creationOptions(o) {
+    var P = window.PublicKeyCredential;
+    if (P && typeof P.parseCreationOptionsFromJSON === 'function') { return P.parseCreationOptionsFromJSON(o); }
+    var pk = JSON.parse(JSON.stringify(o));
+    pk.challenge = b64ToBuf(o.challenge);
+    pk.user.id = b64ToBuf(o.user.id);
+    pk.excludeCredentials = ids(o.excludeCredentials);
+    return pk;
+  }
+
+  function requestOptions(o) {
+    var P = window.PublicKeyCredential;
+    if (P && typeof P.parseRequestOptionsFromJSON === 'function') { return P.parseRequestOptionsFromJSON(o); }
+    var pk = JSON.parse(JSON.stringify(o));
+    pk.challenge = b64ToBuf(o.challenge);
+    pk.allowCredentials = ids(o.allowCredentials);
+    return pk;
+  }
+
+  // the browser's answer as JSON, for the API
+  function credentialJSON(c) {
+    if (typeof c.toJSON === 'function') {
+      try { return c.toJSON(); } catch (e) { /* written out below instead */ }
+    }
+    var r = c.response;
+    var out = {
+      id: c.id, rawId: bufToB64(c.rawId), type: c.type,
+      authenticatorAttachment: c.authenticatorAttachment || null,
+      clientExtensionResults: typeof c.getClientExtensionResults === 'function' ? c.getClientExtensionResults() : {},
+      response: { clientDataJSON: bufToB64(r.clientDataJSON) }
+    };
+    if (r.attestationObject) {
+      out.response.attestationObject = bufToB64(r.attestationObject);
+      out.response.transports = typeof r.getTransports === 'function' ? r.getTransports() : [];
+    }
+    if (r.authenticatorData) {
+      out.response.authenticatorData = bufToB64(r.authenticatorData);
+      out.response.signature = bufToB64(r.signature);
+      out.response.userHandle = r.userHandle ? bufToB64(r.userHandle) : null;
+    }
+    return out;
+  }
+
+  // What went wrong with a passkey, in words. Cancelling isn't an error to dwell on.
+  function passkeyTrouble(err) {
+    var name = err && err.name;
+    if (name === 'NotAllowedError' || name === 'AbortError') {
+      return 'No passkey was used. Try again, or get a code by email.';
+    }
+    if (name === 'InvalidStateError') { return 'This device already has a passkey for you.'; }
+    if (name === 'SecurityError') { return 'Passkeys don’t work on this web address.'; }
+    if (name === 'NotSupportedError') { return 'This device can’t use passkeys.'; }
+    return (err && err.message) || 'Sorry, that didn’t work. Please try again.';
+  }
+
+  function replyOf(res) {
+    return res.json().catch(function () { return {}; }).then(function (body) {
+      return { status: res.status, body: body || {} };
+    });
+  }
+
+  // Sign in with a passkey: the API's challenge, the browser asks for a passkey
+  // and its unlocking, and the API checks the answer. Resolves to where to go
+  // next; rejects with an Error saying what happened (err.cancelled when the
+  // person chose none). mediation 'conditional': wait for them to pick one from
+  // the email box's suggestions, rather than asking at once.
+  function passkeySignIn(next, mediation, signal) {
+    return post('/auth/passkey/options').then(replyOf).then(function (r) {
+      if (r.status !== 200 || !r.body.options) {
+        throw failure(r.status, r.status === 429 ? 'Too many tries. Please try again in 15 minutes.'
+          : r.body.error || 'Passkeys aren’t available just now. Get a code by email instead.');
+      }
+      var ask = { publicKey: requestOptions(r.body.options) };
+      if (mediation) { ask.mediation = mediation; }
+      if (signal) { ask.signal = signal; }
+      return window.navigator.credentials.get(ask).then(function (cred) {
+        if (!cred) { throw { name: 'NotAllowedError' }; }
+        return post('/auth/passkey/sign-in', { ticket: r.body.ticket, credential: credentialJSON(cred),
+          next: next || location.href }).then(replyOf);
+      }, function (err) {
+        var e = failure(0, passkeyTrouble(err));
+        e.cancelled = !!err && (err.name === 'NotAllowedError' || err.name === 'AbortError');
+        throw e;
+      });
+    }).then(function (r) {
+      if (r.status === 200 && r.body.ok) {
+        remember(true);
+        return r.body.next || location.href;
+      }
+      throw failure(r.status, r.status === 429 ? 'Too many tries. Please try again in 15 minutes.'
+        : r.body.error || 'That passkey didn’t sign you in. Get a code by email instead.');
+    });
+  }
+
   // A sign-in box: email address -> the API emails a six-digit code and a link. The
   // code is typed in here; the link (from another device, say) brings them back.
   function signIn(box, intro, next, head) {
@@ -253,6 +393,17 @@
       'Athlete results are for club families, coaches, the committee and club administrators. ' +
       'Enter the email address the club has for you, and we’ll email you a six-digit code ' +
       'to type in here, and a link: either one signs you in. There is no password.'));
+    // a passkey, for those who've added one on Your profile
+    var withPasskey = passkeysSupported();
+    var pkButton = null;
+    if (withPasskey) {
+      var pkRow = el('p', 'signin__passkey');
+      pkButton = el('button', 'btn btn--ghost', 'Sign in with a passkey');
+      pkButton.type = 'button';
+      pkRow.appendChild(pkButton);
+      pkRow.appendChild(el('span', 'signin__or', 'Or get a code by email:'));
+      box.appendChild(pkRow);
+    }
     var form = el('form', 'signin__form');
     form.noValidate = false;
     var field = el('p', 'records-field records-field--grow');
@@ -330,6 +481,58 @@
       var here = String(location.href).split('#')[0];
       location.href = to;
       if (String(to).split('#')[0] === here && location.reload) { location.reload(); }
+    }
+
+    // Passkeys: the button asks at once. Where the browser can, the email box also
+    // offers the person's saved passkeys as they tap it (a waiting request, renewed
+    // before its challenge runs out, a few times at most).
+    if (withPasskey) {
+      var waiting = null, rounds = 0;
+      var stopWaiting = function () {
+        if (waiting) { var w = waiting; waiting = null; w.abort(); }
+      };
+      var suggest = function () {
+        if (!window.AbortController || rounds >= 3) { return; }
+        rounds += 1;
+        var mine = new window.AbortController();
+        waiting = mine;
+        var renew = setTimeout(function () {
+          if (waiting === mine) { stopWaiting(); suggest(); }
+        }, 270000);
+        passkeySignIn(next, 'conditional', mine.signal).then(function (to) {
+          clearTimeout(renew);
+          said.textContent = 'You’re signed in. Taking you on…';
+          goOn(to);
+        }, function (err) {
+          clearTimeout(renew);
+          if (waiting === mine) {
+            waiting = null;
+            if (!err.cancelled) { said.textContent = err.message; }
+          }
+        });
+      };
+      var P = window.PublicKeyCredential;
+      if (typeof P.isConditionalMediationAvailable === 'function') {
+        P.isConditionalMediationAvailable().then(function (yes) {
+          if (!yes) { return; }
+          input.autocomplete = 'email webauthn';
+          input.setAttribute('autocomplete', 'email webauthn');
+          suggest();
+        }, function () { /* no suggestions: the button still works */ });
+      }
+      pkButton.addEventListener('click', function () {
+        stopWaiting();
+        rounds = 3;                       // no more waiting requests: one at a time
+        pkButton.disabled = true;
+        said.textContent = 'Use your passkey when your device asks…';
+        passkeySignIn(next).then(function (to) {
+          said.textContent = 'You’re signed in. Taking you on…';
+          goOn(to);
+        }, function (err) {
+          pkButton.disabled = false;
+          said.textContent = err.message;
+        });
+      });
     }
 
     codeForm.addEventListener('submit', function (e) {
@@ -423,5 +626,7 @@
 
   window.NCAN = { api: API, get: get, send: send, sendFile: sendFile, me: me, signIn: signIn, account: account,
     home: home, safeNext: safeNext, nextFromHash: nextFromHash, signInLink: signInLink,
-    RANK: RANK, atLeast: atLeast, coachesNote: coachesNote };
+    RANK: RANK, atLeast: atLeast, coachesNote: coachesNote,
+    passkey: { supported: passkeysSupported, signIn: passkeySignIn, creationOptions: creationOptions,
+      requestOptions: requestOptions, toJSON: credentialJSON, trouble: passkeyTrouble } };
 }());
