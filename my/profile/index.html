@@ -144,6 +144,29 @@
           <p class="access-status" id="profile-name-status" role="status"></p>
         </div>
 
+        <!-- Passkeys: another way to sign in (assets/js/my-passkeys.js, GET/POST
+             /v1/me/passkeys in the API). The club keeps only public keys. -->
+        <div class="profile-part" id="passkeys" hidden>
+          <h3 class="me-photo__head">Passkeys</h3>
+          <p class="mem-help">
+            Sign in with your fingerprint, face or your device&rsquo;s PIN, instead of waiting for an
+            emailed code. A passkey is kept by your phone, computer or password manager; the club keeps
+            only a public key, which can&rsquo;t sign anyone in. The emailed code still works, so losing
+            a phone never locks you out. Add one on each device you use, or one kept by a password
+            manager that you use everywhere.
+          </p>
+          <p class="mem-help" id="passkey-unsupported" hidden>
+            This browser can&rsquo;t add a passkey. Try a recent version of Safari, Chrome, Edge or Firefox.
+          </p>
+          <p class="mem-help" id="passkey-acting" hidden>
+            While you act as another role, your passkeys can&rsquo;t be changed. Stop acting first.
+          </p>
+          <ul class="profile-athletes" id="passkey-list"></ul>
+          <p class="mem-help" id="passkey-none" hidden>You have no passkeys yet.</p>
+          <p><button type="button" class="btn btn--accent" id="passkey-add">Add a passkey</button></p>
+          <p class="access-status" id="passkey-status" role="status"></p>
+        </div>
+
         <div class="profile-part" id="profile-athletes-box" hidden>
           <h3 class="me-photo__head">Athletes linked to your email</h3>
           <p class="mem-help">
@@ -389,6 +412,7 @@
   <script src="/assets/js/athlete-photo.js"></script>
   <script src="/assets/js/me.js"></script>
   <script src="/assets/js/my-profile.js"></script>
+  <script src="/assets/js/my-passkeys.js"></script>
 
 </body>
 
