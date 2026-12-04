@@ -189,8 +189,45 @@
     };
   }
 
+  /* The address says the filters, the sort and the search, so a list can be shared:
+     /athletes/#/grade-12/girls/long-jump, /athletes/#/youth/by-results/search/sam
+     (assets/js/filter-address.js). An age group band is written by its name
+     (grades-7-10, grades-11-14, youth, adults); a part the page doesn't know is ignored. */
+  var ADDR = window.NCANFilterAddress;
+  var BAND_PART = { '7-10': 'grades-7-10', '11-14': 'grades-11-14', youth: 'youth', adults: 'adults' };
+  function gradePart(v) { return v.indexOf('band:') === 0 ? BAND_PART[v.slice(5)] || '' : ADDR.slug(v); }
+  function optionFor(sel, part, partOf) {
+    return Array.prototype.filter.call(sel.options, function (o) { return o.value && partOf(o.value) === part; })[0];
+  }
+  function address() {
+    if (!ADDR) { return ''; }
+    var f = filters(), parts = [];
+    if (f.grade) { parts.push(gradePart(f.grade)); }
+    if (f.gender) { parts.push(f.gender); }
+    if (f.event) { parts.push(ADDR.slug(f.event)); }
+    if (SORT.key !== 'name' || SORT.dir !== 1) { parts.push('by-' + SORT.key + (SORT.dir === FIRST_DIR[SORT.key] ? '' : '-reversed')); }
+    return ADDR.build(parts, $('ix-text').value);
+  }
+  function fromAddress() {
+    if (!ADDR) { return; }
+    var a = ADDR.parse(location.hash), grade = '', gender = '', event = '', sort = null;
+    a.parts.forEach(function (part) {
+      var g = !grade && optionFor($('ix-grade'), part, gradePart);
+      var by = /^by-(name|surname|group|results|events|last)(-reversed)?$/.exec(part);
+      if (g) { grade = g.value; }
+      else if (!gender && ADDR.gender(part)) { gender = ADDR.gender(part); }
+      else if (by) { sort = { key: by[1], dir: by[2] ? -FIRST_DIR[by[1]] : FIRST_DIR[by[1]] }; }
+      else if (!event) { var e = optionFor($('ix-event'), part, ADDR.slug); if (e) { event = e.value; } }
+    });
+    $('ix-grade').value = grade; $('ix-gender').value = gender; $('ix-event').value = event;
+    $('ix-text').value = a.search;
+    SORT = sort || { key: 'name', dir: 1 };
+    $('ix-sort').value = SORT.key;
+  }
+
   function render() {
     var f = filters();
+    if (ADDR) { ADDR.write(address()); }
     $('ix-clear').disabled = !(f.grade || f.gender || f.event || f.needle);
     var rows = all.filter(function (a) {
       if (f.grade) {
@@ -324,6 +361,12 @@
       $('ix-clear').addEventListener('click', function () {
         ['ix-grade', 'ix-gender', 'ix-event', 'ix-text'].forEach(function (id) { $(id).value = ''; });
         render();
+      });
+      // the filters a link gives (and Back or Forward, or an address typed in)
+      fromAddress();
+      window.addEventListener('hashchange', function () {
+        if (/^#[^/]/.test(location.hash)) { return; }   // a link within the page (#main, #records)
+        fromAddress(); render();
       });
       render();
     })

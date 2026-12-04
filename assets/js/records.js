@@ -254,7 +254,28 @@
       : 'Download these ' + shown.length + ' records';
   }
 
+  /* The address says the filters, so a list of records can be shared:
+     /records/#/grade-12/girls/search/javelin (assets/js/filter-address.js).
+     A part the page doesn't know is ignored. */
+  var ADDR = window.NCANFilterAddress;
+  function address() {
+    var parts = [];
+    if (gradeSel.value) { parts.push('grade-' + gradeSel.value); }
+    if (genderSel.value) { parts.push(genderSel.value); }
+    return ADDR.build(parts, textInput.value);
+  }
+  function fromAddress() {
+    var a = ADDR.parse(location.hash), grade = '', gender = '';
+    a.parts.forEach(function (part) {
+      var g = /^grade-(\d+)$/.exec(part);
+      if (g && !grade && Array.prototype.some.call(gradeSel.options, function (o) { return o.value === g[1]; })) { grade = g[1]; }
+      else if (!gender && ADDR.gender(part)) { gender = ADDR.gender(part); }
+    });
+    gradeSel.value = grade; genderSel.value = gender; textInput.value = a.search;
+  }
+
   function render() {
+    if (ADDR) { ADDR.write(address()); }
     var grade = gradeSel.value;
     var gender = genderSel.value;
     var needle = textInput.value.trim().toLowerCase();
@@ -386,6 +407,14 @@
       textInput.addEventListener('input', render);
       exportBtn.addEventListener('click', exportCsv);
 
+      // the filters a link gives (and Back or Forward, or an address typed in)
+      if (ADDR) {
+        fromAddress();
+        window.addEventListener('hashchange', function () {
+        if (/^#[^/]/.test(location.hash)) { return; }   // a link within the page (#main, #records)
+        fromAddress(); render();
+      });
+      }
       render();
     })
     .catch(function (err) {
