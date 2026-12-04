@@ -3097,9 +3097,9 @@
       li.appendChild(a);
       li.appendChild(text('span', 'ath-latest__place', r.place ? ordinal(r.place) + (r.relay ? ' (team)' : '') : ''));
       var badge = r.oos ? '' : isNewPb(r) ? 'PB' : seasonBestSoFar(r) ? 'SB' : '';
-      var b = text('span', 'ath-latest__badge' + (badge ? '' : ' is-none'), badge);
-      if (badge) { b.title = badge === 'PB' ? 'Personal best' : 'Season best'; }
-      li.appendChild(b);
+      // PB or SB: a pill that says what it stands for on hover or tap (abbr-tips.js)
+      li.appendChild(badge && window.NCANAbbr ? window.NCANAbbr.pill(badge, 'ath-latest__badge')
+        : text('span', 'ath-latest__badge' + (badge ? '' : ' is-none'), badge));
       list.appendChild(li);
     });
     box.appendChild(list);
@@ -3119,14 +3119,30 @@
     var season = thisSeason(), said = seasonCounts(season);
     if (!said) { season = seasonKey(last); said = seasonCounts(season); }
     // say whether it's the season under way or the latest one with results
-    var current = season === thisSeason();
-    now.appendChild(text('p', 'ath-season-now__kicker' + (current ? ' ath-season-now__kicker--current' : ''),
-      current ? 'Current season' : 'Most recent season' + (thisSeason() ? ' \u00b7 nothing yet in ' + seasonName(thisSeason()) : '')));
+    var isCurrent = season === thisSeason();
+    now.appendChild(text('p', 'ath-season-now__kicker' + (isCurrent ? ' ath-season-now__kicker--current' : ''),
+      isCurrent ? 'Current season' : 'Most recent season' + (thisSeason() ? ' \u00b7 nothing yet in ' + seasonName(thisSeason()) : '')));
     now.appendChild(text('h3', 'ath-season-now__title', seasonName(season) + ' season'));
     now.appendChild(text('p', 'ath-season-now__line', said));
-    var cards = bySeasonOf(all).map(function (s) { return s.season; }).filter(canCard);
-    if (cards.length) {
-      now.appendChild(seasonCardButton(cards[0]));
+    // the card of the season shown, once it's over (never another season's card here)
+    var inShown = function (r) { return seasonKey(r) === season; };
+    if (window.NCANSeasonCard && window.NCANSeasonCard.overviewCard(season, todayIso(),
+        (athlete.everything || []).some(inShown), (athlete.offTrack || []).some(inShown))) {
+      now.appendChild(seasonCardButton(season));
+    }
+    // more than one season: the way to all of them, on the Seasons tab
+    var seasonsAll = bySeasonOf(all).length;
+    if (seasonsAll > 1 && tabsOn && tabsOn.seasons) {
+      var toSeasons = text('a', 'ath-season-now__all', 'All ' + seasonsAll + ' seasons');
+      toSeasons.href = '#/' + current + '/seasons';
+      toSeasons.addEventListener('click', function (e) {
+        e.preventDefault();
+        showTab('seasons', '', true);
+        window.scrollTo(0, 0);
+      });
+      var p = text('p', 'ath-season-now__more');
+      p.appendChild(toSeasons);
+      now.appendChild(p);
     }
 
     // where else the athlete appears: only when they do

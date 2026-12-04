@@ -1545,11 +1545,16 @@ table.schedule.champs-table { min-width: 0; }
 }
 .ath-latest__badge.is-none { visibility: hidden; }
 .ath-latest__all { margin-top: .8rem; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--link); cursor: pointer; text-decoration: underline; }
-.ath-season-now { margin-top: 1.8rem; }
-.ath-season-now__kicker { display: inline-block; margin: 0 0 .35rem; padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--line); color: var(--text-soft); }
+/* a box like the Latest meeting's, its Current season label sitting on the top line */
+.ath-season-now { position: relative; margin-top: 2.4rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.5rem 1.3rem 1.2rem; }
+.ath-season-now:empty { display: none; }
+.ath-season-now__kicker { position: absolute; top: 0; left: 1.1rem; transform: translateY(-50%); margin: 0; padding: .15rem .6rem; box-shadow: 0 0 0 4px var(--bg, #fff); border-radius: 999px; font-size: .8rem; font-weight: 700; background: linear-gradient(var(--line), var(--line)), var(--bg, #fff); color: var(--text-soft); }
 .ath-season-now__kicker--current { background: var(--accent); color: var(--bg, #fff); }
 .ath-season-now__title { font-size: 1.1rem; margin: 0; }
-.ath-season-now__line { margin: .2rem 0 .8rem; color: var(--text-soft); }
+.ath-season-now__line { margin: .2rem 0 0; color: var(--text-soft); }
+.ath-season-now .ath-card-open { margin-top: .8rem; }
+.ath-season-now__more { margin: .8rem 0 0; }
+.ath-season-now__all { font-weight: 600; }
 .ath-elsewhere { margin: 1.6rem 0 0; padding-left: 1.2rem; }
 /* the athlete's club records (record-entries.js): held now, proposed, held before */
 .ath-records { margin-top: 1.8rem; border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1.2rem 1.3rem; }
@@ -1585,6 +1590,7 @@ table.schedule.champs-table { min-width: 0; }
 /* phones: event and mark on one line, then where it was set, then its status */
 @media (max-width: 34rem) {
   .ath-records { padding: 1rem; }
+  .ath-season-now { padding: 1.4rem 1rem 1rem; }
   .ath-records__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ath-records__table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; padding: .55rem 0; }
   .ath-records__table .ath-records__row--earlier { padding-top: 0; }
@@ -5968,3 +5974,19 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 
 /* Hand-entered results: "Set by the type." under Where it was run */
 .hr-where-note { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-soft); }
+
+/* A short pill (PB, SB) that says what it stands for (assets/js/abbr-tips.js): a
+   button that looks like the pill it replaces, with a bubble above it on hover,
+   keyboard focus, or a tap (.is-open) */
+:where(button.abbr-tip) { font: inherit; line-height: inherit; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.abbr-tip { position: relative; cursor: help; }
+.abbr-tip[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + .45rem); right: 50%; transform: translateX(50%);
+  white-space: nowrap; padding: .3rem .6rem; border-radius: .4rem; z-index: 5;
+  font-family: var(--font-sans); font-size: .8rem; font-weight: 600; letter-spacing: normal; text-transform: none;
+  background: var(--heading); color: var(--bg, #fff); box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s;
+}
+.abbr-tip[data-tip]:hover::after, .abbr-tip[data-tip]:focus-visible::after, .abbr-tip.is-open::after { opacity: 1; visibility: visible; }
+/* the Latest meeting's pills sit at the right edge: the bubble keeps to the left of it */
+.ath-latest__badge.abbr-tip::after { right: 0; transform: none; }

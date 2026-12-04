@@ -254,6 +254,13 @@
     var r = ready(season, today);
     return (r.track && !!hasTrack) || (r.oos && !!hasOos);
   }
+  /* Whether the athlete page's Overview offers the card of the season it shows:
+     only once that whole season is over (1 April after it), with results in it.
+     The season under way never has one there, even when its winter races have
+     finished: the Overview is about the season as a whole. */
+  function overviewCard(season, today, hasTrack, hasOos) {
+    return !!season && ready(season, today).track && (!!hasTrack || !!hasOos);
+  }
   /* The events to choose a signature event from: most starts first, then most
      new PBs, then running order (the sort keeps it). The first is the default. */
   function signatureChoices(events, races) {
@@ -2649,7 +2656,7 @@
     }, function () { if (n === ui.seq) { usePhoto(); } });
   }
 
-  return { W: W, H: H, markParts: markParts, FINISHES: FINISHES, FILTERS: FILTERS, facts: facts, signatureChoices: signatureChoices, ready: ready, canMake: canMake, partOf: partOf, highlights: highlights, funFact: funFact,
+  return { W: W, H: H, markParts: markParts, FINISHES: FINISHES, FILTERS: FILTERS, facts: facts, signatureChoices: signatureChoices, ready: ready, canMake: canMake, overviewCard: overviewCard, partOf: partOf, highlights: highlights, funFact: funFact,
            caption: caption, fileName: fileName, metresOf: metresOf, groupOf: groupOf, gain: gain,
            look: look, LOOKS: LOOKS, blur: blur, edges: edges, rng: rng,
            front: front, back: back, filtered: filtered, open: open,
