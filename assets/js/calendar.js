@@ -84,6 +84,48 @@
     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
     '<path d="M12 3v11m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>' +
     '</svg>';
+  var LINK_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' +
+    '</svg>';
+
+  /* One event's own address, by its day and name: /calendar/#/2026-12-13/colgate-games
+     (assets/js/filter-address.js). Opened, the agenda unfolds the part holding it,
+     scrolls to it and marks it; an event since renamed falls back to that day's events.
+     Each event has a Copy link button for its address. */
+  var ADDR = window.NCANFilterAddress;
+  function markTarget(scroll) {
+    if (!ADDR || !root) { return; }
+    Array.prototype.forEach.call(root.querySelectorAll('.agenda__item.is-target'), function (r) { r.classList.remove('is-target'); });
+    var t = ADDR.parseEvent(location.hash);
+    if (!t) { return; }
+    var rows = Array.prototype.slice.call(root.querySelectorAll('.agenda__item'));
+    var want = '#/' + t.day + (t.name ? '/' + t.name : '');
+    var hits = rows.filter(function (r) { return r.dataset.address === want; });
+    if (!hits.length) { hits = rows.filter(function (r) { return r.dataset.day === t.day; }); }
+    hits.forEach(function (r) {
+      for (var up = r.parentNode; up && up !== root; up = up.parentNode) {
+        if (up.tagName === 'DETAILS') { up.open = true; }
+      }
+      r.classList.add('is-target');
+    });
+    if (scroll && hits.length && hits[0].scrollIntoView) { hits[0].scrollIntoView({ block: 'center' }); }
+  }
+  function copyText(words) {
+    if (navigator.clipboard && navigator.clipboard.writeText) { return navigator.clipboard.writeText(words); }
+    return new Promise(function (resolve, reject) {
+      var box = document.createElement('textarea');
+      box.value = words;
+      box.setAttribute('readonly', '');
+      box.style.position = 'fixed'; box.style.opacity = '0';
+      document.body.appendChild(box);
+      box.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(box);
+      if (ok) { resolve(); } else { reject(new Error('not copied')); }
+    });
+  }
 
   // http(s) links and bare email addresses. Nothing else is turned into a
   // link, so an address from a feed cannot become javascript: or data:.
@@ -345,6 +387,34 @@
 
       row.appendChild(body);
 
+      if (ADDR) {
+        var address = ADDR.eventAddress(isoDate(item.start), item.summary || 'Club event');
+        row.dataset.address = address;
+        row.dataset.day = isoDate(item.start);
+        var copy = el('button', 'agenda__save agenda__copy');
+        copy.type = 'button';
+        var said = 'Copy a link to \u201c' + (item.summary || 'Club event') + '\u201d';
+        copy.title = 'Copy a link to this event';
+        copy.setAttribute('aria-label', said);
+        copy.innerHTML = LINK_ICON;
+        copy.addEventListener('click', function () {
+          var url = location.origin + location.pathname + address;
+          ADDR.write(address);
+          markTarget(false);
+          copyText(url).then(function () {
+            copy.classList.add('is-done');
+            copy.title = 'Link copied';
+            copy.setAttribute('aria-label', 'Link copied');
+            setTimeout(function () {
+              copy.classList.remove('is-done');
+              copy.title = 'Copy a link to this event';
+              copy.setAttribute('aria-label', said);
+            }, 2500);
+          }, function () { copy.title = 'The link is in the address bar'; });
+        });
+        row.appendChild(copy);
+      }
+
       var save = el('button', 'agenda__save');
       save.type = 'button';
       save.title = 'Download this event as a calendar file';
@@ -567,6 +637,7 @@
         : 'Nothing to show. Switch a calendar back on above.'));
     } else {
       render(items, showSources, todayStart);
+      markTarget(false);
     }
     updateMeta(items);
   }
@@ -789,6 +860,9 @@
       buildSearch();
       refresh();
       listCalendars(calendars);
+      // a link to one event: shown and marked (and again on Back or Forward)
+      markTarget(true);
+      window.addEventListener('hashchange', function () { if (ADDR && ADDR.parseEvent(location.hash)) { markTarget(true); } });
     });
   }).catch(function (err) {
     fail('The calendar could not be loaded.', err && err.message);

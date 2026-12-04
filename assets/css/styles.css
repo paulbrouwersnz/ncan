@@ -3816,6 +3816,10 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   .agenda__save { transition: none; }
 }
 .agenda__title { margin: 0 0 .2rem; font-size: 1.05rem; }
+/* Copy a link to this event: under the download button; the event a link opened is marked */
+.agenda__copy { top: 3.1rem; }
+.agenda__copy.is-done { opacity: 1; border-color: currentColor; background: var(--surface-tint); }
+.agenda__item.is-target { outline: 3px solid var(--yellow-500); outline-offset: 3px; border-radius: .6rem; }
 
 /* Only events that carry a URL get a linked title, so the affordance has to be
    visible at rest - otherwise a linked title is indistinguishable from a plain
