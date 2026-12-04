@@ -2346,6 +2346,7 @@
      for the season's collector card (assets/js/season-card.js). */
   function seasonBand(season, span, part, counts) {
     var band = text('tr', 'schedule__band ath-season-band');
+    band.id = seasonBandId(season, part);
     var th = text('th');
     th.setAttribute('scope', 'colgroup');
     th.colSpan = span;
@@ -3058,9 +3059,10 @@
     return [n(Object.keys(meets).length, 'meeting', 'meetings'), n(byEvent(track).length, 'event', 'events'),
       n(newPb.filter(inIt).length, 'new PB', 'new PBs'), n(races.length, 'cross country and road race', 'cross country and road races')].filter(Boolean).join(' · ');
   }
-  function canCard(season) {
+  // the whole season over, with results in it: the Overview's and the Seasons tab's card
+  function canCardWhole(season) {
     var inIt = function (r) { return seasonKey(r) === season; };
-    return !!(window.NCANSeasonCard && window.NCANSeasonCard.canMake(season, todayIso(),
+    return !!(window.NCANSeasonCard && window.NCANSeasonCard.overviewCard(season, todayIso(),
       (athlete.everything || []).some(inIt), (athlete.offTrack || []).some(inIt)));
   }
   // the same gold Season card button as on the season bands (seasonBand)
@@ -3125,9 +3127,7 @@
     now.appendChild(text('h3', 'ath-season-now__title', seasonName(season) + ' season'));
     now.appendChild(text('p', 'ath-season-now__line', said));
     // the card of the season shown, once it's over (never another season's card here)
-    var inShown = function (r) { return seasonKey(r) === season; };
-    if (window.NCANSeasonCard && window.NCANSeasonCard.overviewCard(season, todayIso(),
-        (athlete.everything || []).some(inShown), (athlete.offTrack || []).some(inShown))) {
+    if (canCardWhole(season)) {
       now.appendChild(seasonCardButton(season));
     }
     // more than one season: the way to all of them, on the Seasons tab
@@ -3289,6 +3289,48 @@
 
   /* Seasons ----------------------------------------------------------------- */
 
+  /* A season tile's ways into its results: Track and field's Results, Personal bests
+     and Charts with the season filter set to it, and the Cross country and road
+     tab at its season's band. Only the parts the athlete has results in that season. */
+  function seasonBandId(season, part) { return 'ath-band-' + part + '-' + String(season).replace(/\W+/g, '-'); }
+  function seasonLink(words, href, go) {
+    var a = text('a', 'ath-season-tile__link', words);
+    a.href = href;
+    a.addEventListener('click', function (e) { e.preventDefault(); go(); });
+    return a;
+  }
+  function seasonLinks(season) {
+    var inIt = function (r) { return seasonKey(r) === season; };
+    var hasTrack = (athlete.everything || []).some(inIt) && tabsOn && tabsOn.track;
+    var hasOos = (athlete.offTrack || []).some(inIt) && tabsOn && tabsOn.xc;
+    if (!hasTrack && !hasOos) { return null; }
+    var box = text('div', 'ath-season-tile__links');
+    if (hasTrack) {
+      var row = text('p', 'ath-season-tile__part');
+      row.appendChild(text('span', 'ath-season-tile__what', 'Track & field'));
+      [['results', 'Results'], ['pbs', 'Personal bests'], ['charts', 'Charts']].forEach(function (v) {
+        row.appendChild(seasonLink(v[1], '#/' + current + '/track' + (v[0] === 'results' ? '' : '/' + v[0]), function () {
+          $('ath-season').value = season;
+          render();
+          showTab('track', v[0], true);
+          window.scrollTo(0, 0);
+        }));
+      });
+      box.appendChild(row);
+    }
+    if (hasOos) {
+      var row2 = text('p', 'ath-season-tile__part');
+      row2.appendChild(text('span', 'ath-season-tile__what', 'Cross country & road'));
+      row2.appendChild(seasonLink('Results', '#/' + current + '/xc', function () {
+        showTab('xc', '', true);
+        var band = document.getElementById(seasonBandId(season, 'oos'));
+        if (band && band.scrollIntoView) { band.scrollIntoView({ block: 'start' }); } else { window.scrollTo(0, 0); }
+      }));
+      box.appendChild(row2);
+    }
+    return box;
+  }
+
   function renderSeasons() {
     var list = $('seasons-list');
     list.textContent = '';
@@ -3297,9 +3339,11 @@
       var li = text('li', 'ath-season-tile');
       li.appendChild(text('h3', 'ath-season-tile__name', seasonName(s.season) + ' season'));
       li.appendChild(text('p', 'ath-season-tile__line', seasonCounts(s.season)));
+      var links = seasonLinks(s.season);
+      if (links) { li.appendChild(links); }
       var shared = seasonShares[s.season];
       if (shared) { li.classList.add('has-shared'); li.appendChild(sharedSeasonCard(s.season, shared)); }
-      if (canCard(s.season)) { li.appendChild(seasonCardButton(s.season)); }
+      if (canCardWhole(s.season)) { li.appendChild(seasonCardButton(s.season)); }
       else { li.appendChild(text('p', 'ath-season-tile__wait', 'Its season card can be made once the season is over.')); }
       list.appendChild(li);
     });

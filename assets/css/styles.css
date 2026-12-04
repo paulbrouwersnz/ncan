@@ -1619,6 +1619,11 @@ table.schedule.champs-table { min-width: 0; }
 .ath-season-tile { border: 1px solid var(--line-strong); border-radius: .8rem; padding: 1rem 1.1rem; }
 .ath-season-tile__name { font-size: 1.1rem; margin: 0; }
 .ath-season-tile__line { margin: .3rem 0 .8rem; color: var(--text-soft); }
+.ath-season-tile__links { margin: 0 0 .9rem; font-size: .95rem; }
+.ath-season-tile__part { margin: .25rem 0 0; display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; }
+.ath-season-tile__what { width: 100%; font-size: .8rem; font-weight: 700; color: var(--text-soft); }
+.ath-season-tile__part + .ath-season-tile__part { margin-top: .6rem; }
+.ath-season-tile__link { font-weight: 600; }
 .ath-season-tile__wait { margin: 0; font-size: .9rem; color: var(--text-soft); }
 .ath-season-shared { margin: 0 0 .8rem; }
 .ath-season-shared__link { position: relative; display: block; border-radius: .5rem; overflow: hidden; border: 1px solid var(--line-strong); background: var(--line); }
