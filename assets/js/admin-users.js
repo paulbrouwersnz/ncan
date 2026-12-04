@@ -1,0 +1,179 @@
+/*
+  admin-users.js - /admin/users/ (club administrators only): User management.
+  Giving, changing and taking away the coach, committee and admin roles.
+
+    GET  /v1/admin/staff          {staff: [{email, role, added, name, family, blocked}],
+                                   history: [{email, role, was, by, at}], counts, me, teams}
+    POST /v1/admin/staff          {email, role, tell}: give a role, or change theirs
+    POST /v1/admin/staff/remove   {email}: take the role away (family links stay)
+
+  The Committee and Coaches team, the safeguarding contacts and the Issues
+  reported chat follow roles on the server by themselves. Nobody can change their
+  own role (the API refuses it too). Athletes and families aren't added here: the
+  page's "Athletes and families" section says where (members list, athlete Page
+  settings, membership changes).
+*/
+(function () {
+  'use strict';
+
+  var $ = function (x) { return document.getElementById(x); };
+  var ROLES = [['admin', 'Admins'], ['committee', 'Committee'], ['coach', 'Coaches']];
+  var NAMES = { admin: 'Admin', committee: 'Committee', coach: 'Coach' };
+  var me = '';
+
+  function el(tag, cls, words) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (words != null) { e.textContent = words; }
+    return e;
+  }
+  function say(words) { $('user-status').textContent = words || ''; }
+  function why(r) { return (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').'; }
+  function an(role) { return role === 'admin' ? 'an admin' : role === 'committee' ? 'on the committee' : 'a coach'; }
+
+  function row(p) {
+    var li = el('li', 'users-row');
+    var who = el('strong', null, p.name || p.email);
+    li.appendChild(who);
+    var bits = [];
+    if (p.name) { bits.push(p.email); }
+    if (p.added) { bits.push('since ' + p.added); }
+    if (p.family) { bits.push('also family to ' + p.family + (p.family === 1 ? ' athlete' : ' athletes')); }
+    if (p.blocked) { bits.push('blocked from the site, but the role still signs them in'); }
+    li.appendChild(el('span', 'access-how', bits.join(' · ')));
+    if (p.email === me) {
+      li.appendChild(el('span', 'access-how', 'You. Another admin can change your role.'));
+      return li;
+    }
+    var label = el('label', 'visually-hidden', 'Role for ' + p.email);
+    var pick = el('select');
+    pick.id = 'role-' + p.email.replace(/[^a-z0-9]/gi, '-');
+    label.htmlFor = pick.id;
+    ['coach', 'committee', 'admin'].forEach(function (r) {
+      var o = el('option', null, NAMES[r]);
+      o.value = r;
+      if (r === p.role) { o.selected = true; }
+      pick.appendChild(o);
+    });
+    pick.addEventListener('change', function () {
+      busy(li, true);
+      say('Saving…');
+      NCAN.send('/admin/staff', { email: p.email, role: pick.value }).then(function (r) {
+        if (r.status === 200 || r.status === 201) {
+          say((p.name || p.email) + ' is now ' + an(pick.value) + '.');
+          load();
+        } else { pick.value = p.role; say(why(r)); busy(li, false); }
+      }, function (e) { pick.value = p.role; say(e.message); busy(li, false); });
+    });
+    li.appendChild(label);
+    li.appendChild(pick);
+    // two steps, so a slip doesn't take a role away
+    var remove = el('button', 'btn btn--ghost btn--sm', 'Remove role');
+    remove.type = 'button';
+    remove.addEventListener('click', function () {
+      if (!remove.classList.contains('is-confirming')) {
+        remove.classList.add('is-confirming');
+        remove.textContent = 'Yes, remove ' + NAMES[p.role].toLowerCase() + ' role';
+        setTimeout(function () {
+          if (remove.isConnected && remove.classList.contains('is-confirming')) {
+            remove.classList.remove('is-confirming');
+            remove.textContent = 'Remove role';
+          }
+        }, 6000);
+        return;
+      }
+      busy(li, true);
+      say('Saving…');
+      NCAN.send('/admin/staff/remove', { email: p.email }).then(function (r) {
+        if (r.status === 200) {
+          say((p.name || p.email) + ' no longer has a role. ' + (r.body.family
+            ? 'They still see the athletes they’re family of.'
+            : 'They have no family links, so they can no longer sign in to see athletes.'));
+          load();
+        } else { say(why(r)); busy(li, false); }
+      }, function (e) { say(e.message); busy(li, false); });
+    });
+    li.appendChild(remove);
+    return li;
+  }
+
+  function busy(li, on) {
+    Array.prototype.forEach.call(li.querySelectorAll('button, select'), function (b) { b.disabled = on; });
+  }
+
+  function history(list) {
+    var ul = $('users-history');
+    ul.textContent = '';
+    if (!list || !list.length) { ul.appendChild(el('li', null, 'No changes yet.')); return; }
+    list.forEach(function (h) {
+      var what = h.role && h.was ? NAMES[h.was] + ' → ' + NAMES[h.role]
+        : h.role ? 'Given ' + NAMES[h.role].toLowerCase() : 'Removed ' + NAMES[h.was].toLowerCase();
+      var li = el('li');
+      li.appendChild(el('strong', null, h.email));
+      li.appendChild(el('span', 'access-how', what + ' · by ' + h.by + ' · ' + h.at));
+      ul.appendChild(li);
+    });
+  }
+
+  function show(data) {
+    me = data.me;
+    var out = $('users-out');
+    out.textContent = '';
+    ROLES.forEach(function (r) {
+      var people = data.staff.filter(function (p) { return p.role === r[0]; });
+      out.appendChild(el('h3', null, r[1] + ' (' + people.length + ')'));
+      var ul = el('ul', 'access-list');
+      if (!people.length) { ul.appendChild(el('li', null, 'Nobody yet.')); }
+      people.forEach(function (p) { ul.appendChild(row(p)); });
+      out.appendChild(ul);
+    });
+    history(data.history);
+  }
+
+  function load() {
+    return NCAN.get('/admin/staff').then(function (data) {
+      $('admin-status').hidden = true;
+      $('users').hidden = false;
+      $('families').hidden = false;
+      show(data);
+    }, function (err) { $('admin-status').textContent = err.message || 'Sorry, this page could not be loaded.'; });
+  }
+
+  function start() {
+    load();
+    $('user-add').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = $('user-email').value.trim();
+      var role = $('user-role').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('Enter their email address.'); return; }
+      $('user-give').disabled = true;
+      say('Saving…');
+      NCAN.send('/admin/staff', { email: email, role: role, tell: $('user-tell').checked }).then(function (r) {
+        if (r.status === 200 || r.status === 201) {
+          var b = r.body || {};
+          say(b.unchanged ? email + ' is already ' + an(role) + '.'
+            : email + ' is now ' + an(role) + (b.was ? ' (was ' + NAMES[b.was].toLowerCase() + ')' : '') + '.' +
+              (b.told ? ' We’ve emailed them.' : ''));
+          $('user-email').value = '';
+          load();
+        } else { say(why(r)); }
+      }, function (err) { say(err.message); })
+        .then(function () { $('user-give').disabled = false; });
+    });
+  }
+
+  NCAN.me().then(function (who) {
+    NCAN.account($('account'), who);
+    if (!who) {
+      $('admin-status').textContent = '';
+      $('admin-signin').hidden = false;
+      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
+      return;
+    }
+    if (!NCAN.atLeast(who, 'admin')) {
+      $('admin-status').textContent = 'This page is for club administrators.';
+      return;
+    }
+    start();
+  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+}());
