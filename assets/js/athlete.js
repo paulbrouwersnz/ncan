@@ -1067,13 +1067,53 @@
     return b;
   }
 
-  // open the chart for this event (as in the address); false if the page has none
-  function zoomOpen(slug) {
+  // the seasons the range chips call This season and Last season, today
+  function zoomSeasons() {
+    var now = SEASONS.seasonOf(TODAY);
+    return { now: now, last: SEASONS.seasonOf(SEASONS.bounds(+now.slice(0, 4) - 1).from) };
+  }
+  // the dates an address gives the enlarged chart (#/sam-brown/chart/long-jump/2025-26):
+  // a season (This season or Last season when it is one of those, else its dates picked),
+  // last-12-months, or picked dates; none: All results
+  function zoomRangeOf(p) {
+    if (!p) { return; }
+    var ss = zoomSeasons();
+    if (p.season === ss.now) { zoom.kind = 'this'; }
+    else if (p.season === ss.last) { zoom.kind = 'last'; }
+    else if (p.season) {
+      var b = SEASONS.bounds(p.season);
+      zoom.kind = 'pick'; $('ath-zoom-from').value = b.from; $('ath-zoom-to').value = b.to;
+    } else if (p.range === 'year') { zoom.kind = 'year'; }
+    else if (p.from || p.to) { zoom.kind = 'pick'; $('ath-zoom-from').value = p.from; $('ath-zoom-to').value = p.to; }
+  }
+  // the enlarged chart's own address, with its dates. This season and Last season are
+  // written as the season they are today, so the link still shows the same dates next year.
+  function zoomAddress() {
+    var ss = zoomSeasons(), s = { id: current, chart: zoom.slug };
+    if (zoom.kind === 'this') { s.season = ss.now; }
+    else if (zoom.kind === 'last') { s.season = ss.last; }
+    else if (zoom.kind === 'year') { s.range = 'year'; }
+    else if (zoom.kind === 'pick') {
+      s.from = $('ath-zoom-from').value; s.to = $('ath-zoom-to').value;
+      // picked dates that are exactly one season: written as that season
+      var whole = s.from && SEASONS.seasonOf(s.from), b = whole && SEASONS.bounds(whole);
+      if (b && b.from === s.from && b.to === s.to) { s.season = whole; }
+    }
+    return ADDRESS.buildChart(s);
+  }
+  function zoomReaddress() {
+    if ($('ath-zoom').open && location.hash !== zoomAddress() && window.history && history.replaceState) {
+      history.replaceState(null, '', zoomAddress());
+    }
+  }
+  // open the chart for this event (p: the address, for its dates); false if the page has none
+  function zoomOpen(slug, p) {
     var dlg = $('ath-zoom');
     var g = CHART.groups.filter(function (x) { return SEASONS.slug(x.name) === slug; })[0];
     if (!g || !dlg || !dlg.showModal) { return false; }
     zoom.slug = slug; zoom.group = g; zoom.kind = 'all';
     $('ath-zoom-from').value = ''; $('ath-zoom-to').value = '';
+    zoomRangeOf(p);
     $('ath-zoom-title').textContent = g.name;
     var sb = $('ath-zoom-share');
     if (sb) { sb.hidden = !shareCan(); }
@@ -2095,8 +2135,23 @@
         .map(function (r) { return { event: eventLabel(r), mark: markText(r), joint: setRecordOf(r).joint }; })
     };
   }
+  /* While a season card is open, the address says so (#/sam-brown/seasons/2025-26/card),
+     so it can be copied; closed, the address is the tab's again. */
+  var cardAddressed = false;
   function seasonCardOpen(season, from) {
     if (!window.NCANSeasonCard || !athlete) { return; }
+    var d = $('sc');
+    if (d && !cardAddressed) {
+      cardAddressed = true;
+      d.addEventListener('close', function () {
+        if (!d.open && /\/card$/.test(location.hash) && window.history && history.replaceState) {
+          history.replaceState(null, '', tabAddress());
+        }
+      });
+    }
+    if (window.history && history.replaceState) {
+      history.replaceState(null, '', ADDRESS.build({ id: current, tab: 'seasons', season: season, card: true }));
+    }
     window.NCANSeasonCard.open(seasonCardInput(season), from, {
       headerPhoto: function () {
         return loadHeaderPhoto().then(function (url) { return url ? { url: url, focus: headerPhoto.focus } : null; });
@@ -2255,10 +2310,13 @@
         zoom.kind = b.dataset.range;
         zoomChips();
         zoomDraw();
+        zoomReaddress();
         if (zoom.kind === 'pick') { $('ath-zoom-from').focus(); }
       });
     });
-    ['ath-zoom-from', 'ath-zoom-to'].forEach(function (id) { $(id).addEventListener('change', zoomDraw); });
+    ['ath-zoom-from', 'ath-zoom-to'].forEach(function (id) {
+      $(id).addEventListener('change', function () { zoomDraw(); zoomReaddress(); });
+    });
     // a window resized or a phone turned: drawn again at the new size, keeping the result picked
     var resizing = null;
     window.addEventListener('resize', function () {
@@ -3077,6 +3135,17 @@
     var first = firstTab(section, view);
     showTab(first[0], first[1] || '', false);
     parkrunTab(first[2] || (PARKRUN.indexOf(section) !== -1 ? section : ''));
+    cardFromAddress(here);
+  }
+  // an address with a season's card open (#/sam-brown/seasons/2025-26/card): open it, for a
+  // season the athlete has results in (season-card.js says which parts are over yet)
+  function cardFromAddress(p) {
+    if (!p || !p.card || !p.season || p.section !== 'seasons' || !athlete) { return; }
+    var all = (athlete.everything || []).concat(athlete.offTrack || []);
+    if (!all.some(function (r) { return seasonKey(r) === p.season; })) { return; }
+    var d = $('sc');
+    if (d && d.open) { return; }
+    seasonCardOpen(p.season, null);
   }
   /* parkrun (parkrun.js): a parkrun tab and a junior parkrun tab, each only when the family
      has asked for the results and there are some of that kind. An address or a remembered
@@ -3569,7 +3638,7 @@
     // Back (or Forward) into or out of an enlarged chart
     var dlg = $('ath-zoom');
     if (now.chart) {
-      if (!(dlg && dlg.open && zoom.slug === now.chart) && !zoomOpen(now.chart)) {
+      if (!(dlg && dlg.open && zoom.slug === now.chart) && !zoomOpen(now.chart, now)) {
         history.replaceState(null, '', tabAddress());
       }
       return;
@@ -3589,6 +3658,7 @@
       var top = $('tabs-top').getBoundingClientRect().top;
       if (top < 0) { window.scrollBy(0, top - ($('site-header') ? $('site-header').offsetHeight : 0)); }
     }
+    cardFromAddress(now);
   });
 
   NCAN.get('/athletes/' + id)
@@ -3725,7 +3795,7 @@
       if (here.chart) {
         startTabs('track', 'charts');
         history.replaceState(null, '', '#/' + current + '/chart/' + here.chart);   // the chart's own address, while open
-        if (!zoomOpen(here.chart) && window.history && history.replaceState) { history.replaceState(null, '', tabAddress()); }
+        if (!zoomOpen(here.chart, here)) { history.replaceState(null, '', tabAddress()); } else { zoomReaddress(); }
         return;
       }
       startTabs(here.section, here.view);
