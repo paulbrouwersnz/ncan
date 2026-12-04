@@ -5,7 +5,9 @@
     /recaps/               the published recaps, newest first (GET /v1/recaps); club
                            staff signed in see the drafts too, marked Draft.
     /recaps/#/<id>         a recap (GET /v1/recaps/<id>): anyone, once it's public;
-                           a draft only for staff. Taken down: 410.
+                           a draft only for staff. Taken down: 410. Once it's loaded
+                           the address carries its name too, for people to read:
+                           /recaps/#/<id>/ac-twilight-1-2026 (the id is what finds it).
     /recaps/#/<id>/edit    the recap maker, for coaches, the committee and
                            administrators: Headline, Highlights, Links, Names check,
                            then Preview and publish (POST /v1/recaps/<id>, and
@@ -318,6 +320,7 @@
     Promise.all([NCAN.get('/recaps/' + encodeURIComponent(id)), loadRecords()]).then(function (got) {
       var data = got[0], recap = data.recap || {}, meeting = data.meeting || {};
       var keys = D.recordKeys(got[1], meeting.meet);
+      named(id, recap.title || meeting.name);
       head({ eyebrow: recap.state === 'draft' ? 'Draft meeting recap' : 'Meeting results', title: recap.title || meeting.name,
              lede: D.meetingLine(meeting), crumb: recap.title || meeting.name, meeting: meeting });
       say('');
@@ -351,6 +354,14 @@
       $('recap-view').hidden = false;
       $('recap-join').hidden = false;
     }, function (err) { failed(err, 'this recap'); });
+  }
+
+  // the address with the recap's name in it: replaced, so Back still goes where it did
+  function named(id, title) {
+    var want = D.pageHref(id, false, title).replace(/^[^#]*/, '');
+    if (location.hash !== want && history.replaceState) {
+      history.replaceState(history.state, '', location.pathname + location.search + want);
+    }
   }
 
   // the page's canonical link: a recap's share link, or the recaps page's own address
@@ -407,7 +418,7 @@
         }
         var body = el('div', 'card__body');
         var h = el('h3');
-        h.appendChild(link(s.title || m.name, D.pageHref(s.id), false, 'card__link'));
+        h.appendChild(link(s.title || m.name, D.pageHref(s.id, false, s.title || m.name), false, 'card__link'));
         if (s.state === 'draft') { h.appendChild(document.createTextNode(' ')); h.appendChild(el('span', 'champs-tag', 'Draft')); }
         body.appendChild(h);
         body.appendChild(el('p', 'recap-card__line', D.meetingLine(m)));

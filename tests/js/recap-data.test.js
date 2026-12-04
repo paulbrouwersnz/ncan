@@ -24,6 +24,16 @@ test('the page address: list, recap or recap maker', () => {
   assert.deepEqual(R.parseHash('#/a b'), { view: 'list' });
   assert.deepEqual(R.parseHash('#top'), { view: 'list' });
   assert.equal(R.pageHref('12', true), '/recaps/#/12/edit');
+  // the recap's name, for people to read; the id still finds it, so old links work
+  assert.deepEqual(R.parseHash('#/12/ac-twilight-1-2026'), { view: 'recap', id: '12', name: 'ac-twilight-1-2026' });
+  assert.deepEqual(R.parseHash('#/12/ac-twilight-1-2026/'), { view: 'recap', id: '12', name: 'ac-twilight-1-2026' });
+  assert.deepEqual(R.parseHash('#/12/ac-twilight-1-2026/edit'), { view: 'edit', id: '12', name: 'ac-twilight-1-2026' });
+  assert.deepEqual(R.parseHash('#/12/Not Ok'), { view: 'list' });
+  assert.equal(R.pageHref('12', false, 'AC Twilight 1, 2026'), '/recaps/#/12/ac-twilight-1-2026');
+  assert.equal(R.pageHref('12', false, 'Pōneke Relays — Wānaka'), '/recaps/#/12/poneke-relays-wanaka');
+  assert.equal(R.pageHref('12', true, 'AC Twilight 1'), '/recaps/#/12/edit');
+  assert.equal(R.pageHref('12', false, ''), '/recaps/#/12');
+  assert.equal(R.pageHref('12', false, 'Edit'), '/recaps/#/12');
 });
 
 test('dates, place and wind in words', () => {

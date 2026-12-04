@@ -40,7 +40,7 @@
     var li = el('li', 'share-row' + (live ? '' : ' share-row--gone'));
     if (s.card_image && live) {
       var thumb = el('a', 'share-row__thumb');
-      thumb.href = D.pageHref(s.id);
+      thumb.href = D.pageHref(s.id, false, s.title || (s.meeting && s.meeting.name));
       var img = el('img');
       img.src = s.card_image; img.alt = 'The recap’s card: ' + (s.title || ''); img.loading = 'lazy';
       img.width = 120; img.height = 63;
@@ -53,7 +53,7 @@
     var head = el('p', 'share-row__what');
     if (live) {
       var a = el('a', null, s.title || (s.meeting && s.meeting.name) || 'Recap');
-      a.href = D.pageHref(s.id);
+      a.href = D.pageHref(s.id, false, s.title || (s.meeting && s.meeting.name));
       head.appendChild(a);
     } else {
       head.appendChild(el('strong', null, s.title || (s.meeting && s.meeting.name) || 'Recap'));
@@ -82,7 +82,7 @@
     if (live) {
       var acts = el('p', 'share-row__acts');
       var open = el('a', 'btn btn--ghost btn--small', 'Open');
-      open.href = D.pageHref(s.id);
+      open.href = D.pageHref(s.id, false, s.title || (s.meeting && s.meeting.name));
       acts.appendChild(open);
       if (s.state === 'public' && s.share_url) {
         var cp = el('button', 'btn btn--ghost btn--small', 'Copy link');
