@@ -269,6 +269,16 @@
   // one record: /records/#/grade-12/girls/long-jump (the event in lowercase words)
   var eventPart = '';
   function eventSlug(event) { return ADDR ? ADDR.slug(event) : ''; }
+  /* The API's sharing page for one record (https://api.ncan.nz/records/grade-12/girls/
+     long-jump), which link previews read and which sends a browser on here, while the
+     API says it's on (share_base); otherwise this page's own address. */
+  var shareBase = null;
+  function shareLink(address) {
+    if (shareBase && /^#\/grade-\d{1,2}\/(?:girls|boys)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(address)) {
+      return shareBase + address.slice(2);
+    }
+    return location.origin + location.pathname + address;
+  }
   function recordAddress(r) { return ADDR.build(['grade-' + r.grade, r.gender, eventSlug(r.event)], ''); }
   function address() {
     var parts = [];
@@ -342,6 +352,20 @@
     var qr = window.NCANLinkQR && NCANLinkQR.button(function () { return location.href; }, 'Club records', 'link-button');
     if (qr) { qr.textContent = 'QR code'; status.appendChild(document.createTextNode(' ')); status.appendChild(qr); }
     if (eventPart) {
+      // one record: Copy link gives its sharing page while the API has it on, so a
+      // link preview shows the record (shareLink)
+      if (gradeSel.value && genderSel.value && navigator.clipboard && navigator.clipboard.writeText) {
+        status.appendChild(document.createTextNode(' '));
+        var copy = text('button', 'link-button', 'Copy link');
+        copy.type = 'button';
+        copy.addEventListener('click', function () {
+          navigator.clipboard.writeText(shareLink(location.hash)).then(function () {
+            copy.textContent = 'Link copied';
+            setTimeout(function () { copy.textContent = 'Copy link'; }, 2000);
+          }, function () { copy.textContent = 'Copy the address bar'; });
+        });
+        status.appendChild(copy);
+      }
       status.appendChild(document.createTextNode(' '));
       var every = text('button', 'link-button', 'Show every event');
       every.type = 'button';
@@ -415,6 +439,9 @@
     })
     .then(function (data) {
       all = data.records || [];
+      if (typeof data.share_base === 'string' && /^https?:\/\/[^\s"'<>]+\/records\/$/.test(data.share_base)) {
+        shareBase = data.share_base;
+      }
       if (!all.length) { throw new Error('no records yet'); }
 
       (data.grades || []).forEach(function (g) {
