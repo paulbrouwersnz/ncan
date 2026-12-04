@@ -127,6 +127,49 @@
     });
   }
 
+  /* The calendars shown and the search, in the address: /calendar/#/search/relays,
+     /calendar/#/other-meetings/search/relays (only that calendar), or, when most are
+     on, the ones switched off: /calendar/#/without/race-walks-training. Written as
+     people change them, so the address bar can be copied; a link's calendars are shown
+     for that visit and don't change the ones this device keeps switched off until a
+     chip is pressed. The plain /calendar/ shows everything, as before. */
+  var CALS = [];              // the calendars' names, in the chips' order
+  var repaintChips = function () {};
+  function calSlug(name) { return ADDR.slug(String(name).replace(/['\u2019]/g, '')); }
+  function filterAddress() {
+    if (!ADDR) { return ''; }
+    var shown = CALS.filter(function (name) { return !hiddenNames[name]; });
+    var off = CALS.filter(function (name) { return hiddenNames[name]; });
+    var parts = [];
+    if (shown.length && off.length) {
+      parts = shown.length <= off.length ? shown.map(calSlug) : ['without'].concat(off.map(calSlug));
+    }
+    return ADDR.build(parts, searchText);
+  }
+  function writeFilters() { if (ADDR) { ADDR.write(filterAddress()); } }
+  // true when the address said anything about the calendars or the search
+  function filtersFromAddress() {
+    if (!ADDR || ADDR.parseEvent(location.hash)) { return false; }
+    var a = ADDR.parse(location.hash), cut = a.parts.indexOf('without');
+    var listed = function (from, to) {
+      var bits = a.parts.slice(from, to);
+      return CALS.filter(function (name) { return bits.indexOf(calSlug(name)) !== -1; });
+    };
+    var only = listed(0, cut === -1 ? a.parts.length : cut);
+    var off = cut === -1 ? [] : listed(cut + 1);
+    if (!only.length && !off.length && !a.search) { return false; }
+    if (only.length || off.length) {
+      hiddenNames = {};
+      CALS.forEach(function (name) {
+        if (only.length ? only.indexOf(name) === -1 : off.indexOf(name) !== -1) { hiddenNames[name] = true; }
+      });
+    }
+    searchText = a.search;
+    if (searchInput) { searchInput.value = a.search; }
+    if (searchClear) { searchClear.hidden = !a.search; }
+    return true;
+  }
+
   // http(s) links and bare email addresses. Nothing else is turned into a
   // link, so an address from a feed cannot become javascript: or data:.
   // http(s) links and bare email addresses. Nothing else becomes a link,
@@ -649,6 +692,7 @@
     searchText = searchInput.value.trim().toLowerCase();
     searchClear.hidden = !searchText;
     refresh();
+    writeFilters();
   }
 
   function buildSearch() {
@@ -707,6 +751,7 @@
         saveHidden();
         paintBulk();
         refresh();
+        writeFilters();
       });
 
       chips.appendChild(chip);
@@ -725,6 +770,7 @@
       painters.forEach(function (repaint) { repaint(); });
       paintBulk();
       refresh();
+      writeFilters();
     }
 
     var showAll = el('button', 'cal-filter__reset', 'Show all');
@@ -743,6 +789,7 @@
       hideAll.disabled = hidden === calendars.length;
     }
     paintBulk();
+    repaintChips = function () { painters.forEach(function (repaint) { repaint(); }); paintBulk(); };
 
     chips.appendChild(showAll);
     chips.appendChild(hideAll);
@@ -856,13 +903,28 @@
         if (!sources.some(function (s) { return s === name; })) { delete hiddenNames[name]; }
       });
 
+      CALS = sources.slice();
+      var linked = filtersFromAddress();
       buildFilter(loaded.map(function (entry) { return entry.cal; }));
       buildSearch();
       refresh();
+      if (linked) { writeFilters(); }       // tidied: a calendar no longer here is dropped
       listCalendars(calendars);
       // a link to one event: shown and marked (and again on Back or Forward)
       markTarget(true);
-      window.addEventListener('hashchange', function () { if (ADDR && ADDR.parseEvent(location.hash)) { markTarget(true); } });
+      window.addEventListener('hashchange', function () {
+        if (!ADDR) { return; }
+        if (ADDR.parseEvent(location.hash)) { markTarget(true); return; }
+        if (/^#[^/]/.test(location.hash)) { return; }      // an in-page anchor
+        if (filtersFromAddress()) { writeFilters(); }
+        else {                                               // back to the plain page
+          loadHidden(); searchText = '';
+          if (searchInput) { searchInput.value = ''; }
+          if (searchClear) { searchClear.hidden = true; }
+        }
+        repaintChips();
+        refresh();
+      });
     });
   }).catch(function (err) {
     fail('The calendar could not be loaded.', err && err.message);
