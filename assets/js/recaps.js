@@ -100,11 +100,14 @@
   }
 
   /* Chips: Club record, 1st, PB, First time ------------------------------------ */
-  function chips(r, keys, cls) {
+  // plain: spans only, for chips inside a label (a button there would take the label's clicks)
+  function chips(r, keys, cls, plain) {
     var why = D.reasons(r, keys);
     var box = el('span', cls || 'recap-chips');
     why.forEach(function (w) {
-      var c = el('span', 'recap-chip recap-chip--' + (w === 'medal' ? 'medal' + r.medal : w), D.chipWords(w, r));
+      var cls = 'recap-chip recap-chip--' + (w === 'medal' ? 'medal' + r.medal : w), said = D.chipWords(w, r);
+      // an abbreviation (PB) says what it stands for on hover or tap (abbr-tips.js)
+      var c = !plain && window.NCANAbbr && window.NCANAbbr.words(said) ? window.NCANAbbr.pill(said, cls) : el('span', cls, said);
       box.appendChild(c);
     });
     return why.length ? box : null;
@@ -855,7 +858,7 @@
         box.disabled = !!group;
         var lab = el('label');
         lab.htmlFor = box.id;
-        var c = chips(r, keys);
+        var c = chips(r, keys, null, true);
         lab.appendChild(el('span', 'recap-pick__name', r.athlete));
         lab.appendChild(el('span', 'recap-pick__what', [D.eventLabel(r), D.groupLabel(r), r.mark,
           r.pb === 'new' && r.prev ? 'was ' + r.prev : ''].filter(Boolean).join(' · ')));

@@ -328,3 +328,17 @@ test('highlights: the club records set in the season come first', () => {
   assert.strictEqual(three.highlights[0], 'Set 3 club records: 100m, 200m and Long Jump.');
   assert.ok(SC.facts({ name: 'Lily', events }).highlights.every((h) => !/club record/.test(h)));
 });
+
+test('the Overview offers a season card only once the season it shows is over', () => {
+  // the season under way: no card, even with its winter races finished
+  assert.equal(SC.overviewCard('2026/27', '2026-12-04', true, true), false);
+  assert.equal(SC.overviewCard('2026/27', '2026-12-04', false, true), false);
+  assert.equal(SC.overviewCard('2026/27', '2027-03-31', true, false), false);
+  // over on 1 April: its own card, with results in it
+  assert.equal(SC.overviewCard('2026/27', '2027-04-01', true, false), true);
+  assert.equal(SC.overviewCard('2026/27', '2027-04-01', false, true), true);
+  assert.equal(SC.overviewCard('2025/26', '2026-12-04', true, false), true);
+  // no results, or no season: none
+  assert.equal(SC.overviewCard('2025/26', '2026-12-04', false, false), false);
+  assert.equal(SC.overviewCard('', '2026-12-04', true, true), false);
+});
