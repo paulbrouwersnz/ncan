@@ -134,3 +134,11 @@ test('an enlarged parkrun chart and its dates', () => {
   assert.equal(A.buildParkrunChart({ id: 'sam-brown', tab: 'parkrun', chart: 'parkrun-5-km', range: 'year' }), '#/sam-brown/parkrun/chart/parkrun-5-km/last-12-months');
   assert.equal(A.buildParkrunChart({ id: 'sam-brown', tab: 'parkrun', chart: 'parkrun-5-km', from: '2025-01-01' }), '#/sam-brown/parkrun/chart/parkrun-5-km/from-2025-01-01');
 });
+
+test("an event's PB card", () => {
+  assert.deepEqual(A.parse('#/sam-brown/track/pbs/long-jump/card'), said('sam-brown', { section: 'track', view: 'pbs', event: 'long-jump', card: true }));
+  assert.equal(A.build({ id: 'sam-brown', tab: 'track', view: 'pbs', event: 'long-jump', card: true }), '#/sam-brown/track/pbs/long-jump/card');
+  // only on Personal bests, with one event
+  assert.equal(A.build({ id: 'sam-brown', tab: 'track', view: 'charts', event: 'long-jump', card: true }), '#/sam-brown/track/charts/long-jump');
+  assert.equal(A.build({ id: 'sam-brown', tab: 'track', view: 'pbs', card: true }), '#/sam-brown/track/pbs');
+});

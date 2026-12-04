@@ -14,6 +14,8 @@
     /athlete/#/sam-brown/chart/long-jump/2025-26       its dates: one season, last-12-months,
                                                        or from-2025-10-01 and/or to-2026-02-28
     /athlete/#/sam-brown/seasons/2025-26/card          a season's card, open
+    /athlete/#/sam-brown/track/pbs/long-jump/card      an event's PB card, open (only for the
+                                                       people who may share for the athlete)
     /athlete/#/sam-brown/parkrun/chart/parkrun-5-km    an enlarged parkrun chart (age-grade, or on
                                                        junior-parkrun junior-parkrun-2-km), and its
                                                        dates: a calendar year (2025), last-12-months,
@@ -114,6 +116,7 @@
       if (s.wind) { parts.push('wind-legal'); }
       if (s.event && WORD.test(s.event)) { parts.push(s.event); }
       if (s.card && s.tab === 'seasons' && seasonPart(s.season)) { parts.push('card'); }
+      if (s.card && s.tab === 'track' && s.view === 'pbs' && s.event && WORD.test(s.event)) { parts.push('card'); }
     }
     return parts.join('/');
   }

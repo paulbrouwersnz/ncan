@@ -338,6 +338,9 @@
     status.textContent = shown.length === all.length
       ? 'Showing all ' + all.length + ' records.'
       : 'Showing ' + shown.length + ' of ' + all.length + ' records.';
+    // a QR code for this list, for a newsletter or the clubrooms wall (link-qr.js)
+    var qr = window.NCANLinkQR && NCANLinkQR.button(function () { return location.href; }, 'Club records', 'link-button');
+    if (qr) { qr.textContent = 'QR code'; status.appendChild(document.createTextNode(' ')); status.appendChild(qr); }
     if (eventPart) {
       status.appendChild(document.createTextNode(' '));
       var every = text('button', 'link-button', 'Show every event');
