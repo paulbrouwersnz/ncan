@@ -3134,7 +3134,7 @@
     renderSeasons();
     var first = firstTab(section, view);
     showTab(first[0], first[1] || '', false);
-    parkrunTab(first[2] || (PARKRUN.indexOf(section) !== -1 ? section : ''));
+    parkrunTab(first[2] || (PARKRUN.indexOf(section) !== -1 ? section : ''), here);
     cardFromAddress(here);
   }
   // an address with a season's card open (#/sam-brown/seasons/2025-26/card): open it, for a
@@ -3151,7 +3151,7 @@
      has asked for the results and there are some of that kind. An address or a remembered
      tab that wanted one (wanted: its name) opens it once they've loaded. */
   var PARKRUN = ['parkrun', 'junior-parkrun'];
-  function parkrunTab(wanted) {
+  function parkrunTab(wanted, asked) {
     if (!window.NCANParkrun) { return; }
     // after each drawing, an update too: the tabs with results
     document.addEventListener('ncan:parkrun', function (e) {
@@ -3166,10 +3166,29 @@
     NCAN.get('/athletes/' + current + '/parkrun').then(function (d) {
       if (!d || !(d.results || []).length) { return; }
       NCANParkrun.render(d, athlete.name, current);
-      var m = new RegExp('^#/' + current + '/(junior-parkrun|parkrun)$').exec(location.hash);
-      var want = wanted || (m && m[1]);
-      if (want && tabsOn[want]) { showTab(want, '', false); }
+      // the enlarged chart in the address: #/sam-brown/parkrun/chart/parkrun-5-km/2025
+      NCANParkrun.onZoom = function (z) {
+        if (PARKRUN.indexOf(tabNow) === -1 || !window.history || !history.replaceState) { return; }
+        var to = z ? ADDRESS.buildParkrunChart({ id: current, tab: tabNow, chart: z.chart, year: z.year,
+                                                 range: z.range, from: z.from, to: z.to }) : tabAddress();
+        if (location.hash !== to) { history.replaceState(null, '', to); }
+      };
+      var p = asked || ADDRESS.parse(location.hash) || {};
+      var want = wanted || (PARKRUN.indexOf(p.section) !== -1 ? p.section : '');
+      if (want && tabsOn[want]) {
+        showTab(want, '', false);
+        if (p.pchart && p.section === want) { parkrunChart(p); }
+      }
     }, function () { /* none, or not theirs: no tab */ });
+  }
+
+  // an enlarged parkrun chart as the address says; one this page hasn't got: the tab
+  function parkrunChart(p) {
+    if (!window.NCANParkrun || !NCANParkrun.openChart) { return; }
+    if (!NCANParkrun.openChart({ chart: p.pchart, year: p.year, range: p.range, from: p.from, to: p.to }) &&
+        window.history && history.replaceState) {
+      history.replaceState(null, '', tabAddress());
+    }
   }
 
   /* Overview ---------------------------------------------------------------- */
@@ -3644,6 +3663,14 @@
       return;
     }
     if (dlg && dlg.open) { zoomClose(true); return; }
+    // Back (or Forward) into or out of an enlarged parkrun chart
+    if (window.NCANParkrun && NCANParkrun.closeChart && PARKRUN.indexOf(now.section) !== -1) {
+      if (now.pchart) {
+        if (tabsOn && tabsOn[now.section]) { showTab(now.section, '', false); parkrunChart(now); }
+        return;
+      }
+      NCANParkrun.closeChart();
+    }
     // Track and field's filters, or Cross country and road's season, as the address says
     // (a link on the Seasons tab, or Back and Forward)
     var to = now.section ? tabOf(now.section, now.view) : null;

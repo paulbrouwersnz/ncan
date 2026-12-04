@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const A = require('../../assets/js/athlete-address.js');
 
 const blank = { section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '',
-  card: false, range: '', from: '', to: '' };
+  card: false, range: '', from: '', to: '', pchart: '', year: '' };
 const said = (id, more) => Object.assign({ id }, blank, more || {});
 
 test('every address the page made before reads as it did', () => {
@@ -118,4 +118,19 @@ test('a season card, open', () => {
   // a card needs its season, and only the Seasons tab writes one
   assert.equal(A.build({ id: 'sam-brown', tab: 'seasons', card: true }), '#/sam-brown/seasons');
   assert.equal(A.build({ id: 'sam-brown', tab: 'track', season: '2025/26', card: true }), '#/sam-brown/track/2025-26');
+});
+
+test('an enlarged parkrun chart and its dates', () => {
+  assert.deepEqual(A.parse('#/sam-brown/parkrun/chart/parkrun-5-km'), said('sam-brown', { section: 'parkrun', pchart: 'parkrun-5-km' }));
+  assert.deepEqual(A.parse('#/sam-brown/parkrun/chart/age-grade/2025'), said('sam-brown', { section: 'parkrun', pchart: 'age-grade', year: '2025' }));
+  assert.deepEqual(A.parse('#/sam-brown/junior-parkrun/chart/junior-parkrun-2-km/last-12-months'),
+    said('sam-brown', { section: 'junior-parkrun', pchart: 'junior-parkrun-2-km', range: 'year' }));
+  assert.deepEqual(A.parse('#/sam-brown/parkrun/chart/parkrun-5-km/from-2025-01-01/to-2025-06-30'),
+    said('sam-brown', { section: 'parkrun', pchart: 'parkrun-5-km', from: '2025-01-01', to: '2025-06-30' }));
+  // the plain tab still reads as before
+  assert.deepEqual(A.parse('#/sam-brown/parkrun'), said('sam-brown', { section: 'parkrun' }));
+  assert.equal(A.buildParkrunChart({ id: 'sam-brown', tab: 'parkrun', chart: 'parkrun-5-km' }), '#/sam-brown/parkrun/chart/parkrun-5-km');
+  assert.equal(A.buildParkrunChart({ id: 'sam-brown', tab: 'parkrun', chart: 'age-grade', year: '2024' }), '#/sam-brown/parkrun/chart/age-grade/2024');
+  assert.equal(A.buildParkrunChart({ id: 'sam-brown', tab: 'parkrun', chart: 'parkrun-5-km', range: 'year' }), '#/sam-brown/parkrun/chart/parkrun-5-km/last-12-months');
+  assert.equal(A.buildParkrunChart({ id: 'sam-brown', tab: 'parkrun', chart: 'parkrun-5-km', from: '2025-01-01' }), '#/sam-brown/parkrun/chart/parkrun-5-km/from-2025-01-01');
 });

@@ -167,7 +167,7 @@
     return s;
   }
 
-  var page = { data: null, name: '', slug: '', charts: [] };
+  var page = { data: null, name: '', slug: '', charts: [], specs: {} };
 
   /* A chart's facts, kept so it can be drawn at any size (the page, enlarged, an image):
      {title, lines, value(r), label(v), lower, note, event (for a share)} */
@@ -178,7 +178,7 @@
   function timesSpec(rs, name) {
     var paced = MEASURE === 'pace';
     var title = name + (paced ? ' pace (min/km)' : ' times');
-    return { title: title, event: name + (paced ? ' pace' : ' times'), lines: series(rs), measured: true,
+    return { key: name.replace(/\s+/g, '-'), title: title, event: name + (paced ? ' pace' : ' times'), lines: series(rs), measured: true,
              rebuild: function () { return timesSpec(rs, name); },
              value: paced ? pace : function (r) { return r.seconds; },
              label: paced ? function (v) { return clock(Math.round(v)); } : clock, lower: true,
@@ -209,7 +209,7 @@
     return box;
   }
   function ageSpec(rs) {
-    return { title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
+    return { key: 'age-grade', title: 'parkrun 5 km age grade', event: 'parkrun 5 km age grade',
              lines: [{ name: 'Age grade', colour: shade(0, 1), line: true, runs: rs.slice().sort(oldest) }],
              overallOnly: true,   // overall PBs only: a course PB isn't much on this chart
              value: function (r) { return typeof r.age_grade === 'number' ? r.age_grade : null; },
@@ -422,7 +422,44 @@
     $('parkrun-zoom-pick').hidden = zoom.kind !== 'pick';
     zoom.spec = zoomSpec();
     zoomDraw();
+    zoomTell();
   }
+  /* The enlarged chart in the address (athlete.js sets helpers.onZoom and writes it):
+     which chart, and its dates as they'll still read later: This year and Last year as
+     the year itself, picked dates covering exactly one calendar year as that year. */
+  function zoomState() {
+    if (!zoom.dlg || !zoom.dlg.open || !zoom.base || !zoom.base.key) { return null; }
+    var r = zoomRange(), out = { chart: zoom.base.key, year: '', range: '', from: '', to: '' };
+    var y = /^(\d{4})-01-01$/.exec(r.from || '');
+    if (zoom.kind === 'year') { out.range = 'year'; }
+    else if (zoom.kind === 'this') { out.year = String(new Date().getFullYear()); }
+    else if (y && r.to === y[1] + '-12-31') { out.year = y[1]; }
+    else if (zoom.kind === 'pick') { out.from = r.from; out.to = r.to; }
+    return out;
+  }
+  function zoomTell() { if (helpers.onZoom) { helpers.onZoom(zoomState()); } }
+  // open a chart as an address says: { chart (its key), year, range: 'year', from, to }.
+  // False when this page has no such chart.
+  function openChart(want) {
+    var spec = want && page.specs[want.chart];
+    if (!spec) { return false; }
+    if (zoom.dlg && zoom.dlg.open && zoom.base && zoom.base.key === spec.key && sameState(zoomState(), want)) { return true; }
+    var d = zoomBuild(), now = new Date().getFullYear();
+    zoom.from = null; zoom.kind = 'all';
+    $('parkrun-zoom-from').value = ''; $('parkrun-zoom-to').value = '';
+    if (want.range === 'year') { zoom.kind = 'year'; }
+    else if (want.year && +want.year === now) { zoom.kind = 'this'; }
+    else if (want.year && +want.year === now - 1) { zoom.kind = 'last'; }
+    else if (want.year) { zoom.kind = 'pick'; $('parkrun-zoom-from').value = want.year + '-01-01'; $('parkrun-zoom-to').value = want.year + '-12-31'; }
+    else if (want.from || want.to) { zoom.kind = 'pick'; $('parkrun-zoom-from').value = want.from || ''; $('parkrun-zoom-to').value = want.to || ''; }
+    zoomOpen(spec, null, null);
+    return !!d;
+  }
+  function sameState(a, b) {
+    if (!a || !b) { return false; }
+    return ['chart', 'year', 'range', 'from', 'to'].every(function (k) { return (a[k] || '') === (b[k] || ''); });
+  }
+  function closeChart() { if (zoom.dlg && zoom.dlg.open) { zoom.dlg.close(); } }
   function zoomBuild() {
     if (zoom.dlg) { return zoom.dlg; }
     var d = el('dialog', 'ath-zoom parkrun-zoom');
@@ -490,7 +527,7 @@
       pts[n].g.focus();
       zoomPick(pts[n].r, pts[n].g);
     });
-    d.addEventListener('close', function () { if (zoom.from) { zoom.from.focus(); } });
+    d.addEventListener('close', function () { if (zoom.from) { zoom.from.focus(); } if (helpers.onZoom) { helpers.onZoom(null); } });
     $('parkrun-zoom-download').addEventListener('click', zoomDownload);
     $('parkrun-zoom-share').addEventListener('click', function () {
       window.NCANAthleteShare.open({ facts: zoomFacts, image: zoomImage, back: $('parkrun-zoom-share'),
@@ -767,6 +804,7 @@
 
     var charts = el('div', 'parkrun-charts');
     (junior ? [timesSpec(rs, 'junior parkrun 2 km')] : [timesSpec(rs, 'parkrun 5 km'), ageSpec(rs)]).forEach(function (spec) {
+      page.specs[spec.key] = spec;
       var c = card(spec);
       if (c) { charts.appendChild(c); }
     });
@@ -1022,6 +1060,9 @@
   }
 
   helpers.render = render;
+  helpers.openChart = openChart;
+  helpers.closeChart = closeChart;
+  helpers.onZoom = null;
   helpers.settings = settings;
   return helpers;
 }));

@@ -402,6 +402,7 @@
   <script src="/assets/js/form-lock.js"></script>
   <script src="/assets/js/meeting-links.js"></script>
   <script src="/assets/js/recap-data.js"></script>
+  <script src="/assets/js/filter-address.js"></script>
   <script>
     (function () {
       'use strict';
@@ -505,6 +506,18 @@
         block.appendChild(head);
 
         var body = text('div', 'champs-day__body src-meeting__body');
+        var address = ADDR ? meetingAddress(m) : '';
+        if (address) {
+          block.dataset.address = address;
+          block.dataset.day = m.first;
+          var cp = text('button', 'btn btn--ghost btn--small src-copy', 'Copy link');
+          cp.type = 'button';
+          cp.setAttribute('aria-label', 'Copy a link to ' + m.name);
+          cp.addEventListener('click', function () { copyLink(address, cp); });
+          var cpRow = text('p', 'src-copy-row');
+          cpRow.appendChild(cp);
+          body.appendChild(cpRow);
+        }
         var facts = text('dl', 'src-facts');
         // the meeting's results: on AthleticLIVE, or each published file (kids' and adults', say)
         var files = (m.links && m.links.length) ? m.links
@@ -587,6 +600,76 @@
         return block;
       }
 
+      /* The address ---------------------------------------------------------
+         The filters: /results-sources/#/2025-26/interclub/athleticlive/ours/no-location/search/colgate
+         (any of them, in that order; assets/js/filter-address.js). One meeting:
+         /results-sources/#/2025-11-07/colgate-games, its first day and name: it's
+         opened, scrolled to and marked, and each meeting has a Copy link button.
+         Written as the filters change, without a new step in the history. */
+      var ADDR = window.NCANFilterAddress;
+      var FROM_PART = { 'AthleticLIVE': 'athleticlive', 'By hand': 'manual' };
+      function optionPart(id) {
+        var v = $(id).value;
+        if (!v) { return ''; }
+        return id === 'src-from' ? FROM_PART[v] || ADDR.slug(v) : ADDR.slug(v);
+      }
+      function filterAddress() {
+        if (!ADDR) { return ''; }
+        var parts = [optionPart('src-season'), optionPart('src-type'), optionPart('src-from'),
+                     $('src-ours').checked ? 'ours' : '', $('src-noplace').checked ? 'no-location' : ''];
+        return ADDR.build(parts.filter(Boolean), $('src-text').value);
+      }
+      function meetingAddress(m) { return m.first ? ADDR.eventAddress(m.first, m.name) : ''; }
+      // the filters from the address; false when it names none (or is one meeting's)
+      function filtersFromAddress() {
+        if (!ADDR || ADDR.parseEvent(location.hash)) { return false; }
+        var a = ADDR.parse(location.hash);
+        if (!a.parts.length && !a.search) { return false; }
+        ['src-season', 'src-type', 'src-from'].forEach(function (id) {
+          var pick = '';
+          Array.prototype.forEach.call($(id).options, function (o) {
+            var part = id === 'src-from' ? FROM_PART[o.value] || ADDR.slug(o.value) : ADDR.slug(o.value);
+            if (o.value && !pick && a.parts.indexOf(part) !== -1) { pick = o.value; }
+          });
+          $(id).value = pick;
+        });
+        $('src-ours').checked = a.parts.indexOf('ours') !== -1;
+        $('src-noplace').checked = a.parts.indexOf('no-location') !== -1;
+        $('src-text').value = a.search;
+        return true;
+      }
+      function clearFilters() {
+        ['src-season', 'src-type', 'src-from', 'src-text'].forEach(function (id) { $(id).value = ''; });
+        $('src-ours').checked = false;
+        $('src-noplace').checked = false;
+      }
+      // one meeting's link: its season and itself opened, scrolled to and marked
+      function markMeeting(scroll) {
+        Array.prototype.forEach.call(document.querySelectorAll('#src-out .src-meeting.is-target'), function (b) { b.classList.remove('is-target'); });
+        var t = ADDR && ADDR.parseEvent(location.hash);
+        if (!t) { return; }
+        var blocks = Array.prototype.slice.call(document.querySelectorAll('#src-out .src-meeting'));
+        var want = '#/' + t.day + (t.name ? '/' + t.name : '');
+        var hits = blocks.filter(function (b) { return b.dataset.address === want; });
+        if (!hits.length) { hits = blocks.filter(function (b) { return b.dataset.day === t.day; }); }
+        hits.forEach(function (b, i) {
+          var season = b.closest('.src-season');
+          if (season) { season.open = true; }
+          if (i === 0 || hits.length === 1) { b.open = true; }
+          b.classList.add('is-target');
+        });
+        if (scroll && hits.length && hits[0].scrollIntoView) { hits[0].scrollIntoView({ block: 'start' }); }
+      }
+      function copyLink(address, btn) {
+        var url = location.origin + location.pathname + address;
+        var done = function (words) { btn.textContent = words; setTimeout(function () { btn.textContent = 'Copy link'; }, 2000); };
+        ADDR.write(address);
+        markMeeting(false);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () { done('Link copied'); }, function () { done('Copy the address bar'); });
+        } else { done('Copy the address bar'); }
+      }
+
       function render() {
         var f = filters();
         $('src-clear').disabled = !(f.season || f.type || f.from || f.ours || f.noplace || f.needle);
@@ -621,6 +704,7 @@
         $('src-folds').hidden = seasons.length < 2;
         renderUnmatched();
         if (collecting) { lockList(true); }
+        markMeeting(false);
       }
 
       var seasonOpen = {};    // seasons opened or folded by hand, by season
@@ -684,7 +768,7 @@
       }
 
       function setUpAdding() {
-        NCAN.get('/sources').then(function (info) {
+        return NCAN.get('/sources').then(function (info) {
           $('add-meeting').hidden = false;
           TYPES = info.types;
           info.types.forEach(function (t) { var o = text('option', null, t); o.value = t; $('add-type').appendChild(o); });
@@ -1355,12 +1439,16 @@
           Object.keys(types).sort().forEach(function (t) {
             var o = text('option', null, t); o.value = t; $('src-type').appendChild(o);
           });
-          ['src-season', 'src-type', 'src-from', 'src-ours', 'src-noplace'].forEach(function (id) { $(id).addEventListener('change', render); });
-          $('src-text').addEventListener('input', render);
-          $('src-clear').addEventListener('click', function () {
-            ['src-season', 'src-type', 'src-from', 'src-text'].forEach(function (id) { $(id).value = ''; });
-            $('src-ours').checked = false;
-            $('src-noplace').checked = false;
+          // a filter changed by hand: drawn, and the address says so
+          var changed = function () { render(); if (ADDR) { ADDR.write(filterAddress()); } };
+          ['src-season', 'src-type', 'src-from', 'src-ours', 'src-noplace'].forEach(function (id) { $(id).addEventListener('change', changed); });
+          $('src-text').addEventListener('input', changed);
+          $('src-clear').addEventListener('click', function () { clearFilters(); changed(); });
+          if (filtersFromAddress()) { ADDR.write(filterAddress()); }
+          window.addEventListener('hashchange', function () {
+            if (!ADDR || /^#[^/]/.test(location.hash)) { return; }      // an in-page anchor
+            if (ADDR.parseEvent(location.hash)) { markMeeting(true); return; }
+            if (filtersFromAddress()) { ADDR.write(filterAddress()); } else { clearFilters(); }
             render();
           });
           $('src-open-all').addEventListener('click', function () { foldAll(true); });
@@ -1391,7 +1479,10 @@
           $('src-gate').hidden = true;
           $('src-jump').hidden = false;
           $('meetings').hidden = false;
-          setUpAdding();
+          // a link to one meeting: shown once the list is, and again once the
+          // Add a meeting form above it has opened and moved it down
+          markMeeting(true);
+          setUpAdding().then(function () { markMeeting(true); }, function () {});
         }, function (err) {
           $('src-gate').textContent = err.status === 403
             ? 'This page is for club administrators, coaches and the committee only.'
