@@ -62,6 +62,9 @@ the tools learn this.
   `site.webmanifest` (the name and icons when the site is added to a phone's home
   screen), `robots.txt` and `sitemap.xml` (`build-sitemap.py`), and
   `.well-known/security.txt`, which says where to report a security problem.
+  `sw.js` is the service worker for the team chat's browser notifications (see
+  "Team chat" below); it's at the root so a notification can open any page, and it
+  caches nothing.
   **`security.txt` has an `Expires` date (17 November 2027): renew it each year**,
   or it stops counting. `_config.yml` lists `.well-known` under `include:`, so it
   is published although it starts with a dot (see "Publishing the site").
@@ -86,6 +89,7 @@ left alone.
 | Recaps | the recap by id and name, `/recaps/#/12/ac-twilight-1-2026` (the id alone still finds it); one event's results, `#/12/interclub-1/4x100m-relay` (Copy link on each event) | `assets/js/recap-data.js` (`recap-data.test.js`) |
 | Gallery | one photo, `/gallery/<album>/#/photo/dsc-0080`, opens the viewer on it; the viewer writes the address as it steps and has a Copy link button | `assets/js/gallery-viewer.js` (`gallery-viewer.test.js`) |
 | Information pages and the home page | a readable id for each section heading (`/safeguarding/#raising-a-concern`) with a button that copies it; the headings' own ids keep working; the home page keeps its short addresses (`#training`) | `assets/js/heading-links.js` |
+| Team chat | the chat that's open: `/chat/#/club`, `#/team/12/chat`, `#/team/12/announcements`, `#/team/12/family/3`, `#/sub/7` (and `#/sub/7/people`), an announcement's comments `#/team/12/comments/345` (or `#/club/comments/345`), `#/team/12` (the team), `#/concern/3`, `#/safeguarding`, `#/issue`, `#/settings`. A browser notification opens its chat's address | `assets/js/chat-util.js` (`chat-util.test.js`) |
 | Admin tools | hand-entered results: the tab and filters; members list: season and search; calendar editor: `#/events-senior/<event id>` | `assets/js/admin.js`, `assets/js/hand-results-admin.js` |
 
 - **Addresses without the `#`**: typed or printed as `/athlete/sam-brown/track/pbs`,
@@ -391,6 +395,7 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `recap-data.test.js` | meeting recaps: the recap's named address (and its id alone), one event's address |
 | `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
 | `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
+| `chat-util.test.js`, `sw.test.js` | the team chat: its addresses, where each conversation is in the API, the chat a notification opens, times and sizes, links and @mentions in a message, offering people as @ is typed, unread counts without muted chats; the service worker showing a notification (not for the chat already in front) and opening its chat when clicked |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
 | `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |
@@ -1005,6 +1010,41 @@ with their own athletes (`own` from `GET /v1/auth/me`) and their club tools.
 In code, check the lowest role allowed with `NCAN.atLeast(who, 'coach')`
 (`assets/js/ncan-account.js`), never by listing role names. Each group and box
 of Club tools on `/me/` says its lowest role in `data-lowest`.
+
+## Team chat
+
+The club app's team chat, on the website at `/chat/` (`assets/js/chat.js`, with
+its helpers in `assets/js/chat-util.js`). It's the same teams, announcements and
+chats as the app, through the same endpoints of the club's API, so every
+safeguarding rule the API keeps holds here too (ncan-api's docs/API.md, "Team
+messages" and "The team chat on the website"). It has team chats and
+announcements, the club's announcements, comments, family chats (a message for a
+child goes to their parents and guardians, and the page says so above the
+messages and where you type), sub chats with guests, @mentions (@everyone for
+managers), links, pictures, PDFs and videos up to 20 MB, safeguarding concerns
+and issue reports, reporting and removing a message, teens' own accounts, and the
+banner asking a team's managers to keep it going before its end date.
+
+- **Who sees it.** Only the people an administrator switches it on for, on
+  **Team chat on the website** (`/admin/web-chat/`, `assets/js/admin-web-chat.js`;
+  under Sign-in and access on My NCAN): administrators, the committee, coaches,
+  and athletes and families, each separately. Administrators only, to begin
+  with. Everyone else gets "isn't switched on for you yet" at `/chat/`, and no
+  Team chat link on My NCAN (`assets/js/chat-link.js`). The API keeps the setting.
+- **Notifications.** "Turn on notifications" (on the chat's first view and in
+  Notifications and settings) registers `/sw.js` and subscribes the browser to Web
+  Push with the API's key; the API then tells that browser whenever it would tell
+  a phone, with the same words (which chat, never what or who). Clicking one opens
+  that chat. Signing out on the chat page, or Turn off, stops them for that
+  browser. iPhones and iPads only get them once ncan.nz is added to the Home
+  Screen as an app (`site.webmanifest` would need `"display": "standalone"`), so
+  for now the club's app is the way there.
+- **Unread counts** on each chat, the total in the tab's title and on an installed
+  app's icon; messages that mention you are marked. **Mute** at the top of a chat
+  stops its browser notifications (mentions still come through); **Mute team** on
+  a team's page stops the whole team's, phone and browser.
+- The open chat checks for new messages every 10 seconds while the page is in
+  front, and at once when a notification arrives.
 
 ## Athlete pages
 
