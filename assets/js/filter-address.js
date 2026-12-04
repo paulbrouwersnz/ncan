@@ -4,6 +4,7 @@
   by dashes, one filter per part, the defaults left out.
 
     /athletes/#/grade-12/girls/long-jump        Athletes: age group, girls or boys, event
+                                                (women, female, f, w, men, male, m... read too)
     /athletes/#/youth/by-results/search/sam     ...a sort other than First name, and a search
     /records/#/grade-12/girls/search/javelin    Records: grade, girls or boys, a search
     /calendar/#/2026-12-13/colgate-games        Calendar: one event, by its day and name
@@ -66,6 +67,16 @@
     win.history.replaceState(null, '', win.location.pathname + win.location.search + (hash || ''));
   }
 
+  // girls or boys, by any of the usual words: women, female, f, w, ladies... and men,
+  // male, m, b... ('' for none of them). Written, always 'girls' or 'boys'.
+  var GENDERS = {
+    girls: 'girls', girl: 'girls', g: 'girls', women: 'girls', woman: 'girls', w: 'girls', female: 'girls',
+    females: 'girls', f: 'girls', ladies: 'girls', lady: 'girls', wahine: 'girls',
+    boys: 'boys', boy: 'boys', b: 'boys', men: 'boys', man: 'boys', m: 'boys', male: 'boys',
+    males: 'boys', gents: 'boys', tane: 'boys'
+  };
+  function gender(part) { return GENDERS.hasOwnProperty(part) ? GENDERS[part] : ''; }
+
   // one calendar event: '#/2026-12-13/colgate-games' <-> { day, name }
   function eventAddress(day, summary) { return '#/' + day + (slug(summary) ? '/' + slug(summary) : ''); }
   function parseEvent(hash) {
@@ -73,5 +84,5 @@
     return m ? { day: m[1], name: m[2] || '' } : null;
   }
 
-  return { slug: slug, parse: parse, build: build, write: write, eventAddress: eventAddress, parseEvent: parseEvent };
+  return { slug: slug, parse: parse, build: build, write: write, gender: gender, eventAddress: eventAddress, parseEvent: parseEvent };
 }));

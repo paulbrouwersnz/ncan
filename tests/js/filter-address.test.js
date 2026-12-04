@@ -59,3 +59,9 @@ test('one calendar event, by its day and name', () => {
   assert.equal(A.parseEvent('#subscribe'), null);
   assert.equal(A.parseEvent('#/colgate-games'), null);
 });
+
+test('girls or boys, by any of the usual words', () => {
+  ['girls', 'girl', 'g', 'women', 'woman', 'w', 'female', 'females', 'f', 'ladies', 'wahine'].forEach((w) => assert.equal(A.gender(w), 'girls', w));
+  ['boys', 'boy', 'b', 'men', 'man', 'm', 'male', 'males', 'gents', 'tane'].forEach((w) => assert.equal(A.gender(w), 'boys', w));
+  ['', 'grade-12', 'mixed', 'constructor', 'toString'].forEach((w) => assert.equal(A.gender(w), '', w));
+});

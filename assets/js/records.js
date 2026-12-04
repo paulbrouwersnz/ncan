@@ -269,7 +269,7 @@
     a.parts.forEach(function (part) {
       var g = /^grade-(\d+)$/.exec(part);
       if (g && !grade && Array.prototype.some.call(gradeSel.options, function (o) { return o.value === g[1]; })) { grade = g[1]; }
-      else if (!gender && (part === 'girls' || part === 'boys')) { gender = part; }
+      else if (!gender && ADDR.gender(part)) { gender = ADDR.gender(part); }
     });
     gradeSel.value = grade; genderSel.value = gender; textInput.value = a.search;
   }

@@ -195,7 +195,6 @@
      (grades-7-10, grades-11-14, youth, adults); a part the page doesn't know is ignored. */
   var ADDR = window.NCANFilterAddress;
   var BAND_PART = { '7-10': 'grades-7-10', '11-14': 'grades-11-14', youth: 'youth', adults: 'adults' };
-  var GENDER_PART = { girls: 'girls', boys: 'boys', women: 'girls', men: 'boys' };
   function gradePart(v) { return v.indexOf('band:') === 0 ? BAND_PART[v.slice(5)] || '' : ADDR.slug(v); }
   function optionFor(sel, part, partOf) {
     return Array.prototype.filter.call(sel.options, function (o) { return o.value && partOf(o.value) === part; })[0];
@@ -216,7 +215,7 @@
       var g = !grade && optionFor($('ix-grade'), part, gradePart);
       var by = /^by-(name|surname|group|results|events|last)(-reversed)?$/.exec(part);
       if (g) { grade = g.value; }
-      else if (!gender && GENDER_PART[part]) { gender = GENDER_PART[part]; }
+      else if (!gender && ADDR.gender(part)) { gender = ADDR.gender(part); }
       else if (by) { sort = { key: by[1], dir: by[2] ? -FIRST_DIR[by[1]] : FIRST_DIR[by[1]] }; }
       else if (!event) { var e = optionFor($('ix-event'), part, ADDR.slug); if (e) { event = e.value; } }
     });
