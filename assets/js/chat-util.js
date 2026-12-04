@@ -1,0 +1,247 @@
+/*
+  chat-util.js - the team chat page's helpers that don't touch the page
+  (/chat/, assets/js/chat.js), so they can be tested with Node
+  (tests/js/chat-util.test.js).
+
+  The chat's addresses, after /chat/#/ (tools/README.md, Readable addresses):
+    club                          the club's announcements
+    club/comments/345             one club announcement's comments
+    team/12                       a team: its chats, athletes, people, end date
+    team/12/chat                  a team's chat
+    team/12/announcements         a team's announcements
+    team/12/comments/345          one of its announcements' comments
+    team/12/family/3              a family chat on that team
+    sub/7                         a sub chat (a guest's too)
+    sub/7/people                  who's in it, and (managers) changing that
+    team/12/new-sub               a manager starting a sub chat
+    concern/3                     a safeguarding concern
+    safeguarding                  raising a concern, and the concerns I'm in
+    issue                         reporting an issue
+    settings                      notifications, and teens' own accounts
+
+  ChatUtil:
+    parse(hash)        -> a route {kind, team, id, view} or {kind: 'home'}
+    address(route)     -> '#/team/12/chat'
+    conversation(route)-> where its messages are in the API (as the app's
+                          lib/conversations.ts): {messages, read, mention, upload,
+                          place, title, announcements}; null if it isn't one
+    routeOf(data)      -> the route a notification opens (its data, as the API
+                          sends it to phones and browsers)
+    sentLabel(sent, today), sizeLabel(bytes), daysUntil(day, today),
+    addYears(day, n), longDate(day)
+    parts(message)     -> its text in pieces: {text}, {link}, {mention}
+    typingMention(text, caret) -> {start, query} while an @name is being typed
+    offers(people, everyoneOk, query) -> the people to offer for it
+    mentionIds(text, picked) -> the ids still named in the text
+    unread(list)       -> the unread count over the chats, leaving out muted ones
+    ROLE_NAME, FILE_MAX
+*/
+(function (root) {
+  'use strict';
+
+  var FILE_MAX = 20 * 1024 * 1024;   // the API's upload limit
+  var REMIND_DAYS = 28;              // the API reminds managers four weeks before a team closes
+
+  var ROLE_NAME = {
+    manager: 'Manager', supporter: 'Supporter', guardian: 'Parent or guardian', athlete: 'Athlete',
+    coach: 'Coach', club: 'Club', guest: 'Guest', raiser: 'Raised it', contact: 'Safeguarding team',
+    committee: 'Committee', admin: 'Administrator', archive: 'Club archive'
+  };
+
+  function num(x) { return /^\d{1,12}$/.test(x || '') ? Number(x) : null; }
+
+  function parse(hash) {
+    var p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
+    var home = { kind: 'home' };
+    if (!p.length) { return home; }
+    if (p[0] === 'club') {
+      if (p[1] === 'comments' && num(p[2])) { return { kind: 'comments', team: null, id: num(p[2]) }; }
+      return { kind: 'club' };
+    }
+    if (p[0] === 'team' && num(p[1])) {
+      var team = num(p[1]);
+      if (!p[2]) { return { kind: 'team', team: team }; }
+      if (p[2] === 'chat' || p[2] === 'announcements') { return { kind: p[2], team: team }; }
+      if (p[2] === 'comments' && num(p[3])) { return { kind: 'comments', team: team, id: num(p[3]) }; }
+      if (p[2] === 'family' && num(p[3])) { return { kind: 'family', team: team, id: num(p[3]) }; }
+      if (p[2] === 'new-sub') { return { kind: 'new-sub', team: team }; }
+      return { kind: 'team', team: team };
+    }
+    if (p[0] === 'sub' && num(p[1])) {
+      return { kind: 'sub', id: num(p[1]), view: p[2] === 'people' ? 'people' : null };
+    }
+    if (p[0] === 'concern' && num(p[1])) { return { kind: 'concern', id: num(p[1]) }; }
+    if (p[0] === 'safeguarding' || p[0] === 'issue' || p[0] === 'settings') { return { kind: p[0] }; }
+    return home;
+  }
+
+  function address(r) {
+    switch (r && r.kind) {
+      case 'club': return '#/club';
+      case 'comments': return r.team ? '#/team/' + r.team + '/comments/' + r.id : '#/club/comments/' + r.id;
+      case 'team': return '#/team/' + r.team;
+      case 'chat': case 'announcements': return '#/team/' + r.team + '/' + r.kind;
+      case 'family': return '#/team/' + r.team + '/family/' + r.id;
+      case 'new-sub': return '#/team/' + r.team + '/new-sub';
+      case 'sub': return '#/sub/' + r.id + (r.view === 'people' ? '/people' : '');
+      case 'concern': return '#/concern/' + r.id;
+      case 'safeguarding': case 'issue': case 'settings': return '#/' + r.kind;
+      default: return '#/';
+    }
+  }
+
+  // Where a conversation's messages are. `team` is left out of an upload where the
+  // channel says which team (a sub chat, a comment, a concern, the club's).
+  function conversation(r) {
+    if (!r) { return null; }
+    switch (r.kind) {
+      case 'club':
+        return { messages: '/club/announcements', read: '/club/read', mention: null,
+                 upload: { channel: 'announcements' }, place: 'club', title: 'Club announcements',
+                 announcements: true };
+      case 'chat': case 'announcements':
+        return { messages: '/teams/' + r.team + '/' + r.kind + '/messages', read: '/teams/' + r.team + '/' + r.kind + '/read',
+                 mention: r.kind, upload: { team: r.team, channel: r.kind }, place: 'team:' + r.team + ':' + r.kind,
+                 title: r.kind === 'chat' ? 'Team chat' : 'Announcements', announcements: r.kind === 'announcements' };
+      case 'family':
+        return { messages: '/teams/' + r.team + '/family/' + r.id + '/messages',
+                 read: '/teams/' + r.team + '/family/' + r.id + '/read', mention: 'family:' + r.id,
+                 upload: { team: r.team, channel: 'family:' + r.id }, place: 'family:' + r.id, title: 'Family chat',
+                 announcements: false };
+      case 'sub':
+        if (r.view) { return null; }
+        return { messages: '/subchats/' + r.id + '/messages', read: '/subchats/' + r.id + '/read', mention: 'sub:' + r.id,
+                 upload: { channel: 'sub:' + r.id }, place: 'sub:' + r.id, title: 'Sub chat', announcements: false };
+      case 'comments':
+        return { messages: '/messages/' + r.id + '/comments', read: null, mention: r.team ? 'comment:' + r.id : null,
+                 upload: { channel: 'comment:' + r.id }, place: null, title: 'Comments', announcements: false };
+      case 'concern':
+        return { messages: '/safeguarding/concerns/' + r.id + '/messages', read: '/safeguarding/concerns/' + r.id + '/read',
+                 mention: null, upload: { channel: 'concern:' + r.id }, place: null, title: 'Safeguarding concern',
+                 announcements: false };
+      default:
+        return null;
+    }
+  }
+
+  // The chat a notification is about (the API's `data`: {team, channel}, {team,
+  // family}, {team, subchat}, {club}, {announcement}, {concern}, {team, extend}).
+  function routeOf(data) {
+    data = data || {};
+    if (data.concern) { return { kind: 'concern', id: Number(data.concern) }; }
+    if (data.announcement) {
+      return { kind: 'comments', team: data.club ? null : (data.team ? Number(data.team) : null), id: Number(data.announcement) };
+    }
+    if (data.club) { return { kind: 'club' }; }
+    if (data.family && data.team) { return { kind: 'family', team: Number(data.team), id: Number(data.family) }; }
+    if (data.subchat) { return { kind: 'sub', id: Number(data.subchat) }; }
+    var ch = String(data.channel || '');
+    var m = /^(family|sub|comment):(\d+)$/.exec(ch);
+    if (m && m[1] === 'sub') { return { kind: 'sub', id: Number(m[2]) }; }
+    if (m && m[1] === 'family' && data.team) { return { kind: 'family', team: Number(data.team), id: Number(m[2]) }; }
+    if (m && m[1] === 'comment') { return { kind: 'comments', team: data.team ? Number(data.team) : null, id: Number(m[2]) }; }
+    if (data.team && (ch === 'chat' || ch === 'announcements')) { return { kind: ch, team: Number(data.team) }; }
+    if (data.team) { return { kind: 'team', team: Number(data.team) }; }
+    return { kind: 'home' };
+  }
+
+  function nzToday() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' });
+  }
+
+  function clock(h, m) {
+    return ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h < 12 ? 'am' : 'pm');
+  }
+
+  // A message's time (the API's "2026-12-04 16:05", New Zealand time): today's as
+  // 4:05 pm, older ones with the date.
+  function sentLabel(sent, today) {
+    var bits = String(sent || '').split(' ');
+    var t = (bits[1] || '00:00').split(':');
+    var c = clock(Number(t[0]) || 0, Number(t[1]) || 0);
+    if (bits[0] === (today || nzToday())) { return c; }
+    var d = new Date(bits[0] + 'T00:00:00Z');
+    if (isNaN(d)) { return c; }
+    return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + ', ' + c;
+  }
+
+  function sizeLabel(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  function daysUntil(day, today) {
+    return Math.round((new Date(day + 'T00:00:00Z') - new Date((today || nzToday()) + 'T00:00:00Z')) / 86400000);
+  }
+
+  // the same day a year or two on (29 February becomes 28 February)
+  function addYears(day, years) {
+    var p = day.split('-').map(Number);
+    var d = new Date(Date.UTC(p[0] + years, p[1] - 1, p[1] === 2 && p[2] === 29 ? 28 : p[2]));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function longDate(day) {
+    return new Date(day + 'T00:00:00Z').toLocaleDateString('en-NZ', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  // A message's text in pieces, its web links (the API's `links`) and @mentions
+  // (its `mentions` names and @everyone) marked, everything else plain text.
+  function parts(m) {
+    var text = (m && m.text) || '';
+    var links = (m && m.links) || [];
+    var names = ((m && m.mentions) || []).map(function (n) { return '@' + n; });
+    if (m && m.everyone) { names.push('@everyone'); }
+    var marks = links.concat(names).filter(Boolean).sort(function (a, b) { return b.length - a.length; });
+    if (!marks.length) { return text ? [{ text: text }] : []; }
+    var re = new RegExp('(' + marks.map(escapeRe).join('|') + ')', 'g');
+    return text.split(re).filter(function (s) { return s !== ''; }).map(function (s) {
+      if (links.indexOf(s) >= 0) { return { link: s }; }
+      if (names.indexOf(s) >= 0) { return { mention: s }; }
+      return { text: s };
+    });
+  }
+
+  // "@am" being typed just before the caret: {start (of the @), query: 'am'}
+  function typingMention(text, caret) {
+    var before = String(text || '').slice(0, caret === undefined ? String(text || '').length : caret);
+    var m = /(^|\s)@([^\s@]{0,30})$/.exec(before);
+    return m ? { start: before.length - m[2].length - 1, query: m[2] } : null;
+  }
+
+  function offers(people, everyoneOk, query) {
+    var q = String(query || '').toLowerCase();
+    var found = (people || []).filter(function (x) {
+      var n = x.name.toLowerCase();
+      return n.indexOf(q) === 0 || n.split(' ').some(function (w) { return w.indexOf(q) === 0; });
+    }).slice(0, 8);
+    return everyoneOk && 'everyone'.indexOf(q) === 0 ? [{ id: -1, name: 'everyone', role: '' }].concat(found) : found;
+  }
+
+  function mentionIds(text, picked) {
+    var seen = {};
+    return (picked || []).filter(function (x) {
+      if (x.id < 0 || seen[x.id] || String(text).indexOf('@' + x.name) < 0) { return false; }
+      seen[x.id] = true;
+      return true;
+    }).map(function (x) { return x.id; });
+  }
+
+  // the chats' unread counts added up: [{unread, place}], muted places left out
+  function unread(list, muted) {
+    var off = {};
+    (muted || []).forEach(function (p) { off[p] = true; });
+    return (list || []).reduce(function (n, c) { return n + (c.place && off[c.place] ? 0 : (c.unread || 0)); }, 0);
+  }
+
+  var api = {
+    parse: parse, address: address, conversation: conversation, routeOf: routeOf, sentLabel: sentLabel,
+    sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
+    typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
+    ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
+  };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
+  else { root.ChatUtil = api; }
+})(this);

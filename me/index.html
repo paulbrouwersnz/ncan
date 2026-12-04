@@ -139,6 +139,8 @@
               <a href="/my/profile/">Your profile</a>
               <!-- on this page, me.js makes it a jump down to Club tools; the address stays /me/ -->
               <a href="/me/" id="me-staff" hidden>Club tools &darr;</a>
+              <!-- only for those the team chat is switched on for (chat-link.js) -->
+              <a href="/chat/" id="me-chat" hidden>Team chat</a>
               <a href="/my/shares/">Shared links</a>
               <a href="/athletes/">All athletes</a>
               <a href="/privacy/">How the club handles your information</a>
@@ -333,6 +335,12 @@
             </article>
             <article class="card">
               <div class="card__body">
+                <h4><a class="card__link" href="/admin/web-chat/">Team chat on the website</a></h4>
+                <p>Who sees the club app’s team chat on the website while it’s tried out: admins, the committee, coaches, and athletes and families.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
                 <h4><a class="card__link" href="/admin/blocked/">Blocked</a></h4>
                 <p>Stop an email address signing in anywhere on the site.</p>
               </div>
@@ -512,6 +520,7 @@
   <script src="/assets/js/staff-counts.js"></script>
   <script src="/assets/js/act-as.js"></script>
   <script src="/assets/js/me.js"></script>
+  <script src="/assets/js/chat-link.js"></script>
 
 </body>
 

@@ -1,0 +1,81 @@
+/*
+  sw.js - the website's service worker, for the team chat's browser notifications
+  (/chat/, assets/js/chat.js). It's at the site's root so it can open any page,
+  but it does nothing else: it caches nothing, so every page still comes fresh
+  from the site.
+
+  A notification (Web Push, sent by ncan-api's webpush.py) says where, never what
+  or who: "New message in Children's Interclub". Its data is the API's, which
+  chat-util.js turns into the chat's address. Clicking it opens (or brings
+  forward) the chat there. An open chat page is told too, so it fetches the new
+  message at once; when that page is in front and already showing that chat, no
+  notification is shown.
+*/
+/* global self, clients, importScripts, ChatUtil */
+'use strict';
+
+importScripts('/assets/js/chat-util.js');
+
+var local = /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname);
+var API = local ? 'http://' + self.location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1';
+
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
+
+function chatClients() {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    return list.filter(function (c) { return new URL(c.url).pathname.indexOf('/chat/') === 0; });
+  });
+}
+
+self.addEventListener('push', function (event) {
+  var got = {};
+  try { got = event.data ? event.data.json() : {}; } catch (e) { got = {}; }
+  var data = got.data || {};
+  var where = ChatUtil.address(ChatUtil.routeOf(data));
+  event.waitUntil(chatClients().then(function (open) {
+    open.forEach(function (c) { c.postMessage({ type: 'ncan-chat-push', data: data }); });
+    var showing = open.some(function (c) {
+      return c.focused && c.visibilityState === 'visible' && new URL(c.url).hash === where;
+    });
+    if (showing) { return null; }
+    if (self.navigator && self.navigator.setAppBadge && !open.length) {
+      self.navigator.setAppBadge().catch(function () {});
+    }
+    return self.registration.showNotification(got.title || 'North Canterbury Athletic Club', {
+      body: got.body || 'Open the chat to read it.',
+      tag: got.tag || undefined,
+      renotify: !!got.tag,
+      icon: '/assets/img/icons/icon-192.png',
+      badge: '/assets/img/icons/icon-192.png',
+      data: { where: where }
+    });
+  }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var where = (event.notification.data && event.notification.data.where) || '#/';
+  var url = '/chat/' + where;
+  event.waitUntil(chatClients().then(function (open) {
+    if (open.length) {
+      open[0].postMessage({ type: 'ncan-chat-open', where: where });
+      return open[0].focus();
+    }
+    return self.clients.openWindow(url);
+  }));
+});
+
+// The push service changed this browser's subscription: send the new one to the API.
+self.addEventListener('pushsubscriptionchange', function (event) {
+  var old = event.oldSubscription;
+  var key = old && old.options && old.options.applicationServerKey;
+  if (!key) { return; }
+  event.waitUntil(self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+    .then(function (sub) {
+      return fetch(API + '/web-chat/push', {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: sub.toJSON() })
+      });
+    }).catch(function () { /* the chat page subscribes again when it's next opened */ }));
+});

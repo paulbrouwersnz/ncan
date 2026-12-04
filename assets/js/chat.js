@@ -1,0 +1,1690 @@
+/*
+  chat.js - the club's team chat on the website (/chat/): the same teams,
+  announcements and chats as the club's app, from the club's API (ncan-api's
+  docs/API.md, "Team messages", "The team chat on the website").
+
+  Shown only to the people an administrator switched it on for (Club tools, Team
+  chat on the website: GET /v1/web-chat says `on`). The API keeps every
+  safeguarding rule, so this page only shows what it's given:
+  - team chats and announcements, the club's announcements, and comments on any
+    announcement (which their author or the team's managers can turn off);
+  - family chats: a message for one athlete goes to their parents and guardians,
+    and the page says so above the messages and where you type;
+  - sub chats, with guests from outside the team, which managers start and look
+    after (who's in, archiving), joining one only when they choose to;
+  - @mentions (and @everyone, for managers), links, and pictures, PDFs and videos
+    up to 20 MB;
+  - safeguarding concerns (to the safeguarding team, or some of them) and issue
+    reports; reporting and removing a message;
+  - teens' own accounts (asking, and a guardian approving), and the banner that
+    asks a team's managers to keep it going before its end date.
+
+  Notifications: browser notifications through Web Push (sw.js, at the site's
+  root), turned on from this page; unread counts on each chat, in the tab's title
+  and on the installed app's icon; messages that mention you marked; and muting
+  one chat (notifications on the website), or a whole team (phone and browser).
+
+  The address says what's open (#/team/12/chat ...): chat-util.js reads and writes
+  it, and lists every address.
+*/
+(function () {
+  'use strict';
+
+  var U = window.ChatUtil;
+  var $ = function (id) { return document.getElementById(id); };
+  var POLL_MS = 10000;          // the open chat, while the page is in front
+  var LIST_MS = 60000;          // the list of chats
+  var KEY_HINT = 'ncan-chat-push-key';
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+  function btn(text, cls, onClick) {
+    var b = el('button', cls || 'btn btn--ghost btn--sm', text);
+    b.type = 'button';
+    if (onClick) { b.addEventListener('click', function () { onClick(b); }); }
+    return b;
+  }
+  function link(text, href, cls) {
+    var a = el('a', cls, text);
+    a.href = href;
+    return a;
+  }
+  function said(box, text, bad) {
+    box.textContent = text || '';
+    box.classList.toggle('chat-said--bad', !!bad);
+  }
+  function errorText(r, fallback) {
+    return (r && r.body && r.body.error) || (r && r.message) || fallback || 'Sorry, something went wrong.';
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+
+  /* State ------------------------------------------------------------------- */
+  var who = null;               // /auth/me
+  var web = null;               // /web-chat: {on, push_key, muted}
+  var teams = [];               // /teams, each with .channels, .family, .subs added
+  var guestSubs = [];           // sub chats I'm in on teams I'm not otherwise on
+  var club = { unread: 0 };
+  var concerns = [];
+  var route = { kind: 'home' };
+  var open = null;              // the open conversation: {route, conv, messages, page, last, first, done}
+  var pollTimer = null;
+
+  function teamById(id) {
+    for (var i = 0; i < teams.length; i++) { if (teams[i].id === id) { return teams[i]; } }
+    return null;
+  }
+  function managing(teamId) {
+    var t = teamById(teamId);
+    return !!(t && t.roles && t.roles.indexOf('manager') >= 0);
+  }
+  function isMuted(place) { return !!(place && web && web.muted.indexOf(place) >= 0); }
+
+  /* A small dialog (in place of the browser's confirm and prompt) --------------- */
+  function ask(opts) {
+    return new Promise(function (resolve) {
+      var d = el('dialog', 'cal-dialog chat-dialog');
+      d.setAttribute('aria-labelledby', 'chat-dialog-head');
+      var form = el('form', 'cal-form');
+      form.method = 'dialog';
+      var head = el('div', 'cal-form__head');
+      head.appendChild(el('h2', null, opts.title)).id = 'chat-dialog-head';
+      form.appendChild(head);
+      if (opts.text) { form.appendChild(el('p', null, opts.text)); }
+      var input = null;
+      if (opts.input) {
+        var p = el('p', 'records-field');
+        var lab = el('label', null, opts.input);
+        lab.htmlFor = 'chat-dialog-input';
+        input = el(opts.multiline ? 'textarea' : 'input');
+        input.id = 'chat-dialog-input';
+        input.maxLength = opts.max || 600;
+        if (opts.type) { input.type = opts.type; }
+        if (opts.value) { input.value = opts.value; }
+        p.appendChild(lab);
+        p.appendChild(input);
+        form.appendChild(p);
+      }
+      var acts = el('p', 'chat-dialog__acts');
+      var no = btn(opts.cancel || 'Cancel', 'btn btn--ghost btn--sm');
+      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' chat-btn--danger' : ''), opts.ok || 'OK');
+      yes.type = 'submit';
+      acts.appendChild(no);
+      acts.appendChild(yes);
+      form.appendChild(acts);
+      d.appendChild(form);
+      document.body.appendChild(d);
+      var answer = null;
+      no.addEventListener('click', function () { d.close(); });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (opts.required && input && !input.value.trim()) { input.focus(); return; }
+        answer = input ? input.value.trim() : true;
+        d.close();
+      });
+      d.addEventListener('close', function () { d.remove(); resolve(answer); });
+      d.showModal();
+      (input || yes).focus();
+    });
+  }
+
+  function tell(title, text) { return ask({ title: title, text: text, ok: 'OK', cancel: 'Close' }); }
+
+  /* The list of chats -------------------------------------------------------- */
+  function loadList() {
+    return NCAN.get('/teams').then(function (doc) {
+      var list = doc.teams || [];
+      return Promise.all(list.map(function (t) {
+        return Promise.all([
+          NCAN.get('/teams/' + t.id + '/channels').catch(function () { return { channels: [], muted: false }; }),
+          NCAN.get('/teams/' + t.id + '/family').catch(function () { return { chats: [] }; }),
+          NCAN.get('/teams/' + t.id + '/subchats').catch(function () { return { subchats: [] }; })
+        ]).then(function (r) {
+          t.channels = r[0].channels || [];
+          t.muted = !!r[0].muted;
+          t.family = r[1].chats || [];
+          t.subs = r[2].subchats || [];
+          return t;
+        });
+      })).then(function (full) {
+        teams = full;
+        var mine = {};
+        teams.forEach(function (t) { mine[t.id] = true; });
+        return Promise.all([
+          NCAN.get('/me/subchats').catch(function () { return { subchats: [] }; }),
+          NCAN.get('/club/announcements').catch(function () { return null; }),
+          NCAN.get('/safeguarding/concerns').catch(function () { return { concerns: [] }; })
+        ]).then(function (r) {
+          guestSubs = (r[0].subchats || []).filter(function (s) { return !mine[s.team.id]; });
+          var c = r[1];
+          club = { unread: c ? c.messages.filter(function (m) { return m.id > (c.read_upto || 0) && !m.mine; }).length : 0 };
+          concerns = r[2].concerns || [];
+          renderList();
+        });
+      });
+    });
+  }
+
+  // every chat in the list, as {route, name, unread, place}
+  function chats() {
+    var out = [{ route: { kind: 'club' }, name: 'Club announcements', unread: club.unread, place: 'club' }];
+    teams.forEach(function (t) {
+      (t.channels || []).forEach(function (c) {
+        out.push({ route: { kind: c.channel, team: t.id }, unread: c.unread, place: 'team:' + t.id + ':' + c.channel,
+                   teamMuted: t.muted });
+      });
+      (t.subs || []).forEach(function (s) {
+        if (s['in'] !== false) { out.push({ route: { kind: 'sub', id: s.id }, unread: s.unread, place: 'sub:' + s.id }); }
+      });
+      (t.family || []).forEach(function (f) {
+        out.push({ route: { kind: 'family', team: t.id, id: f.id }, unread: f.unread, place: 'family:' + f.id });
+      });
+    });
+    guestSubs.forEach(function (s) { out.push({ route: { kind: 'sub', id: s.id }, unread: s.unread, place: 'sub:' + s.id }); });
+    concerns.forEach(function (c) { out.push({ route: { kind: 'concern', id: c.id }, unread: c.unread, place: null }); });
+    return out;
+  }
+
+  function showUnread() {
+    var n = U.unread(chats().filter(function (c) { return !c.teamMuted; }), web && web.muted);
+    var base = document.title.replace(/^\(\d+\) /, '');
+    document.title = n ? '(' + n + ') ' + base : base;
+    if (navigator.setAppBadge) {
+      (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {});
+    }
+  }
+
+  function item(r, name, opts) {
+    opts = opts || {};
+    var a = link('', U.address(r), 'chat-item');
+    if (U.address(r) === U.address(route)) { a.setAttribute('aria-current', 'page'); }
+    a.appendChild(el('span', 'chat-item__name', name));
+    if (opts.sub) { a.appendChild(el('span', 'chat-item__sub', opts.sub)); }
+    if (opts.muted) {
+      var m = el('span', 'chat-item__muted', 'Muted');
+      a.appendChild(m);
+    }
+    if (opts.unread) {
+      var b = el('span', 'chat-badge' + (opts.muted ? ' chat-badge--quiet' : ''), String(opts.unread));
+      b.setAttribute('aria-label', plural(opts.unread, 'new message'));
+      a.appendChild(b);
+    }
+    return a;
+  }
+
+  function closing(t) {
+    if (!t.archive_on || t.archived) { return null; }
+    var left = U.daysUntil(t.archive_on);
+    return left <= U.REMIND_DAYS ? left : null;
+  }
+
+  function renderList() {
+    var box = $('chat-list');
+    box.textContent = '';
+    var top = el('div', 'chat-list__group');
+    top.appendChild(item({ kind: 'club' }, 'Club announcements', { unread: club.unread, muted: isMuted('club') }));
+    box.appendChild(top);
+
+    if (!teams.length && !guestSubs.length) {
+      box.appendChild(el('p', 'chat-list__empty', 'You’re not on a team yet. A coach adds you, or your child, to a team.'));
+    }
+    teams.forEach(function (t) {
+      var g = el('section', 'chat-list__group');
+      var h = el('h2', 'chat-list__team');
+      var name = link(t.name, U.address({ kind: 'team', team: t.id }), 'chat-list__team-link');
+      if (U.address({ kind: 'team', team: t.id }) === U.address(route)) { name.setAttribute('aria-current', 'page'); }
+      h.appendChild(name);
+      var left = closing(t);
+      if (left !== null) {
+        h.appendChild(el('span', 'chat-tag chat-tag--warn', left <= 1 ? 'Closes tomorrow' : 'Closes in ' + left + ' days'));
+      }
+      if (t.muted) { h.appendChild(el('span', 'chat-tag', 'Team muted')); }
+      g.appendChild(h);
+      (t.channels || []).forEach(function (c) {
+        var place = 'team:' + t.id + ':' + c.channel;
+        g.appendChild(item({ kind: c.channel, team: t.id }, c.channel === 'chat' ? 'Team chat' : 'Announcements',
+          { unread: c.unread, muted: t.muted || isMuted(place) }));
+      });
+      (t.subs || []).forEach(function (s) {
+        var r = s['in'] === false ? { kind: 'sub', id: s.id, view: 'people' } : { kind: 'sub', id: s.id };
+        g.appendChild(item(r, s.name, { sub: s['in'] === false ? 'Sub chat · you’re not in it' : 'Sub chat',
+          unread: s.unread, muted: isMuted('sub:' + s.id) }));
+      });
+      (t.family || []).forEach(function (f) {
+        g.appendChild(item({ kind: 'family', team: t.id, id: f.id }, (f.name || 'Athlete') + '’s family',
+          { sub: 'Family chat', unread: f.unread, muted: isMuted('family:' + f.id) }));
+      });
+      box.appendChild(g);
+    });
+    if (guestSubs.length) {
+      var gs = el('section', 'chat-list__group');
+      gs.appendChild(el('h2', 'chat-list__team', 'Invited'));
+      guestSubs.forEach(function (s) {
+        gs.appendChild(item({ kind: 'sub', id: s.id }, s.name, { sub: 'A chat of ' + s.team.name,
+          unread: s.unread, muted: isMuted('sub:' + s.id) }));
+      });
+      box.appendChild(gs);
+    }
+    var tellClub = el('section', 'chat-list__group chat-list__group--club');
+    tellClub.appendChild(el('h2', 'chat-list__team', 'Tell the club'));
+    var concernUnread = concerns.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+    tellClub.appendChild(item({ kind: 'safeguarding' }, 'Safeguarding', {
+      sub: concerns.length ? plural(concerns.length, 'concern') : 'Raise a concern', unread: concernUnread }));
+    tellClub.appendChild(item({ kind: 'issue' }, 'Report an issue'));
+    tellClub.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
+    box.appendChild(tellClub);
+    showUnread();
+  }
+
+  /* The pane ----------------------------------------------------------------- */
+  function pane() {
+    var p = $('chat-pane');
+    p.textContent = '';
+    return p;
+  }
+
+  function paneHead(p, title, sub, back) {
+    var h = el('div', 'chat-pane__head');
+    var b = link('All chats', '#/', 'chat-back');
+    h.appendChild(b);
+    var t = el('div', 'chat-pane__titles');
+    var h2 = el('h2', 'chat-pane__title', title);
+    h2.tabIndex = -1;
+    t.appendChild(h2);
+    if (sub) { t.appendChild(el('p', 'chat-pane__sub', sub)); }
+    h.appendChild(t);
+    var tools = el('div', 'chat-pane__tools');
+    h.appendChild(tools);
+    if (back) { tools.appendChild(link(back[0], back[1], 'chat-pane__link')); }
+    p.appendChild(h);
+    return tools;
+  }
+
+  function stopPolling() {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function show() {
+    route = U.parse(location.hash);
+    stopPolling();
+    open = null;
+    document.body.classList.toggle('chat-has-pane', route.kind !== 'home');
+    renderList();
+    var conv = U.conversation(route);
+    if (conv) { return showConversation(route, conv); }
+    switch (route.kind) {
+      case 'team': return showTeam(route.team);
+      case 'new-sub': return showNewSub(route.team);
+      case 'sub': return showSubPeople(route.id);
+      case 'safeguarding': return showSafeguarding();
+      case 'issue': return showIssue();
+      case 'settings': return showSettings();
+      default: return showHome();
+    }
+  }
+
+  function focusHead() {
+    var h = document.querySelector('.chat-pane__title');
+    if (h && document.body.classList.contains('chat-has-pane') && window.matchMedia('(max-width: 800px)').matches) {
+      h.focus({ preventScroll: false });
+    }
+  }
+
+  /* Home: notifications, and pick a chat ------------------------------------- */
+  function showHome() {
+    var p = pane();
+    paneHead(p, 'Your chats', 'The same teams, announcements and chats as the club’s app.');
+    var body = el('div', 'chat-pane__body chat-home');
+    body.appendChild(el('p', null, 'Pick a chat from the list. New messages show a count beside each chat, and messages that mention you are marked.'));
+    body.appendChild(notifyBox());
+    p.appendChild(body);
+  }
+
+  /* Browser notifications ------------------------------------------------------ */
+  function pushSupported() {
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!(web && web.push_key);
+  }
+
+  function keyBytes(b64) {
+    var s = atob((b64 + '==='.slice((b64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) { out[i] = s.charCodeAt(i); }
+    return out;
+  }
+
+  function registration() {
+    return navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function () {
+      return navigator.serviceWorker.ready;
+    });
+  }
+
+  function saveSubscription(sub) {
+    return NCAN.send('/web-chat/push', { subscription: sub.toJSON() }).then(function (r) {
+      if (r.status !== 204) { throw new Error(errorText(r, 'The club’s service didn’t take this browser.')); }
+      try { localStorage.setItem(KEY_HINT, web.push_key); } catch (e) { /* storage blocked */ }
+      return sub;
+    });
+  }
+
+  // Subscribe this browser (permission already given), or renew a subscription made
+  // with an older key of the API's.
+  function subscribe() {
+    return registration().then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        var hint = null;
+        try { hint = localStorage.getItem(KEY_HINT); } catch (e) { /* storage blocked */ }
+        if (sub && hint && hint !== web.push_key) {
+          return sub.unsubscribe().then(function () { return null; });
+        }
+        return sub;
+      }).then(function (sub) {
+        return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(web.push_key) });
+      }).then(saveSubscription);
+    });
+  }
+
+  function unsubscribe(keepalive) {
+    if (!('serviceWorker' in navigator)) { return Promise.resolve(); }
+    return navigator.serviceWorker.getRegistration('/').then(function (reg) {
+      return reg && reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      if (!sub) { return null; }
+      var endpoint = sub.endpoint;
+      return sub.unsubscribe().then(function () {
+        return fetch(NCAN.api + '/web-chat/push/remove', {
+          method: 'POST', credentials: 'include', keepalive: !!keepalive,
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: endpoint })
+        }).catch(function () {});
+      });
+    });
+  }
+
+  function notifyBox() {
+    var box = el('div', 'chat-card chat-notify');
+    box.appendChild(el('h3', null, 'Browser notifications'));
+    var line = el('p');
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    box.appendChild(line);
+    var acts = el('p', 'chat-actions');
+    box.appendChild(acts);
+    box.appendChild(status);
+
+    function draw() {
+      acts.textContent = '';
+      if (!pushSupported()) {
+        line.textContent = web && !web.push_key
+          ? 'Browser notifications aren’t available from the club’s service just now.'
+          : 'This browser can’t show notifications from a website. On an iPhone or iPad, add ncan.nz to your Home Screen, or use the club’s app.';
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        line.textContent = 'Notifications are blocked for ncan.nz in this browser’s settings. Allow them there, then come back.';
+        return;
+      }
+      navigator.serviceWorker.getRegistration('/').then(function (reg) {
+        return reg ? reg.pushManager.getSubscription() : null;
+      }).then(function (sub) {
+        acts.textContent = '';
+        if (sub && Notification.permission === 'granted') {
+          line.textContent = 'On for this browser. A notification says which chat has something new, never what it says or who wrote it. Nothing comes between 9 pm and 7 am, except urgent announcements and safeguarding concerns.';
+          acts.appendChild(btn('Turn off on this browser', null, function (b) {
+            b.disabled = true;
+            unsubscribe().then(draw, function (e) { said(status, e.message, true); b.disabled = false; });
+          }));
+        } else {
+          line.textContent = 'Get a notification on this computer or phone when there’s something new in your chats, even when this page is closed. It says which chat, never what the message says or who wrote it.';
+          acts.appendChild(btn('Turn on notifications', 'btn btn--sm', function (b) {
+            b.disabled = true;
+            said(status, '');
+            Notification.requestPermission().then(function (answer) {
+              if (answer !== 'granted') { draw(); return null; }
+              return subscribe().then(function () { said(status, 'Notifications are on for this browser.'); draw(); });
+            }).catch(function (e) { said(status, e.message || 'They couldn’t be turned on.', true); b.disabled = false; });
+          }));
+        }
+      });
+    }
+    draw();
+    return box;
+  }
+
+  /* One conversation ------------------------------------------------------------ */
+  function convTitle(r) {
+    var t = r.team ? teamById(r.team) : null;
+    switch (r.kind) {
+      case 'chat': return [t ? t.name : 'Team chat', 'Team chat'];
+      case 'announcements': return [t ? t.name : 'Announcements', 'Announcements'];
+      case 'club': return ['Club announcements', 'From the committee, for everyone in the club'];
+      case 'family':
+        var f = t && (t.family || []).filter(function (x) { return x.id === r.id; })[0];
+        return [(f && f.name ? f.name + '’s family' : 'Family chat'), (t ? t.name + ' · ' : '') + 'Family chat'];
+      case 'sub':
+        var s = subById(r.id);
+        return [s ? s.name : 'Sub chat', s ? 'Sub chat · ' + s.team.name : 'Sub chat'];
+      case 'comments': return ['Comments', t ? t.name + ' · announcement' : 'Club announcement'];
+      case 'concern': return ['Safeguarding concern', 'Only the people named below can see it'];
+      default: return ['Chat', null];
+    }
+  }
+
+  function subById(id) {
+    var all = guestSubs.slice();
+    teams.forEach(function (t) { all = all.concat(t.subs || []); });
+    return all.filter(function (s) { return s.id === id; })[0] || null;
+  }
+
+  function teamOf(r) {
+    if (r.team) { return r.team; }
+    if (r.kind === 'sub') { var s = subById(r.id); return s ? s.team.id : null; }
+    return null;
+  }
+
+  function showConversation(r, conv) {
+    var p = pane();
+    var titles = convTitle(r);
+    var tools = paneHead(p, titles[0], titles[1]);
+    var tid = teamOf(r);
+    var t = tid ? teamById(tid) : null;
+    if (r.kind === 'sub') { tools.appendChild(link('People', U.address({ kind: 'sub', id: r.id, view: 'people' }), 'chat-pane__link')); }
+    if (t && r.kind !== 'sub') { tools.appendChild(link('Team', U.address({ kind: 'team', team: t.id }), 'chat-pane__link')); }
+    if (r.kind === 'comments') {
+      tools.appendChild(link('Back to announcements', r.team ? U.address({ kind: 'announcements', team: r.team }) : '#/club', 'chat-pane__link'));
+    }
+    if (conv.place) { tools.appendChild(muteButton(conv.place)); }
+
+    if (t && (r.kind === 'chat' || r.kind === 'announcements')) {
+      var banner = extendBanner(t);
+      if (banner) { p.appendChild(banner); }
+    }
+    var notice = el('div', 'chat-notice');
+    notice.hidden = true;
+    p.appendChild(notice);
+    var list = el('ol', 'chat-messages');
+    list.setAttribute('aria-label', 'Messages');
+    var older = btn('Show earlier messages', 'btn btn--ghost btn--sm chat-older');
+    older.hidden = true;
+    var scroller = el('div', 'chat-scroll');
+    scroller.appendChild(older);
+    scroller.appendChild(list);
+    p.appendChild(scroller);
+    var foot = el('div', 'chat-foot');
+    p.appendChild(foot);
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    p.appendChild(status);
+
+    open = { route: r, conv: conv, messages: [], page: null, last: 0, first: 0, list: list, scroller: scroller,
+             foot: foot, notice: notice, older: older, status: status, team: tid, composer: null };
+    var me = open;
+    older.addEventListener('click', function () { loadOlder(me); });
+    list.appendChild(el('li', 'chat-messages__empty', 'Loading…'));
+    load(me, false).then(function () {
+      if (open !== me) { return; }
+      pollTimer = setInterval(function () { if (!document.hidden) { load(me, true); } }, POLL_MS);
+    });
+    focusHead();
+  }
+
+  function muteButton(place) {
+    var b = btn(isMuted(place) ? 'Unmute' : 'Mute', 'btn btn--ghost btn--sm chat-mute');
+    b.setAttribute('aria-pressed', isMuted(place) ? 'true' : 'false');
+    b.title = 'Notifications from this chat on the website';
+    b.addEventListener('click', function () {
+      var on = !isMuted(place);
+      b.disabled = true;
+      NCAN.send('/web-chat/mute', { place: place, muted: on }).then(function (r) {
+        b.disabled = false;
+        if (r.status !== 200) { return tell('Couldn’t change that', errorText(r)); }
+        web.muted = r.body.muted || [];
+        b.textContent = on ? 'Unmute' : 'Mute';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        renderList();
+      });
+    });
+    return b;
+  }
+
+  function load(me, newer) {
+    var q = newer && me.last ? '?after=' + me.last : '';
+    return NCAN.get(me.conv.messages + q).then(function (doc) {
+      if (open !== me) { return; }
+      var got = doc.messages || [];
+      me.page = doc;
+      if (!newer) {
+        me.messages = got;
+        me.done = got.length < 50;
+      } else {
+        me.messages = me.messages.concat(got.filter(function (m) { return m.id > me.last; }));
+      }
+      var atEnd = me.scroller.scrollHeight - me.scroller.scrollTop - me.scroller.clientHeight < 80;
+      if (!newer || got.length) { drawMessages(me); }
+      if (me.messages.length) {
+        me.last = me.messages[me.messages.length - 1].id;
+        me.first = me.messages[0].id;
+      }
+      if (!newer || atEnd) { me.scroller.scrollTop = me.scroller.scrollHeight; }
+      if (!newer || !me.composer) { drawFoot(me); }
+      drawNotice(me);
+      markRead(me);
+    }, function (err) {
+      if (open !== me) { return; }
+      if (!newer) {
+        me.list.textContent = '';
+        me.list.appendChild(el('li', 'chat-messages__empty',
+          err.status === 404 ? 'This chat isn’t there any more, or isn’t one you’re in.' : (err.message || 'The messages couldn’t be loaded.')));
+      }
+    });
+  }
+
+  function loadOlder(me) {
+    if (!me.first) { return; }
+    me.older.disabled = true;
+    var height = me.scroller.scrollHeight;
+    NCAN.get(me.conv.messages + '?before=' + me.first).then(function (doc) {
+      var got = doc.messages || [];
+      me.messages = got.concat(me.messages);
+      me.done = got.length < 50;
+      if (got.length) { me.first = got[0].id; }
+      drawMessages(me);
+      me.scroller.scrollTop = me.scroller.scrollHeight - height;
+      me.older.disabled = false;
+    }, function () { me.older.disabled = false; });
+  }
+
+  function markRead(me) {
+    if (!me.conv.read || !me.last || document.hidden) { return; }
+    if (me.readUpto === me.last) { return; }
+    me.readUpto = me.last;
+    NCAN.send(me.conv.read, { upto: me.last }).then(function () {
+      zero(me.route);             // the list's count for this chat goes to nought without asking the API again
+      renderList();
+    });
+  }
+
+  function zero(r) {
+    if (r.kind === 'club') { club.unread = 0; return; }
+    if (r.kind === 'concern') { concerns.forEach(function (c) { if (c.id === r.id) { c.unread = 0; } }); return; }
+    if (r.kind === 'sub') {
+      guestSubs.concat.apply(guestSubs, teams.map(function (t) { return t.subs || []; }))
+        .forEach(function (s) { if (s.id === r.id) { s.unread = 0; } });
+      return;
+    }
+    var t = teamById(r.team);
+    if (!t) { return; }
+    if (r.kind === 'family') { (t.family || []).forEach(function (f) { if (f.id === r.id) { f.unread = 0; } }); return; }
+    (t.channels || []).forEach(function (c) { if (c.channel === r.kind) { c.unread = 0; } });
+  }
+
+  function drawNotice(me) {
+    var text = me.page && me.page.notice;
+    me.notice.textContent = '';
+    me.notice.hidden = !text;
+    if (text) { me.notice.appendChild(el('p', null, text)); }
+  }
+
+  function drawMessages(me) {
+    var list = me.list;
+    list.textContent = '';
+    me.older.hidden = me.done || !me.messages.length;
+    if (!me.messages.length) {
+      list.appendChild(el('li', 'chat-messages__empty', me.route.kind === 'comments' ? 'No comments yet.' : 'No messages yet.'));
+      return;
+    }
+    var day = null;
+    me.messages.forEach(function (m) {
+      var d = String(m.sent || '').slice(0, 10);
+      if (d !== day) {
+        day = d;
+        list.appendChild(el('li', 'chat-day', d ? U.longDate(d) : ''));
+      }
+      list.appendChild(messageItem(me, m));
+    });
+  }
+
+  function messageItem(me, m) {
+    var li = el('li', 'chat-msg' + (m.mine ? ' chat-msg--mine' : '') + (m.removed ? ' chat-msg--removed' : '') +
+      (m.urgent ? ' chat-msg--urgent' : '') + (m.mentions_me || m.everyone && !m.mine ? ' chat-msg--mention' : ''));
+    li.id = 'm' + m.id;
+    var bubble = el('div', 'chat-msg__bubble');
+    var head = el('p', 'chat-msg__who');
+    head.appendChild(el('strong', null, m.mine ? 'You' : m.author));
+    if (m.role && !m.mine) { head.appendChild(el('span', 'chat-msg__role', U.ROLE_NAME[m.role] || m.role)); }
+    if (m.urgent) { head.appendChild(el('span', 'chat-tag chat-tag--warn', 'Urgent')); }
+    if (m.mentions_me) { head.appendChild(el('span', 'chat-tag chat-tag--mention', 'Mentions you')); }
+    bubble.appendChild(head);
+    if (m.removed) {
+      bubble.appendChild(el('p', 'chat-msg__text chat-msg__text--removed', 'Message removed'));
+    } else {
+      if (m.text) { bubble.appendChild(messageText(m)); }
+      if ((m.files || []).length) { bubble.appendChild(messageFiles(m)); }
+    }
+    var foot = el('p', 'chat-msg__foot');
+    var time = el('time', null, U.sentLabel(m.sent));
+    time.dateTime = String(m.sent || '').replace(' ', 'T');
+    foot.appendChild(time);
+    if (me.conv.announcements && !m.removed) {
+      var cr = { kind: 'comments', team: me.route.kind === 'club' ? null : me.route.team, id: m.id };
+      var label = m.comments_off ? (m.comments ? plural(m.comments, 'comment') + ' · off' : 'Comments off')
+        : m.comments ? plural(m.comments, 'comment') : 'Comment';
+      foot.appendChild(link(label, U.address(cr), 'chat-msg__comments'));
+    }
+    var acts = actions(me, m);
+    if (acts) { foot.appendChild(acts); }
+    bubble.appendChild(foot);
+    li.appendChild(bubble);
+    return li;
+  }
+
+  function messageText(m) {
+    var p = el('p', 'chat-msg__text');
+    U.parts(m).forEach(function (part) {
+      if (part.link) {
+        var a = link(part.link, part.link);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow';
+        p.appendChild(a);
+      } else if (part.mention) {
+        p.appendChild(el('strong', 'chat-mention', part.mention));
+      } else {
+        p.appendChild(document.createTextNode(part.text));
+      }
+    });
+    return p;
+  }
+
+  function fileUrl(f) { return NCAN.api + '/files/' + encodeURIComponent(f.key); }
+
+  function messageFiles(m) {
+    var box = el('div', 'chat-files');
+    m.files.forEach(function (f) {
+      if (/^image\//.test(f.type)) {
+        var a = link('', fileUrl(f), 'chat-file chat-file--image');
+        a.target = '_blank';
+        a.rel = 'noopener';
+        var img = el('img');
+        img.src = fileUrl(f);
+        img.alt = f.name;
+        img.loading = 'lazy';
+        a.appendChild(img);
+        box.appendChild(a);
+      } else if (/^video\//.test(f.type)) {
+        var v = el('video', 'chat-file chat-file--video');
+        v.controls = true;
+        v.preload = 'metadata';
+        v.src = fileUrl(f);
+        v.setAttribute('aria-label', f.name);
+        box.appendChild(v);
+      } else {
+        var d = link(f.name + ' (' + U.sizeLabel(f.size) + ')', fileUrl(f), 'chat-file chat-file--doc');
+        d.target = '_blank';
+        d.rel = 'noopener';
+        box.appendChild(d);
+      }
+    });
+    return box;
+  }
+
+  function actions(me, m) {
+    if (m.removed || m.role === 'club') { return null; }
+    var concern = me.route.kind === 'concern';
+    var manager = me.team && managing(me.team);
+    var clubStaff = me.route.kind === 'club' && NCAN.atLeast(who, 'committee');
+    var wrap = el('span', 'chat-msg__acts');
+    if (!concern && (m.mine || manager)) {
+      wrap.appendChild(btn('Remove', 'chat-link-btn', function () {
+        ask({ title: 'Remove this message?', text: 'It’s hidden for everyone. The club keeps it for its safeguarding records.',
+              ok: 'Remove', danger: true }).then(function (yes) {
+          if (!yes) { return; }
+          NCAN.send('/messages/' + m.id + '/remove', {}).then(function (r) {
+            if (r.status >= 300) { return tell('Couldn’t remove it', errorText(r)); }
+            load(me, false);
+          });
+        });
+      }));
+    }
+    if (me.conv.announcements && (m.mine || manager || clubStaff)) {
+      wrap.appendChild(btn(m.comments_off ? 'Turn comments on' : 'Turn comments off', 'chat-link-btn', function () {
+        NCAN.send('/messages/' + m.id + '/comments/off', { off: !m.comments_off }).then(function (r) {
+          if (r.status >= 300) { return tell('Couldn’t change that', errorText(r)); }
+          load(me, false);
+        });
+      }));
+    }
+    if (!m.mine && !concern) {
+      wrap.appendChild(btn('Report', 'chat-link-btn', function () {
+        ask({ title: 'Report this message to the club', input: 'Why (optional)', multiline: true, max: 600,
+              text: 'The club’s safeguarding contacts (the committee and administrators) see it, with who wrote it. They’re told by email that there’s a report, never what it says.',
+              ok: 'Report' }).then(function (why) {
+          if (why === null) { return; }
+          NCAN.send('/messages/' + m.id + '/report', { why: why || 'Reported from the website' }).then(function (r) {
+            if (r.status === 409) { return tell('Already reported', errorText(r, 'You’ve reported this message already.')); }
+            if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
+            tell('Reported', 'The club’s safeguarding contacts have it. Thank you.');
+          });
+        });
+      }));
+    }
+    return wrap.childNodes.length ? wrap : null;
+  }
+
+  /* Writing a message ----------------------------------------------------------- */
+  function drawFoot(me) {
+    var foot = me.foot;
+    foot.textContent = '';
+    me.composer = null;
+    var page = me.page || {};
+    if (!page.can_post) {
+      if (page.why_not) { foot.appendChild(el('p', 'chat-why-not', page.why_not)); }
+      return;
+    }
+    me.composer = composer(me);
+    foot.appendChild(me.composer);
+  }
+
+  function composer(me) {
+    var r = me.route, conv = me.conv;
+    var form = el('form', 'chat-compose');
+    form.noValidate = true;
+    var family = r.kind === 'family';
+    if (family && me.page && me.page.notice) {
+      form.appendChild(el('p', 'chat-compose__family', 'Your message goes to the whole family chat: everyone listed above reads it.'));
+    }
+    var files = [], picked = [], everyone = false, people = null;
+    var chips = el('ul', 'chat-chips');
+    var offersBox = el('ul', 'chat-offers');
+    offersBox.setAttribute('role', 'listbox');
+    offersBox.id = 'chat-offers';
+    offersBox.hidden = true;
+    var row = el('div', 'chat-compose__row');
+    var ta = el('textarea', 'chat-compose__text');
+    ta.maxLength = 2000;
+    ta.rows = 2;
+    ta.placeholder = family ? 'Write to the family (their parents and guardians read everything)'
+      : r.kind === 'comments' ? 'Write a comment' : 'Write a message';
+    ta.setAttribute('aria-label', ta.placeholder);
+    ta.setAttribute('aria-controls', 'chat-offers');
+    ta.setAttribute('aria-autocomplete', 'list');
+    var attach = null, picker = null;
+    if (conv.upload) {
+      picker = el('input');
+      picker.type = 'file';
+      picker.multiple = true;
+      picker.accept = 'image/*,video/mp4,video/quicktime,video/webm,application/pdf';
+      picker.hidden = true;
+      attach = btn('Attach', 'btn btn--ghost btn--sm chat-attach');
+      attach.setAttribute('aria-label', 'Attach a picture, PDF or video');
+      attach.addEventListener('click', function () { picker.click(); });
+      row.appendChild(picker);
+      row.appendChild(attach);
+    }
+    row.appendChild(ta);
+    var send = el('button', 'btn btn--sm chat-send', 'Send');
+    send.type = 'submit';
+    row.appendChild(send);
+    var extras = el('p', 'chat-compose__extras');
+    var urgent = null, comments = null;
+    if (r.kind === 'announcements' || r.kind === 'club') {
+      urgent = el('input');
+      urgent.type = 'checkbox';
+      var ul = el('label', 'chat-check');
+      ul.appendChild(urgent);
+      ul.appendChild(document.createTextNode(' Urgent: comes through quiet hours (9 pm to 7 am)'));
+      extras.appendChild(ul);
+      comments = el('input');
+      comments.type = 'checkbox';
+      comments.checked = true;
+      var cl = el('label', 'chat-check');
+      cl.appendChild(comments);
+      cl.appendChild(document.createTextNode(' Allow comments'));
+      extras.appendChild(cl);
+    }
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+
+    form.appendChild(offersBox);
+    form.appendChild(chips);
+    form.appendChild(row);
+    if (extras.childNodes.length) { form.appendChild(extras); }
+    form.appendChild(status);
+
+    if (conv.mention) {
+      var q = (me.team ? 'team=' + me.team + '&' : '') + 'channel=' + encodeURIComponent(conv.mention);
+      NCAN.get('/mentionable?' + q).then(function (d) { people = d; }, function () { people = null; });
+    }
+
+    function drawChips() {
+      chips.textContent = '';
+      files.forEach(function (f, i) {
+        var li = el('li', 'chat-chip');
+        li.appendChild(el('span', null, f.name + (f.size ? ' · ' + U.sizeLabel(f.size) : '')));
+        if (f.busy) {
+          li.appendChild(el('span', 'chat-chip__busy', 'Uploading…'));
+        } else {
+          var x = btn('×', 'chat-chip__x');
+          x.setAttribute('aria-label', 'Don’t send ' + f.name);
+          x.addEventListener('click', function () { files.splice(i, 1); drawChips(); });
+          li.appendChild(x);
+        }
+        chips.appendChild(li);
+      });
+    }
+
+    if (picker) {
+      picker.addEventListener('change', function () {
+        var list = Array.prototype.slice.call(picker.files || []);
+        picker.value = '';
+        list.forEach(function (file) {
+          if (files.length >= 10) { said(status, 'Up to 10 files in one message.', true); return; }
+          if (file.size > U.FILE_MAX) {
+            said(status, file.name + ' is bigger than 20 MB, so it can’t be sent.', true);
+            return;
+          }
+          var entry = { name: file.name, size: file.size, busy: true };
+          files.push(entry);
+          drawChips();
+          var up = conv.upload;
+          var path = '/files?' + (up.team ? 'team=' + up.team + '&' : '') + 'channel=' + encodeURIComponent(up.channel) +
+            '&name=' + encodeURIComponent(file.name.slice(0, 80));
+          NCAN.sendFile(path, file).then(function (res) {
+            if (res.status !== 201) {
+              files.splice(files.indexOf(entry), 1);
+              said(status, file.name + ': ' + errorText(res, 'it couldn’t be uploaded.'), true);
+            } else {
+              entry.busy = false;
+              entry.id = res.body.id;
+              entry.name = res.body.name;
+            }
+            drawChips();
+          }, function (e) {
+            files.splice(files.indexOf(entry), 1);
+            said(status, e.message, true);
+            drawChips();
+          });
+        });
+      });
+    }
+
+    // @mentions: typing @ and some letters offers the people in this chat
+    var current = [], chosen = 0;
+    function drawOffers() {
+      var t = U.typingMention(ta.value, ta.selectionStart);
+      current = t && people ? U.offers(people.people, people.everyone, t.query) : [];
+      offersBox.textContent = '';
+      offersBox.hidden = !current.length;
+      ta.setAttribute('aria-expanded', current.length ? 'true' : 'false');
+      if (chosen >= current.length) { chosen = 0; }
+      current.forEach(function (x, i) {
+        var li = el('li', 'chat-offer');
+        li.setAttribute('role', 'option');
+        li.id = 'chat-offer-' + i;
+        li.setAttribute('aria-selected', i === chosen ? 'true' : 'false');
+        li.appendChild(el('strong', null, '@' + x.name));
+        li.appendChild(el('span', null, x.id === -1 ? ' tells everyone here' : ' ' + (U.ROLE_NAME[x.role] || x.role || '')));
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(x); });
+        offersBox.appendChild(li);
+      });
+      if (current.length) { ta.setAttribute('aria-activedescendant', 'chat-offer-' + chosen); }
+      else { ta.removeAttribute('aria-activedescendant'); }
+    }
+    function pick(x) {
+      var t = U.typingMention(ta.value, ta.selectionStart);
+      if (!t) { return; }
+      var before = ta.value.slice(0, t.start), after = ta.value.slice(ta.selectionStart);
+      var put = '@' + x.name + ' ';
+      ta.value = before + put + after;
+      ta.selectionStart = ta.selectionEnd = before.length + put.length;
+      if (x.id === -1) { everyone = true; } else { picked.push(x); }
+      drawOffers();
+      ta.focus();
+    }
+    ta.addEventListener('input', drawOffers);
+    ta.addEventListener('click', drawOffers);
+    ta.addEventListener('blur', function () { setTimeout(function () { offersBox.hidden = true; }, 150); });
+    ta.addEventListener('keydown', function (e) {
+      if (current.length && !offersBox.hidden) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          chosen = (chosen + (e.key === 'ArrowDown' ? 1 : current.length - 1)) % current.length;
+          drawOffers();
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(current[chosen]); return; }
+        if (e.key === 'Escape') { offersBox.hidden = true; current = []; return; }
+      }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = ta.value.trim();
+      if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
+      if (!text && !files.length) { return; }
+      var body = { text: text };
+      if (files.length) { body.files = files.map(function (f) { return f.id; }); }
+      var ids = U.mentionIds(text, picked);
+      if (ids.length) { body.mentions = ids; }
+      if (everyone && text.indexOf('@everyone') >= 0) { body.everyone = true; }
+      if (urgent && urgent.checked) { body.urgent = true; }
+      if (comments && !comments.checked) { body.comments = false; }
+      send.disabled = true;
+      said(status, '');
+      NCAN.send(conv.messages, body).then(function (res) {
+        send.disabled = false;
+        if (res.status !== 201) { said(status, 'Not sent: ' + errorText(res), true); return; }
+        ta.value = '';
+        files = []; picked = []; everyone = false;
+        if (urgent) { urgent.checked = false; }
+        if (comments) { comments.checked = true; }
+        drawChips();
+        drawOffers();
+        load(me, true).then(function () { me.scroller.scrollTop = me.scroller.scrollHeight; });
+        ta.focus();
+      }, function (err) { send.disabled = false; said(status, 'Not sent: ' + err.message, true); });
+    });
+    return form;
+  }
+
+  /* A team: its chats, athletes, people, end date ------------------------------- */
+  function extendBanner(t) {
+    var left = closing(t);
+    if (left === null) { return null; }
+    var box = el('div', 'chat-banner');
+    box.appendChild(el('p', 'chat-banner__head', t.name + ' closes on ' + U.longDate(t.archive_on) +
+      (left <= 0 ? ' (today)' : left === 1 ? ' (tomorrow)' : ' (in ' + left + ' days)') + '.'));
+    box.appendChild(el('p', null, 'After that it’s gone for everyone except the club’s committee, who keep a read-only copy.'));
+    if (t.roles && t.roles.indexOf('manager') >= 0) {
+      var status = el('p', 'chat-said');
+      status.setAttribute('role', 'status');
+      var acts = el('p', 'chat-actions');
+      acts.appendChild(el('span', null, 'Still going? '));
+      [1, 2].forEach(function (years) {
+        acts.appendChild(btn(years === 1 ? 'Keep it one more year' : 'Keep it two more years',
+          years === 1 ? 'btn btn--sm' : 'btn btn--ghost btn--sm', function (b) {
+          var day = U.addYears(t.archive_on, years);
+          b.disabled = true;
+          NCAN.send('/teams/' + t.id, { archive_on: day }).then(function (r) {
+            b.disabled = false;
+            if (r.status !== 200) { said(status, errorText(r), true); return; }
+            t.archive_on = (r.body && r.body.archive_on) || day;
+            said(status, t.name + ' now closes on ' + U.longDate(t.archive_on) + '.');
+            acts.remove();
+            box.querySelector('.chat-banner__head').textContent = t.name + ' now closes on ' + U.longDate(t.archive_on) + '.';
+            renderList();
+          });
+        }));
+      });
+      box.appendChild(acts);
+      box.appendChild(status);
+    }
+    return box;
+  }
+
+  function showTeam(id) {
+    var p = pane();
+    var t = teamById(id);
+    if (!t) {
+      paneHead(p, 'Team');
+      p.appendChild(el('p', 'chat-pane__body', 'This team isn’t one you’re on, or it has closed.'));
+      return;
+    }
+    var tools = paneHead(p, t.name, t.builtin ? 'The club’s own team' : t.season);
+    var teamMute = btn(t.muted ? 'Unmute team' : 'Mute team', 'btn btn--ghost btn--sm');
+    teamMute.title = 'Notifications from this whole team, on your phone and in this browser';
+    teamMute.setAttribute('aria-pressed', t.muted ? 'true' : 'false');
+    teamMute.addEventListener('click', function () {
+      teamMute.disabled = true;
+      NCAN.send('/teams/' + t.id + '/mute', { muted: !t.muted }).then(function (r) {
+        teamMute.disabled = false;
+        if (r.status !== 200) { return tell('Couldn’t change that', errorText(r)); }
+        t.muted = r.body.muted;
+        teamMute.textContent = t.muted ? 'Unmute team' : 'Mute team';
+        teamMute.setAttribute('aria-pressed', t.muted ? 'true' : 'false');
+        renderList();
+      });
+    });
+    tools.appendChild(teamMute);
+    var body = el('div', 'chat-pane__body');
+    p.appendChild(body);
+    var banner = extendBanner(t);
+    if (banner) { body.appendChild(banner); }
+    if (t.muted) { body.appendChild(el('p', 'note', 'This team is muted: no notifications from it on your phone or here, except when someone mentions you.')); }
+    var manage = t.roles.indexOf('manager') >= 0;
+
+    var chatsBox = el('div', 'chat-card');
+    chatsBox.appendChild(el('h3', null, 'Chats'));
+    var ul = el('ul', 'chat-rows');
+    (t.channels || []).forEach(function (c) {
+      var li = el('li');
+      li.appendChild(link(c.channel === 'chat' ? 'Team chat' : 'Announcements', U.address({ kind: c.channel, team: t.id })));
+      if (c.unread) { li.appendChild(el('span', 'chat-badge', String(c.unread))); }
+      ul.appendChild(li);
+    });
+    chatsBox.appendChild(ul);
+    body.appendChild(chatsBox);
+
+    var subs = t.subs || [];
+    if (subs.length || (manage && !t.builtin)) {
+      var sb = el('div', 'chat-card');
+      sb.appendChild(el('h3', null, 'Sub chats'));
+      var sul = el('ul', 'chat-rows');
+      subs.forEach(function (s) {
+        var li = el('li');
+        li.appendChild(link(s.name, U.address(s['in'] === false ? { kind: 'sub', id: s.id, view: 'people' } : { kind: 'sub', id: s.id })));
+        li.appendChild(el('span', 'chat-rows__sub', (s.everyone ? 'Whole team' : plural(s.people || 0, 'person', 'people')) +
+          (s['in'] === false ? ' · you’re not in it' : '')));
+        li.appendChild(link('People', U.address({ kind: 'sub', id: s.id, view: 'people' }), 'chat-rows__more'));
+        if (s.unread) { li.appendChild(el('span', 'chat-badge', String(s.unread))); }
+        sul.appendChild(li);
+      });
+      sb.appendChild(sul);
+      if (manage && !t.builtin) { sb.appendChild(link('Start a sub chat', U.address({ kind: 'new-sub', team: t.id }), 'btn btn--ghost btn--sm')); }
+      body.appendChild(sb);
+    }
+
+    if ((t.family || []).length) {
+      var fb = el('div', 'chat-card');
+      fb.appendChild(el('h3', null, 'Family chats'));
+      var ful = el('ul', 'chat-rows');
+      t.family.forEach(function (f) {
+        var li = el('li');
+        li.appendChild(link((f.name || 'Athlete') + '’s family', U.address({ kind: 'family', team: t.id, id: f.id })));
+        li.appendChild(el('span', 'chat-rows__sub', (f.people || []).map(function (x) { return x.name; }).join(', ')));
+        if (f.unread) { li.appendChild(el('span', 'chat-badge', String(f.unread))); }
+        ful.appendChild(li);
+      });
+      fb.appendChild(ful);
+      body.appendChild(fb);
+    }
+
+    var peopleBox = el('div', 'chat-card');
+    peopleBox.appendChild(el('p', 'chat-said', 'Loading who’s on the team…'));
+    body.appendChild(peopleBox);
+    NCAN.get('/teams/' + t.id).then(function (d) {
+      peopleBox.textContent = '';
+      if ((d.athletes || []).length) {
+        peopleBox.appendChild(el('h3', null, 'Athletes (' + d.athletes.length + ')'));
+        if (manage && !d.archived) {
+          peopleBox.appendChild(el('p', 'note', 'A message for an athlete goes to a family chat with their parents and guardians, who read and answer everything in it.'));
+        }
+        var aul = el('ul', 'chat-rows');
+        d.athletes.forEach(function (a) {
+          var li = el('li');
+          li.appendChild(a.slug ? link(a.name, '/athlete/#/' + a.slug) : el('span', null, a.name));
+          if (manage && !d.archived) {
+            li.appendChild(btn('Message family', 'btn btn--ghost btn--sm', function (b) { messageFamily(t, a, b); }));
+          }
+          aul.appendChild(li);
+        });
+        peopleBox.appendChild(aul);
+      }
+      peopleBox.appendChild(el('h3', null, 'People'));
+      var pul = el('ul', 'chat-rows');
+      (d.people || []).forEach(function (x) {
+        var li = el('li');
+        li.appendChild(el('span', null, x.name));
+        li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role));
+        pul.appendChild(li);
+      });
+      (d.guardians || []).forEach(function (g) {
+        var li = el('li');
+        li.appendChild(el('span', null, g.name));
+        li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME.guardian + (g.of ? ' of ' + [].concat(g.of).join(', ') : '')));
+        pul.appendChild(li);
+      });
+      peopleBox.appendChild(pul);
+    }, function (err) { peopleBox.textContent = err.message || 'Who’s on the team couldn’t be loaded.'; });
+    focusHead();
+  }
+
+  function messageFamily(t, a, b) {
+    ask({ title: 'Message ' + a.name + '’s family',
+          text: 'Messages for ' + a.name + ' go to a small chat with their parents and guardians, who read and answer everything in it' +
+            ' (and ' + a.name + ', once their own account counts on the team). Nobody else on the team sees it.',
+          ok: 'Open family chat' }).then(function (yes) {
+      if (!yes) { return; }
+      b.disabled = true;
+      NCAN.send('/teams/' + t.id + '/family', { athlete: a.athlete }).then(function (r) {
+        b.disabled = false;
+        if (r.status !== 201 && r.status !== 200) { return tell('Couldn’t start the chat', errorText(r)); }
+        loadList().then(function () { location.hash = U.address({ kind: 'family', team: t.id, id: r.body.id }); });
+      });
+    });
+  }
+
+  /* Sub chats: starting one, and who's in it ------------------------------------- */
+  function showNewSub(teamId) {
+    var p = pane();
+    var t = teamById(teamId);
+    paneHead(p, 'Start a sub chat', t ? t.name : null, t ? ['Back to the team', U.address({ kind: 'team', team: teamId })] : null);
+    var form = el('form', 'chat-pane__body chat-form');
+    form.noValidate = true;
+    form.appendChild(el('p', null, 'A sub chat is for one topic, like a relay squad or carpooling. You’re in it; the team’s other managers look after it, and join only if they choose to.'));
+    var f1 = el('p', 'records-field');
+    var lab = el('label', null, 'Name');
+    lab.htmlFor = 'sub-name';
+    var name = el('input');
+    name.id = 'sub-name';
+    name.maxLength = 80;
+    name.placeholder = 'such as Relay squad';
+    f1.appendChild(lab);
+    f1.appendChild(name);
+    form.appendChild(f1);
+    var ev = el('input');
+    ev.type = 'checkbox';
+    var el2 = el('label', 'chat-check');
+    el2.appendChild(ev);
+    el2.appendChild(document.createTextNode(' The whole team. Otherwise you choose athletes (their parents and guardians come with them), people, and guests.'));
+    form.appendChild(el('p', null)).appendChild(el2);
+    var go = el('button', 'btn btn--sm', 'Start sub chat');
+    go.type = 'submit';
+    form.appendChild(el('p', null)).appendChild(go);
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    form.appendChild(status);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!name.value.trim()) { name.focus(); return; }
+      go.disabled = true;
+      NCAN.send('/teams/' + teamId + '/subchats', { name: name.value.trim(), everyone: ev.checked }).then(function (r) {
+        go.disabled = false;
+        if (r.status !== 201) { said(status, errorText(r), true); return; }
+        loadList().then(function () {
+          location.hash = U.address(ev.checked ? { kind: 'sub', id: r.body.id } : { kind: 'sub', id: r.body.id, view: 'people' });
+        });
+      });
+    });
+    p.appendChild(form);
+    name.focus();
+  }
+
+  function showSubPeople(id) {
+    var p = pane();
+    var s0 = subById(id);
+    paneHead(p, s0 ? s0.name : 'Sub chat', 'Who’s in it');
+    var body = el('div', 'chat-pane__body');
+    body.appendChild(el('p', 'chat-said', 'Loading…'));
+    p.appendChild(body);
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+
+    function change(path, data) {
+      return NCAN.send('/subchats/' + id + path, data).then(function (r) {
+        if (r.status !== 200 && r.status !== 201) { said(status, errorText(r), true); return null; }
+        loadList();
+        draw(r.body);
+        return r.body;
+      });
+    }
+
+    function draw(sub) {
+      body.textContent = '';
+      if (sub['in'] === false) {
+        var j = el('div', 'chat-card');
+        j.appendChild(el('p', null, 'You look after this sub chat as a team manager, but you’re not in it, so you can’t read it. If you join, everyone in it sees you listed.'));
+        j.appendChild(btn('Join this sub chat', 'btn btn--sm', function () { change('/members', { me: true }); }));
+        body.appendChild(j);
+      } else {
+        body.appendChild(el('p', null)).appendChild(link('Open the chat', U.address({ kind: 'sub', id: id }), 'btn btn--sm'));
+      }
+      if (sub.reported) { body.appendChild(el('p', 'note', 'A message here was reported, so the team’s managers are in it.')); }
+      var inBox = el('div', 'chat-card');
+      inBox.appendChild(el('h3', null, 'In it (' + (sub.members || []).length + ')'));
+      var ul = el('ul', 'chat-rows');
+      (sub.members || []).forEach(function (m) {
+        var li = el('li');
+        li.appendChild(el('span', null, m.name));
+        li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[m.role] || m.role));
+        ul.appendChild(li);
+      });
+      inBox.appendChild(ul);
+      body.appendChild(inBox);
+      if (sub.can_manage && !sub.everyone) {
+        if ((sub.listed || []).length) {
+          var lb = el('div', 'chat-card');
+          lb.appendChild(el('h3', null, 'Added'));
+          var lul = el('ul', 'chat-rows');
+          sub.listed.forEach(function (x) {
+            var me = x.kind === 'member' && x.member === sub.my_member;
+            var li = el('li');
+            li.appendChild(el('span', null, me ? 'You' : x.name));
+            li.appendChild(el('span', 'chat-rows__sub', x.kind === 'athlete' ? 'and family' : x.kind === 'guest' ? 'guest' : 'team'));
+            li.appendChild(btn(me ? 'Leave' : 'Take off', 'btn btn--ghost btn--sm', function () { change('/members/remove', { id: x.id }); }));
+            lul.appendChild(li);
+          });
+          lb.appendChild(lul);
+          body.appendChild(lb);
+        }
+        var addBox = el('div', 'chat-card');
+        addBox.appendChild(el('h3', null, 'Add from the team'));
+        addBox.appendChild(el('p', 'note', 'An athlete brings their parents and guardians with them, so a child is never in a sub chat without their family.'));
+        var aul = el('ul', 'chat-rows');
+        addBox.appendChild(aul);
+        body.appendChild(addBox);
+        NCAN.get('/teams/' + sub.team.id).then(function (team) {
+          var listedA = {}, listedM = {};
+          (sub.listed || []).forEach(function (x) {
+            if (x.kind === 'athlete') { listedA[x.athlete] = true; }
+            if (x.kind === 'member') { listedM[x.member] = true; }
+          });
+          (team.athletes || []).filter(function (a) { return !listedA[a.athlete]; }).forEach(function (a) {
+            var li = el('li');
+            li.appendChild(el('span', null, a.name));
+            li.appendChild(el('span', 'chat-rows__sub', 'Athlete'));
+            li.appendChild(btn('Add', 'btn btn--ghost btn--sm', function () { change('/members', { athlete: a.athlete }); }));
+            aul.appendChild(li);
+          });
+          (team.people || []).filter(function (x) { return x.member !== null && x.member !== sub.my_member && !listedM[x.member]; })
+            .forEach(function (x) {
+              var li = el('li');
+              li.appendChild(el('span', null, x.name));
+              li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role));
+              li.appendChild(btn('Add', 'btn btn--ghost btn--sm', function () { change('/members', { member: x.member }); }));
+              aul.appendChild(li);
+            });
+          if (!aul.childNodes.length) { aul.appendChild(el('li', null, 'Everyone on the team is in it.')); }
+        });
+        var gBox = el('form', 'chat-card chat-form');
+        gBox.noValidate = true;
+        gBox.appendChild(el('h3', null, 'Invite a guest'));
+        gBox.appendChild(el('p', 'note', 'An adult from outside the team, like a visiting coach. They’re emailed, and see this sub chat only.'));
+        var gp = el('p', 'records-field');
+        var gl = el('label', null, 'Their email');
+        gl.htmlFor = 'guest-email';
+        var gi = el('input');
+        gi.type = 'email';
+        gi.id = 'guest-email';
+        gi.autocomplete = 'off';
+        gp.appendChild(gl);
+        gp.appendChild(gi);
+        gBox.appendChild(gp);
+        var gs = el('button', 'btn btn--ghost btn--sm', 'Invite');
+        gs.type = 'submit';
+        gBox.appendChild(gs);
+        gBox.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (gi.value.indexOf('@') < 0) { gi.focus(); return; }
+          change('/members', { guest: gi.value.trim() }).then(function (ok) { if (ok) { said(status, 'Invited.'); } });
+        });
+        body.appendChild(gBox);
+      }
+      if (sub.can_manage) {
+        var arch = btn('Archive this sub chat', 'btn btn--ghost btn--sm chat-btn--danger', function () {
+          ask({ title: 'Archive this sub chat?', text: 'It’s gone for everyone in it. This can’t be undone.', ok: 'Archive', danger: true })
+            .then(function (yes) {
+              if (!yes) { return; }
+              change('', { archived: true }).then(function (ok) {
+                if (ok) { location.hash = U.address({ kind: 'team', team: sub.team.id }); }
+              });
+            });
+        });
+        body.appendChild(el('p', 'chat-actions')).appendChild(arch);
+      }
+      body.appendChild(status);
+    }
+
+    NCAN.get('/subchats/' + id).then(draw, function (err) {
+      body.textContent = err.status === 404 ? 'This sub chat isn’t there any more, or isn’t one you look after.' : err.message;
+    });
+    focusHead();
+  }
+
+  /* Telling the club: safeguarding concerns and issues --------------------------- */
+  function fileField(channel, files, status) {
+    var wrap = el('div', 'chat-attach-row');
+    var picker = el('input');
+    picker.type = 'file';
+    picker.multiple = true;
+    picker.accept = 'image/*,video/mp4,video/quicktime,video/webm,application/pdf';
+    picker.hidden = true;
+    var chips = el('ul', 'chat-chips');
+    var b = btn('Attach a picture, video or PDF', 'btn btn--ghost btn--sm', function () { picker.click(); });
+    function draw() {
+      chips.textContent = '';
+      files.forEach(function (f, i) {
+        var li = el('li', 'chat-chip', f.name + (f.busy ? ' · uploading…' : ''));
+        if (!f.busy) {
+          var x = btn('×', 'chat-chip__x');
+          x.setAttribute('aria-label', 'Don’t send ' + f.name);
+          x.addEventListener('click', function () { files.splice(i, 1); draw(); });
+          li.appendChild(x);
+        }
+        chips.appendChild(li);
+      });
+    }
+    picker.addEventListener('change', function () {
+      Array.prototype.slice.call(picker.files || []).forEach(function (file) {
+        if (file.size > U.FILE_MAX) { said(status, file.name + ' is bigger than 20 MB.', true); return; }
+        var entry = { name: file.name, busy: true };
+        files.push(entry);
+        draw();
+        NCAN.sendFile('/files?channel=' + channel + '&name=' + encodeURIComponent(file.name.slice(0, 80)), file).then(function (r) {
+          if (r.status !== 201) { files.splice(files.indexOf(entry), 1); said(status, errorText(r), true); }
+          else { entry.busy = false; entry.id = r.body.id; entry.name = r.body.name; }
+          draw();
+        });
+      });
+      picker.value = '';
+    });
+    wrap.appendChild(picker);
+    wrap.appendChild(chips);
+    wrap.appendChild(b);
+    return wrap;
+  }
+
+  function showSafeguarding() {
+    var p = pane();
+    paneHead(p, 'Safeguarding', 'Tell the club’s safeguarding team');
+    var body = el('div', 'chat-pane__body');
+    p.appendChild(body);
+    body.appendChild(el('p', null, 'If something worries you about a child’s or anyone’s safety, tell the club’s safeguarding team: the committee and administrators. You choose who sees it, and nobody else can, so a concern can be about one of them.'));
+    body.appendChild(el('p', 'chat-urgent', 'If someone is in danger right now, call 111.'));
+
+    if (concerns.length) {
+      var lb = el('div', 'chat-card');
+      lb.appendChild(el('h3', null, 'Concerns'));
+      var ul = el('ul', 'chat-rows');
+      concerns.forEach(function (c) {
+        var li = el('li');
+        li.appendChild(link((c.mine ? 'You raised' : (c.raiser || 'Someone') + ' raised') + ' · ' + String(c.raised || '').slice(0, 10),
+          U.address({ kind: 'concern', id: c.id })));
+        li.appendChild(el('span', 'chat-rows__sub', 'With ' + (c.people || []).join(', ')));
+        if (c.unread) { li.appendChild(el('span', 'chat-badge', String(c.unread))); }
+        ul.appendChild(li);
+      });
+      lb.appendChild(ul);
+      body.appendChild(lb);
+    }
+
+    var form = el('form', 'chat-card chat-form');
+    form.noValidate = true;
+    form.appendChild(el('h3', null, 'Raise a concern'));
+    var fs = el('fieldset', 'chat-contacts');
+    fs.appendChild(el('legend', null, 'Who should see it?'));
+    var allBox = el('input');
+    allBox.type = 'checkbox';
+    var allLab = el('label', 'chat-check');
+    allLab.appendChild(allBox);
+    allLab.appendChild(document.createTextNode(' All of the safeguarding team'));
+    fs.appendChild(allLab);
+    var boxes = [];
+    form.appendChild(fs);
+    NCAN.get('/safeguarding/contacts').then(function (d) {
+      (d.contacts || []).forEach(function (c) {
+        var b = el('input');
+        b.type = 'checkbox';
+        b.value = c.id;
+        var lab = el('label', 'chat-check');
+        lab.appendChild(b);
+        lab.appendChild(document.createTextNode(' ' + c.name + ' · ' + (U.ROLE_NAME[c.role] || c.role)));
+        fs.appendChild(lab);
+        boxes.push(b);
+        b.addEventListener('change', function () { allBox.checked = boxes.every(function (x) { return x.checked; }); });
+      });
+    });
+    allBox.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = allBox.checked; }); });
+    var tp = el('p', 'records-field');
+    var tl = el('label', null, 'What happened, who was involved, and when');
+    tl.htmlFor = 'concern-text';
+    var ta = el('textarea', 'chat-form__text');
+    ta.id = 'concern-text';
+    ta.maxLength = 2000;
+    ta.rows = 6;
+    tp.appendChild(tl);
+    tp.appendChild(ta);
+    form.appendChild(tp);
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    var files = [];
+    form.appendChild(fileField('concern:new', files, status));
+    form.appendChild(el('p', 'note', 'Only the people you choose can see this. You can add to it afterwards. Nothing in it can be removed.'));
+    var go = el('button', 'btn btn--sm', 'Send to the safeguarding team');
+    go.type = 'submit';
+    form.appendChild(el('p', null)).appendChild(go);
+    form.appendChild(status);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var chosen = boxes.filter(function (b) { return b.checked; }).map(function (b) { return Number(b.value); });
+      if (!chosen.length) { said(status, 'Choose who should see it.', true); return; }
+      if (!ta.value.trim()) { ta.focus(); said(status, 'Say what happened.', true); return; }
+      if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
+      go.disabled = true;
+      var data = { text: ta.value.trim(), contacts: allBox.checked ? 'all' : chosen };
+      if (files.length) { data.files = files.map(function (f) { return f.id; }); }
+      NCAN.send('/safeguarding/concerns', data).then(function (r) {
+        go.disabled = false;
+        if (r.status !== 201) { said(status, 'Not sent: ' + errorText(r), true); return; }
+        tell('Your concern reached the club', 'Only ' + (r.body.people || []).join(', ') + ' can see it. Thank you for raising it.');
+        loadList().then(function () { location.hash = U.address({ kind: 'concern', id: r.body.id }); });
+      });
+    });
+    body.appendChild(form);
+    focusHead();
+  }
+
+  function showIssue() {
+    var p = pane();
+    paneHead(p, 'Report an issue', 'Something wrong or not working? Tell the club’s administrators.');
+    var form = el('form', 'chat-pane__body chat-form');
+    form.noValidate = true;
+    var tp = el('p', 'records-field');
+    var tl = el('label', null, 'What’s wrong, and where');
+    tl.htmlFor = 'issue-text';
+    var ta = el('textarea', 'chat-form__text');
+    ta.id = 'issue-text';
+    ta.maxLength = 2000;
+    ta.rows = 6;
+    tp.appendChild(tl);
+    tp.appendChild(ta);
+    form.appendChild(tp);
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    var files = [];
+    form.appendChild(fileField('issue:new', files, status));
+    form.appendChild(el('p', 'note', 'For a worry about someone’s safety, use Safeguarding instead.'));
+    var go = el('button', 'btn btn--sm', 'Send');
+    go.type = 'submit';
+    form.appendChild(el('p', null)).appendChild(go);
+    form.appendChild(status);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!ta.value.trim()) { ta.focus(); return; }
+      if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
+      go.disabled = true;
+      var data = { text: ta.value.trim() };
+      if (files.length) { data.files = files.map(function (f) { return f.id; }); }
+      NCAN.send('/issues', data).then(function (r) {
+        go.disabled = false;
+        if (r.status !== 201) { said(status, 'Not sent: ' + errorText(r), true); return; }
+        ta.value = '';
+        files.length = 0;
+        said(status, 'Thank you. Your issue reached the club’s administrators, and you’ll get an email to say so.');
+      });
+    });
+    p.appendChild(form);
+    focusHead();
+  }
+
+  /* Notifications and teens' accounts -------------------------------------------- */
+  function showSettings() {
+    var p = pane();
+    paneHead(p, 'Notifications and settings');
+    var body = el('div', 'chat-pane__body');
+    p.appendChild(body);
+    body.appendChild(notifyBox());
+
+    var mutes = el('div', 'chat-card');
+    mutes.appendChild(el('h3', null, 'Muted'));
+    var mutedTeams = teams.filter(function (t) { return t.muted; });
+    var list = el('ul', 'chat-rows');
+    mutedTeams.forEach(function (t) {
+      var li = el('li');
+      li.appendChild(link(t.name, U.address({ kind: 'team', team: t.id })));
+      li.appendChild(el('span', 'chat-rows__sub', 'Whole team, phone and browser'));
+      list.appendChild(li);
+    });
+    (web.muted || []).forEach(function (place) {
+      var r = place === 'club' ? { kind: 'club' } : U.routeOf(placeData(place));
+      var li = el('li');
+      li.appendChild(link(convTitle(r).join(' · '), U.address(r)));
+      li.appendChild(el('span', 'chat-rows__sub', 'This chat, on the website'));
+      list.appendChild(li);
+    });
+    if (!list.childNodes.length) { list.appendChild(el('li', null, 'Nothing is muted.')); }
+    mutes.appendChild(list);
+    mutes.appendChild(el('p', 'note', 'Mute one chat with Mute at its top, or a whole team on its page. You’re still told when someone mentions you.'));
+    body.appendChild(mutes);
+
+    var teen = el('div', 'chat-card');
+    teen.hidden = true;
+    body.appendChild(teen);
+    Promise.all([NCAN.get('/me/teen').catch(function () { return null; }),
+                 NCAN.get('/me/teen/requests').catch(function () { return { requests: [] }; })]).then(function (r) {
+      drawTeen(teen, r[0], r[1].requests || []);
+    });
+  }
+
+  function placeData(place) {
+    var m = /^team:(\d+):(chat|announcements)$/.exec(place);
+    if (m) { return { team: Number(m[1]), channel: m[2] }; }
+    m = /^family:(\d+)$/.exec(place);
+    if (m) {
+      var team = null;
+      teams.forEach(function (t) { (t.family || []).forEach(function (f) { if (f.id === Number(m[1])) { team = t.id; } }); });
+      return { team: team, family: Number(m[1]) };
+    }
+    m = /^sub:(\d+)$/.exec(place);
+    return m ? { subchat: Number(m[1]) } : {};
+  }
+
+  function drawTeen(box, teen, requests) {
+    box.textContent = '';
+    var show = false;
+    if (teen && teen.athlete && (teen.status || teen.can_ask)) {
+      show = true;
+      box.appendChild(el('h3', null, 'Your own account'));
+      if (teen.status === 'approved') {
+        box.appendChild(el('p', null, 'A parent or guardian approved your account: you’re on your teams yourself.' +
+          (teen.guardians_can_read ? ' Until you turn 16, your parents and guardians can read your teams’ chat too.' : '')));
+      } else if (teen.status === 'pending') {
+        box.appendChild(el('p', null, 'Waiting for a parent or guardian to approve your account.'));
+      } else {
+        box.appendChild(el('p', null, (teen.status === 'declined' ? 'Your request was declined. You can ask again. ' : '') +
+          'From 13 you can read your teams’ announcements and post in team chat yourself, once a parent or guardian approves it.'));
+        box.appendChild(btn('Ask my parents', 'btn btn--sm', function (b) {
+          b.disabled = true;
+          NCAN.send('/me/teen/request', {}).then(function (r) {
+            if (r.status !== 201) { b.disabled = false; return tell('Couldn’t ask', errorText(r)); }
+            tell('Asked', 'Your parents or guardians have an email asking them to approve your account.');
+            drawTeen(box, r.body, requests);
+          });
+        }));
+      }
+    }
+    if (requests.length) {
+      show = true;
+      box.appendChild(el('h3', null, 'Your teens’ accounts'));
+      var ul = el('ul', 'chat-rows');
+      requests.forEach(function (q) {
+        var li = el('li');
+        li.appendChild(el('span', null, (q.name || 'Your teen') + (q.age !== null && q.age !== undefined ? ' (' + q.age + ')' : '')));
+        li.appendChild(el('span', 'chat-rows__sub', q.status === 'approved' ? 'Approved' : 'Asking for their own account'));
+        if (q.status === 'pending') {
+          li.appendChild(btn('Approve', 'btn btn--sm', function () { decide(q, 'approve', box); }));
+        }
+        li.appendChild(btn(q.status === 'approved' ? 'Withdraw approval' : 'Decline', 'btn btn--ghost btn--sm', function () {
+          decide(q, 'decline', box);
+        }));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+    box.hidden = !show;
+  }
+
+  function decide(q, what, box) {
+    var go = function () {
+      NCAN.send('/me/teen/requests/' + q.id + '/' + what, {}).then(function (r) {
+        if (r.status !== 200) { return tell('Couldn’t save that', errorText(r)); }
+        showSettings();
+      });
+    };
+    if (what !== 'approve') { return go(); }
+    ask({ title: 'Approve ' + (q.name || 'your teen') + '’s account?',
+          text: 'They’ll read their teams’ announcements and post in team chat. They never get private messages, and until they turn 16 you can read everything in their teams’ chat. You can withdraw this at any time.',
+          ok: 'Approve' }).then(function (yes) { if (yes) { go(); } });
+  }
+
+  /* Starting ----------------------------------------------------------------- */
+  function refreshAll() {
+    loadList().then(function () {
+      if (open) { load(open, true); }
+    }, function () {});
+  }
+
+  function listen() {
+    window.addEventListener('hashchange', show);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        refreshAll();
+        if (open) { markRead(open); }
+      }
+    });
+    setInterval(function () { if (!document.hidden) { loadList().catch(function () {}); } }, LIST_MS);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        var d = e.data || {};
+        if (d.type === 'ncan-chat-push') { refreshAll(); }
+        if (d.type === 'ncan-chat-open' && d.where) { location.hash = d.where; }
+      });
+    }
+    // signing out on this page: this browser's notifications stop too
+    $('account').addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.account-line__out')) { unsubscribe(true); }
+    }, true);
+  }
+
+  function start() {
+    NCAN.me().then(function (me) {
+      who = me;
+      NCAN.account($('account'), me);
+      if (!me) {
+        $('chat-status').textContent = '';
+        $('chat-signin').hidden = false;
+        NCAN.signIn($('chat-signin'), 'Sign in to read and write in your teams’ chats.');
+        return null;
+      }
+      return NCAN.get('/web-chat').then(function (w) {
+        web = w;
+        web.muted = web.muted || [];
+        if (!w.on) {
+          $('chat-status').textContent = w.why_not || 'The team chat isn’t switched on for you yet.';
+          $('chat-status').appendChild(document.createTextNode(' '));
+          $('chat-status').appendChild(link('Back to My NCAN', '/me/'));
+          return null;
+        }
+        return loadList().then(function () {
+          $('chat-status').hidden = true;
+          $('chat').hidden = false;
+          listen();
+          show();
+          // notifications already allowed here: make sure the API has this browser
+          if (pushSupported() && Notification.permission === 'granted') { subscribe().catch(function () {}); }
+        });
+      });
+    }).catch(function (err) {
+      $('chat-status').textContent = err && err.status === 404
+        ? 'The team chat isn’t switched on yet.'
+        : (err && err.message) || 'The club’s service could not be reached.';
+    });
+  }
+
+  start();
+}());

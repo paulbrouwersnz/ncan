@@ -1,0 +1,104 @@
+// Tests for the team chat page's helpers (assets/js/chat-util.js).
+const test = require('node:test');
+const assert = require('node:assert');
+const U = require('../../assets/js/chat-util.js');
+
+test('every address reads back as itself', () => {
+  for (const a of ['#/club', '#/club/comments/345', '#/team/12', '#/team/12/chat', '#/team/12/announcements',
+    '#/team/12/comments/345', '#/team/12/family/3', '#/team/12/new-sub', '#/sub/7', '#/sub/7/people',
+    '#/concern/3', '#/safeguarding', '#/issue', '#/settings', '#/']) {
+    assert.strictEqual(U.address(U.parse(a)), a, a);
+  }
+});
+
+test('anything else is the list of chats', () => {
+  for (const a of ['', '#', '#/nope', '#/team/x/chat', '#/sub/', '#/concern/abc']) {
+    assert.deepStrictEqual(U.parse(a), { kind: 'home' }, a);
+  }
+  assert.deepStrictEqual(U.parse('#/team/12/whatever'), { kind: 'team', team: 12 });
+});
+
+test('each conversation is where the app finds it in the API', () => {
+  const c = (a) => U.conversation(U.parse(a));
+  assert.deepStrictEqual(c('#/team/12/chat'), {
+    messages: '/teams/12/chat/messages', read: '/teams/12/chat/read', mention: 'chat',
+    upload: { team: 12, channel: 'chat' }, place: 'team:12:chat', title: 'Team chat', announcements: false });
+  assert.strictEqual(c('#/team/12/announcements').announcements, true);
+  assert.strictEqual(c('#/team/12/family/3').messages, '/teams/12/family/3/messages');
+  assert.strictEqual(c('#/team/12/family/3').mention, 'family:3');
+  assert.strictEqual(c('#/sub/7').messages, '/subchats/7/messages');
+  assert.deepStrictEqual(c('#/sub/7').upload, { channel: 'sub:7' });
+  assert.strictEqual(c('#/sub/7/people'), null);
+  assert.strictEqual(c('#/club').messages, '/club/announcements');
+  assert.strictEqual(c('#/club').mention, null);              // the club's announcements have no mentions
+  assert.strictEqual(c('#/club/comments/9').mention, null);
+  assert.strictEqual(c('#/team/12/comments/9').mention, 'comment:9');
+  assert.strictEqual(c('#/team/12/comments/9').read, null);
+  assert.strictEqual(c('#/concern/3').place, null);           // a concern is never muted
+  assert.strictEqual(c('#/team/12'), null);
+});
+
+test('a notification opens its chat', () => {
+  const r = (d) => U.address(U.routeOf(d));
+  assert.strictEqual(r({ team: 4, channel: 'chat', message: 1 }), '#/team/4/chat');
+  assert.strictEqual(r({ team: 4, channel: 'announcements' }), '#/team/4/announcements');
+  assert.strictEqual(r({ team: 4, family: 2, message: 1 }), '#/team/4/family/2');
+  assert.strictEqual(r({ team: 4, subchat: 9 }), '#/sub/9');
+  assert.strictEqual(r({ club: true, message: 3 }), '#/club');
+  assert.strictEqual(r({ team: null, club: true, announcement: 3, message: 5 }), '#/club/comments/3');
+  assert.strictEqual(r({ team: 4, club: false, announcement: 3 }), '#/team/4/comments/3');
+  assert.strictEqual(r({ concern: 6, message: 2 }), '#/concern/6');
+  assert.strictEqual(r({ team: 4, channel: 'sub:9', loud: true }), '#/sub/9');
+  assert.strictEqual(r({ team: 4, channel: 'family:2' }), '#/team/4/family/2');
+  assert.strictEqual(r({ team: 4, channel: 'comment:8' }), '#/team/4/comments/8');
+  assert.strictEqual(r({ team: 4, extend: true }), '#/team/4');
+  assert.strictEqual(r({}), '#/');
+});
+
+test('times: today as a clock, other days with the date', () => {
+  assert.strictEqual(U.sentLabel('2026-12-04 16:05', '2026-12-04'), '4:05 pm');
+  assert.strictEqual(U.sentLabel('2026-12-04 00:30', '2026-12-04'), '12:30 am');
+  assert.strictEqual(U.sentLabel('2026-12-04 12:00', '2026-12-04'), '12:00 pm');
+  assert.match(U.sentLabel('2026-11-30 09:07', '2026-12-04'), /^30 Nov, 9:07 am$/);
+});
+
+test('sizes, days and a team’s new end date', () => {
+  assert.strictEqual(U.sizeLabel(500), '1 KB');
+  assert.strictEqual(U.sizeLabel(3 * 1048576), '3.0 MB');
+  assert.strictEqual(U.daysUntil('2026-12-11', '2026-12-04'), 7);
+  assert.strictEqual(U.addYears('2027-03-31', 1), '2028-03-31');
+  assert.strictEqual(U.addYears('2028-02-29', 1), '2029-02-28');
+  assert.match(U.longDate('2027-03-31'), /31 March 2027/);
+  assert.strictEqual(U.FILE_MAX, 20 * 1024 * 1024);
+});
+
+test('a message’s links and mentions are marked, the rest is text', () => {
+  const p = U.parts({ text: 'Hi @Amy Able and @everyone, see https://ncan.nz/calendar/ ok',
+    links: ['https://ncan.nz/calendar/'], mentions: ['Amy Able'], everyone: true });
+  assert.deepStrictEqual(p, [{ text: 'Hi ' }, { mention: '@Amy Able' }, { text: ' and ' }, { mention: '@everyone' },
+    { text: ', see ' }, { link: 'https://ncan.nz/calendar/' }, { text: ' ok' }]);
+  assert.deepStrictEqual(U.parts({ text: 'plain' }), [{ text: 'plain' }]);
+  assert.deepStrictEqual(U.parts({ text: null }), []);
+  // a name with regex characters is matched as it is
+  assert.deepStrictEqual(U.parts({ text: 'to @A.B (C)', mentions: ['A.B (C)'] }), [{ text: 'to ' }, { mention: '@A.B (C)' }]);
+});
+
+test('@ being typed offers the people here, and @everyone for managers', () => {
+  assert.deepStrictEqual(U.typingMention('Hi @am', 6), { start: 3, query: 'am' });
+  assert.deepStrictEqual(U.typingMention('@', 1), { start: 0, query: '' });
+  assert.strictEqual(U.typingMention('email me@home', 13), null);
+  assert.strictEqual(U.typingMention('Hi @amy able', 12), null);
+  const people = [{ id: 1, name: 'Amy Able', role: 'guardian' }, { id: 2, name: 'Ben Baker', role: 'manager' }];
+  assert.deepStrictEqual(U.offers(people, false, 'a').map((x) => x.id), [1]);
+  assert.deepStrictEqual(U.offers(people, false, 'bak').map((x) => x.id), [2]);
+  assert.deepStrictEqual(U.offers(people, true, 'e').map((x) => x.id), [-1]);
+  assert.deepStrictEqual(U.offers(people, false, '').map((x) => x.id), [1, 2]);
+  assert.deepStrictEqual(U.mentionIds('Hi @Amy Able', [{ id: 1, name: 'Amy Able' }, { id: 2, name: 'Ben Baker' },
+    { id: 1, name: 'Amy Able' }, { id: -1, name: 'everyone' }]), [1]);
+});
+
+test('unread counts leave out muted chats', () => {
+  const list = [{ unread: 2, place: 'club' }, { unread: 3, place: 'sub:7' }, { unread: 1, place: null }, { place: 'x' }];
+  assert.strictEqual(U.unread(list), 6);
+  assert.strictEqual(U.unread(list, ['sub:7']), 3);
+});

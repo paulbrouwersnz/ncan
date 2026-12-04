@@ -1,0 +1,64 @@
+// Tests for the service worker's notifications (sw.js): a push shows where, and a click opens that chat.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function worker(windows) {
+  const handlers = {}, shown = [], opened = [], posted = [];
+  const self = {
+    location: { hostname: 'ncan.nz' },
+    addEventListener: (t, f) => { handlers[t] = f; },
+    skipWaiting() {},
+    navigator: {},
+    clients: {
+      claim: () => Promise.resolve(),
+      matchAll: () => Promise.resolve(windows),
+      openWindow: (u) => { opened.push(u); return Promise.resolve(); }
+    },
+    registration: { showNotification: (title, o) => { shown.push({ title, ...o }); return Promise.resolve(); } }
+  };
+  windows.forEach((w) => { w.postMessage = (m) => posted.push(m); w.focus = () => Promise.resolve(); });
+  const ctx = { self, clients: self.clients, URL, JSON, Promise, fetch: () => Promise.resolve() };
+  ctx.importScripts = (p) => vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', p), 'utf8'), ctx);
+  vm.createContext(ctx);
+  ctx.this = ctx;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../sw.js'), 'utf8'), ctx);
+  return { handlers, shown, opened, posted };
+}
+
+function fire(w, type, ev) {
+  let wait = Promise.resolve();
+  w.handlers[type]({ waitUntil: (p) => { wait = p; }, ...ev });
+  return wait;
+}
+
+test('a push shows which chat, and tells an open chat page', async () => {
+  const page = { url: 'https://ncan.nz/chat/#/club', focused: false, visibilityState: 'hidden' };
+  const w = worker([page]);
+  await fire(w, 'push', { data: { json: () => ({ title: 'New message in Relay squad', body: 'Open the chat on ncan.nz to read it.',
+    tag: 'sub:9', data: { team: 4, subchat: 9, message: 12 } }) } });
+  assert.strictEqual(w.shown.length, 1);
+  assert.strictEqual(w.shown[0].title, 'New message in Relay squad');
+  assert.strictEqual(w.shown[0].tag, 'sub:9');
+  assert.strictEqual(w.shown[0].data.where, '#/sub/9');
+  assert.strictEqual(w.posted[0].type, 'ncan-chat-push');
+});
+
+test('no notification for the chat already in front', async () => {
+  const w = worker([{ url: 'https://ncan.nz/chat/#/sub/9', focused: true, visibilityState: 'visible' }]);
+  await fire(w, 'push', { data: { json: () => ({ title: 'x', data: { team: 4, subchat: 9 } }) } });
+  assert.strictEqual(w.shown.length, 0);
+});
+
+test('a click opens the chat, or brings an open chat page forward', async () => {
+  const none = worker([]);
+  const note = { close() {}, data: { where: '#/team/4/chat' } };
+  await fire(none, 'notificationclick', { notification: note });
+  assert.deepStrictEqual([...none.opened], ['/chat/#/team/4/chat']);
+  const one = worker([{ url: 'https://ncan.nz/chat/', focused: false }]);
+  await fire(one, 'notificationclick', { notification: note });
+  assert.strictEqual(one.opened.length, 0);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(one.posted)), [{ type: 'ncan-chat-open', where: '#/team/4/chat' }]);
+});
