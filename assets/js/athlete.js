@@ -41,6 +41,15 @@
   var WIND = window.NCANWind || null;
   var WIND_ADJ = false;      // the charts' marks: As run (false) or Wind adjusted; kept on the device
   try { WIND_ADJ = localStorage.getItem('ncan-athlete-wind-view') === 'adjusted'; } catch (e) { /* default */ }
+  // the value axis: flipped (true) puts better down. Time charts start that way, as a
+  // time's number goes down as it gets better ("↓ faster"); distance charts start with
+  // further up. Clicking a chart's "faster" flips every time chart, "further" every
+  // distance one; each is kept on the device
+  var FLIP = { faster: true, further: false };
+  try {
+    FLIP.faster = localStorage.getItem('ncan-athlete-chart-flip-faster') !== '0';
+    FLIP.further = localStorage.getItem('ncan-athlete-chart-flip-further') === '1';
+  } catch (e) { /* default */ }
   var HIDE_EMPTY = false;    // "Hide empty months": off by default; kept on the device
   try { HIDE_EMPTY = localStorage.getItem('ncan-athlete-hide-months') === '1'; } catch (e) { /* default */ }
   // the downloaded image's shape: what's picked beside Download, which starts as last time's pick
@@ -478,7 +487,9 @@
 
   /* Charts --------------------------------------------------------------
      Small multiples, one per event, all sharing the time axis of the
-     results shown so they line up by date. Up is always better. */
+     results shown so they line up by date. Times start with faster down,
+     distances with further up; clicking a chart's "faster" or "further" flips
+     that kind of chart (FLIP). */
 
   function niceStep(span, target) {
     var raw = span / target, pow = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / pow;
@@ -537,7 +548,7 @@
     if (canSwitch && opts.zoom) { end.appendChild(viewToggle(group, bySeason, true)); }
     if (canAdjust && opts.zoom) { end.appendChild(windToggle(group, adjusted, true)); }
     card.ncanCan = { season: canSwitch, wind: canAdjust };
-    end.appendChild(text('span', 'ath-chart__dir', field ? '↑ further' : '↑ faster'));
+    end.appendChild(dirButton(group, field, opts.zoom));
     if (!opts.zoom && SEASONS) { end.appendChild(zoomButton(group)); }
     cap.appendChild(end);
     card.appendChild(cap);
@@ -586,8 +597,9 @@
     var sqX = function (n) { return L + EDGE + SEASONS.place(sq, n, W - L - R - 2 * EDGE, GAP); };
     var dayN = function (d) { return bySeason ? SEASONS.REF_SEASON + SEASONS.dayOfSeason(d) : SEASONS.dayNum(d); };
     if (sq) { x = function (d) { return sqX(dayN(d)); }; }
-    // times: smaller is better, so smaller goes higher
-    var y = function (v) { var f = (v - lo) / (hi - lo); return field ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
+    // flipped, better goes lower: for times (smaller is better) the smaller goes lower
+    var up = field ? !FLIP.further : FLIP.faster;   // bigger values higher
+    var y = function (v) { var f = (v - lo) / (hi - lo); return up ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
 
     var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
                          'aria-label': group.name + ' progression, ' + pts.length + ' results' +
@@ -1003,6 +1015,32 @@
         WIND_ADJ = v === 'adjusted';
         try { localStorage.setItem('ncan-athlete-wind-view', v); } catch (e) { /* not kept */ }
       });
+  }
+  /* "↑ faster" / "↑ further" on each chart: a button that flips the value axis, so
+     better is down ("↓ faster"). "faster" flips every time chart (on the page and the
+     enlarged one), "further" every distance chart; each is kept on the device. */
+  function dirButton(group, field, inZoom) {
+    var word = field ? 'further' : 'faster';
+    var flipped = FLIP[word];
+    var b = text('button', 'ath-chart__dir', (flipped ? '↓ ' : '↑ ') + word);
+    b.type = 'button';
+    b.dataset.chart = inZoom ? 'zoom' : (SEASONS ? SEASONS.slug(group.name) : group.name);
+    b.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+    b.setAttribute('aria-label', 'Flip the value axis of every ' + (field ? 'distance' : 'time') + ' chart: ' +
+      word + ' is ' + (flipped ? 'down' : 'up'));
+    b.title = 'Flip the ' + (field ? 'distance' : 'time') + ' charts: ' + word + ' ' + (flipped ? 'up' : 'down');
+    b.addEventListener('click', function () {
+      FLIP[word] = !flipped;
+      try { localStorage.setItem('ncan-athlete-chart-flip-' + word, FLIP[word] ? '1' : '0'); } catch (e) { /* not kept */ }
+      render();
+      var dlg = $('ath-zoom');
+      if (dlg && dlg.open && zoom.group) { zoomDraw(); }
+      // back to the same button, now redrawn
+      var again = document.querySelector((inZoom ? '#ath-zoom-chart' : 'main') +
+        ' .ath-chart__dir[data-chart="' + b.dataset.chart.replace(/"/g, '\\"') + '"]');
+      if (again) { again.focus(); }
+    });
+    return b;
   }
   // a pair of pressed-or-not buttons on a chart; pick(value) sets the choice, then every chart is redrawn
   function chartSwitch(group, inZoom, name, options, on, pick) {
