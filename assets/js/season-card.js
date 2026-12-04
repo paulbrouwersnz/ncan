@@ -254,10 +254,11 @@
     var r = ready(season, today);
     return (r.track && !!hasTrack) || (r.oos && !!hasOos);
   }
-  /* Whether the athlete page's Overview offers the card of the season it shows:
+  /* Whether the athlete page's Overview and Seasons tab offer a season's card:
      only once that whole season is over (1 April after it), with results in it.
      The season under way never has one there, even when its winter races have
-     finished: the Overview is about the season as a whole. */
+     finished: they are about the season as a whole. (A results table's band still
+     offers its part's card once that part is over: canMake.) */
   function overviewCard(season, today, hasTrack, hasOos) {
     return !!season && ready(season, today).track && (!!hasTrack || !!hasOos);
   }
