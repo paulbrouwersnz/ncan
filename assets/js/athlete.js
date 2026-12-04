@@ -41,6 +41,10 @@
   var WIND = window.NCANWind || null;
   var WIND_ADJ = false;      // the charts' marks: As run (false) or Wind adjusted; kept on the device
   try { WIND_ADJ = localStorage.getItem('ncan-athlete-wind-view') === 'adjusted'; } catch (e) { /* default */ }
+  // the value axis: better up (false), or flipped so better is down, picked by clicking a
+  // chart's "↑ faster" / "↑ further"; for every chart, kept on the device
+  var FLIP_Y = false;
+  try { FLIP_Y = localStorage.getItem('ncan-athlete-chart-flip') === '1'; } catch (e) { /* default */ }
   var HIDE_EMPTY = false;    // "Hide empty months": off by default; kept on the device
   try { HIDE_EMPTY = localStorage.getItem('ncan-athlete-hide-months') === '1'; } catch (e) { /* default */ }
   // the downloaded image's shape: what's picked beside Download, which starts as last time's pick
@@ -478,7 +482,8 @@
 
   /* Charts --------------------------------------------------------------
      Small multiples, one per event, all sharing the time axis of the
-     results shown so they line up by date. Up is always better. */
+     results shown so they line up by date. Up is better, unless the axis
+     has been flipped (FLIP_Y, by clicking a chart's "↑ faster"). */
 
   function niceStep(span, target) {
     var raw = span / target, pow = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / pow;
@@ -537,7 +542,7 @@
     if (canSwitch && opts.zoom) { end.appendChild(viewToggle(group, bySeason, true)); }
     if (canAdjust && opts.zoom) { end.appendChild(windToggle(group, adjusted, true)); }
     card.ncanCan = { season: canSwitch, wind: canAdjust };
-    end.appendChild(text('span', 'ath-chart__dir', field ? '↑ further' : '↑ faster'));
+    end.appendChild(dirButton(group, field, opts.zoom));
     if (!opts.zoom && SEASONS) { end.appendChild(zoomButton(group)); }
     cap.appendChild(end);
     card.appendChild(cap);
@@ -586,8 +591,9 @@
     var sqX = function (n) { return L + EDGE + SEASONS.place(sq, n, W - L - R - 2 * EDGE, GAP); };
     var dayN = function (d) { return bySeason ? SEASONS.REF_SEASON + SEASONS.dayOfSeason(d) : SEASONS.dayNum(d); };
     if (sq) { x = function (d) { return sqX(dayN(d)); }; }
-    // times: smaller is better, so smaller goes higher
-    var y = function (v) { var f = (v - lo) / (hi - lo); return field ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
+    // times: smaller is better, so smaller goes higher; flipped, better goes lower
+    var up = field ? !FLIP_Y : FLIP_Y;   // bigger values higher
+    var y = function (v) { var f = (v - lo) / (hi - lo); return up ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
 
     var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
                          'aria-label': group.name + ' progression, ' + pts.length + ' results' +
@@ -1003,6 +1009,30 @@
         WIND_ADJ = v === 'adjusted';
         try { localStorage.setItem('ncan-athlete-wind-view', v); } catch (e) { /* not kept */ }
       });
+  }
+  /* "↑ faster" / "↑ further" on each chart: a button that flips the value axis, so
+     better is down ("↓ faster"). Like the switches it applies to every chart on the
+     page and the enlarged one, and is kept on the device. */
+  function dirButton(group, field, inZoom) {
+    var word = field ? 'further' : 'faster';
+    var b = text('button', 'ath-chart__dir', (FLIP_Y ? '↓ ' : '↑ ') + word);
+    b.type = 'button';
+    b.dataset.chart = inZoom ? 'zoom' : (SEASONS ? SEASONS.slug(group.name) : group.name);
+    b.setAttribute('aria-pressed', FLIP_Y ? 'true' : 'false');
+    b.setAttribute('aria-label', 'Flip the value axis, every chart: ' + word + ' is ' + (FLIP_Y ? 'down' : 'up'));
+    b.title = 'Flip the axis: ' + word + ' ' + (FLIP_Y ? 'up' : 'down');
+    b.addEventListener('click', function () {
+      FLIP_Y = !FLIP_Y;
+      try { localStorage.setItem('ncan-athlete-chart-flip', FLIP_Y ? '1' : '0'); } catch (e) { /* not kept */ }
+      render();
+      var dlg = $('ath-zoom');
+      if (dlg && dlg.open && zoom.group) { zoomDraw(); }
+      // back to the same button, now redrawn
+      var again = document.querySelector((inZoom ? '#ath-zoom-chart' : 'main') +
+        ' .ath-chart__dir[data-chart="' + b.dataset.chart.replace(/"/g, '\\"') + '"]');
+      if (again) { again.focus(); }
+    });
+    return b;
   }
   // a pair of pressed-or-not buttons on a chart; pick(value) sets the choice, then every chart is redrawn
   function chartSwitch(group, inZoom, name, options, on, pick) {
