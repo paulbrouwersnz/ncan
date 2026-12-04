@@ -124,6 +124,7 @@
 
   function matches(record, grade, gender, needle) {
     if (grade && String(record.grade) !== grade) { return false; }
+    if (eventPart && eventSlug(record.event) !== eventPart) { return false; }
     if (gender && record.gender !== gender) { return false; }
     if (!needle) { return true; }
     var hay = [record.event, athleteText(record), record.venue,
@@ -141,8 +142,15 @@
   function buildRow(record) {
     var tr = document.createElement('tr');
 
-    var th = text('th', 'records-event', record.event);
+    var th = text('th', 'records-event');
     th.setAttribute('scope', 'row');
+    // the event links to this one record: its grade, girls or boys, and event
+    if (ADDR) {
+      var a = text('a', 'records-event__link', record.event);
+      a.href = recordAddress(record);
+      a.title = 'Link to this record';
+      th.appendChild(a);
+    } else { th.textContent = record.event; }
     tr.appendChild(th);
 
     var who = text('td', null, athleteText(record));
@@ -258,20 +266,26 @@
      /records/#/grade-12/girls/search/javelin (assets/js/filter-address.js).
      A part the page doesn't know is ignored. */
   var ADDR = window.NCANFilterAddress;
+  // one record: /records/#/grade-12/girls/long-jump (the event in lowercase words)
+  var eventPart = '';
+  function eventSlug(event) { return ADDR ? ADDR.slug(event) : ''; }
+  function recordAddress(r) { return ADDR.build(['grade-' + r.grade, r.gender, eventSlug(r.event)], ''); }
   function address() {
     var parts = [];
     if (gradeSel.value) { parts.push('grade-' + gradeSel.value); }
     if (genderSel.value) { parts.push(genderSel.value); }
+    if (eventPart) { parts.push(eventPart); }
     return ADDR.build(parts, textInput.value);
   }
   function fromAddress() {
-    var a = ADDR.parse(location.hash), grade = '', gender = '';
+    var a = ADDR.parse(location.hash), grade = '', gender = '', ev = '';
     a.parts.forEach(function (part) {
       var g = /^grade-(\d+)$/.exec(part);
       if (g && !grade && Array.prototype.some.call(gradeSel.options, function (o) { return o.value === g[1]; })) { grade = g[1]; }
       else if (!gender && ADDR.gender(part)) { gender = ADDR.gender(part); }
+      else if (!ev && all.some(function (r) { return eventSlug(r.event) === part; })) { ev = part; }
     });
-    gradeSel.value = grade; genderSel.value = gender; textInput.value = a.search;
+    gradeSel.value = grade; genderSel.value = gender; textInput.value = a.search; eventPart = ev;
   }
 
   function render() {
@@ -287,6 +301,13 @@
 
     if (!shown.length) {
       status.textContent = 'No records match that. Try a different grade or search.';
+      if (eventPart) {
+        status.appendChild(document.createTextNode(' '));
+        var all2 = text('button', 'link-button', 'Show every event');
+        all2.type = 'button';
+        all2.addEventListener('click', function () { eventPart = ''; render(); });
+        status.appendChild(all2);
+      }
       return;
     }
 
@@ -317,6 +338,13 @@
     status.textContent = shown.length === all.length
       ? 'Showing all ' + all.length + ' records.'
       : 'Showing ' + shown.length + ' of ' + all.length + ' records.';
+    if (eventPart) {
+      status.appendChild(document.createTextNode(' '));
+      var every = text('button', 'link-button', 'Show every event');
+      every.type = 'button';
+      every.addEventListener('click', function () { eventPart = ''; render(); });
+      status.appendChild(every);
+    }
   }
 
   /* Spreadsheet export ------------------------------------------------

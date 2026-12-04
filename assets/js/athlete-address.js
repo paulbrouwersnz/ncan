@@ -14,6 +14,10 @@
     /athlete/#/sam-brown/chart/long-jump/2025-26       its dates: one season, last-12-months,
                                                        or from-2025-10-01 and/or to-2026-02-28
     /athlete/#/sam-brown/seasons/2025-26/card          a season's card, open
+    /athlete/#/sam-brown/parkrun/chart/parkrun-5-km    an enlarged parkrun chart (age-grade, or on
+                                                       junior-parkrun junior-parkrun-2-km), and its
+                                                       dates: a calendar year (2025), last-12-months,
+                                                       or from-2025-01-01 and/or to-2025-06-30
 
   After the tab, each part is known by its shape, so the order never matters when
   reading; written, it is always view, season or day, team, wind, event. Results is
@@ -52,7 +56,7 @@
 
   function empty(id) {
     return { id: id, section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '',
-             card: false, range: '', from: '', to: '' };
+             card: false, range: '', from: '', to: '', pchart: '', year: '' };
   }
 
   // what an address names, or null when it names no athlete
@@ -75,8 +79,18 @@
     if (!m) { return null; }
     var out = empty(m[1]);
     out.section = m[2] || '';
+    var charted = false;     // after 'chart': an enlarged parkrun chart, then its dates
     (m[3] || '').split('/').slice(1).forEach(function (part) {
       if (!WORD.test(part)) { return; }
+      if (part === 'chart' && !charted) { charted = true; return; }
+      if (charted) {
+        var d = /^(from|to)-(\d{4}-\d{2}-\d{2})$/.exec(part);
+        if (!out.pchart) { out.pchart = part; }
+        else if (part === 'last-12-months') { out.range = 'year'; }
+        else if (/^\d{4}$/.test(part)) { if (!out.year) { out.year = part; } }
+        else if (d) { if (!out[d[1]]) { out[d[1]] = d[2]; } }
+        return;
+      }
       if (VIEWS.indexOf(part) !== -1) { if (!out.view) { out.view = part; } }
       else if (seasonOfPart(part)) { if (!out.season) { out.season = seasonOfPart(part); } }
       else if (isDay(part)) { if (!out.day) { out.day = part; } }
@@ -117,12 +131,25 @@
     return parts.join('/');
   }
 
+  // an enlarged parkrun chart's address: { id, tab, chart, year } for a calendar year,
+  // { range: 'year' } for the last 12 months, { from, to } for picked dates; else all its dates
+  function buildParkrunChart(s) {
+    var parts = ['#', s.id, s.tab, 'chart', s.chart];
+    if (/^\d{4}$/.test(s.year || '')) { parts.push(s.year); }
+    else if (s.range === 'year') { parts.push('last-12-months'); }
+    else {
+      if (isDay(s.from)) { parts.push('from-' + s.from); }
+      if (isDay(s.to)) { parts.push('to-' + s.to); }
+    }
+    return parts.join('/');
+  }
+
   // what follows the athlete in an address ('/track/2025-26' of '#/123/track/2025-26')
   function rest(hash) {
     var m = /^#\/[^/]+(\/.*)?$/.exec(String(hash || ''));
     return m && m[1] ? m[1] : '';
   }
 
-  return { parse: parse, build: build, buildChart: buildChart, rest: rest, seasonPart: seasonPart, seasonOfPart: seasonOfPart,
+  return { parse: parse, build: build, buildChart: buildChart, buildParkrunChart: buildParkrunChart, rest: rest, seasonPart: seasonPart, seasonOfPart: seasonOfPart,
            VIEWS: VIEWS };
 }));
