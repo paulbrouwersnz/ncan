@@ -32,13 +32,16 @@
 
   // "" -> list; "#/12" -> the recap; "#/12/edit" -> the recap maker
   // '#/12', '#/12/ac-twilight-1-2026' (the recap's name, for people to read: the id
-  // is what finds it) or '#/12/edit'
+  // is what finds it), '#/12/ac-twilight-1-2026/4x100m-relay' (one event's results,
+  // after the name) or '#/12/edit'
   function parseHash(hash) {
-    var m = /^#\/([A-Za-z0-9_-]{1,64})(?:\/([a-z0-9-]{1,120}))?(?:\/(edit))?\/?$/.exec(hash || '');
+    var m = /^#\/([A-Za-z0-9_-]{1,64})(?:\/([a-z0-9-]{1,120}))?(?:\/([a-z0-9-]{1,120}))?(?:\/(edit))?\/?$/.exec(hash || '');
     if (!m) { return { view: 'list' }; }
-    if (m[2] === 'edit' && !m[3]) { return { view: 'edit', id: m[1] }; }
-    var out = { view: m[3] ? 'edit' : 'recap', id: m[1] };
+    if (m[2] === 'edit' && !m[3] && !m[4]) { return { view: 'edit', id: m[1] }; }
+    if (m[3] === 'edit' && !m[4]) { m[4] = 'edit'; m[3] = ''; }
+    var out = { view: m[4] ? 'edit' : 'recap', id: m[1] };
     if (m[2]) { out.name = m[2]; }
+    if (m[3] && !m[4]) { out.event = m[3]; }
     return out;
   }
   // a recap's name as it's written in its address: 'AC Twilight 1, 2026' -> 'ac-twilight-1-2026'

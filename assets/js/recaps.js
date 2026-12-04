@@ -29,6 +29,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var FONTS = { display: '"Archivo", "Inter", system-ui, sans-serif', sans: '"Inter", system-ui, sans-serif' };
   var SITE = 'North Canterbury Athletic Club';
+  var LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/>' +
+    '<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>';
   var UNREACHABLE = 'The club’s results service could not be reached. Please try again later.';
 
   function el(tag, cls, words) {
@@ -287,7 +290,21 @@
     if (!groups.length) { rs.appendChild(el('p', 'mem-help', 'No results to show.')); }
     groups.forEach(function (g) {
       var ev = el('div', 'recap-event');
-      ev.appendChild(el('h3', 'recap-event__head', g.label));
+      var evHead = el('h3', 'recap-event__head', g.label);
+      ev.appendChild(evHead);
+      // on the recap's page: each event's own address, and a button that copies it
+      if (opts.eventLink) {
+        var evName = D.nameSlug(g.label);
+        ev.dataset.event = evName;
+        var cp = el('button', 'heading-link recap-event__link');
+        cp.type = 'button';
+        cp.title = 'Copy a link to these results';
+        cp.setAttribute('aria-label', 'Copy a link to the ' + g.label + ' results');
+        cp.innerHTML = LINK_ICON;
+        cp.addEventListener('click', function () { opts.eventLink(evName, cp); });
+        evHead.appendChild(document.createTextNode(' '));
+        evHead.appendChild(cp);
+      }
       var list = el('ul', 'recap-results'), last = null;
       g.results.forEach(function (r) {
         var grp = D.groupLabel(r);
@@ -320,7 +337,7 @@
     Promise.all([NCAN.get('/recaps/' + encodeURIComponent(id)), loadRecords()]).then(function (got) {
       var data = got[0], recap = data.recap || {}, meeting = data.meeting || {};
       var keys = D.recordKeys(got[1], meeting.meet);
-      named(id, recap.title || meeting.name);
+      var title = recap.title || meeting.name, asked = D.parseHash(location.hash).event || '';
       head({ eyebrow: recap.state === 'draft' ? 'Draft meeting recap' : 'Meeting results', title: recap.title || meeting.name,
              lede: D.meetingLine(meeting), crumb: recap.title || meeting.name, meeting: meeting });
       say('');
@@ -350,18 +367,39 @@
       if (data.can_edit && recap.state === 'public' && recap.share_url) { staffShare.appendChild(shareRow(recap)); }
       var body = el('div', 'recap');
       out.appendChild(body);
-      drawRecap(body, data, { keys: keys });
+      drawRecap(body, data, { keys: keys, eventLink: function (ev, btn) { eventCopy(id, title, ev, btn); } });
+      // one event's results, if the address names one this recap has: marked and in view
+      var target = asked && body.querySelector('.recap-event[data-event="' + asked + '"]');
+      named(id, title, target ? asked : '');
       $('recap-view').hidden = false;
       $('recap-join').hidden = false;
+      if (target) { target.classList.add('is-target'); target.scrollIntoView({ block: 'start' }); }
     }, function (err) { failed(err, 'this recap'); });
   }
 
   // the address with the recap's name in it: replaced, so Back still goes where it did
-  function named(id, title) {
+  function named(id, title, event) {
     var want = D.pageHref(id, false, title).replace(/^[^#]*/, '');
+    if (event && /\/[^/]+\/[^/]+$/.test(want)) { want += '/' + event; }
     if (location.hash !== want && history.replaceState) {
       history.replaceState(history.state, '', location.pathname + location.search + want);
     }
+  }
+
+  // an event's Copy link: its address in the address bar, marked, and on the clipboard
+  function eventCopy(id, title, ev, btn) {
+    named(id, title, ev);
+    Array.prototype.forEach.call(document.querySelectorAll('.recap-event.is-target'), function (x) { x.classList.remove('is-target'); });
+    var box = btn.closest('.recap-event');
+    if (box) { box.classList.add('is-target'); }
+    var url = location.origin + location.pathname + location.hash;
+    var said = function (words) {
+      btn.title = words; btn.classList.add('is-done');
+      setTimeout(function () { btn.title = 'Copy a link to these results'; btn.classList.remove('is-done'); }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { said('Link copied'); }, function () { said('Copy the address bar'); });
+    } else { said('Copy the address bar'); }
   }
 
   // the page's canonical link: a recap's share link, or the recaps page's own address
