@@ -11,7 +11,7 @@
     }
   },
   {
-    "url": "https://www.facebook.com/NorthCanterburyChildrensAthletics/posts/pfbid02WvgbSZrY3gqf8EF3vxe7ASfRmGh6BW1sWMjbZ9Xvag3CePMGCVJWKQohifUusNRYl",
+    "url": "https://www.facebook.com/NorthCanterburyChildrensAthletics/posts/pfbid0TP3QXQEBCasx8UMnzVNdzQWzH19bxiepkemus4EUsyhhdDMmxLArfQwTES3SPx4vl",
     "topLevelUrl": "https://www.facebook.com/100070118231763/posts/1500611912286069",
     "facebookUrl": "https://www.facebook.com/NorthCanterburyChildrensAthletics/",
     "timestamp": 1796089584,
@@ -26,7 +26,7 @@
     "facebookUrl": "https://www.facebook.com/NorthCanterburyChildrensAthletics/",
     "timestamp": 1796079942,
     "text": "Cancelled due to the weather\n\nTraining plan for club athletics tongiht.  We will update here and via Heja if we need to cancel due to rain/slippery surfaces.",
-    "link": "https://ncan.nz/junior-athletics/#/plan/2026-12-01",
+    "link": "https://api.ncan.nz/junior-athletics/plan/2026-12-01",
     "user": {
       "name": "North Canterbury Children's Athletics"
     }
