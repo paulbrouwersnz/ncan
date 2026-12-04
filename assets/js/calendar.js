@@ -111,6 +111,17 @@
     });
     if (scroll && hits.length && hits[0].scrollIntoView) { hits[0].scrollIntoView({ block: 'center' }); }
   }
+  /* The link Copy link gives: the API's sharing page (https://api.ncan.nz/calendar/2026-12-13/
+     colgate-games), which link previews read and which sends a browser on here, while the
+     API says it's on (share_base); otherwise this page's own address. Only for an event,
+     a day or a month: any other address is this page's own. */
+  var shareBase = null;
+  function shareLink(address) {
+    if (shareBase && /^#\/\d{4}-\d{2}(?:-\d{2}(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?)?$/.test(address)) {
+      return shareBase + address.slice(2);
+    }
+    return location.origin + location.pathname + address;
+  }
   function copyText(words) {
     if (navigator.clipboard && navigator.clipboard.writeText) { return navigator.clipboard.writeText(words); }
     return new Promise(function (resolve, reject) {
@@ -395,7 +406,7 @@
           period = mPart;
           writeFilters();
           refresh();
-          copyText(location.origin + location.pathname + location.hash).catch(function () {});
+          copyText(shareLink(location.hash)).catch(function () {});
         });
         heading.appendChild(mBtn);
       }
@@ -484,7 +495,7 @@
         copy.setAttribute('aria-label', said);
         copy.innerHTML = LINK_ICON;
         copy.addEventListener('click', function () {
-          var url = location.origin + location.pathname + address;
+          var url = shareLink(address);
           ADDR.write(address);
           markTarget(false);
           copyText(url).then(function () {
@@ -544,7 +555,11 @@
   function fromApi() {
     var live = fetch(API, { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { return D.fromApiList(data, API); })
+      .then(function (data) {
+        var base = data && data.share_base;
+        if (typeof base === 'string' && /^https?:\/\/[^\s"'<>]+\/calendar\/$/.test(base)) { shareBase = base; }
+        return D.fromApiList(data, API);
+      })
       .catch(function () { return null; });
     var late = new Promise(function (done) { setTimeout(function () { done(null); }, API_WAIT); });
     return Promise.race([live, late]);
