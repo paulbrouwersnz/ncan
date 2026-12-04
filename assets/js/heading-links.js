@@ -6,7 +6,9 @@
   it in the address bar). Opened, the address scrolls to that section. The headings'
   own ids (#concerns-heading) keep working as before.
 
-  Loaded by the information pages (Safeguarding, Committee, Privacy and so on).
+  Loaded by the information pages (Safeguarding, Committee, Privacy and so on), and by
+  the home page, whose <main data-heading-links="sections"> keeps its sections' own
+  short addresses (/#training, /#join), the ones its menu already uses.
 */
 (function () {
   'use strict';
@@ -30,10 +32,11 @@
     var heads = Array.prototype.filter.call(main.querySelectorAll('h2'), function (h) {
       return !h.classList.contains('visually-hidden') && !h.closest('[hidden], dialog');
     });
-    var used = {};
+    var used = {}, bySection = main.getAttribute('data-heading-links') === 'sections';
     heads.forEach(function (h) {
       var words = h.textContent.replace(/\s+/g, ' ').trim();
-      var name = slug(words);
+      var section = h.closest('section[id]');
+      var name = bySection && section ? section.id : slug(words);
       if (!name) { return; }
       // the section around the heading may already have this address (#coaching): kept.
       // Otherwise a name already used on the page gets a number.

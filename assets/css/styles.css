@@ -6017,3 +6017,9 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { opacity: 1; }
 .heading-link.is-done { border-color: currentColor; background: var(--surface-tint); }
 @media (hover: none) { .heading-link { opacity: .7; } }
+/* the photo viewer's Copy link button, once pressed (gallery-viewer.js) */
+.lightbox__copy.is-done { background: rgba(255, 255, 255, .36); outline: 2px solid var(--yellow-500); }
+/* a recap's one event, from its link (recaps.js) */
+.recap-event.is-target { outline: 3px solid var(--yellow-500); outline-offset: 6px; border-radius: .6rem; }
+.recap-event__head > .heading-link { opacity: .45; }
+.recap-event__head:hover > .heading-link { opacity: 1; }

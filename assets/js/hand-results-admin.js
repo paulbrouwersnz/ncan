@@ -434,7 +434,74 @@
     $('hr-export').hidden = false;
   }
 
+  /* The address: the tab and the results' filters, so a list can be shared with
+     another admin: /admin/hand-results/#/2025-26/track/grade-12/girls/event/long-jump/search/smith
+     (assets/js/filter-address.js). Also meeting/<its name>, from-2025-11-01, to-...,
+     resolved or all-problems, with-notes or without-notes; meetings or changes first
+     for those tabs. Written as the filters change, without new steps in the history. */
+  var ADDR = window.NCANFilterAddress;
+  var STATUS_PART = { resolved: 'resolved', all: 'all-problems' };
+  var NOTES_PART = { yes: 'with-notes', no: 'without-notes' };
+  var tabNow = 'results';
+  function seasonPart(v) { return v ? v.replace('/', '-') : ''; }
+  function address() {
+    if (!ADDR) { return ''; }
+    var v = function (k) { return ($('hr-' + k).value || '').trim(); };
+    var parts = [];
+    if (tabNow !== 'results') { parts.push(tabNow); }
+    if (v('season')) { parts.push(seasonPart(v('season'))); }
+    if (v('kind')) { parts.push(ADDR.slug(v('kind'))); }
+    if (v('grade')) { parts.push('grade-' + v('grade')); }
+    if (v('gender')) { parts.push(v('gender')); }
+    if (v('meeting') && ADDR.slug(v('meeting'))) { parts.push('meeting', ADDR.slug(v('meeting'))); }
+    if (v('event') && ADDR.slug(v('event'))) { parts.push('event', ADDR.slug(v('event'))); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v('from'))) { parts.push('from-' + v('from')); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v('to'))) { parts.push('to-' + v('to')); }
+    if (STATUS_PART[v('status')]) { parts.push(STATUS_PART[v('status')]); }
+    if (NOTES_PART[v('notes')]) { parts.push(NOTES_PART[v('notes')]); }
+    return ADDR.build(parts, v('q'));
+  }
+  function writeAddress() { if (ADDR) { ADDR.write(address()); } }
+  // the address's filters into the boxes; false when it says nothing (the page's own
+  // links within it, #main, are left alone)
+  function fromAddress() {
+    if (!ADDR || /^#[^/]/.test(location.hash)) { return false; }
+    var a = ADDR.parse(location.hash), parts = a.parts;
+    var set = { season: '', kind: '', grade: '', gender: '', meeting: '', event: '', from: '', to: '', status: '', notes: '', q: a.search };
+    var tab = 'results';
+    var pick = function (id, part) {
+      var hit = '';
+      Array.prototype.forEach.call($('hr-' + id).options, function (o) {
+        if (!hit && o.value && (id === 'season' ? seasonPart(o.value) : ADDR.slug(o.value)) === part) { hit = o.value; }
+      });
+      return hit;
+    };
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], d = /^(from|to)-(\d{4}-\d{2}-\d{2})$/.exec(p), g = /^grade-(\d+)$/.exec(p);
+      if (i === 0 && TABS.indexOf(p) !== -1) { tab = p; }
+      else if (p === 'meeting' && parts[i + 1]) {
+        var slug = parts[++i];
+        set.meeting = '';
+        meetings.forEach(function (m) { if (!set.meeting && ADDR.slug(m.meeting) === slug) { set.meeting = m.meeting; } });
+        if (!set.meeting) { set.meeting = slug.replace(/-/g, ' '); }
+      }
+      else if (p === 'event' && parts[i + 1]) { set.event = parts[++i].replace(/-/g, ' '); }
+      else if (d) { set[d[1]] = d[2]; }
+      else if (g) { set.grade = pick('grade', g[1]); }
+      else if (ADDR.gender(p)) { set.gender = ADDR.gender(p); }
+      else if (p === 'resolved' || p === 'all-problems') { set.status = p === 'resolved' ? 'resolved' : 'all'; }
+      else if (p === 'with-notes' || p === 'without-notes') { set.notes = p === 'with-notes' ? 'yes' : 'no'; }
+      else if (pick('season', p)) { set.season = pick('season', p); }
+      else if (pick('kind', p)) { set.kind = pick('kind', p); }
+    }
+    Object.keys(set).forEach(function (k) { $('hr-' + k).value = set[k]; });
+    state.page = 1;
+    showTab(tab);
+    return true;
+  }
+
   function loadResults() {
+    writeAddress();
     var f = filters();
     var q = {};
     Object.keys(f).forEach(function (k) { q[k] = f[k]; });
@@ -1404,6 +1471,8 @@
       $('hr-' + t).hidden = !on;
     });
     if (name === 'changes' && !changesLoaded) { changesLoaded = true; loadChanges(); }
+    tabNow = name;
+    writeAddress();
   }
   function setUpTabs() {
     TABS.forEach(function (t, i) {
@@ -1459,7 +1528,16 @@
     setUpTabs();
     setUpFilters();
     setUpMeetingFilters();
-    Promise.all([loadMeetings(), loadResults()]).then(function () {
+    // a link's filters need the meetings (a meeting is named by its name in lowercase
+    // words) and the seasons, so the list is read after them when there are any
+    var linked = ADDR && /^#\//.test(location.hash);
+    var first = linked ? loadMeetings().then(function () { fromAddress(); return loadResults(); })
+                       : Promise.all([loadMeetings(), loadResults()]);
+    window.addEventListener('hashchange', function () {
+      if (!/^#[^/]/.test(location.hash) && location.hash !== address() && fromAddress()) { loadResults(); }
+      else if (!location.hash) { FIELDS.forEach(function (k) { $('hr-' + k).value = ''; }); showTab('results'); loadResults(); }
+    });
+    first.then(function () {
       $('admin-status').hidden = true;
       $('hand-results').hidden = false;
       // from an athlete's page: /admin/hand-results/?edit=h00042 opens that result

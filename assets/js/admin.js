@@ -971,7 +971,23 @@
     return block;
   }
 
+  /* The members list's season and search in the address, so a list can be shared:
+     /admin/members-list/#/2025-26/search/smith (assets/js/filter-address.js). */
+  var RA = window.NCANFilterAddress;
+  function rollAddress() { return RA ? RA.build([RA.slug($('roll-season').value)].filter(Boolean), $('roll-text').value) : ''; }
+  function rollFromAddress() {
+    if (!RA || /^#[^/]/.test(location.hash)) { return false; }
+    var a = RA.parse(location.hash), hit = '';
+    Array.prototype.forEach.call($('roll-season').options, function (o) {
+      if (!hit && o.value && a.parts.indexOf(RA.slug(o.value)) !== -1) { hit = o.value; }
+    });
+    $('roll-season').value = hit;
+    $('roll-text').value = a.search;
+    return true;
+  }
+
   function renderRoll() {
+    if (RA) { RA.write(rollAddress()); }
     var season = $('roll-season').value;
     var q = $('roll-text').value.replace(/\s+/g, ' ').trim().toLowerCase();
     var shown = roll.filter(function (m) {
@@ -1002,6 +1018,10 @@
       });
       $('roll-season').addEventListener('change', renderRoll);
       $('roll-text').addEventListener('input', renderRoll);
+      rollFromAddress();
+      window.addEventListener('hashchange', function () {
+        if (location.hash !== rollAddress() && rollFromAddress()) { renderRoll(); }
+      });
       renderRoll();
       if (r.updated) { $('roll-status').textContent += ' From the collect of ' + r.updated + '.'; }
     }, function () { $('roll-status').textContent = 'Sorry, the members could not be loaded.'; });

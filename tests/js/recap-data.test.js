@@ -34,6 +34,10 @@ test('the page address: list, recap or recap maker', () => {
   assert.equal(R.pageHref('12', true, 'AC Twilight 1'), '/recaps/#/12/edit');
   assert.equal(R.pageHref('12', false, ''), '/recaps/#/12');
   assert.equal(R.pageHref('12', false, 'Edit'), '/recaps/#/12');
+  // one event's results in a recap, after its name
+  assert.deepEqual(R.parseHash('#/12/interclub-1/4x100m-relay'), { view: 'recap', id: '12', name: 'interclub-1', event: '4x100m-relay' });
+  assert.deepEqual(R.parseHash('#/12/interclub-1/4x100m-relay/'), { view: 'recap', id: '12', name: 'interclub-1', event: '4x100m-relay' });
+  assert.deepEqual(R.parseHash('#/12/interclub-1/edit'), { view: 'edit', id: '12', name: 'interclub-1' });
 });
 
 test('dates, place and wind in words', () => {

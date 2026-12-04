@@ -1,7 +1,7 @@
 // Tests for the gallery viewer's save-to-device helpers (gallery-viewer.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { downloadHref, saveName, makeSaver } = require('../../assets/js/gallery-viewer.js');
+const { downloadHref, saveName, makeSaver, photoName, photoOf } = require('../../assets/js/gallery-viewer.js');
 
 const PHOTO = 'https://photos.ncan.nz/gallery/2017/Canterbury%20Champs%20Timaru/IMG_0002.jpg';
 
@@ -74,4 +74,13 @@ test('no fetch in this browser: never ready, nothing requested', async () => {
   const saver = makeSaver({ fetch: undefined, URL: undefined, document: {} });
   assert.strictEqual(await saver.check(PHOTO), false);
   assert.strictEqual(saver.ready(), false);
+});
+
+test('a photo has its own address, by its file name', () => {
+  assert.strictEqual(photoName('https://photos.ncan.nz/gallery/2019/Canterbury%20Champs/DSC_0080.jpg'), 'dsc-0080');
+  assert.strictEqual(photoName('https://photos.ncan.nz/gallery/2017/Natasha_Hagley2_2017.jpg?x=1'), 'natasha-hagley2-2017');
+  assert.strictEqual(photoOf('#/photo/dsc-0080'), 'dsc-0080');
+  assert.strictEqual(photoOf('#/photo/dsc-0080/'), 'dsc-0080');
+  assert.strictEqual(photoOf('#album-2019'), '');
+  assert.strictEqual(photoOf(''), '');
 });
