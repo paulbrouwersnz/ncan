@@ -69,3 +69,29 @@ test('a draft says why it is not shown', () => {
   assert.equal(L.draftText({ moved_to: '2026-12-01' }, day, longDate, when), null);
   assert.equal(L.draftText({}, day, longDate, when), null);
 });
+
+test('the share link is the API\'s clean one while it gives a base', () => {
+  const base = 'https://api.ncan.nz/junior-athletics/plan/';
+  assert.equal(L.shareUrl('2026-12-08', base, 'https://ncan.nz'), 'https://api.ncan.nz/junior-athletics/plan/2026-12-08');
+  assert.equal(L.shareUrl('2026-12-08', 'http://localhost:8765/junior-athletics/plan/', 'http://localhost:8123'),
+    'http://localhost:8765/junior-athletics/plan/2026-12-08');  // the API on this computer
+  assert.equal(L.shareUrl('2026-12-08', 'http://api.example/junior-athletics/plan/', 'https://ncan.nz'),
+    'https://ncan.nz/junior-athletics/#/plan/2026-12-08');     // plain http elsewhere: this page's own link
+});
+
+test('otherwise this page\'s own # link', () => {
+  assert.equal(L.shareUrl('2026-12-08', null, 'https://ncan.nz'), 'https://ncan.nz/junior-athletics/#/plan/2026-12-08');
+  assert.equal(L.shareUrl('2026-12-08', 'javascript:alert(1)/', 'https://ncan.nz'),
+    'https://ncan.nz/junior-athletics/#/plan/2026-12-08');
+  assert.equal(L.shareUrl('2026-12-08', 'https://api.ncan.nz/x?y=/', 'https://ncan.nz'),
+    'https://ncan.nz/junior-athletics/#/plan/2026-12-08');
+  assert.equal(L.shareUrl('2026-02-30', 'https://api.ncan.nz/junior-athletics/plan/', 'https://ncan.nz'),
+    'https://ncan.nz/junior-athletics/#/plan/2026-02-30');
+});
+
+test('the base from one plan\'s share link', () => {
+  assert.equal(L.shareBaseOf('https://api.ncan.nz/junior-athletics/plan/2026-12-08', '2026-12-08'),
+    'https://api.ncan.nz/junior-athletics/plan/');
+  assert.equal(L.shareBaseOf('https://api.ncan.nz/junior-athletics/plan/2026-12-08', '2026-12-15'), null);
+  assert.equal(L.shareBaseOf(undefined, '2026-12-08'), null);
+});

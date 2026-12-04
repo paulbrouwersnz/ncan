@@ -12,7 +12,12 @@
   /junior-athletics/#/plan/2026-12-01: that plan on its own, to read and print,
   with nothing to edit (and no coaches' notes, whoever opens it). If it has gone,
   the link says so: removed (and when), moved (it follows), not released yet, or
-  being changed (taken back after release). A
+  being changed (taken back after release). While the club's API has its sharing
+  page for plans switched on (it then gives "share_base"), the link handed out (Share
+  link, and a printed plan's address and QR code) is the API's clean one,
+  https://api.ncan.nz/junior-athletics/plan/2026-12-01, with no #: link previews
+  show the plan's own card (a mini view of its rotation), and it sends people on to
+  #/plan/2026-12-01 here. A
   link with no plan at all goes to the list of plans, which says nothing matched
   (training-links.js). Club administrators, coaches and the committee, once signed in, also
   see drafts and can make, change, release, cancel and delete plans.
@@ -54,7 +59,7 @@
   var accountBox = document.getElementById('training-account');
   var signInBox = document.getElementById('training-signin');
 
-  var state = { canEdit: false, events: [], grades: [7, 8, 9, 10, 11, 12, 13, 14], upcoming: [], past: [], scheduled: [],
+  var state = { canEdit: false, events: [], grades: [7, 8, 9, 10, 11, 12, 13, 14], upcoming: [], past: [], scheduled: [], shareBase: null,
                 open: {} };          // later upcoming plans opened with "Show the plan", by date
   var T = window.NCANTraining = {};      // shared with training-print.js and training-editor.js
 
@@ -168,6 +173,7 @@
       state.upcoming = data.upcoming || [];
       state.past = data.past || [];
       state.scheduled = data.scheduled || [];
+      state.shareBase = data.share_base || null;
       showList();
     }).catch(function (err) {
       listBox.textContent = '';
@@ -574,7 +580,13 @@
   // ------------------------------------------------------------ sharing
 
   var sharedView = false;      // showing one plan from a share link
-  function shareUrl(date) { return location.origin + '/junior-athletics/#/plan/' + date; }
+  // the API's clean link (api.ncan.nz/junior-athletics/plan/<date>, with the plan's own
+  // preview card) while it gives one, otherwise this page's #/plan/<date> (training-links.js)
+  function shareUrl(date) {
+    var links = window.NCANTrainingLinks;
+    return links ? links.shareUrl(date, state.shareBase, location.origin)
+                 : location.origin + '/junior-athletics/#/plan/' + date;
+  }
 
   // "Share link": the phone's share menu where there is one, else copied, and shown to copy
   // by hand. {button, out}: the button goes with the print buttons, `out` (what it says) under them.
@@ -653,6 +665,7 @@
     var today = iso(new Date());
     var links = window.NCANTrainingLinks;
     return NCAN.get('/training/' + date).then(function (plan) {
+      if (links && plan.share_url) { state.shareBase = links.shareBaseOf(plan.share_url, plan.date) || state.shareBase; }
       var nodes = [];
       if (movedFrom) { nodes.push(el('p', 'training-shared__moved', 'This plan has moved here from ' + longDate(movedFrom) + '.')); }
       nodes.push(planCard(publicCopy(plan), true));
