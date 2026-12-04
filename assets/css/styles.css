@@ -6036,3 +6036,12 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .link-qr__code svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .link-qr__url { font-size: .85rem; word-break: break-all; color: var(--muted, inherit); margin: .8rem 0; }
 .link-qr__actions { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin: 0; }
+
+/* User management (/admin/users/, admin-users.js) */
+.users-tell { flex-basis: 100%; margin: 0; }
+.users-howto { max-width: 46rem; padding-left: 1.2rem; }
+.users-howto li { margin: 0 0 .7rem; }
+#users-out h3 { margin: 1.6rem 0 .2rem; }
+.users-row select { min-width: 9rem; }
+.users-row .is-confirming { border-color: var(--danger, #b42318); color: var(--danger, #b42318); }
+#families h3 { margin: 1.6rem 0 .4rem; }

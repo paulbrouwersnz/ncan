@@ -51,6 +51,8 @@
      "blurb": "Joined, left or a member for a season, on top of the GameDay list so imports don’t undo it."},
     {"title": "Club committee", "href": "/committee/", "lowest": "committee", "group": "Committee",
      "blurb": "The committee page: who’s on it, documents and links, and the annual general meetings."},
+    {"title": "User management", "href": "/admin/users/", "lowest": "admin", "group": "Sign-in and access",
+     "blurb": "Give someone a coach, committee or admin role, change it or take it away, and where athletes and families come from."},
     {"title": "Blocked", "href": "/admin/blocked/", "lowest": "admin", "group": "Sign-in and access",
      "blurb": "Stop an email address signing in anywhere on the site."},
     {"title": "View as", "panel": "act-as", "lowest": "admin", "group": "Sign-in and access",
