@@ -10,8 +10,9 @@
     teams (GET/POST /v1/athletes/<address>/photo/teams). It's also the athlete's
     own picture when they chat.
 
-  Hidden until the API answers: while the club's app (teams) is switched off the
-  API answers 404 and nothing is shown. The same choice can be made in the app.
+  Only for people the club's chat is switched on for (GET /v1/web-chat {on}: the
+  admins' rollout setting, by role). Otherwise, or while teams are switched off
+  (404), nothing is shown. The same choice can be made in the app.
 */
 (function () {
   'use strict';
@@ -69,9 +70,22 @@
       (state.has_photo ? '' : ' Add a photo above first.') + ' You can change this in the app too.';
   }
 
+  var available = null;                // the chat (and so the app) switched on for this person
+  function chatOn() {
+    if (!available) {
+      available = NCAN.get('/web-chat').then(function (r) { return !!(r && r.on); }, function () { return false; });
+    }
+    return available;
+  }
+
   function load(slug, name) {
     if (!window.NCAN || !NCAN.get) { return; }
-    NCAN.get(path(slug)).then(function (state) { render(state, slug, name); }, function () { /* off, or not theirs */ });
+    chatOn().then(function (on) {
+      if (!on) { if (box) { box.hidden = true; } return; }
+      var also = document.getElementById('photo-app-note');
+      if (also) { also.hidden = false; }
+      NCAN.get(path(slug)).then(function (state) { render(state, slug, name); }, function () { /* off, or not theirs */ });
+    });
   }
 
   if (own) {
