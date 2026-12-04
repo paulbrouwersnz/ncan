@@ -24,12 +24,14 @@ the tools learn this.
   (`/calendar/`, `/assets/css/styles.css`, `/#join`), so they work from any folder.
   Pages opened straight from the disk (`file://`) don't work any more: use the
   local preview (`python -m http.server 8123`).
-- **The athlete page and club champs keep their place after `#/`**:
-  `/athlete/#/sam-brown` (a section follows: `/athlete/#/sam-brown/out-of-stadia`;
-  an enlarged chart: `/athlete/#/sam-brown/chart/100m-hurdles`, so Back closes it)
-  and `/club-champs/#/season/2026-27` (with `/club-champs/` alone opening the
-  newest season). An in-page link (`#out-of-stadia`) is turned into that form by
-  the page. The part after `#` never reaches the web server.
+- **Pages keep their place after `#/`**: the athlete page, club champs and most
+  other pages write what's shown (a tab, filters, one event, one photo) into the
+  address after `#/`, so a copied link opens the same view:
+  `/athlete/#/sam-brown/track/pbs/2025-26`, `/club-champs/#/season/2026-27` (with
+  `/club-champs/` alone opening the newest season). An in-page link
+  (`#out-of-stadia`) is turned into that form by the page. The part after `#`
+  never reaches the web server. Every page's addresses are listed under
+  [Readable addresses](#readable-addresses-deep-links) below.
 - **The old addresses (moved November 2026)**: each `something.html` at the root
   only sends visitors on to `/something/`, keeping what came after `?` and `#`
   (`assets/js/moved.js`; it turns `athlete.html?a=...` and
@@ -63,6 +65,55 @@ the tools learn this.
   **`security.txt` has an `Expires` date (17 November 2027): renew it each year**,
   or it stops counting. `_config.yml` lists `.well-known` under `include:`, so it
   is published although it starts with a dot (see "Publishing the site").
+
+## Readable addresses (deep links)
+
+Each page writes what it's showing into its address in plain lowercase words, one
+part per filter, so a link can be copied, shared, bookmarked or printed as a QR
+code and opens the same view. Filters change the address without adding history
+steps (opening a tab, a card or an enlarged chart does add one, so Back closes it); the plain page address still
+shows everything; and every older address keeps working (an old one is tidied to
+the new form once the page loads). Links within a page (`#records`, `#main`) are
+left alone.
+
+| Page | Addresses | Code (tests) |
+|---|---|---|
+| Athlete | `/athlete/#/sam-brown`, then a tab and, each known by its shape, a view (`pbs`, `charts`), a season (`2025-26`), a meeting day (`2025-11-07`), a team (`club`, `other-teams`), `wind-legal` and one event: `#/sam-brown/track/pbs/2025-26/long-jump`. Cross country and road has a season filter too (`#/sam-brown/xc/2025-26`). The enlarged chart and its dates: `#/sam-brown/chart/long-jump/2025-26` (or `last-12-months`, `from-2025-10-01`, `to-2026-02-28`; This season and Last season are written as the season they are, so a link shows the same dates next year). An open season card: `#/sam-brown/seasons/2025-26/card`; a PB card: `#/sam-brown/track/pbs/<event>/card` (opened only for people who may share, `can_share`; otherwise `/card` is dropped). parkrun's enlarged chart: `#/sam-brown/parkrun/chart/parkrun-5-km/2025` | `assets/js/athlete-address.js` (`athlete-address.test.js`) |
+| Athletes | age group (`grade-12`, `u16`, or a band: `grades-7-10`, `grades-11-14`, `youth`, `adults`), `girls`/`boys` (`women`, `men`, `f`, `m`, `w` also read), event, a sort other than First name (`by-results`, `by-surname-reversed`...) and a search last: `/athletes/#/grade-12/girls/long-jump` | `assets/js/filter-address.js` (`filter-address.test.js`) |
+| Records | grade, girls or boys, a search: `/records/#/grade-12/girls`; one record: `#/grade-12/girls/long-jump` (with a Copy link button) | `filter-address.js`, `assets/js/records.js` |
+| Calendar | one event by day and name, `/calendar/#/2026-12-13/colgate-games` (unfolded, scrolled to and marked; a renamed event falls back to its day); a day, a month `#/2026-03`, or `#/this-week`, `#/next-week`, `#/this-month`, `#/next-month` (from today in New Zealand); the search `#/search/relays`; the calendars shown, `#/other-meetings` (only that one) or `#/without/race-walks-training` (all but those), for that visit only, leaving the device's own choice alone | `assets/js/calendar.js` |
+| Results sources | filters `#/2025-26/ours/search/colgate`; one meeting `#/2025-11-07/colgate-games` (opened, marked, Copy link) | `results-sources/index.html` |
+| Recaps | the recap by id and name, `/recaps/#/12/ac-twilight-1-2026` (the id alone still finds it); one event's results, `#/12/interclub-1/4x100m-relay` (Copy link on each event) | `assets/js/recap-data.js` (`recap-data.test.js`) |
+| Gallery | one photo, `/gallery/<album>/#/photo/dsc-0080`, opens the viewer on it; the viewer writes the address as it steps and has a Copy link button | `assets/js/gallery-viewer.js` (`gallery-viewer.test.js`) |
+| Information pages and the home page | a readable id for each section heading (`/safeguarding/#raising-a-concern`) with a button that copies it; the headings' own ids keep working; the home page keeps its short addresses (`#training`) | `assets/js/heading-links.js` |
+| Admin tools | hand-entered results: the tab and filters; members list: season and search; calendar editor: `#/events-senior/<event id>` | `assets/js/admin.js`, `assets/js/hand-results-admin.js` |
+
+- **Addresses without the `#`**: typed or printed as `/athlete/sam-brown/track/pbs`,
+  `/records/grade-12/girls`, `/calendar/2026-12-13/colgate-games`,
+  `/gallery/<album>/photo/dsc-0080` or `/safeguarding/raising-a-concern`, there's no
+  such page, so GitHub Pages shows `404.html`, whose `moved.js` sends them on to the
+  `#` address. A **short athlete address**, `ncan.nz/sam-brown` (or
+  `/sam-brown/pbs`), goes to `/athlete/#/sam-brown` once the API says there's an
+  athlete by that name; anything else stays "Page not found" (`moved.test.js`).
+- **QR codes**: a QR button beside Copy link (calendar, athlete, records, results
+  sources, recaps, the gallery viewer) shows the link as a QR code
+  (`assets/js/link-qr.js`).
+- **Link previews**: an address with a `#` gives Facebook, WhatsApp and Messenger
+  only the page's own card. For junior training plans, calendar events, days and
+  months, and one record, the club's API can serve a sharing page at
+  `api.ncan.nz` with that item's own preview card, which sends a browser straight
+  on to the `#` address here. While it's switched on, the API's data includes
+  `share_base`, and Share link / Copy link (and a printed plan's address and QR
+  code) use it:
+  `https://api.ncan.nz/junior-athletics/plan/2026-12-01`,
+  `https://api.ncan.nz/calendar/2026-12-13/colgate-games`,
+  `https://api.ncan.nz/records/grade-12/girls/long-jump`. Without it, or for any
+  other address, they copy the page's own `#` address as before
+  (`assets/js/training-links.js`, `training-links.test.js`; `calendar.js`;
+  `records.js`). The pages are switched on in ncan-api, not here: add the kinds to
+  `NCAN_SHARE_PAGES` in its `.env` (e.g.
+  `NCAN_SHARE_PAGES=junior-athletics,calendar,records`) and run `./update.sh`
+  (see ncan-api's own docs).
 
 ## Requirements
 
@@ -334,10 +385,15 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 |---|---|
 | `calendar-dates.test.js` | the calendar's dates and repeat events (below) |
 | `page-photos.test.js`, `head-photo-pick.test.js` | header photos: pools, which entry wins, the pick before the page draws |
-| `training-links.test.js` | training plan links: moved plans, no plan, draft wording |
+| `training-links.test.js` | training plan links: moved plans, no plan, draft wording, and the API's sharing page link (`share_base`) when it's on |
+| `athlete-address.test.js` | the athlete page's address (`assets/js/athlete-address.js`): each part read by its shape (tab, view, season, meeting day, team, wind-legal, event), the enlarged chart's dates, season and PB card addresses, and every older address still reading as before |
+| `filter-address.test.js` | the Athletes and Records filters in the address (`assets/js/filter-address.js`), and the girls/boys aliases |
+| `recap-data.test.js` | meeting recaps: the recap's named address (and its id alone), one event's address |
+| `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
+| `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
-| `gallery-viewer.test.js` | the photo viewer's download button |
+| `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |
 | `meeting-links.test.js` | a meeting's other links on the results sources and athlete pages |
 | `calendar-edit.test.js` | the calendar editor: form to event and back, its checks, the words for dates and repeats |
 | `athlete-seasons.test.js` | seasons on the athlete charts (1 April to 31 March, winter and summer bands, "so far", season bests per weight), the By season view (each date's day in its season, 29 February included, and each season's colour), Hide empty months (only months with no result in any season, each run of them a break on the axis) and the enlarged chart's date ranges |
@@ -989,6 +1045,22 @@ weight, Show seasons, Hide empty months) sit together above the page's charts
 has the switches on the chart, and copies of Wind-legal only, Spread out, Show
 seasons and Hide empty months above it (`ZOOM_CHECKS`), each shown when the page
 offers it and changed on the page too.
+Each chart's value axis has a **"↑ faster" / "↑ further"** button: time charts start
+flipped, with faster (a smaller time) down ("↓ faster"), and distance charts with
+further up. Clicking "faster" flips every time chart, on the page and the enlarged
+one, and "further" every distance chart; each choice is kept on the device
+(`ncan-athlete-chart-flip-faster` / `-further` in local storage; `FLIP` in
+`athlete.js`).
+
+**The Overview's season block** is a box like Latest meeting, with its Current season
+label on the top line. It offers only the shown season's own season card, and only
+once that whole season is over (`NCANSeasonCard.overviewCard` in
+`assets/js/season-card.js`, also used by the Seasons tab's tiles), and links to the
+**Seasons tab** when the athlete has more than one season. Each Seasons tab tile links
+to that season's Track & field Results, Personal bests and Charts and to the Cross
+country & road tab at its band, for the parts with results. PB and SB pills explain
+themselves on hover, focus or tap (`assets/js/abbr-tips.js`), here and on the meeting
+recaps.
 
 **Wind-adjusted estimates** (`assets/js/wind-adjust.js`): an As run / Wind
 adjusted switch, shown when at least one chart has an estimate, built like

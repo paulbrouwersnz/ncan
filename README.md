@@ -22,5 +22,7 @@ Formerly hosted at www.sporty.co.nz/northcantathletics/
 - Hosted on GitHub Pages, which is free for public repositories.
 - The site itself is static: JavaScript fetches data from JSON files and renders it in the browser, which keeps it simple and fast.  Tools used to keep the pages in sync are included in the repository; [tools/README.md](tools/README.md) explains each, and how the site is laid out.
 - Anything private (athlete pages, results sources, training plan editing, the club admin pages, header photo settings, sign-in) comes from the club's own API at api.ncan.nz, kept in a separate private repository (ncan-api). Nothing private is stored in this public repository.
+- Pages keep what they're showing (an athlete's season, filters, one calendar event, one photo) in readable addresses such as `ncan.nz/athlete/#/sam-brown/track/pbs/2025-26`, so links can be shared or printed as QR codes; [Readable addresses](tools/README.md#readable-addresses-deep-links) lists them.
+- Shared links to junior training plans, calendar events and records can go through sharing pages on api.ncan.nz, which give Facebook, WhatsApp and Messenger a proper preview card. They're switched on in ncan-api (`NCAN_SHARE_PAGES` in its `.env`, then `./update.sh`); this site uses them whenever the API says they're on.
 - Gallery photos are served from the club's NAS at photos.ncan.nz.
 - The facebook sync is currently managed with a GitHub action.
