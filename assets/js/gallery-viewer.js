@@ -185,6 +185,31 @@
   copyBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/>' +
     '<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>';
   if (tools) { tools.insertBefore(copyBtn, tools.querySelector('.lightbox__close')); }
+  // and a QR code of it (link-qr.js, loaded the first time it's asked for)
+  var qrBtn = document.createElement('button');
+  qrBtn.type = 'button';
+  qrBtn.className = 'lightbox__btn lightbox__qr';
+  qrBtn.title = 'QR code for this photo';
+  qrBtn.setAttribute('aria-label', 'QR code for this photo');
+  qrBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/>' +
+    '<path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z"/></svg>';
+  if (tools && typeof HTMLDialogElement === 'function') { tools.insertBefore(qrBtn, copyBtn); }
+  var qrLoading = null;
+  qrBtn.addEventListener('click', function () {
+    var link = links[index];
+    if (!link) { return; }
+    var url = location.origin + location.pathname + '#/photo/' + photoName(link.getAttribute('href'));
+    var title = (document.querySelector('h1') || {}).textContent || 'Photo';
+    if (!qrLoading) {
+      qrLoading = window.NCANLinkQR ? Promise.resolve() : new Promise(function (ok, no) {
+        var s = document.createElement('script');
+        s.src = '/assets/js/link-qr.js'; s.onload = ok; s.onerror = no;
+        document.head.appendChild(s);
+      });
+    }
+    // the photo viewer is a modal too: closed first, so the code's window can show
+    qrLoading.then(function () { close(); window.NCANLinkQR.show(url, title.trim()); }, function () {});
+  });
   copyBtn.addEventListener('click', function () {
     var link = links[index];
     if (!link) { return; }

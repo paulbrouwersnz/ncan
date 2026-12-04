@@ -44,3 +44,30 @@ test('pages at their own address are left alone', () => {
   assert.equal(to('/gallery/2024-colgate-games/', '', ''), null);
   assert.equal(to('/', '', ''), null);
 });
+
+test('an address without its # goes to the page that reads it', () => {
+  const w = box.NCANMoved.withoutHash;
+  assert.equal(w('/athlete/sam-brown/track/pbs', '', ''), '/athlete/#/sam-brown/track/pbs');
+  assert.equal(w('/athlete/sam-brown/', '', ''), '/athlete/#/sam-brown');
+  assert.equal(w('/records/grade-12/girls', '', ''), '/records/#/grade-12/girls');
+  assert.equal(w('/calendar/2026-12-13/colgate-games', '', ''), '/calendar/#/2026-12-13/colgate-games');
+  assert.equal(w('/admin/hand-results/2025-26/girls', '', ''), '/admin/hand-results/#/2025-26/girls');
+  assert.equal(w('/gallery/2019-canterbury-champs/photo/dsc-0080', '', ''), '/gallery/2019-canterbury-champs/#/photo/dsc-0080');
+  assert.equal(w('/safeguarding/raising-a-concern', '', ''), '/safeguarding/#raising-a-concern');
+  assert.equal(w('/Athlete/Sam-Brown', '', ''), null);            // pages are lowercase
+  assert.equal(w('/athlete/', '', ''), null);
+  assert.equal(w('/nowhere/at-all', '', ''), null);
+  assert.equal(w('/athlete/sam-brown', '', '#/sam-brown'), null);  // a # already
+  assert.equal(w('/safeguarding/a/b', '', ''), null);
+});
+
+test('a short athlete address needs a name of two words or more', () => {
+  const s = (p) => JSON.parse(JSON.stringify(box.NCANMoved.shortAthlete(p)));   // made in the page's own realm
+  assert.deepEqual(s('/sam-brown'), { who: 'sam-brown', rest: '' });
+  assert.deepEqual(s('/sam-brown/track/pbs'), { who: 'sam-brown', rest: '/track/pbs' });
+  assert.deepEqual(s('/mary-jane-smith-2/'), { who: 'mary-jane-smith-2', rest: '' });
+  assert.equal(s('/calender'), null);
+  assert.equal(s('/open-day'), null);
+  assert.equal(s('/junior-athletics'), null);
+  assert.equal(s('/'), null);
+});

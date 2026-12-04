@@ -3140,6 +3140,7 @@
   // an address with a season's card open (#/sam-brown/seasons/2025-26/card): open it, for a
   // season the athlete has results in (season-card.js says which parts are over yet)
   function cardFromAddress(p) {
+    if (p && p.card && p.section === 'track' && p.view === 'pbs' && p.event) { return pbCardFromAddress(p); }
     if (!p || !p.card || !p.season || p.section !== 'seasons' || !athlete) { return; }
     var all = (athlete.everything || []).concat(athlete.offTrack || []);
     if (!all.some(function (r) { return seasonKey(r) === p.season; })) { return; }
@@ -3147,6 +3148,34 @@
     if (d && d.open) { return; }
     seasonCardOpen(p.season, null);
   }
+  /* An event's PB card from the address (#/sam-brown/track/pbs/long-jump/card): opened
+     only for the people the results service lets share for this athlete (the athlete,
+     their family and admins, while the club hasn't paused sharing: can_share). Anyone
+     else sees Personal bests as usual, and the address loses its /card. The card is
+     the one the PB's own Share card button opens. */
+  function pbCardFromAddress(p) {
+    var d = $('ath-card');
+    if (d && d.open) { return; }
+    // the event must be the one Personal bests now shows (an event the athlete hasn't
+    // done leaves them all showing, and opens nothing)
+    var only = onlyEvent();
+    var btn = NCAN.athlete && NCAN.athlete.can_share && only && eventSlug(only) === p.event &&
+              $('ath-pbs').querySelector('.ath-pb .ath-pb-share');
+    if (!btn) {
+      if (window.history && history.replaceState) { history.replaceState(null, '', tabAddress()); }
+      return;
+    }
+    btn.click();
+    if (window.history && history.replaceState) {
+      history.replaceState(null, '', ADDRESS.build({ id: current, tab: 'track', view: 'pbs', event: p.event, card: true }));
+    }
+    // closed: back to the PBs' own address
+    d.addEventListener('close', function back() {
+      d.removeEventListener('close', back);
+      if (/\/card$/.test(location.hash) && window.history && history.replaceState) { history.replaceState(null, '', tabAddress()); }
+    });
+  }
+
   /* parkrun (parkrun.js): a parkrun tab and a junior parkrun tab, each only when the family
      has asked for the results and there are some of that kind. An address or a remembered
      tab that wanted one (wanted: its name) opens it once they've loaded. */
@@ -3716,6 +3745,11 @@
       // the people who may change any of them: the athlete's contacts, admins, coaches
       // (who may remove a photo), and the athlete and family who may change its preferred
       // name. Everyone else never sees the button.
+      // a QR code of the page as it's shown now (its tab, season, event...)
+      if (window.NCANLinkQR && $('ath-qr')) {
+        $('ath-qr').hidden = false;
+        $('ath-qr').addEventListener('click', function () { NCANLinkQR.show(location.href, json.name || 'Athlete'); });
+      }
       if (json.can_change_photo || json.can_remove_photo || json.can_change_name) {
         $('ath-settings-link').href = '/athlete/settings/#/' + current;
         $('ath-settings-link').hidden = false;

@@ -3817,7 +3817,9 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 }
 .agenda__title { margin: 0 0 .2rem; font-size: 1.05rem; }
 /* Copy a link to this event: under the download button; the event a link opened is marked */
-.agenda__copy { top: 3.1rem; }
+.agenda__copy { top: 2.85rem; }
+.agenda__qr { top: 5rem; }
+.agenda__item.has-qr { min-height: 7.6rem; }
 .agenda__copy.is-done { opacity: 1; border-color: currentColor; background: var(--surface-tint); }
 .agenda__item.is-target { outline: 3px solid var(--yellow-500); outline-offset: 3px; border-radius: .6rem; }
 
@@ -6023,3 +6025,10 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .recap-event.is-target { outline: 3px solid var(--yellow-500); outline-offset: 6px; border-radius: .6rem; }
 .recap-event__head > .heading-link { opacity: .45; }
 .recap-event__head:hover > .heading-link { opacity: 1; }
+/* A QR code for a link (link-qr.js) */
+.link-qr { max-width: min(92vw, 380px); padding: 1.4rem; border: 0; border-radius: 1rem; text-align: center; }
+.link-qr::backdrop { background: rgba(0, 0, 0, .55); }
+.link-qr__title { font-size: 1.15rem; margin: 0 0 .8rem; }
+.link-qr__code svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.link-qr__url { font-size: .85rem; word-break: break-all; color: var(--muted, inherit); margin: .8rem 0; }
+.link-qr__actions { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin: 0; }

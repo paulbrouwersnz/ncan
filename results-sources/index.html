@@ -403,6 +403,7 @@
   <script src="/assets/js/meeting-links.js"></script>
   <script src="/assets/js/recap-data.js"></script>
   <script src="/assets/js/filter-address.js"></script>
+  <script src="/assets/js/link-qr.js"></script>
   <script>
     (function () {
       'use strict';
@@ -516,6 +517,9 @@
           cp.addEventListener('click', function () { copyLink(address, cp); });
           var cpRow = text('p', 'src-copy-row');
           cpRow.appendChild(cp);
+          var qrb = window.NCANLinkQR && NCANLinkQR.button(function () { return location.origin + location.pathname + address; },
+                                                           m.name, 'btn btn--ghost btn--small');
+          if (qrb) { qrb.textContent = 'QR code'; cpRow.appendChild(document.createTextNode(' ')); cpRow.appendChild(qrb); }
           body.appendChild(cpRow);
         }
         var facts = text('dl', 'src-facts');

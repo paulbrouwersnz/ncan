@@ -304,6 +304,9 @@
         cp.addEventListener('click', function () { opts.eventLink(evName, cp); });
         evHead.appendChild(document.createTextNode(' '));
         evHead.appendChild(cp);
+        var qr = window.NCANLinkQR && NCANLinkQR.button(function () { return opts.eventUrl(evName); }, g.label + ' results',
+                                                         'heading-link recap-event__link');
+        if (qr) { evHead.appendChild(qr); }
       }
       var list = el('ul', 'recap-results'), last = null;
       g.results.forEach(function (r) {
@@ -367,7 +370,8 @@
       if (data.can_edit && recap.state === 'public' && recap.share_url) { staffShare.appendChild(shareRow(recap)); }
       var body = el('div', 'recap');
       out.appendChild(body);
-      drawRecap(body, data, { keys: keys, eventLink: function (ev, btn) { eventCopy(id, title, ev, btn); } });
+      drawRecap(body, data, { keys: keys, eventLink: function (ev, btn) { eventCopy(id, title, ev, btn); },
+                              eventUrl: function (ev) { return location.origin + '/recaps/' + D.pageHref(id, false, title).replace(/^[^#]*/, '') + '/' + ev; } });
       // one event's results, if the address names one this recap has: marked and in view
       var target = asked && body.querySelector('.recap-event[data-event="' + asked + '"]');
       named(id, title, target ? asked : '');
@@ -421,6 +425,8 @@
     var cp = button('Copy link', 'btn btn--ghost btn--sm');
     cp.addEventListener('click', function () { copy(input, cp); });
     row.appendChild(lab); row.appendChild(input); row.appendChild(cp);
+    var qrb = window.NCANLinkQR && NCANLinkQR.button(function () { return recap.share_url; }, recap.title || 'Meeting recap', 'btn btn--ghost btn--sm');
+    if (qrb) { qrb.textContent = 'QR code'; row.appendChild(qrb); }
     if (navigator.share) {
       var sh = button('Share…', 'btn btn--accent btn--sm');
       sh.addEventListener('click', function () {

@@ -21,6 +21,19 @@
     /admin/  or  admin.html                  -> /me/
     /admin/#corrections                      -> /admin/corrections/
 
+  and addresses typed or printed without the # (GitHub Pages has no such pages, so
+  404.html sends them on to the page that reads them):
+
+    /athlete/sam-brown/track/pbs             -> /athlete/#/sam-brown/track/pbs
+    /records/grade-12/girls                  -> /records/#/grade-12/girls
+    /calendar/2026-12-13/colgate-games       -> /calendar/#/2026-12-13/colgate-games
+    /gallery/2019-canterbury-champs/photo/dsc-0080 -> /gallery/2019-canterbury-champs/#/photo/dsc-0080
+    /safeguarding/raising-a-concern          -> /safeguarding/#raising-a-concern   (a section)
+
+  and, on 404.html only, a short athlete address: /sam-brown (or /sam-brown/pbs) goes
+  to /athlete/#/sam-brown once the results service says there's an athlete by that
+  name; anything else stays "Page not found".
+
   Used by the old .html pages and old folders (each a small page that only sends
   you on, to be deleted a few months after the move) and by 404.html, which keeps doing it for
   good: GitHub Pages shows 404.html for any address that doesn't exist.
@@ -69,7 +82,53 @@
     return (page === 'index' ? '/' : '/' + page + '/') + search + hash;
   }
 
-  var to = newAddress(location.pathname, location.search, location.hash);
+  // pages whose address says what they show after a # (#/...), and the information
+  // pages, whose sections have a readable #name (heading-links.js)
+  var HASH_PAGES = ['athlete', 'athletes', 'records', 'calendar', 'club-champs', 'recaps', 'results-sources',
+                    'junior-athletics', 'admin/hand-results', 'admin/members-list'];
+  var SECTION_PAGES = ['history', 'resources', 'coaches-officials-volunteers', 'committee', 'safeguarding',
+                       'privacy', 'athletics-nz-library-inventory'];
+  // an address without its #: the page and what follows it, or null
+  function withoutHash(path, search, hash) {
+    if (hash && hash.length > 1) { return null; }
+    var bits = path.replace(/\/+$/, '').split('/').slice(1).map(function (b) {
+      try { return decodeURIComponent(b); } catch (e) { return b; }
+    });
+    if (bits.length < 2 || !bits.every(function (b) { return /^[A-Za-z0-9][\w.-]*$/.test(b); })) { return null; }
+    for (var n = 2; n >= 1; n--) {
+      var page = bits.slice(0, n).join('/'), rest = bits.slice(n);
+      if (!rest.length) { continue; }
+      if (HASH_PAGES.indexOf(page) !== -1) { return '/' + page + '/' + search + '#/' + rest.join('/').toLowerCase(); }
+      if (n === 1 && SECTION_PAGES.indexOf(page) !== -1 && rest.length === 1) { return '/' + page + '/' + search + '#' + rest[0].toLowerCase(); }
+    }
+    // one photo in an album: /gallery/<album>/photo/<name>
+    if (bits[0] === 'gallery' && bits.length === 4 && bits[2] === 'photo') {
+      return '/gallery/' + bits[1] + '/' + search + '#/photo/' + bits[3].toLowerCase();
+    }
+    return null;
+  }
+  // a short athlete address: '/sam-brown/pbs' -> { who: 'sam-brown', rest: '/pbs' }; a name
+  // has two words or more, so a mistyped page (/calender) is never taken for one
+  function shortAthlete(path) {
+    var m = /^\/([a-z]+(?:-[a-z]+)+(?:-\d+)?)((?:\/[a-z0-9-]+)*)\/?$/.exec(String(path || '').toLowerCase());
+    if (!m || PAGES.indexOf(m[1]) !== -1 || HASH_PAGES.indexOf(m[1]) !== -1 || SECTION_PAGES.indexOf(m[1]) !== -1) { return null; }
+    return { who: m[1], rest: m[2] || '' };
+  }
+
+  var to = newAddress(location.pathname, location.search, location.hash) ||
+           withoutHash(location.pathname, location.search, location.hash);
   if (to) { location.replace(to); }
-  window.NCANMoved = { newAddress: newAddress };
+  else if (window.NCAN_NOT_FOUND && window.fetch) {
+    // on 404.html: an athlete by that name? (any answer but "no such athlete" means yes:
+    // a page only family can see still exists)
+    var guess = shortAthlete(location.pathname);
+    if (guess) {
+      var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      var api = (local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1') + '/athletes/' + guess.who;
+      window.fetch(api, { credentials: 'include' }).then(function (r) {
+        if (r.status !== 404 && r.status < 500) { location.replace('/athlete/#/' + guess.who + guess.rest); }
+      }, function () { /* no answer: Page not found stands */ });
+    }
+  }
+  window.NCANMoved = { newAddress: newAddress, withoutHash: withoutHash, shortAthlete: shortAthlete };
 }());

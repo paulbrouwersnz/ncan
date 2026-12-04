@@ -134,6 +134,31 @@
      for that visit and don't change the ones this device keeps switched off until a
      chip is pressed. The plain /calendar/ shows everything, as before. */
   var CALS = [];              // the calendars' names, in the chips' order
+  /* A stretch of dates: /calendar/#/2026-12 (one month), #/this-week, #/next-week,
+     #/this-month or #/next-month (counted from today in New Zealand when opened). */
+  var period = '';
+  var PERIODS = ['this-week', 'next-week', 'this-month', 'next-month'];
+  function isPeriod(part) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(part) || PERIODS.indexOf(part) !== -1; }
+  // [from, to): the period's first day and the day after its last, as 'YYYY-MM-DD'
+  function periodRange(p) {
+    if (!p || !todayStart) { return null; }
+    var day = function (d) { return d.toISOString().slice(0, 10); };
+    var t = new Date(todayStart.getTime());
+    var monthOf = function (y, m) { return [day(new Date(Date.UTC(y, m, 1))), day(new Date(Date.UTC(y, m + 1, 1)))]; };
+    if (/^\d{4}-\d{2}$/.test(p)) { return monthOf(+p.slice(0, 4), +p.slice(5, 7) - 1); }
+    if (p === 'this-month') { return monthOf(t.getUTCFullYear(), t.getUTCMonth()); }
+    if (p === 'next-month') { return monthOf(t.getUTCFullYear(), t.getUTCMonth() + 1); }
+    // weeks run Monday to Sunday
+    var monday = new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 86400000);
+    if (p === 'next-week') { monday = new Date(monday.getTime() + 7 * 86400000); }
+    return [day(monday), day(new Date(monday.getTime() + 7 * 86400000))];
+  }
+  function inPeriod(item) {
+    var r = periodRange(period);
+    if (!r) { return true; }
+    var d = isoDate(item.start);
+    return d >= r[0] && d < r[1];
+  }
   var repaintChips = function () {};
   function calSlug(name) { return ADDR.slug(String(name).replace(/['\u2019]/g, '')); }
   function filterAddress() {
@@ -144,7 +169,7 @@
     if (shown.length && off.length) {
       parts = shown.length <= off.length ? shown.map(calSlug) : ['without'].concat(off.map(calSlug));
     }
-    return ADDR.build(parts, searchText);
+    return ADDR.build((period ? [period] : []).concat(parts), searchText);
   }
   function writeFilters() { if (ADDR) { ADDR.write(filterAddress()); } }
   // true when the address said anything about the calendars or the search
@@ -157,7 +182,9 @@
     };
     var only = listed(0, cut === -1 ? a.parts.length : cut);
     var off = cut === -1 ? [] : listed(cut + 1);
-    if (!only.length && !off.length && !a.search) { return false; }
+    var when = a.parts.filter(isPeriod)[0] || '';
+    if (!only.length && !off.length && !a.search && !when) { return false; }
+    period = when;
     if (only.length || off.length) {
       hiddenNames = {};
       CALS.forEach(function (name) {
@@ -262,7 +289,7 @@
     // A search counts matches wherever they fall, so a hit folded away in
     // "already held" or "further ahead" would be reported but not shown.
     // While searching, those sections open and say how many they hold.
-    var searching = !!searchText;
+    var searching = !!searchText || !!period;
 
     // Events that have already happened are folded away, oldest first inside,
     // so the list still reads as one timeline running into today.
@@ -356,6 +383,22 @@
         }
       }
       heading.appendChild(el('span', 'agenda__month-count', label));
+      // the month's own address (/calendar/#/2026-12), copied by its link button
+      if (ADDR) {
+        var mPart = isoDate(month.first).slice(0, 7);
+        var mBtn = el('button', 'heading-link agenda__month-link');
+        mBtn.type = 'button';
+        mBtn.title = 'Copy a link to this month';
+        mBtn.setAttribute('aria-label', 'Copy a link to ' + MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear());
+        mBtn.innerHTML = LINK_ICON;
+        mBtn.addEventListener('click', function () {
+          period = mPart;
+          writeFilters();
+          refresh();
+          copyText(location.origin + location.pathname + location.hash).catch(function () {});
+        });
+        heading.appendChild(mBtn);
+      }
       container.appendChild(heading);
 
       var list = el('ol', 'agenda__list');
@@ -455,7 +498,12 @@
             }, 2500);
           }, function () { copy.title = 'The link is in the address bar'; });
         });
+        // and a QR code of it, for a poster or a newsletter (link-qr.js)
+        var qrBtn = window.NCANLinkQR && NCANLinkQR.button(function () {
+          return location.origin + location.pathname + address;
+        }, item.summary || 'Club event', 'agenda__save agenda__qr');
         row.appendChild(copy);
+        if (qrBtn) { row.appendChild(qrBtn); row.classList.add('has-qr'); }
       }
 
       var save = el('button', 'agenda__save');
@@ -641,7 +689,7 @@
       var onCalendar = (item.sources || []).some(function (src) {
         return !hiddenNames[src.name];
       });
-      return onCalendar && matchesSearch(item);
+      return onCalendar && matchesSearch(item) && inPeriod(item);
     });
   }
 
@@ -655,6 +703,7 @@
     if (!items.length) {
       meta.textContent = searchText
         ? 'No events match that search.'
+        : period ? 'No events then.'
         : 'No events to show - every calendar is switched off.';
     } else if (searchText) {
       meta.textContent = plural(ahead) + ' matching \u201c'
@@ -665,7 +714,21 @@
         + (on === 1 ? '' : 's') + ' over the next ' + MONTHS_AHEAD
         + ' months.' + TIME_NOTE;
     }
+    if (period) {
+      var r = periodRange(period);
+      meta.appendChild(document.createTextNode(' Showing ' + periodWords(period, r) + ' only. '));
+      var every = el('button', 'link-button', 'Show every date');
+      every.type = 'button';
+      every.addEventListener('click', function () { period = ''; writeFilters(); refresh(); });
+      meta.appendChild(every);
+    }
     meta.hidden = false;
+  }
+  function periodWords(p, r) {
+    if (p === 'this-week') { return 'this week'; }
+    if (p === 'next-week') { return 'next week'; }
+    var y = +r[0].slice(0, 4), m = +r[0].slice(5, 7);
+    return MONTH_NAMES[m - 1] + ' ' + y;
   }
 
   function refresh() {
@@ -677,6 +740,7 @@
       root.appendChild(el('p', 'agenda__state', searchText
         ? 'Nothing matches \u201c' + searchInput.value.trim() + '\u201d. '
           + 'Try fewer words, or clear the search.'
+        : period ? 'Nothing on the calendar for ' + periodWords(period, periodRange(period)) + '.'
         : 'Nothing to show. Switch a calendar back on above.'));
     } else {
       render(items, showSources, todayStart);
@@ -918,7 +982,7 @@
         if (/^#[^/]/.test(location.hash)) { return; }      // an in-page anchor
         if (filtersFromAddress()) { writeFilters(); }
         else {                                               // back to the plain page
-          loadHidden(); searchText = '';
+          loadHidden(); searchText = ''; period = '';
           if (searchInput) { searchInput.value = ''; }
           if (searchClear) { searchClear.hidden = true; }
         }
