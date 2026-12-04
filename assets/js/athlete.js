@@ -3486,9 +3486,10 @@
       document.dispatchEvent(new CustomEvent('ncan:athlete', { detail: NCAN.athlete }));
       loadSeasonShares();   // the Seasons tab's shared cards, for the people who may share
       // Page settings (who can see the page, its photo, shared links; admins' tools), for
-      // the people who may change any of them: the athlete's contacts, admins, and coaches
-      // (who may remove a photo). Everyone else never sees the button.
-      if (json.can_change_photo || json.can_remove_photo) {
+      // the people who may change any of them: the athlete's contacts, admins, coaches
+      // (who may remove a photo), and the athlete and family who may change its preferred
+      // name. Everyone else never sees the button.
+      if (json.can_change_photo || json.can_remove_photo || json.can_change_name) {
         $('ath-settings-link').href = '/athlete/settings/#/' + current;
         $('ath-settings-link').hidden = false;
       }

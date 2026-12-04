@@ -4,6 +4,8 @@
   The settings that used to sit under the athlete page's results, on a page of their
   own, reached by the Page settings button on the athlete page:
 
+  - Preferred name (athlete-name.js), for the athlete, the family members who manage
+    the page, and admins;
   - Who can see this page (athlete-access.js), for the athlete's contacts and admins;
   - Profile and header photo (athlete-photo.js), for them, and coaches to remove one;
   - Shared links (shared-charts.js), for the people who may share for the athlete;
@@ -62,9 +64,21 @@
     if (json.can_change_photo || json.can_remove_photo) {
       $('set-state').hidden = true;
     } else {
-      say('There’s nothing here for you to change. ' + first + '’s contacts in the club’s membership ' +
-          'system, and club administrators, can change who sees the page and its photo.');
+      say('Checking what you can change…');
     }
+    // the preferred name (athlete-name.js): the athlete, the family who manage the page, and
+    // admins (can_change_name), which can include people who can't change the photo
+    var naming = json.can_change_name && window.NCANAthleteName ? NCANAthleteName.settings(slug, name)
+      : Promise.resolve(false);
+    naming.then(function (shown) {
+      if (json.can_change_photo || json.can_remove_photo) { return; }
+      if (shown) {
+        $('set-state').hidden = true;
+      } else {
+        say('There’s nothing here for you to change. ' + first + '’s contacts in the club’s membership ' +
+            'system, and club administrators, can change who sees the page and its photo.');
+      }
+    });
   }).catch(function (err) {
     if (err.status === 401) {
       say('');

@@ -116,6 +116,34 @@
       </div>
     </section>
 
+    <!-- Preferred name: the name the site shows for the athlete (issue #287), for the
+         athlete, the family members who manage the page, and admins (assets/js/athlete-name.js) -->
+    <section class="section" id="ath-name" aria-labelledby="name-heading" hidden>
+      <div class="wrap">
+        <div class="section-head section-head--wide">
+          <p class="eyebrow">Name</p>
+          <h2 id="name-heading">Preferred name</h2>
+          <p class="lede">
+            The name the club shows for this athlete everywhere on the site: their page, results, records,
+            recaps and shared cards. Results from meetings keep the name they were entered under, but the
+            site never shows it beside this one. The page&rsquo;s address changes to match, and old links
+            still work. Leave it empty to use the name from the results.
+          </p>
+        </div>
+        <form class="access-add" id="name-form" novalidate autocomplete="off">
+          <p class="records-field records-field--grow">
+            <label for="name-input">Preferred name</label>
+            <input type="text" id="name-input" maxlength="60" autocomplete="off">
+          </p>
+          <button type="submit" class="btn btn--accent">Save</button>
+        </form>
+        <p class="mem-help" id="name-from"></p>
+        <p class="access-status" id="name-now"></p>
+        <p class="access-status" id="name-said" role="status"></p>
+        <div id="name-admin" hidden></div>
+      </div>
+    </section>
+
     <!-- Who can see this page: for the athlete's contacts from the membership
          system, and club administrators (assets/js/athlete-access.js) -->
     <section class="section" id="ath-access" aria-labelledby="access-heading" hidden>
@@ -451,6 +479,7 @@
   <script src="/assets/js/athlete-manage.js" defer></script>
   <script src="/assets/js/shared-charts.js"></script>
   <script src="/assets/js/parkrun.js"></script>
+  <script src="/assets/js/athlete-name.js"></script>
   <script src="/assets/js/athlete-settings.js" defer></script>
 </body>
 </html>

@@ -506,6 +506,18 @@ album entries and anything written by hand.
   warning; if the settings still have a problem, all of them are left out of
   that publish. Neither ever stops a publish.
 
+**Athletes' preferred names** (`assets/js/athlete-name.js`, "Preferred name"
+on an athlete's Page settings, issue #287): the athlete (signed in, having said
+"this is me" on Your profile), a family member who manages the page (a GameDay
+contact, or someone one added) and admins can set the name the site shows for
+the athlete everywhere, in place of the name from the results. The API keeps it
+(ncan-api's `ncan/preferred.py`) and puts it on the page at the collect the
+change starts, a few minutes later; the page's address follows the new name, and
+old links still work. The results name is shown only to those same people, on
+that page. Admins also see recent changes and can undo the latest. The athlete
+page's Page settings button shows for them when the API says `can_change_name`.
+Tests: `tests/js/athlete-name.test.js`.
+
 **Athletes' own photos** (`assets/js/athlete-photo.js`, "A photo for this
 page" on `/athlete/`): the athlete's GameDay contacts and admins can upload one;
 coaches can also remove one. It's cropped to the band's shape (2:1) in the
