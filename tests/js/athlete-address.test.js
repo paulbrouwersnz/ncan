@@ -6,7 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const A = require('../../assets/js/athlete-address.js');
 
-const blank = { section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '' };
+const blank = { section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '',
+  card: false, range: '', from: '', to: '' };
 const said = (id, more) => Object.assign({ id }, blank, more || {});
 
 test('every address the page made before reads as it did', () => {
@@ -94,4 +95,27 @@ test('seasons both ways, and what follows the athlete', () => {
   assert.equal(A.rest('#/123/track/2025-26'), '/track/2025-26');
   assert.equal(A.rest('#/123'), '');
   assert.equal(A.rest(''), '');
+});
+
+test('an enlarged chart and its dates', () => {
+  assert.deepEqual(A.parse('#/sam-brown/chart/long-jump/2025-26'), said('sam-brown', { chart: 'long-jump', season: '2025/26' }));
+  assert.deepEqual(A.parse('#/sam-brown/chart/long-jump/last-12-months'), said('sam-brown', { chart: 'long-jump', range: 'year' }));
+  assert.deepEqual(A.parse('#/sam-brown/chart/long-jump/from-2025-10-01/to-2026-02-28'),
+    said('sam-brown', { chart: 'long-jump', from: '2025-10-01', to: '2026-02-28' }));
+  assert.deepEqual(A.parse('#/sam-brown/chart/long-jump/to-2026-02-28'), said('sam-brown', { chart: 'long-jump', to: '2026-02-28' }));
+  assert.deepEqual(A.parse('#/sam-brown/chart/long-jump/nonsense'), said('sam-brown', { chart: 'long-jump' }));
+  assert.equal(A.buildChart({ id: 'sam-brown', chart: 'long-jump' }), '#/sam-brown/chart/long-jump');
+  assert.equal(A.buildChart({ id: 'sam-brown', chart: 'long-jump', season: '2025/26' }), '#/sam-brown/chart/long-jump/2025-26');
+  assert.equal(A.buildChart({ id: 'sam-brown', chart: 'long-jump', range: 'year' }), '#/sam-brown/chart/long-jump/last-12-months');
+  assert.equal(A.buildChart({ id: 'sam-brown', chart: 'long-jump', from: '2025-10-01', to: '' }), '#/sam-brown/chart/long-jump/from-2025-10-01');
+  assert.equal(A.buildChart({ id: 'sam-brown', chart: 'long-jump', from: '2025-10-01', to: '2026-02-28' }),
+    '#/sam-brown/chart/long-jump/from-2025-10-01/to-2026-02-28');
+});
+
+test('a season card, open', () => {
+  assert.deepEqual(A.parse('#/sam-brown/seasons/2025-26/card'), said('sam-brown', { section: 'seasons', season: '2025/26', card: true }));
+  assert.equal(A.build({ id: 'sam-brown', tab: 'seasons', season: '2025/26', card: true }), '#/sam-brown/seasons/2025-26/card');
+  // a card needs its season, and only the Seasons tab writes one
+  assert.equal(A.build({ id: 'sam-brown', tab: 'seasons', card: true }), '#/sam-brown/seasons');
+  assert.equal(A.build({ id: 'sam-brown', tab: 'track', season: '2025/26', card: true }), '#/sam-brown/track/2025-26');
 });

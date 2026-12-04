@@ -11,6 +11,9 @@
     /athlete/#/sam-brown/track/charts/2025-26/long-jump  any of them together, and one event last
     /athlete/#/sam-brown/xc/2025-26                    Cross country and road, one season
     /athlete/#/sam-brown/chart/long-jump               an enlarged chart
+    /athlete/#/sam-brown/chart/long-jump/2025-26       its dates: one season, last-12-months,
+                                                       or from-2025-10-01 and/or to-2026-02-28
+    /athlete/#/sam-brown/seasons/2025-26/card          a season's card, open
 
   After the tab, each part is known by its shape, so the order never matters when
   reading; written, it is always view, season or day, team, wind, event. Results is
@@ -48,15 +51,26 @@
   function isDay(part) { return /^\d{4}-\d{2}-\d{2}$/.test(part || ''); }
 
   function empty(id) {
-    return { id: id, section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '' };
+    return { id: id, section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '',
+             card: false, range: '', from: '', to: '' };
   }
 
   // what an address names, or null when it names no athlete
   function parse(hash) {
     hash = String(hash || '');
-    // an enlarged chart: #/sam-brown/chart/100m-hurdles
-    var c = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)\/chart\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(hash);
-    if (c) { var z = empty(c[1]); z.chart = c[2]; return z; }
+    // an enlarged chart, and its dates: #/sam-brown/chart/100m-hurdles/2025-26
+    var c = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)\/chart\/([a-z0-9]+(?:-[a-z0-9]+)*)((?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)\/?$/.exec(hash);
+    if (c) {
+      var z = empty(c[1]);
+      z.chart = c[2];
+      (c[3] || '').split('/').slice(1).forEach(function (part) {
+        var d = /^(from|to)-(\d{4}-\d{2}-\d{2})$/.exec(part);
+        if (seasonOfPart(part)) { if (!z.season) { z.season = seasonOfPart(part); } }
+        else if (part === 'last-12-months') { z.range = 'year'; }
+        else if (d) { if (!z[d[1]]) { z[d[1]] = d[2]; } }
+      });
+      return z;
+    }
     var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)((?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*))?\/?$/.exec(hash);
     if (!m) { return null; }
     var out = empty(m[1]);
@@ -68,6 +82,7 @@
       else if (isDay(part)) { if (!out.day) { out.day = part; } }
       else if (TEAMS[part]) { if (!out.team) { out.team = TEAMS[part]; } }
       else if (part === 'wind-legal') { out.wind = true; }
+      else if (part === 'card') { out.card = true; }
       else if (!out.event) { out.event = part; }
     });
     return out;
@@ -84,6 +99,20 @@
       if (TEAM_PART[s.team]) { parts.push(TEAM_PART[s.team]); }
       if (s.wind) { parts.push('wind-legal'); }
       if (s.event && WORD.test(s.event)) { parts.push(s.event); }
+      if (s.card && s.tab === 'seasons' && seasonPart(s.season)) { parts.push('card'); }
+    }
+    return parts.join('/');
+  }
+
+  // an enlarged chart's address: { id, chart, season } for one season, { range: 'year' } for
+  // the last 12 months, { from, to } for picked dates (either may be empty); else all its dates
+  function buildChart(s) {
+    var parts = ['#', s.id, 'chart', s.chart];
+    if (seasonPart(s.season)) { parts.push(seasonPart(s.season)); }
+    else if (s.range === 'year') { parts.push('last-12-months'); }
+    else {
+      if (isDay(s.from)) { parts.push('from-' + s.from); }
+      if (isDay(s.to)) { parts.push('to-' + s.to); }
     }
     return parts.join('/');
   }
@@ -94,6 +123,6 @@
     return m && m[1] ? m[1] : '';
   }
 
-  return { parse: parse, build: build, rest: rest, seasonPart: seasonPart, seasonOfPart: seasonOfPart,
+  return { parse: parse, build: build, buildChart: buildChart, rest: rest, seasonPart: seasonPart, seasonOfPart: seasonOfPart,
            VIEWS: VIEWS };
 }));
