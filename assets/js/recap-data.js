@@ -31,12 +31,26 @@
   /* The page's address ------------------------------------------------------ */
 
   // "" -> list; "#/12" -> the recap; "#/12/edit" -> the recap maker
+  // '#/12', '#/12/ac-twilight-1-2026' (the recap's name, for people to read: the id
+  // is what finds it) or '#/12/edit'
   function parseHash(hash) {
-    var m = /^#\/([A-Za-z0-9_-]{1,64})(\/edit)?\/?$/.exec(hash || '');
+    var m = /^#\/([A-Za-z0-9_-]{1,64})(?:\/([a-z0-9-]{1,120}))?(?:\/(edit))?\/?$/.exec(hash || '');
     if (!m) { return { view: 'list' }; }
-    return { view: m[2] ? 'edit' : 'recap', id: m[1] };
+    if (m[2] === 'edit' && !m[3]) { return { view: 'edit', id: m[1] }; }
+    var out = { view: m[3] ? 'edit' : 'recap', id: m[1] };
+    if (m[2]) { out.name = m[2]; }
+    return out;
   }
-  function pageHref(id, edit) { return '/recaps/#/' + encodeURIComponent(id) + (edit ? '/edit' : ''); }
+  // a recap's name as it's written in its address: 'AC Twilight 1, 2026' -> 'ac-twilight-1-2026'
+  function nameSlug(words) {
+    return String(words || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120).replace(/-+$/, '');
+  }
+  // the recap's page; with its title, the address carries its name too
+  function pageHref(id, edit, title) {
+    var name = edit ? '' : nameSlug(title);
+    return '/recaps/#/' + encodeURIComponent(id) + (name && name !== 'edit' ? '/' + name : '') + (edit ? '/edit' : '');
+  }
 
   /* Words --------------------------------------------------------------------- */
 
@@ -497,7 +511,7 @@
 
   return {
     TITLE_MAX: TITLE_MAX, INTRO_MAX: INTRO_MAX, HIGHLIGHTS_MAX: HIGHLIGHTS_MAX, CARD: CARD, COLOURS: COLOURS,
-    parseHash: parseHash, pageHref: pageHref, plural: plural, ordinal: ordinal, longDate: longDate,
+    parseHash: parseHash, pageHref: pageHref, nameSlug: nameSlug, plural: plural, ordinal: ordinal, longDate: longDate,
     shortDate: shortDate, dates: dates, where: where, meetingLine: meetingLine, windWords: windWords,
     eventLabel: eventLabel, paceWords: paceWords, lastYearWords: lastYearWords, groupLabel: groupLabel, placeWords: placeWords, stateLabel: stateLabel,
     groupByEvent: groupByEvent, meetOf: meetOf, recordKeys: recordKeys, isClubRecord: isClubRecord, isProposedRecord: isProposedRecord, setRecord: setRecord,
