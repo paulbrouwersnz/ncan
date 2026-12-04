@@ -1,0 +1,99 @@
+/*
+  The athlete page's address: what it says, and how to write it.
+
+    /athlete/#/sam-brown                               the page
+    /athlete/#/sam-brown/track                         a tab
+    /athlete/#/sam-brown/track/pbs                     Track and field's Personal bests (or charts)
+    /athlete/#/sam-brown/track/2025-26                 one season
+    /athlete/#/sam-brown/track/2025-11-07              one meeting day
+    /athlete/#/sam-brown/track/club                    representing North Canterbury (other-teams: anyone else)
+    /athlete/#/sam-brown/track/wind-legal              wind-legal marks only
+    /athlete/#/sam-brown/track/charts/2025-26/long-jump  any of them together, and one event last
+    /athlete/#/sam-brown/xc/2025-26                    Cross country and road, one season
+    /athlete/#/sam-brown/chart/long-jump               an enlarged chart
+
+  After the tab, each part is known by its shape, so the order never matters when
+  reading; written, it is always view, season or day, team, wind, event. Results is
+  the default view and is never written. A part the page doesn't know is ignored.
+  Seasons are written 2025-26 for the 2025/26 season (the Club champs page's way).
+
+  Every address the page has made before still reads the same: #/sam-brown/track/long-jump,
+  #/sam-brown/track/pbs/long-jump, old section names such as #/sam-brown/out-of-stadia
+  (athlete.js maps those to their tabs), numbers for names, and so on.
+
+  Kept apart from athlete.js so the Node tests can check it
+  (tests/js/athlete-address.test.js).
+*/
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  else { root.NCANAthleteAddress = api; }
+}(this, function () {
+  'use strict';
+
+  var VIEWS = ['results', 'pbs', 'charts'];
+  var TEAMS = { club: 'club', 'other-teams': 'rep' };          // part -> the Representing filter's value
+  var TEAM_PART = { club: 'club', rep: 'other-teams' };        // and back
+  var WORD = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+  // '2025/26' <-> '2025-26'
+  function seasonPart(season) {
+    var m = /^(\d{4})\/(\d{2})$/.exec(season || '');
+    return m ? m[1] + '-' + m[2] : '';
+  }
+  function seasonOfPart(part) {
+    var m = /^(\d{4})-(\d{2})$/.exec(part || '');
+    return m ? m[1] + '/' + m[2] : '';
+  }
+  function isDay(part) { return /^\d{4}-\d{2}-\d{2}$/.test(part || ''); }
+
+  function empty(id) {
+    return { id: id, section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '' };
+  }
+
+  // what an address names, or null when it names no athlete
+  function parse(hash) {
+    hash = String(hash || '');
+    // an enlarged chart: #/sam-brown/chart/100m-hurdles
+    var c = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)\/chart\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(hash);
+    if (c) { var z = empty(c[1]); z.chart = c[2]; return z; }
+    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)((?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*))?\/?$/.exec(hash);
+    if (!m) { return null; }
+    var out = empty(m[1]);
+    out.section = m[2] || '';
+    (m[3] || '').split('/').slice(1).forEach(function (part) {
+      if (!WORD.test(part)) { return; }
+      if (VIEWS.indexOf(part) !== -1) { if (!out.view) { out.view = part; } }
+      else if (seasonOfPart(part)) { if (!out.season) { out.season = seasonOfPart(part); } }
+      else if (isDay(part)) { if (!out.day) { out.day = part; } }
+      else if (TEAMS[part]) { if (!out.team) { out.team = TEAMS[part]; } }
+      else if (part === 'wind-legal') { out.wind = true; }
+      else if (!out.event) { out.event = part; }
+    });
+    return out;
+  }
+
+  // the address for a state: { id, tab, view, season, day, team, wind, event }
+  function build(s) {
+    var parts = ['#', s.id];
+    if (s.tab) {
+      parts.push(s.tab);
+      if (s.view && s.view !== 'results' && VIEWS.indexOf(s.view) !== -1) { parts.push(s.view); }
+      if (s.day && isDay(s.day)) { parts.push(s.day); }
+      else if (seasonPart(s.season)) { parts.push(seasonPart(s.season)); }
+      if (TEAM_PART[s.team]) { parts.push(TEAM_PART[s.team]); }
+      if (s.wind) { parts.push('wind-legal'); }
+      if (s.event && WORD.test(s.event)) { parts.push(s.event); }
+    }
+    return parts.join('/');
+  }
+
+  // what follows the athlete in an address ('/track/2025-26' of '#/123/track/2025-26')
+  function rest(hash) {
+    var m = /^#\/[^/]+(\/.*)?$/.exec(String(hash || ''));
+    return m && m[1] ? m[1] : '';
+  }
+
+  return { parse: parse, build: build, rest: rest, seasonPart: seasonPart, seasonOfPart: seasonOfPart,
+           VIEWS: VIEWS };
+}));

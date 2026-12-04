@@ -171,6 +171,8 @@
           <div class="cal-filter__chips" id="ath-events" role="group" aria-labelledby="ath-events-label"></div>
           <p class="ath-only" id="ath-only" hidden>Showing only <strong id="ath-only-name"></strong> &middot;
             <button type="button" class="ath-only__all" id="ath-only-all">Show all events</button></p>
+          <p class="ath-only" id="ath-day" hidden>Showing only <strong id="ath-day-name"></strong> &middot;
+            <button type="button" class="ath-only__all" id="ath-day-all">Show the whole season</button></p>
         </div>
         <p class="records-status" id="ath-status" role="status">Loading&hellip;</p>
         <!-- At a glance: track and field totals, as the filters show them -->
@@ -314,6 +316,14 @@
           <p class="eyebrow">Out of Stadia</p>
           <h2 id="out-of-stadia-heading">Cross country, road and relays</h2>
           <p class="lede">By season, newest first, with the place in each race.</p>
+        </div>
+        <div class="records-bar champs-bar ath-oos-filters" id="oos-filters" hidden>
+          <div class="records-filters">
+            <p class="records-field">
+              <label for="oos-season">Season</label>
+              <select id="oos-season"><option value="">All seasons</option></select>
+            </p>
+          </div>
         </div>
         <dl class="stats__grid ath-stats" id="oos-stats"></dl>
         <h3 class="ath-sub__title ath-sub__title--plain">Results</h3>
@@ -1000,6 +1010,7 @@
   <script src="/assets/js/meeting-links.js"></script>
   <script src="/assets/js/record-entries.js"></script>
   <script src="/assets/js/athlete-seasons.js"></script>
+  <script src="/assets/js/athlete-address.js"></script>
   <script src="/assets/js/wind-adjust.js"></script>
   <script src="/assets/js/chart-image.js"></script>
   <script src="/assets/js/event-names.js"></script>
