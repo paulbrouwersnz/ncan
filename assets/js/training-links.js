@@ -1,5 +1,6 @@
 /*
-  What a shared training-plan link (/junior-athletics/#/plan/<date>) does when there's no
+  A training plan's share link (shareUrl), and what a shared link
+  (/junior-athletics/#/plan/<date>) does when there's no
   plan to show: a draft says why (scheduled, not released yet, or being changed), and no
   plan at all goes to the list of all the plans, which says nothing matched.
   Kept apart from training.js so the Node tests can check it (tests/js/training-links.test.js). Dates are "YYYY-MM-DD" text throughout, so the
@@ -64,6 +65,26 @@
     return plan + ' is being changed. Please check back soon.';
   }
 
+  // A plan's share link. While the club's API has its sharing page for training plans
+  // switched on, it gives `base` (GET /v1/training's "share_base",
+  // "https://api.ncan.nz/junior-athletics/plan/"): the link is that with the date on
+  // the end, with no # in it, so a Facebook, WhatsApp or Messenger preview shows the
+  // plan's own card, and it sends people on to the plan here. Otherwise (no base, or
+  // not one it should be) it's this page's own /junior-athletics/#/plan/<date>.
+  // (https, or plain http from this computer: the API's tools/dev-server.py)
+  var SHARE_BASE = /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1))(:\d+)?\/[a-z0-9\/-]*\/$/;
+  function shareUrl(date, base, origin) {
+    if (base && SHARE_BASE.test(base) && realDate(date)) { return base + date; }
+    return (origin || '') + LIST + '#/plan/' + date;
+  }
+  // The base from one plan's "share_url" (GET /v1/training/<date> gives no share_base):
+  // its date taken off the end; null when it doesn't end with the date.
+  function shareBaseOf(url, date) {
+    if (!url || !date || url.slice(-date.length) !== date) { return null; }
+    var base = url.slice(0, -date.length);
+    return SHARE_BASE.test(base) ? base : null;
+  }
+
   return { followMove: followMove, notFoundUrl: notFoundUrl, noPlanAsked: noPlanAsked, noPlanText: noPlanText,
-           draftText: draftText };
+           draftText: draftText, shareUrl: shareUrl, shareBaseOf: shareBaseOf };
 }));
