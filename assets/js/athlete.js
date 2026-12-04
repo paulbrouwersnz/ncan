@@ -41,11 +41,13 @@
   var WIND = window.NCANWind || null;
   var WIND_ADJ = false;      // the charts' marks: As run (false) or Wind adjusted; kept on the device
   try { WIND_ADJ = localStorage.getItem('ncan-athlete-wind-view') === 'adjusted'; } catch (e) { /* default */ }
-  // the value axis: better up (false), or flipped so better is down. Clicking a chart's
-  // "↑ faster" flips every time chart, "↑ further" every distance one; each kept on the device
-  var FLIP = { faster: false, further: false };
+  // the value axis: flipped (true) puts better down. Time charts start that way, as a
+  // time's number goes down as it gets better ("↓ faster"); distance charts start with
+  // further up. Clicking a chart's "faster" flips every time chart, "further" every
+  // distance one; each is kept on the device
+  var FLIP = { faster: true, further: false };
   try {
-    FLIP.faster = localStorage.getItem('ncan-athlete-chart-flip-faster') === '1';
+    FLIP.faster = localStorage.getItem('ncan-athlete-chart-flip-faster') !== '0';
     FLIP.further = localStorage.getItem('ncan-athlete-chart-flip-further') === '1';
   } catch (e) { /* default */ }
   var HIDE_EMPTY = false;    // "Hide empty months": off by default; kept on the device
@@ -485,8 +487,9 @@
 
   /* Charts --------------------------------------------------------------
      Small multiples, one per event, all sharing the time axis of the
-     results shown so they line up by date. Up is better, unless the axis
-     has been flipped (FLIP, by clicking a chart's "↑ faster" or "↑ further"). */
+     results shown so they line up by date. Times start with faster down,
+     distances with further up; clicking a chart's "faster" or "further" flips
+     that kind of chart (FLIP). */
 
   function niceStep(span, target) {
     var raw = span / target, pow = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / pow;
@@ -594,7 +597,7 @@
     var sqX = function (n) { return L + EDGE + SEASONS.place(sq, n, W - L - R - 2 * EDGE, GAP); };
     var dayN = function (d) { return bySeason ? SEASONS.REF_SEASON + SEASONS.dayOfSeason(d) : SEASONS.dayNum(d); };
     if (sq) { x = function (d) { return sqX(dayN(d)); }; }
-    // times: smaller is better, so smaller goes higher; flipped, better goes lower
+    // flipped, better goes lower: for times (smaller is better) the smaller goes lower
     var up = field ? !FLIP.further : FLIP.faster;   // bigger values higher
     var y = function (v) { var f = (v - lo) / (hi - lo); return up ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
 
