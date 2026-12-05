@@ -123,8 +123,7 @@
     // a page only family can see still exists)
     var guess = shortAthlete(location.pathname);
     if (guess) {
-      var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-      var api = (local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1') + '/athletes/' + guess.who;
+      var api = window.NCANApiBase.API + '/athletes/' + guess.who;
       window.fetch(api, { credentials: 'include' }).then(function (r) {
         if (r.status !== 404 && r.status < 500) { location.replace('/athlete/#/' + guess.who + guess.rest); }
       }, function () { /* no answer: Page not found stands */ });

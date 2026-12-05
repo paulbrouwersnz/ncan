@@ -22,12 +22,7 @@
   var $ = function (x) { return document.getElementById(x); };
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id || '')) { return; }
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(words, onClick) {
     var b = el('button', 'btn btn--ghost btn--sm', words);
     b.type = 'button';
@@ -56,8 +51,8 @@
 
   function how(p) {
     if (p.origin === 'membership export') { return 'A contact in the club’s membership system'; }
-    if (p.origin === 'family') { return 'Added by ' + p.added_by + ' on ' + p.added; }
-    return 'Added by a club administrator' + (p.added ? ' on ' + p.added : '');
+    if (p.origin === 'family') { return 'Added by ' + p.added_by + ' on ' + window.NCANDates.stamp(p.added); }
+    return 'Added by a club administrator' + (p.added ? ' on ' + window.NCANDates.stamp(p.added) : '');
   }
 
   function change(path, body, done) {
@@ -73,7 +68,7 @@
     out.textContent = '';
     admin = !!data.admin;
     named();
-    var list = el('ul', 'access-list');
+    var list = el('ul', 'admin-list');
     data.people.forEach(function (p) {
       var li = el('li');
       li.appendChild(el('strong', null, p.email));
@@ -81,16 +76,18 @@
       if (p.can_remove) {
         li.appendChild(button('Remove', function () {
           var body = { email: p.email };
-          if (p.origin === 'membership export') {
-            var why = prompt('Remove ' + p.email + '? Their access comes from the membership system, so they’ll ' +
-                             'be blocked from ' + page + '. Why? (kept with the block)', '');
-            if (!why) { load(); return; }
-            body.why = why;
-          } else if (!confirm('Stop ' + p.email + ' seeing ' + page + '?')) { load(); return; }
-          change('/remove', body, function (r) {
-            say(r.blocked ? p.email + ' is blocked from ' + page + '.' :
-                r.still_has_access ? 'Removed, but ' + p.email + ' can still see the page through the membership system.' :
-                p.email + ' can no longer see ' + page + '.');
+          var blocking = p.origin === 'membership export';
+          NCANUI.ask(blocking
+            ? { title: 'Remove ' + p.email + '?', text: 'Their access comes from the membership system, so they’ll be blocked from ' +
+                page + '.', input: 'Why? (kept with the block)', required: true, ok: 'Remove', danger: true }
+            : { title: 'Stop ' + p.email + ' seeing ' + page + '?', ok: 'Stop', danger: true }).then(function (answer) {
+            if (!answer) { load(); return; }
+            if (blocking) { body.why = answer; }
+            change('/remove', body, function (r) {
+              say(r.blocked ? p.email + ' is blocked from ' + page + '.' :
+                  r.still_has_access ? 'Removed, but ' + p.email + ' can still see the page through the membership system.' :
+                  p.email + ' can no longer see ' + page + '.');
+            });
           });
         }));
       }
@@ -101,12 +98,12 @@
 
     if (data.blocked && data.blocked.length) {
       out.appendChild(el('h3', 'access-sub', 'Blocked'));
-      var bl = el('ul', 'access-list');
+      var bl = el('ul', 'admin-list');
       data.blocked.forEach(function (b) {
         var li = el('li');
         li.appendChild(el('strong', null, b.email));
         li.appendChild(el('span', 'access-how', (b.athlete_id ? 'From ' + page : 'From the whole site') +
-          ': ' + b.why + ' (' + b.by + ', ' + b.at + ')'));
+          ': ' + b.why + ' (' + b.by + ', ' + window.NCANDates.stamp(b.at) + ')'));
         if (b.athlete_id) {
           li.appendChild(button('Unblock', function () {
             change('/unblock', { email: b.email }, function () { say(b.email + ' is no longer blocked from ' + page + '.'); });

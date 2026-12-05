@@ -7,8 +7,7 @@
      with holders named in the style the committee chooses. The committee
      ratifies new records there; nothing about them is kept on the website. */
 
-  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var DATA_URL = (local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1') + '/records';
+  var DATA_URL = NCANApiBase.API + '/records';
   var out = document.getElementById('records-out');
   var status = document.getElementById('records-status');
   var updated = document.getElementById('records-updated');
@@ -27,68 +26,11 @@
      numerically, so 800m comes before 1500m and Shot Put 1 kg before
      1.5 kg, which alphabetical sorting gets wrong.
 
-     To change the running order, reorder GROUPS. To change the order of
-     disciplines inside Throws or Jumps, reorder SUB_ORDER. */
-  var GROUPS = ['Sprints', 'Hurdles', 'Relays', 'Distance', 'Walks',
-                'Throws', 'Jumps', 'Other'];
-
-  var SUB_ORDER = {
-    Throws: ['discus', 'shot put', 'javelin', 'hammer'],
-    Jumps: ['long jump', 'high jump', 'triple jump', 'pole vault']
-  };
-
-  // the longest sprint; anything further is a distance event
-  var SPRINT_LIMIT = 400;
-
-  function groupOf(event) {
-    var e = event.toLowerCase();
-    // order matters: "1200m Walk" and "80m Hurdle" both start with a
-    // distance, so they have to be claimed before the numeric test
-    if (e.indexOf('relay') !== -1) { return 'Relays'; }
-    if (e.indexOf('hurdle') !== -1) { return 'Hurdles'; }
-    if (e.indexOf('walk') !== -1) { return 'Walks'; }
-    if (e.indexOf('steeple') !== -1) { return 'Distance'; }
-    if (/jump|vault/.test(e)) { return 'Jumps'; }
-    if (/discus|shot put|javelin|hammer/.test(e)) { return 'Throws'; }
-    var m = /^(\d+(?:\.\d+)?)\s*m\b/.exec(e);
-    if (m) { return Number(m[1]) <= SPRINT_LIMIT ? 'Sprints' : 'Distance'; }
-    return 'Other';
-  }
-
-  function distanceOf(event) {
-    var m = /(\d+(?:\.\d+)?)\s*m\b/.exec(event.toLowerCase());
-    return m ? Number(m[1]) : 0;
-  }
-
-  /* "Shot Put 1.5 kg" -> 1500, "Discus 500 g" -> 500, so the implements
-     sort lightest first instead of by the text of the number. */
-  function weightOf(event) {
-    var m = /(\d+(?:\.\d+)?)\s*(kg|g)\b/i.exec(event);
-    if (!m) { return 0; }
-    return Number(m[1]) * (m[2].toLowerCase() === 'kg' ? 1000 : 1);
-  }
-
-  function subIndex(group, event) {
-    var list = SUB_ORDER[group];
-    if (!list) { return 0; }
-    var e = event.toLowerCase();
-    for (var i = 0; i < list.length; i += 1) {
-      if (e.indexOf(list[i]) !== -1) { return i; }
-    }
-    return list.length;
-  }
-
-  function compareEvents(a, b) {
-    var ga = groupOf(a), gb = groupOf(b);
-    if (ga !== gb) { return GROUPS.indexOf(ga) - GROUPS.indexOf(gb); }
-    var sa = subIndex(ga, a), sb = subIndex(gb, b);
-    if (sa !== sb) { return sa - sb; }
-    var da = distanceOf(a), db = distanceOf(b);
-    if (da !== db) { return da - db; }
-    var wa = weightOf(a), wb = weightOf(b);
-    if (wa !== wb) { return wa - wb; }
-    return a.localeCompare(b);
-  }
+     The order is set in event-names.js (FAMILIES and SUB_ORDER). */
+  // each event's family and the order they're listed in: event-names.js, shared with
+  // Records admin and the season card
+  var N = window.NCANEventNames;
+  var GROUPS = N.FAMILIES, groupOf = N.family, compareEvents = N.compareEvents;
 
   /* Two athletes sharing a record stay together, oldest mark first. */
   function compareRecords(a, b) {
@@ -354,16 +296,11 @@
     if (eventPart) {
       // one record: Copy link gives its sharing page while the API has it on, so a
       // link preview shows the record (shareLink)
-      if (gradeSel.value && genderSel.value && navigator.clipboard && navigator.clipboard.writeText) {
+      if (gradeSel.value && genderSel.value) {
         status.appendChild(document.createTextNode(' '));
         var copy = text('button', 'link-button', 'Copy link');
         copy.type = 'button';
-        copy.addEventListener('click', function () {
-          navigator.clipboard.writeText(shareLink(location.hash)).then(function () {
-            copy.textContent = 'Link copied';
-            setTimeout(function () { copy.textContent = 'Copy link'; }, 2000);
-          }, function () { copy.textContent = 'Copy the address bar'; });
-        });
+        copy.addEventListener('click', function () { NCANUI.copy(shareLink(location.hash), copy); });   // ui.js
         status.appendChild(copy);
       }
       status.appendChild(document.createTextNode(' '));

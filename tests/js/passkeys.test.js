@@ -73,6 +73,7 @@ function setUp(replies, gets, more) {
     },
   }, more || {});
   sandbox.window = sandbox;
+  sandbox.NCANApiBase = require('../../assets/js/api-base.js');
   vm.runInNewContext(SRC, sandbox);
   const box = makeEl('div');
   sandbox.NCAN.signIn(box, 'Admins only.');
@@ -94,6 +95,7 @@ test('no passkey button where the browser has no passkeys', () => {
     navigator: {},
   };
   sandbox.window = sandbox;
+  sandbox.NCANApiBase = require('../../assets/js/api-base.js');
   vm.runInNewContext(SRC, sandbox);
   const box = makeEl('div');
   sandbox.NCAN.signIn(box);

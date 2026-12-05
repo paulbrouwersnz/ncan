@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -149,8 +150,8 @@
           </details>
           <div class="rec-waiting" id="rec-waiting" role="status"></div>
           <div class="rec-show">
-            <p class="records-field records-field--grow"><label for="rec-book-find">Find a record</label><input type="search" id="rec-book-find" placeholder="event, grade, athlete or date"></p>
-            <p class="records-field"><label for="rec-book-per">Records per page</label><input type="number" id="rec-book-per" min="1" max="1000" step="5" value="25" inputmode="numeric"></p>
+            <p class="field field--grow"><label for="rec-book-find">Find a record</label><input type="search" id="rec-book-find" placeholder="event, grade, athlete or date"></p>
+            <p class="field"><label for="rec-book-per">Records per page</label><input type="number" id="rec-book-per" min="1" max="1000" step="5" value="25" inputmode="numeric"></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-waiting"> Only events with proposals waiting<span id="rec-book-waiting-n"></span></label></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-windy"> Only wind-assisted records (over +2.0 m/s)<span id="rec-book-windy-n"></span></label></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-nowind"> Only records missing a wind reading<span id="rec-book-nowind-n"></span></label></p>
@@ -170,9 +171,9 @@
 
           <h3>How holders are named on the records page</h3>
           <div class="rec-names">
-            <p class="records-field"><label for="rec-names">Names</label>
+            <p class="field"><label for="rec-names">Names</label>
               <select id="rec-names"><option value="initial">Initial and surname</option><option value="first">First names only</option><option value="full">Full names</option></select></p>
-            <p class="records-field records-field--grow"><label for="rec-names-why">Why (kept in the log)</label><input id="rec-names-why" type="text" maxlength="300" placeholder="Agreed at the committee meeting of &hellip;"></p>
+            <p class="field field--grow"><label for="rec-names-why">Why (kept in the log)</label><input id="rec-names-why" type="text" maxlength="300" placeholder="Agreed at the committee meeting of &hellip;"></p>
             <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-names-save">Save</button></p>
           </div>
           <p class="access-status" id="rec-names-status" role="status"></p>
@@ -180,9 +181,9 @@
           <h3>Who sees proposed records</h3>
           <p class="mem-help">Club records will show beside the results that set them: on athlete pages, results pages, meeting recaps and shared cards (being added in stages). Ratified and former records show to everyone. This chooses who also sees records that are proposed but not yet ratified. &ldquo;Families&rdquo; means the families who look after that athlete&rsquo;s page. Results pages, recaps and shared cards are public, so proposed records show there only when this is Everyone; otherwise they show only on the athlete&rsquo;s page, to the people chosen. Club administrators always see them.</p>
           <div class="rec-names">
-            <p class="records-field"><label for="rec-proposed-to">Proposed records show to</label>
+            <p class="field"><label for="rec-proposed-to">Proposed records show to</label>
               <select id="rec-proposed-to"><option value="public">Everyone (public)</option><option value="family">Families, coaches and the committee</option><option value="coach">Coaches and the committee</option><option value="committee">The committee</option><option value="admin">Club administrators only</option></select></p>
-            <p class="records-field records-field--grow"><label for="rec-proposed-why">Why (kept in the log)</label><input id="rec-proposed-why" type="text" maxlength="300" placeholder="Agreed at the committee meeting of &hellip;"></p>
+            <p class="field field--grow"><label for="rec-proposed-why">Why (kept in the log)</label><input id="rec-proposed-why" type="text" maxlength="300" placeholder="Agreed at the committee meeting of &hellip;"></p>
             <p class="rec-claim__go"><button type="button" class="btn btn--ghost" id="rec-proposed-save">Save</button></p>
           </div>
           <p class="access-status" id="rec-proposed-status" role="status"></p>
@@ -207,7 +208,7 @@
             <legend>On the records page</legend>
             <label class="rec-check"><input type="checkbox" id="rec-ev-serve"> Serve every record&rsquo;s evidence from the club&rsquo;s copies</label>
             <div class="rec-ev-serve__row">
-              <p class="records-field records-field--grow"><label for="rec-ev-why">Why (kept in the log)</label><input id="rec-ev-why" type="text" maxlength="300"></p>
+              <p class="field field--grow"><label for="rec-ev-why">Why (kept in the log)</label><input id="rec-ev-why" type="text" maxlength="300"></p>
               <button type="button" class="btn btn--ghost btn--sm" id="rec-ev-save">Save</button>
             </div>
             <p class="access-status" id="rec-ev-status" role="status"></p>
@@ -239,57 +240,57 @@
           </details>
           <form class="rec-claim" id="rec-claim" novalidate autocomplete="off">
             <div class="rec-claim__row">
-              <p class="records-field records-field--grow rec-claim__meeting"><label for="claim-meeting">Meeting</label><input id="claim-meeting" type="text" maxlength="120" list="claim-meetings" placeholder="Start typing to choose one we know, or type a new one"><datalist id="claim-meetings"></datalist></p>
-              <p class="records-field"><label for="claim-date">Date</label><input id="claim-date" type="date"></p>
+              <p class="field field--grow rec-claim__meeting"><label for="claim-meeting">Meeting</label><input id="claim-meeting" type="text" maxlength="120" list="claim-meetings" placeholder="Start typing to choose one we know, or type a new one"><datalist id="claim-meetings"></datalist></p>
+              <p class="field"><label for="claim-date">Date</label><input id="claim-date" type="date"></p>
             </div>
             <p class="mem-help rec-claim__known" id="claim-known" role="status"></p>
             <div class="rec-claim__row">
-              <p class="records-field records-field--grow"><label for="claim-location">Location</label><input id="claim-location" type="text" maxlength="80" list="claim-places" placeholder="Ng&amacr; Puna Wai"><datalist id="claim-places"></datalist></p>
-              <p class="records-field"><label for="claim-city">City and country</label><input id="claim-city" type="text" maxlength="80" list="claim-cities" placeholder="Christchurch, New Zealand"><datalist id="claim-cities"></datalist></p>
-              <p class="records-field records-field--grow rec-claim__url"><label for="claim-url">Official results</label><input id="claim-url" type="url" maxlength="500" placeholder="https://"></p>
+              <p class="field field--grow"><label for="claim-location">Location</label><input id="claim-location" type="text" maxlength="80" list="claim-places" placeholder="Ng&amacr; Puna Wai"><datalist id="claim-places"></datalist></p>
+              <p class="field"><label for="claim-city">City and country</label><input id="claim-city" type="text" maxlength="80" list="claim-cities" placeholder="Christchurch, New Zealand"><datalist id="claim-cities"></datalist></p>
+              <p class="field field--grow rec-claim__url"><label for="claim-url">Official results</label><input id="claim-url" type="url" maxlength="500" placeholder="https://"></p>
             </div>
             <div class="rec-claim__row">
-              <p class="records-field"><label for="claim-grade">Grade</label>
+              <p class="field"><label for="claim-grade">Grade</label>
                 <select id="claim-grade"><option value="">Choose&hellip;</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></p>
-              <p class="records-field"><label for="claim-gender">Girls or boys</label>
+              <p class="field"><label for="claim-gender">Girls or boys</label>
                 <select id="claim-gender"><option value="">Choose&hellip;</option><option value="girls">Girls</option><option value="boys">Boys</option></select></p>
-              <p class="records-field"><label for="claim-event">Event</label><select id="claim-event"></select></p>
-              <p class="records-field"><label for="claim-mark">Result</label><input id="claim-mark" type="text" placeholder="12.41 or 4.81" maxlength="20"></p>
-              <p class="records-field"><label for="claim-wind">Wind</label><input id="claim-wind" type="text" placeholder="+1.2, if given" maxlength="6"></p>
+              <p class="field"><label for="claim-event">Event</label><select id="claim-event"></select></p>
+              <p class="field"><label for="claim-mark">Result</label><input id="claim-mark" type="text" placeholder="12.41 or 4.81" maxlength="20"></p>
+              <p class="field"><label for="claim-wind">Wind</label><input id="claim-wind" type="text" placeholder="+1.2, if given" maxlength="6"></p>
             </div>
             <div class="rec-found" id="claim-found" hidden>
               <p class="mem-help rec-found__said" id="claim-found-said" role="status"></p>
               <div class="rec-found__list" id="claim-found-list"></div>
             </div>
             <span class="rec-claim__person" id="claim-person">
-              <p class="records-field"><label for="claim-first">First name</label><input id="claim-first" type="text" maxlength="40"></p>
-              <p class="records-field"><label for="claim-surname">Surname</label><input id="claim-surname" type="text" maxlength="60"></p>
+              <p class="field"><label for="claim-first">First name</label><input id="claim-first" type="text" maxlength="40"></p>
+              <p class="field"><label for="claim-surname">Surname</label><input id="claim-surname" type="text" maxlength="60"></p>
             </span>
             <div class="rec-relay" id="claim-relay" hidden>
-              <p class="records-field records-field--grow"><label for="claim-team">Team name (optional)</label><input id="claim-team" type="text" maxlength="40" placeholder="NCAN A"></p>
+              <p class="field field--grow"><label for="claim-team">Team name (optional)</label><input id="claim-team" type="text" maxlength="40" placeholder="NCAN A"></p>
               <div class="rec-leg">
                 <span class="rec-leg__n">Runner 1</span>
-                <p class="records-field"><label for="claim-leg1-first">First name</label><input id="claim-leg1-first" type="text" maxlength="40"></p>
-                <p class="records-field"><label for="claim-leg1-surname">Surname</label><input id="claim-leg1-surname" type="text" maxlength="60"></p>
+                <p class="field"><label for="claim-leg1-first">First name</label><input id="claim-leg1-first" type="text" maxlength="40"></p>
+                <p class="field"><label for="claim-leg1-surname">Surname</label><input id="claim-leg1-surname" type="text" maxlength="60"></p>
               </div>
               <div class="rec-leg">
                 <span class="rec-leg__n">Runner 2</span>
-                <p class="records-field"><label for="claim-leg2-first">First name</label><input id="claim-leg2-first" type="text" maxlength="40"></p>
-                <p class="records-field"><label for="claim-leg2-surname">Surname</label><input id="claim-leg2-surname" type="text" maxlength="60"></p>
+                <p class="field"><label for="claim-leg2-first">First name</label><input id="claim-leg2-first" type="text" maxlength="40"></p>
+                <p class="field"><label for="claim-leg2-surname">Surname</label><input id="claim-leg2-surname" type="text" maxlength="60"></p>
               </div>
               <div class="rec-leg">
                 <span class="rec-leg__n">Runner 3</span>
-                <p class="records-field"><label for="claim-leg3-first">First name</label><input id="claim-leg3-first" type="text" maxlength="40"></p>
-                <p class="records-field"><label for="claim-leg3-surname">Surname</label><input id="claim-leg3-surname" type="text" maxlength="60"></p>
+                <p class="field"><label for="claim-leg3-first">First name</label><input id="claim-leg3-first" type="text" maxlength="40"></p>
+                <p class="field"><label for="claim-leg3-surname">Surname</label><input id="claim-leg3-surname" type="text" maxlength="60"></p>
               </div>
               <div class="rec-leg">
                 <span class="rec-leg__n">Runner 4</span>
-                <p class="records-field"><label for="claim-leg4-first">First name</label><input id="claim-leg4-first" type="text" maxlength="40"></p>
-                <p class="records-field"><label for="claim-leg4-surname">Surname</label><input id="claim-leg4-surname" type="text" maxlength="60"></p>
+                <p class="field"><label for="claim-leg4-first">First name</label><input id="claim-leg4-first" type="text" maxlength="40"></p>
+                <p class="field"><label for="claim-leg4-surname">Surname</label><input id="claim-leg4-surname" type="text" maxlength="60"></p>
               </div>
               <p class="mem-help rec-relay__help">Give the team name, the runners in running order, or both: either can be left out where the old records don&rsquo;t say.</p>
             </div>
-            <p class="records-field rec-claim__note"><label for="claim-note">Note for the committee (optional)</label>
+            <p class="field rec-claim__note"><label for="claim-note">Note for the committee (optional)</label>
               <textarea id="claim-note" rows="3" maxlength="600" placeholder="Anything the committee should know: how you found it, who checked it, what the results don&rsquo;t say"></textarea></p>
             <p class="rec-claim__go"><button type="submit" class="btn">Claim the record</button></p>
           </form>
@@ -443,6 +444,8 @@
   <script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/wind-adjust.js"></script>
   <script src="/assets/js/form-lock.js"></script>
+  <script src="/assets/js/event-names.js"></script>
+  <script src="/assets/js/dates.js"></script>
   <script src="/assets/js/records-admin.js"></script>
   <script>NCANRecordsAdmin.start(window);</script>
 

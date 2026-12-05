@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -114,7 +115,7 @@
           <button type="button" class="btn btn--ghost" id="shares-pause" aria-pressed="false">Pause sharing</button>
         </div>
         <form class="shares-filter" id="shares-filter" novalidate autocomplete="off" onsubmit="return false">
-          <p class="records-field">
+          <p class="field">
             <label for="shares-show">Show</label>
             <select id="shares-show">
               <option value="live">Live links</option>
@@ -122,7 +123,7 @@
               <option value="all">All</option>
             </select>
           </p>
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="shares-find">Find</label>
             <input type="search" id="shares-find" placeholder="Athlete, event or who shared it">
           </p>
@@ -276,7 +277,9 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/shared-charts.js"></script>
+  <script src="/assets/js/dates.js"></script>
   <script src="/assets/js/admin.js"></script>
 
 </body>

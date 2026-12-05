@@ -28,14 +28,15 @@
 
     /* Dialogs: a form, and choosing one of a list ------------------------------ */
     function dialog(title, text) {
-      var d = el('dialog', 'cal-dialog chat-dialog');
+      // the same look as the site's own dialog (ui.js, NCANUI.ask)
+      var d = el('dialog', 'dialog ui-dialog');
       d.setAttribute('aria-labelledby', 'chat-dialog-head');
-      var form = el('form', 'cal-form');
+      var form = el('form', 'dialog-form');
       form.method = 'dialog';
-      var head = el('div', 'cal-form__head');
+      var head = el('div', 'dialog-form__head');
       head.appendChild(el('h2', null, title)).id = 'chat-dialog-head';
       form.appendChild(head);
-      if (text) { form.appendChild(el('p', null, text)); }
+      if (text) { form.appendChild(el('p', 'ui-dialog__text', text)); }
       d.appendChild(form);
       return { d: d, form: form };
     }
@@ -47,7 +48,7 @@
         var x = dialog(opts.title, opts.text);
         var inputs = {};
         opts.fields.forEach(function (f, i) {
-          var p = el('p', 'records-field');
+          var p = el('p', 'field');
           var id = 'chat-form-' + i;
           var lab = el('label', null, f.label);
           lab.htmlFor = id;
@@ -63,7 +64,7 @@
             input = el('input');
             input.type = 'checkbox';
             input.checked = !!f.value;
-            p.className = 'records-field chat-check';
+            p.className = 'field chat-check';
           } else {
             input = el(f.multiline ? 'textarea' : 'input');
             if (!f.multiline) { input.type = f.type || 'text'; }
@@ -77,10 +78,10 @@
           inputs[f.name] = input;
           if (f.type === 'checkbox') { lab.insertBefore(input, lab.firstChild); p.appendChild(lab); }
           else { p.appendChild(lab); p.appendChild(input); }
-          if (f.hint) { p.appendChild(el('span', 'records-field__hint', f.hint)); }
+          if (f.hint) { p.appendChild(el('span', 'field__hint', f.hint)); }
           x.form.appendChild(p);
         });
-        var acts = el('p', 'chat-dialog__acts');
+        var acts = el('p', 'ui-dialog__acts');
         var no = btn('Cancel', 'btn btn--ghost btn--sm');
         var yes = el('button', 'btn btn--sm', opts.ok || 'Save');
         yes.type = 'submit';
@@ -126,7 +127,7 @@
           ul.appendChild(li);
         });
         x.form.appendChild(ul);
-        var acts = el('p', 'chat-dialog__acts');
+        var acts = el('p', 'ui-dialog__acts');
         var no = btn('Cancel', 'btn btn--ghost btn--sm', function () { x.d.close(); });
         acts.appendChild(no);
         x.form.appendChild(acts);
@@ -338,7 +339,7 @@
               });
             });
           }));
-          ma.appendChild(btn('Cancel the event', 'btn btn--ghost btn--sm chat-btn--danger', function () {
+          ma.appendChild(btn('Cancel the event', 'btn btn--danger-ghost btn--sm', function () {
             ask({ title: 'Cancel ' + ev.title + '?', text: 'The team is told in its announcements. It can’t be undone.',
                   ok: 'Cancel the event', cancel: 'Keep it', danger: true }).then(function (yes) {
               if (!yes) { return; }
@@ -704,7 +705,7 @@
           var last = table.querySelector('.chat-jobs-edit__row:last-child input');
           if (last) { last.focus(); }
         }));
-        var acts = el('p', 'chat-dialog__acts');
+        var acts = el('p', 'ui-dialog__acts');
         var no = btn('Cancel', 'btn btn--ghost btn--sm', function () { x.d.close(); });
         var yes = el('button', 'btn btn--sm', 'Save');
         yes.type = 'submit';
@@ -800,11 +801,7 @@
         input.setAttribute('aria-label', 'Your jobs calendar link');
         feed.appendChild(input);
         var acts = el('p', 'chat-actions');
-        acts.appendChild(btn('Copy', 'btn btn--sm', function (b) {
-          (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
-            b.textContent = 'Copied';
-          }, function () { input.select(); });
-        }));
+        acts.appendChild(btn('Copy', 'btn btn--sm', function (b) { NCANUI.copy(url, b); }));   // ui.js
         acts.appendChild(btn('Make a new link', 'btn btn--ghost btn--sm', function () {
           ask({ title: 'Make a new link?', text: 'The old link stops working, so anywhere you added it stops showing your jobs.', ok: 'New link' })
             .then(function (yes) {

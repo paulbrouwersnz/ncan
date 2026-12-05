@@ -14,22 +14,18 @@
   (tests/js/my-membership.test.js).
 */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./dates.js') : root.NCANDates);
+  if (node) { module.exports = api; return; }
   root.NCANMembership = api;
   if (root.document) { root.document.addEventListener('DOMContentLoaded', function () { api.start(root); }); }
-}(this, function () {
+}(this, function (Dates) {
   'use strict';
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-    'October', 'November', 'December'];
   var BODIES = [['club', 'Club'], ['centre', 'Athletics Canterbury'], ['national', 'Athletics NZ']];
 
-  // "2018-03-04" -> "4 March 2018"; anything else as it is
-  function dateText(iso) {
-    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || ''));
-    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : (iso || '');
-  }
+  // "2018-03-04" -> "4 March 2018"; anything else as it is (dates.js)
+  var dateText = Dates.longDate;
 
   // "2026/27" -> "2026–27", as the rest of the site writes seasons
   function seasonText(s) {

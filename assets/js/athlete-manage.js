@@ -27,12 +27,7 @@
   var $ = function (x) { return document.getElementById(x); };
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id || '')) { return; }
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function link(href, words) {
     var a = el('a', null, words);
     a.href = href; a.target = '_blank'; a.rel = 'noopener';
@@ -82,13 +77,15 @@
         var hb = el('button', 'btn btn--ghost btn--sm', 'Not this athlete: take it out');
         hb.type = 'button';
         hb.addEventListener('click', function () {
-          var why = prompt('Take page ' + n.id + ' out of ' + data.athlete.name + '’s page? Its results go back to a ' +
-                           'page of their own. Why (optional)?', 'not the same athlete');
-          if (why === null) { return; }
-          hb.disabled = true;
-          change('/remove', { number: String(n.id), why: why }, function () {
-            return 'Page ' + n.id + ' is taken out of this page.' + COLLECTING;
-          });
+          NCANUI.ask({ title: 'Take page ' + n.id + ' out of ' + data.athlete.name + '’s page?', text: 'Its results go back to a ' +
+            'page of their own.', input: 'Why (optional)?', value: 'not the same athlete', select: true, ok: 'Take it out' })
+            .then(function (why) {
+              if (why === null) { return; }
+              hb.disabled = true;
+              change('/remove', { number: String(n.id), why: why }, function () {
+                return 'Page ' + n.id + ' is taken out of this page.' + COLLECTING;
+              });
+            });
         });
         acts.appendChild(hb);
       }
@@ -99,12 +96,14 @@
           var b = el('button', 'btn btn--ghost btn--sm', 'Not this athlete: take it out');
           b.type = 'button';
           b.addEventListener('click', function () {
-            var why = prompt('Take athletic.net ' + n.id + ' out of ' + data.athlete.name + '’s page? Its results ' +
-                             'leave this page, and it won’t be joined again. Why (optional)?', 'not the same athlete');
-            if (why === null) { return; }
-            b.disabled = true;
-            change('/remove', { number: String(n.id), why: why }, function () {
-              return 'athletic.net ' + n.id + ' is taken out of this page.' + COLLECTING;
+            NCANUI.ask({ title: 'Take athletic.net ' + n.id + ' out of ' + data.athlete.name + '’s page?', text: 'Its results ' +
+              'leave this page, and it won’t be joined again.', input: 'Why (optional)?', value: 'not the same athlete',
+              select: true, ok: 'Take it out' }).then(function (why) {
+              if (why === null) { return; }
+              b.disabled = true;
+              change('/remove', { number: String(n.id), why: why }, function () {
+                return 'athletic.net ' + n.id + ' is taken out of this page.' + COLLECTING;
+              });
             });
           });
           acts.appendChild(b);

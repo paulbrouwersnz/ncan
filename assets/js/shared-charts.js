@@ -197,18 +197,8 @@
     return e;
   }
 
-  function copyLink(url, button) {
-    var done = function () {
-      var was = button.textContent;
-      button.textContent = 'Copied';
-      setTimeout(function () { button.textContent = was; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
-    } else {
-      window.prompt('Copy this link:', url);
-    }
-  }
+  function copyLink(url, button) { return window.NCANUI.copy(url, button); }   // ui.js
+
 
   // the share's image saved as a file; where the browser can't fetch it, opened instead
   function download(s, button) {
@@ -271,19 +261,19 @@
     } else {
       if (opts.full && s.consent) { body.appendChild(el('p', 'share-row__meta', 'Permission confirmed ' + day(s.consent))); }
       var acts = el('p', 'share-row__acts');
-      var copy = el('button', 'btn btn--ghost btn--small', 'Copy link');
+      var copy = el('button', 'btn btn--ghost btn--sm', 'Copy link');
       copy.type = 'button';
       copy.addEventListener('click', function () { copyLink(s.url, copy); });
-      var open = el('a', 'btn btn--ghost btn--small', 'Open');
+      var open = el('a', 'btn btn--ghost btn--sm', 'Open');
       open.href = s.url;
       open.target = '_blank';
       open.rel = 'noopener';
-      var rm = el('button', 'btn btn--ghost btn--small', 'Remove');
+      var rm = el('button', 'btn btn--ghost btn--sm', 'Remove');
       rm.type = 'button';
       acts.appendChild(open);
       acts.appendChild(copy);
       if (opts.download && s.image) {
-        var dl = el('button', 'btn btn--ghost btn--small', 'Download image');
+        var dl = el('button', 'btn btn--ghost btn--sm', 'Download image');
         dl.type = 'button';
         dl.addEventListener('click', function () { download(s, dl); });
         acts.appendChild(dl);
@@ -305,9 +295,9 @@
         input.id = id;
         input.maxLength = 300;
         input.autocomplete = 'off';
-        var go = el('button', 'btn btn--accent btn--small', 'Remove the link');
+        var go = el('button', 'btn btn--accent btn--sm', 'Remove the link');
         go.type = 'submit';
-        var no = el('button', 'btn btn--ghost btn--small', 'Cancel');
+        var no = el('button', 'btn btn--ghost btn--sm', 'Cancel');
         no.type = 'button';
         form.appendChild(label);
         form.appendChild(input);
@@ -325,11 +315,13 @@
         });
       } else {
         rm.addEventListener('click', function () {
-          if (!window.confirm('Remove this public link to ' + (s.athlete ? s.athlete + '’s ' : 'this ') +
-                              (/-card$/.test(s.view) ? 'card' : 'chart') + '? The link stops working straight away, for everyone ' +
-                              'it was sent to. This can’t be undone: sharing again makes a new link.')) { return; }
-          rm.disabled = true;
-          opts.remove(s, said, '').then(null, function () { rm.disabled = false; });
+          window.NCANUI.ask({ title: 'Remove this public link to ' + (s.athlete ? s.athlete + '’s ' : 'this ') +
+            (/-card$/.test(s.view) ? 'card' : 'chart') + '?', text: 'The link stops working straight away, for everyone ' +
+            'it was sent to. This can’t be undone: sharing again makes a new link.', ok: 'Remove', danger: true }).then(function (ok) {
+            if (!ok) { return; }
+            rm.disabled = true;
+            opts.remove(s, said, '').then(null, function () { rm.disabled = false; });
+          });
         });
       }
       body.appendChild(said);
@@ -504,7 +496,7 @@
       b.textContent = p ? 'Start sharing again' : 'Pause sharing';
       b.setAttribute('aria-pressed', p ? 'true' : 'false');
       $('shares-paused').textContent = p
-        ? 'Sharing is paused' + (p.by ? ' by ' + p.by : '') + (p.at ? ' since ' + day(p.at) + ' ' + p.at.slice(11, 16) : '') +
+        ? 'Sharing is paused' + (p.by ? ' by ' + p.by : '') + (p.at ? ' since ' + window.NCANDates.stamp(p.at) : '') +
           '. Nobody can share a new chart; links already shared keep working.'
         : 'Sharing is on. Pausing stops new shares across the club; links already shared keep working.';
     }

@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -108,17 +109,17 @@
     <section class="section" id="parkrun-admin" aria-labelledby="page-heading" hidden>
       <div class="wrap">
         <form class="parkrun-admin" id="parkrun-form" novalidate autocomplete="off">
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="parkrun-ua">User-Agent</label>
             <input type="text" id="parkrun-ua" maxlength="300" placeholder="The one parkrun asked the club to send">
           </p>
           <p class="mem-help">Sent with every request to parkrun, so they can see it&rsquo;s the club. Use exactly what parkrun gave you. Empty: nothing is fetched, and families see that getting results isn&rsquo;t switched on yet.</p>
-          <p class="records-field">
+          <p class="field">
             <label for="parkrun-limit">Pulls per athlete each day</label>
             <input type="number" id="parkrun-limit" min="1" max="50" step="1">
           </p>
           <p class="mem-help">parkrun&rsquo;s permission is for five a day. A family&rsquo;s first check of an ID counts as one.</p>
-          <p class="records-field">
+          <p class="field">
             <label for="parkrun-until">No limit until (testing)</label>
             <input type="date" id="parkrun-until">
           </p>
@@ -135,7 +136,7 @@
           requests, not being reached, or its page having changed so it can&rsquo;t be read. The family is told,
           and their results are kept as they were. A family&rsquo;s own mistakes (a wrong ID, today&rsquo;s
           updates used) aren&rsquo;t listed.</p>
-        <ul class="access-list parkrun-problems" id="parkrun-problems"></ul>
+        <ul class="admin-list parkrun-problems" id="parkrun-problems"></ul>
         <div class="btn-row">
           <button type="button" class="btn btn--ghost" id="parkrun-seen-all" hidden>Mark all as seen</button>
         </div>
@@ -285,6 +286,8 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin-parkrun.js"></script>
 
 </body>

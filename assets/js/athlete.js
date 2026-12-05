@@ -95,10 +95,7 @@
   }
   function longDate(iso) { var d = parseDate(iso); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
   function shortDate(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); }
-  function ordinal(n) {
-    if (10 <= n % 100 && n % 100 <= 20) { return n + 'th'; }
-    return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
-  }
+  function ordinal(n) { return NCANUI.ordinal(n); }   // ui.js
 
   /* Marks --------------------------------------------------------------- */
 
@@ -1569,20 +1566,9 @@
     shareCopy();   // copied straight away, so it's ready to paste
   }
 
-  function shareCopy() {
-    var b = $('ath-share-copy'), link = $('ath-share-link');
-    var said = function (w) {
-      b.textContent = w;
-      setTimeout(function () { b.textContent = 'Copy link'; }, 2500);
-    };
-    var old = function () {
-      link.focus(); link.select();
-      try { said(document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C to copy'); } catch (e) { said('Press Ctrl+C to copy'); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(share.url).then(function () { said('Copied'); }, old);
-    } else { old(); }
-  }
+  // the share link copied (ui.js); quiet when it's copied as the box opens
+  function shareCopy(e) { return NCANUI.copy(share.url, $('ath-share-copy'), !e); }
+
 
   function shareSetUp() {
     var d = $('ath-share'), b = $('ath-zoom-share');
@@ -1976,16 +1962,9 @@
     }).catch(function () { sayShare(said, 'Sorry, the card could not be saved.'); });
   }
 
-  // copies the words, and says so on the button; resolves true when they were copied
-  function copyText(button, value, words) {
-    var said = function (w) { button.textContent = w; setTimeout(function () { button.textContent = words; }, 2500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(value).then(function () { said('Copied'); return true; },
-                                                       function () { said('Press Ctrl+C to copy'); return false; });
-    }
-    said('Press Ctrl+C to copy');
-    return Promise.resolve(false);
-  }
+  // copies the words, and says so on the button (ui.js); resolves true when they were copied
+  function copyText(button, value, words, quiet) { return NCANUI.copy(value, button, quiet); }
+
 
   // the card within the API's limit: a JPEG with a photo behind it, else a PNG. One
   // still too big is made smaller until it fits (never under the API's 400 px a side)
@@ -2041,7 +2020,7 @@
         link.focus(); link.select();
         if (link.scrollIntoView) { link.scrollIntoView({ block: 'nearest' }); }
         // copied straight away (where the browser lets it), so it's ready to paste
-        copyText($('ath-card-link-copy'), s.url, 'Copy link').then(function (ok) {
+        copyText($('ath-card-link-copy'), s.url, 'Copy link', true).then(function (ok) {
           if (ok && card.url === s.url) { sayShare(said, 'Your public link is ready, and copied.'); }
         });
         return;

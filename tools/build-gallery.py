@@ -645,6 +645,7 @@ VIEWER = """      <dialog class="lightbox" id="lightbox" aria-label="Photo viewe
         </button>
       </dialog>
 
+      <script src="/assets/js/ui.js"></script>
       <script src="/assets/js/gallery-viewer.js"></script>"""
 
 

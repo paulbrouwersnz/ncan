@@ -65,12 +65,7 @@
 
   // ------------------------------------------------------------ small helpers
 
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (text !== undefined && text !== null) { e.textContent = text; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(text, cls, onClick) {
     var b = el('button', cls || 'btn btn--ghost btn--sm', text);
     b.type = 'button';
@@ -610,10 +605,10 @@
         navigator.share({ title: title, url: url }).catch(function () { /* closed: nothing to do */ });
         return;
       }
-      var copy = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url)
-                                                                     : Promise.reject(new Error('no clipboard'));
-      copy.then(function () { shown('Link copied. Anyone with it can see this plan, but not change it.'); },
-                function () { shown('Copy this link. Anyone with it can see this plan, but not change it.'); });
+      NCANUI.copy(url, null, true).then(function (ok) {   // ui.js
+        shown(ok ? 'Link copied. Anyone with it can see this plan, but not change it.'
+                 : 'Copy this link. Anyone with it can see this plan, but not change it.');
+      });
     });
     row.appendChild(said);
     return { button: shareButton, out: row };

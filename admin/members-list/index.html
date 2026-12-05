@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -127,11 +128,11 @@
             deleted there once imported (or after three hours). Delete your downloaded copies afterwards.</p>
         </details>
         <form class="upload-form" id="upload-form" novalidate>
-          <p class="records-field">
+          <p class="field">
             <label for="upload-members">Advanced Member report (CSV)</label>
             <input type="file" id="upload-members" accept=".csv,text/csv">
           </p>
-          <p class="records-field">
+          <p class="field">
             <label for="upload-tx">Transactions (CSV)</label>
             <input type="file" id="upload-tx" accept=".csv,text/csv">
           </p>
@@ -153,11 +154,11 @@
           </p>
           <div class="records-bar champs-bar">
             <div class="records-filters">
-              <p class="records-field">
+              <p class="field">
                 <label for="roll-season">Season</label>
                 <select id="roll-season"><option value="">All seasons</option></select>
               </p>
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="roll-text">Search</label>
                 <input type="search" id="roll-text" placeholder="name or email" autocomplete="off">
               </p>
@@ -314,6 +315,8 @@
   <script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/form-lock.js"></script>
   <script src="/assets/js/filter-address.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin.js"></script>
 
 </body>

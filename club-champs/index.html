@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -144,15 +145,15 @@
 
         <div class="records-bar champs-bar" data-reveal>
           <div class="records-filters">
-            <p class="records-field">
+            <p class="field">
               <label for="filter-season">Season</label>
               <select id="filter-season" data-filter="season"></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="filter-grade">Grade</label>
               <select id="filter-grade" data-filter="grade"><option value="">All grades</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="filter-gender">Girls or boys</label>
               <select id="filter-gender" data-filter="gender">
                 <option value="">Both</option>
@@ -160,7 +161,7 @@
                 <option value="boys">Boys</option>
               </select>
             </p>
-            <div class="records-field">
+            <div class="field">
               <label for="filter-event">Event</label>
               <div class="champs-combo">
                 <input type="text" id="filter-event" data-filter="event" role="combobox"
@@ -169,7 +170,7 @@
                 <ul class="champs-combo__list" id="filter-event-list" role="listbox" aria-label="Events" hidden></ul>
               </div>
             </div>
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="filter-text">Search</label>
               <input type="search" id="filter-text" data-filter="text" placeholder="athlete name"
                      autocomplete="off">
@@ -222,15 +223,15 @@
         <!-- the same filters as the standings bar; the two are kept in step -->
         <div class="records-bar champs-bar" data-reveal>
           <div class="records-filters">
-            <p class="records-field">
+            <p class="field">
               <label for="results-filter-season">Season</label>
               <select id="results-filter-season" data-filter="season"></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="results-filter-grade">Grade</label>
               <select id="results-filter-grade" data-filter="grade"><option value="">All grades</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="results-filter-gender">Girls or boys</label>
               <select id="results-filter-gender" data-filter="gender">
                 <option value="">Both</option>
@@ -238,7 +239,7 @@
                 <option value="boys">Boys</option>
               </select>
             </p>
-            <div class="records-field">
+            <div class="field">
               <label for="results-filter-event">Event</label>
               <div class="champs-combo">
                 <input type="text" id="results-filter-event" data-filter="event" role="combobox"
@@ -247,7 +248,7 @@
                 <ul class="champs-combo__list" id="results-filter-event-list" role="listbox" aria-label="Events" hidden></ul>
               </div>
             </div>
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="results-filter-text">Search</label>
               <input type="search" id="results-filter-text" data-filter="text" placeholder="athlete name"
                      autocomplete="off">
@@ -424,6 +425,8 @@
 
   <script src="/assets/js/qr.js"></script>
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/club-champs-review.js"></script>
   <script src="/assets/js/club-champs.js"></script>
 

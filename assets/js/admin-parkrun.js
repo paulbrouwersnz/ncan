@@ -28,7 +28,7 @@
     unreachable: 'Usually passes: mark it seen if updates work again.',
     other: ''
   };
-  function when(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
+  var when = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
   function problems(list, waiting) {
     var ul = $('parkrun-problems');
     ul.textContent = '';
@@ -66,12 +66,7 @@
     }, function (e) { $('parkrun-problems-said').textContent = e.message; })
       .then(function () { if (b) { b.disabled = false; } });
   }
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words != null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
 
   function show(s) {
     if (s.problems) { problems(s.problems, s.waiting); }
@@ -104,18 +99,8 @@
     });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'admin')) {
-      $('admin-status').textContent = 'This page is for club administrators.';
-      return;
-    }
+  NCAN.staffOnly('admin').then(function (who) {
+    if (!who) { return; }
     start();
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

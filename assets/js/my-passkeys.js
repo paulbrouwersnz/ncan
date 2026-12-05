@@ -12,21 +12,17 @@
   them (tests/js/my-passkeys.test.js).
 */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./dates.js') : root.NCANDates);
+  if (node) { module.exports = api; return; }
   root.NCANPasskeys = api;
   if (root.document) { root.document.addEventListener('DOMContentLoaded', function () { api.start(root); }); }
-}(this, function () {
+}(this, function (Dates) {
   'use strict';
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-    'October', 'November', 'December'];
 
-  // "2026-12-03T15:47:21" -> "3 December 2026"
-  function dateText(iso) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
-  }
+  // "2026-12-03T15:47:21" -> "3 December 2026" (dates.js); not a date: ''
+  function dateText(iso) { return Dates.parts(iso) ? Dates.longDate(iso) : ''; }
 
   // The line under a passkey's name
   function describe(p) {
@@ -92,9 +88,10 @@
       rename.type = remove.type = 'button';
       rename.addEventListener('click', function () { renaming(li, p); });
       remove.addEventListener('click', function () {
-        if (win.confirm(removeText(p, known.length))) {
-          change('/me/passkeys/remove', { id: p.id }, 'Removed “' + p.name + '”.');
-        }
+        win.NCANUI.ask({ title: 'Remove the passkey “' + p.name + '”?', text: removeText(p, known.length).replace(/^[^\n]*\n\n/, ''),
+          ok: 'Remove', danger: true }).then(function (ok) {
+          if (ok) { change('/me/passkeys/remove', { id: p.id }, 'Removed “' + p.name + '”.'); }
+        });
       });
       acts.appendChild(rename);
       acts.appendChild(remove);
@@ -105,7 +102,7 @@
     function renaming(li, p) {
       li.textContent = '';
       var form = el(doc, 'form', 'profile-name passkey__rename');
-      var field = el(doc, 'p', 'records-field');
+      var field = el(doc, 'p', 'field');
       var label = el(doc, 'label', null, 'Name');
       var input = el(doc, 'input');
       input.type = 'text';

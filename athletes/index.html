@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -134,11 +135,11 @@
 
         <div class="records-bar champs-bar" data-reveal>
           <div class="records-filters">
-            <p class="records-field">
+            <p class="field">
               <label for="ix-grade">Age group</label>
               <select id="ix-grade"><option value="">All age groups</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="ix-gender">Female or male</label>
               <select id="ix-gender">
                 <option value="">Both</option>
@@ -146,15 +147,15 @@
                 <option value="boys">Boys &amp; men</option>
               </select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="ix-event">Event</label>
               <select id="ix-event"><option value="">All events</option></select>
             </p>
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="ix-text">Search</label>
               <input type="search" id="ix-text" placeholder="athlete name" autocomplete="off">
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="ix-sort">Sort by</label>
               <select id="ix-sort">
                 <option value="name">First name</option>
@@ -339,7 +340,9 @@
 
   <script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/filter-address.js"></script>
+  <script src="/assets/js/dates.js"></script>
   <script src="/assets/js/athletes.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/shared-charts.js"></script>
 
 </body>

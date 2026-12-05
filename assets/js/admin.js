@@ -24,12 +24,8 @@
   var $ = function (x) { return document.getElementById(x); };
   var members = [];        // names on the members list, for suggestions
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  var stamp = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(words, onClick, cls) {
     var b = el('button', cls || 'btn btn--ghost btn--sm', words);
     b.type = 'button';
@@ -94,7 +90,7 @@
   }
   var boxes = 0;
   function nameBox(label, placeholder) {
-    var p = el('p', 'records-field records-field--grow suggest');
+    var p = el('p', 'field field--grow suggest');
     var id = 'nb-' + (++boxes);
     var l = el('label', null, label);
     l.htmlFor = id;
@@ -114,7 +110,7 @@
     return { field: p, input: input };
   }
   function field(label, type, attrs) {
-    var p = el('p', 'records-field' + (type === 'text' ? ' records-field--grow' : ''));
+    var p = el('p', 'field' + (type === 'text' ? ' field--grow' : ''));
     var id = 'f-' + (++boxes);
     var l = el('label', null, label);
     l.htmlFor = id;
@@ -289,10 +285,12 @@
 
   function dismissButton(item) {
     return button('Dismiss', function () {
-      var why = prompt('Dismiss this? It stays hidden unless it changes. Why (optional)?', 'fine as it is');
-      if (why === null) { return; }
-      change('/admin/corrections', { kind: 'dismissed', key: item.key, text: item.text, why: why },
-             'review-said', 'Dismissed.', item);
+      NCANUI.ask({ title: 'Dismiss this?', text: 'It stays hidden unless it changes.', input: 'Why (optional)?',
+        value: 'fine as it is', select: true, ok: 'Dismiss' }).then(function (why) {
+        if (why === null) { return; }
+        change('/admin/corrections', { kind: 'dismissed', key: item.key, text: item.text, why: why },
+               'review-said', 'Dismissed.', item);
+      });
     });
   }
 
@@ -479,11 +477,14 @@
         var box = resultsList(x.sample, 'Number ' + x.id + (x.id === g.kept ? ' (the page’s own)' : '') +
           ' · ' + x.results + ' result' + (x.results === 1 ? '' : 's') + (x.name !== kept.name ? ' as “' + x.name + '”' : ''));
         box.appendChild(button('Not the same athlete: take it out', function (b) {
-          if (!confirm('Take number ' + x.id + ' out of ' + kept.name + '’s page? Its results get a page of ' +
-                       'their own at the next collect (if they count for the club), and it won’t be joined again.')) { return; }
-          b.disabled = true;
-          change('/admin/merges/split', { id: x.id, others: g.ids.map(function (y) { return y.id; }) }, 'merge-status',
-                 'Number ' + x.id + ' is kept apart.' + COLLECTING);
+          NCANUI.ask({ title: 'Take number ' + x.id + ' out of ' + kept.name + '’s page?', text: 'Its results get a page of ' +
+            'their own at the next collect (if they count for the club), and it won’t be joined again.', ok: 'Take it out' })
+            .then(function (ok) {
+              if (!ok) { return; }
+              b.disabled = true;
+              change('/admin/merges/split', { id: x.id, others: g.ids.map(function (y) { return y.id; }) }, 'merge-status',
+                     'Number ' + x.id + ' is kept apart.' + COLLECTING);
+            });
         }));
         li.appendChild(box);
       });
@@ -513,10 +514,13 @@
       e.preventDefault();
       var a = pageNumber($('link-a').value), b = pageNumber($('link-b').value);
       if (!a || !b || a === b) { $('merge-status').textContent = 'Give two different athlete pages (address or number).'; return; }
-      if (!confirm('Join pages ' + a + ' and ' + b + ' into one? The most recently used number keeps the page.')) { return; }
-      change('/admin/corrections', { kind: 'same', ids: [a, b], why: 'joined on the admin page' }, 'merge-status', function () {
-        $('link-a').value = ''; $('link-b').value = '';
-        return 'Joined.' + COLLECTING;
+      NCANUI.ask({ title: 'Join pages ' + a + ' and ' + b + ' into one?', text: 'The most recently used number keeps the page.',
+        ok: 'Join them' }).then(function (ok) {
+        if (!ok) { return; }
+        change('/admin/corrections', { kind: 'same', ids: [a, b], why: 'joined on the admin page' }, 'merge-status', function () {
+          $('link-a').value = ''; $('link-b').value = '';
+          return 'Joined.' + COLLECTING;
+        });
       });
     });
   }
@@ -567,13 +571,13 @@
       if (!list.length) { return; }
       any = true;
       out.appendChild(el('h3', 'access-sub', c[1]));
-      var ul = el('ul', 'access-list');
+      var ul = el('ul', 'admin-list');
       list.slice().reverse().forEach(function (e) {
         var li = el('li');
         var what = el('strong');
         c[2](e).forEach(function (n) { what.appendChild(n); });
         li.appendChild(what);
-        li.appendChild(el('span', 'access-how', (e.why ? e.why + ' ' : '') + '(' + e.by + ', ' + e.at + ')'));
+        li.appendChild(el('span', 'access-how', (e.why ? e.why + ' ' : '') + '(' + e.by + ', ' + stamp(e.at) + ')'));
         li.appendChild(button(c[0] === 'dismissed' ? 'Show again' : 'Undo', function (b) {
           b.disabled = true;
           change('/admin/corrections/undo', { kind: c[0], number: e.number }, 'corr-status',
@@ -594,16 +598,18 @@
       out.appendChild(el('p', 'mem-help', 'No changes yet: the members list is used as it is.'));
       return;
     }
-    var ul = el('ul', 'access-list');
+    var ul = el('ul', 'admin-list');
     list.slice().reverse().forEach(function (o) {
       var li = el('li');
       li.appendChild(el('strong', null, o.name + (o.born ? ' (born ' + o.born + ')' : '')));
       li.appendChild(el('span', null, o.words));
-      li.appendChild(el('span', 'access-how', o.why + ' (' + o.by + ', ' + o.at + ')'));
+      li.appendChild(el('span', 'access-how', o.why + ' (' + o.by + ', ' + stamp(o.at) + ')'));
       li.appendChild(button('Undo', function (b) {
-        if (!confirm('Undo “' + o.name + ': ' + o.words + '”?')) { return; }
-        b.disabled = true;
-        change('/membership/undo', { number: o.number }, 'mem-status', 'Undone.' + COLLECTING);
+        NCANUI.ask({ title: 'Undo “' + o.name + ': ' + o.words + '”?', ok: 'Undo' }).then(function (ok) {
+          if (!ok) { return; }
+          b.disabled = true;
+          change('/membership/undo', { number: o.number }, 'mem-status', 'Undone.' + COLLECTING);
+        });
       }));
       ul.appendChild(li);
     });
@@ -720,7 +726,7 @@
       var wl = el('ul', 'upload-list upload-list--warn');
       rep.warnings.forEach(function (w) { wl.appendChild(el('li', null, w)); });
       out.appendChild(wl);
-      var p = el('p', 'records-field ath-check');
+      var p = el('p', 'field ath-check');
       tick = el('input');
       tick.type = 'checkbox';
       tick.id = 'upload-checked';
@@ -800,10 +806,13 @@
       e.preventDefault();
       var m = /(?:id=)?(\d{5,12})\b/.exec($('optout-page').value);
       if (!m) { $('corr-status').textContent = 'Paste their page’s address, or the number after id=.'; return; }
-      if (!confirm('Remove athlete ' + m[1] + ' from the site? Their page disappears at the next collect, and can be put back.')) { return; }
-      change('/admin/corrections', { kind: 'opt_out', id: +m[1], why: $('optout-why').value }, 'corr-status', function () {
-        $('optout-page').value = ''; $('optout-why').value = '';
-        return 'Athlete ' + m[1] + ' will be taken off the site.' + COLLECTING;
+      NCANUI.ask({ title: 'Remove athlete ' + m[1] + ' from the site?', text: 'Their page disappears at the next collect, and can be put back.',
+        ok: 'Remove', danger: true }).then(function (ok) {
+        if (!ok) { return; }
+        change('/admin/corrections', { kind: 'opt_out', id: +m[1], why: $('optout-why').value }, 'corr-status', function () {
+          $('optout-page').value = ''; $('optout-why').value = '';
+          return 'Athlete ' + m[1] + ' will be taken off the site.' + COLLECTING;
+        });
       });
     });
   }
@@ -812,11 +821,11 @@
   function renderBlocks(blocked) {
     var out = $('blocks-out');
     out.textContent = '';
-    var ul = el('ul', 'access-list');
+    var ul = el('ul', 'admin-list');
     blocked.forEach(function (b) {
       var li = el('li');
       li.appendChild(el('strong', null, b.email));
-      li.appendChild(el('span', 'access-how', b.why + ' (' + b.by + ', ' + b.at + ')'));
+      li.appendChild(el('span', 'access-how', b.why + ' (' + b.by + ', ' + stamp(b.at) + ')'));
       li.appendChild(button('Unblock', function (x) {
         x.disabled = true;
         change('/access/unblock', { email: b.email }, 'block-status', b.email + ' can sign in again.');
@@ -831,11 +840,14 @@
       e.preventDefault();
       var email = $('block-email').value.trim(), why = $('block-why').value.trim();
       if (!email || !why) { $('block-status').textContent = 'Give the email address and why.'; return; }
-      if (!confirm('Block ' + email + ' from the whole site? They’re signed out at once.')) { return; }
-      change('/access/block', { email: email, why: why }, 'block-status', function () {
-        $('block-email').value = ''; $('block-why').value = '';
-        return email + ' is blocked from the site.';
-      });
+      NCANUI.ask({ title: 'Block ' + email + ' from the whole site?', text: 'They’re signed out at once.', ok: 'Block', danger: true })
+        .then(function (ok) {
+          if (!ok) { return; }
+          change('/access/block', { email: email, why: why }, 'block-status', function () {
+            $('block-email').value = ''; $('block-why').value = '';
+            return email + ' is blocked from the site.';
+          });
+        });
     });
   }
 
@@ -917,7 +929,7 @@
     var said = el('ul', 'roll-emails');
     (m.statements || []).forEach(function (st) {
       var li = el('li', null, '“' + st.statement + '”');
-      li.appendChild(el('span', 'roll-emails__how', ' · kept ' + st.at + ' by ' + st.by));
+      li.appendChild(el('span', 'roll-emails__how', ' · kept ' + stamp(st.at) + ' by ' + st.by));
       said.appendChild(li);
     });
     if (!(m.statements || []).length) { said.appendChild(el('li', 'roll-emails__how', 'None.')); }
@@ -1053,8 +1065,8 @@
     var out = [];
     if (a.primary) { out.push('primary: the one links use'); }
     if (a.from_name) { out.push('from their name'); }
-    if (a.added) { out.push('added by ' + a.added.by + ' on ' + a.added.at + (a.added.why ? ': ' + a.added.why : '')); }
-    if (a.retired) { out.push('RETIRED by ' + a.retired.by + ' on ' + a.retired.at + ': ' + a.retired.why); }
+    if (a.added) { out.push('added by ' + a.added.by + ' on ' + stamp(a.added.at) + (a.added.why ? ': ' + a.added.why : '')); }
+    if (a.retired) { out.push('RETIRED by ' + a.retired.by + ' on ' + stamp(a.retired.at) + ': ' + a.retired.why); }
     return out.join(' · ');
   }
 
@@ -1070,7 +1082,7 @@
     block.appendChild(head);
 
     var body = el('div', 'champs-day__body');
-    var ul = el('ul', 'access-list');
+    var ul = el('ul', 'admin-list');
     var primary = p.addresses.filter(function (a) { return a.primary; })[0];
     p.addresses.forEach(function (a) {
       var li = el('li');
@@ -1097,11 +1109,12 @@
           addrChange('primary', { page: primary ? primary.address : String(p.page), address: a.address }, p.page);
         }));
         li.appendChild(button('Retire', function (b) {
-          var why = window.prompt('Retire ' + a.address + '? It will lead nowhere, at once, and is never given to ' +
-                                  'anyone else. Why?');
-          if (!why || !why.trim()) { return; }
-          b.disabled = true;
-          addrChange('retire', { address: a.address, why: why.trim() }, p.page);
+          NCANUI.ask({ title: 'Retire ' + a.address + '?', text: 'It will lead nowhere, at once, and is never given to anyone else.',
+            input: 'Why?', required: true, ok: 'Retire', danger: true }).then(function (why) {
+            if (!why) { return; }
+            b.disabled = true;
+            addrChange('retire', { address: a.address, why: why }, p.page);
+          });
         }));
       }
       ul.appendChild(li);
@@ -1130,7 +1143,7 @@
 
     var form = el('form', 'mem-add addr-add');
     form.noValidate = true;
-    var f1 = el('p', 'records-field records-field--grow');
+    var f1 = el('p', 'field field--grow');
     var l1 = el('label', null, 'Add an address');
     var in1 = el('input');
     in1.type = 'text';
@@ -1138,7 +1151,7 @@
     in1.id = 'addr-new-' + p.page;
     l1.htmlFor = in1.id;
     f1.appendChild(l1); f1.appendChild(in1);
-    var f2 = el('p', 'records-field records-field--grow');
+    var f2 = el('p', 'field field--grow');
     var l2 = el('label', null, 'Why');
     var in2 = el('input');
     in2.type = 'text';
@@ -1228,22 +1241,8 @@
       });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'admin')) {
-      $('admin-status').textContent = 'This page is for club administrators. ';
-      var mine = el('a', null, 'Go to your own page');
-      mine.href = NCAN.home(who);
-      $('admin-status').appendChild(mine);
-      $('admin-status').appendChild(document.createTextNode('.'));
-      return;
-    }
+  NCAN.staffOnly('admin').then(function (who) {
+    if (!who) { return; }
     loadAll().then(function () {
       $('admin-status').hidden = true;
       ['review', 'upload', 'members', 'merges', 'corrections', 'addresses', 'blocks'].forEach(function (x) {
@@ -1260,5 +1259,5 @@
       if (window.NCANSharedCharts && has('shares-admin')) { NCANSharedCharts.startAdmin(); }
       if (window.NCANRecapsAdmin && has('recaps-admin')) { NCANRecapsAdmin.start(); }
     }, function (err) { $('admin-status').textContent = err.message || 'Sorry, this page could not be loaded.'; });
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

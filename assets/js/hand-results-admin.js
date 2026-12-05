@@ -24,12 +24,7 @@
 
   var $ = function (x) { return document.getElementById(x); };
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(words, onClick, cls) {
     var b = el('button', cls || 'btn btn--ghost btn--sm', words);
     b.type = 'button';
@@ -68,9 +63,8 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
     return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : (d || '');
   }
-  function prettyWhen(at) {
-    var m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(at || '');
-    return m ? prettyDate(m[1]) + ', ' + m[2] : (at || '');
+  function prettyWhen(at) {   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
+    return window.NCANDates.stamp(at);
   }
   function windWords(w) {
     if (w === null || w === undefined || w === '') { return ''; }
@@ -151,7 +145,7 @@
   function askWhy(label, go, opts) {
     opts = opts || {};
     var box = el('div', 'hr-ask');
-    var p = el('p', 'records-field records-field--grow');
+    var p = el('p', 'field field--grow');
     var id = 'hr-why-' + Math.random().toString(36).slice(2);
     var lab = el('label', null, opts.prompt || 'Why (kept in the change log)');
     lab.htmlFor = id;
@@ -386,7 +380,7 @@
       });
     });
     bar.appendChild(el('p', 'hr-bulk__n', rids.length === 1 ? '1 result ticked' : rids.length + ' results ticked'));
-    var p = el('p', 'records-field');
+    var p = el('p', 'field');
     var lab = el('label', null, 'Do');
     var sel = el('select');
     sel.id = 'hr-bulk-do';
@@ -830,7 +824,7 @@
     form.autocomplete = 'off';
     var grid = el('div', 'hr-edit__grid');
     EDITABLE.forEach(function (f) {
-      var p = el('p', 'records-field');
+      var p = el('p', 'field');
       var id = 'hr-f-' + f[0];
       var lab = el('label', null, f[1]);
       lab.htmlFor = id;
@@ -993,7 +987,7 @@
     var box = el('div', 'hr-meeting-edit');
     var grid = el('div', 'hr-edit__grid');
     function field(name, words, input) {
-      var p = el('p', 'records-field');
+      var p = el('p', 'field');
       var id = 'hr-m-' + name;
       var lab = el('label', null, words);
       lab.htmlFor = id;
@@ -1496,22 +1490,8 @@
                                        kindWords: kindWords, countsOf: countsOf, changedFields: changedFields };
     return;
   }
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for coaches, the committee and club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'coach')) {
-      $('admin-status').textContent = 'This page is for coaches, the committee and club administrators. ';
-      var mine = el('a', null, 'Go to your own page');
-      mine.href = NCAN.home(who);
-      $('admin-status').appendChild(mine);
-      $('admin-status').appendChild(document.createTextNode('.'));
-      return;
-    }
+  NCAN.staffOnly('coach').then(function (who) {
+    if (!who) { return; }
     isAdmin = NCAN.atLeast(who, 'admin');
     if (isAdmin) {
       $('hr-help').textContent = 'Double-click a result, or select it and press Enter, to edit it. Every change asks why, ' +

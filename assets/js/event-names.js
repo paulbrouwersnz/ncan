@@ -5,6 +5,12 @@
   events are left as they are.
 
   Used by recap-data.js (meeting recaps) and pb-card.js (an athlete's share card).
+
+  It also decides each event's family (Sprints, Hurdles, Relays, Distance, Walks,
+  Throws, Jumps, Other) and the order events are listed in, for Records
+  (records.js), Records admin (records-admin.js) and the season card
+  (season-card.js), so the pages can't disagree: family(), compareEvents().
+
   Plain functions; tests/js/event-names.test.js checks them.
 */
 (function (root, factory) {
@@ -66,6 +72,55 @@
     return '';
   }
 
+  /* An event's family, and the order Records lists events in: sprints by distance,
+     hurdles, relays, distance (steeplechase too), walks, throws (discus, shot put,
+     javelin, hammer, then others), jumps; implements lightest first. To change the
+     running order, reorder FAMILIES; inside Throws or Jumps, reorder SUB_ORDER. */
+  var FAMILIES = ['Sprints', 'Hurdles', 'Relays', 'Distance', 'Walks', 'Throws', 'Jumps', 'Other'];
+  var SUB_ORDER = {
+    Throws: ['discus', 'shot put', 'javelin', 'hammer'],
+    Jumps: ['long jump', 'high jump', 'triple jump', 'pole vault']
+  };
+  var SPRINT_LIMIT = 400;   // the longest sprint; anything further is a distance event
+
+  function family(event) {
+    var e = String(event || '').toLowerCase(), m;
+    // order matters: "1200m Walk" and "80m Hurdles" both start with a distance,
+    // so they have to be claimed before the numeric test
+    if (e.indexOf('relay') !== -1) { return 'Relays'; }
+    if (e.indexOf('hurdle') !== -1) { return 'Hurdles'; }
+    if (e.indexOf('walk') !== -1) { return 'Walks'; }
+    if (e.indexOf('steeple') !== -1) { return 'Distance'; }
+    if (/jump|vault/.test(e)) { return 'Jumps'; }
+    if (/discus|\bshot\b|javelin|hammer|vortex|weight throw/.test(e)) { return 'Throws'; }
+    m = /^(\d+(?:\.\d+)?)\s*m\b/.exec(e);
+    if (m) { return Number(m[1]) <= SPRINT_LIMIT ? 'Sprints' : 'Distance'; }
+    return 'Other';
+  }
+
+  // "Shot Put 1.5 kg" -> 1500, "Discus 500 g" -> 500 (grams), so implements sort by weight
+  function weightOf(event) {
+    var m = /(\d+(?:\.\d+)?)\s*(kg|g)\b/i.exec(String(event || ''));
+    return m ? Number(m[1]) * (m[2].toLowerCase() === 'kg' ? 1000 : 1) : 0;
+  }
+  function subIndex(fam, event) {
+    var list = SUB_ORDER[fam] || [], e = String(event || '').toLowerCase();
+    for (var i = 0; i < list.length; i += 1) { if (e.indexOf(list[i]) !== -1) { return i; } }
+    return list.length;
+  }
+  function metresIn(event) {
+    var m = /(\d+(?:\.\d+)?)\s*m\b/.exec(String(event || '').toLowerCase());
+    return m ? Number(m[1]) : 0;
+  }
+  // for sorting: numerically, so 800m comes before 1500m and Shot Put 1 kg before 1.5 kg
+  function compareEvents(a, b) {
+    var fa = family(a), fb = family(b);
+    if (fa !== fb) { return FAMILIES.indexOf(fa) - FAMILIES.indexOf(fb); }
+    return (subIndex(fa, a) - subIndex(fb, b)) || (metresIn(a) - metresIn(b)) ||
+      (weightOf(a) - weightOf(b)) || String(a).localeCompare(String(b));
+  }
+
   return { isOut: isOut, distance: distance, km: km, label: label, clock: clock, pace: pace, gained: gained,
-           lastYearWords: lastYearWords };
+           lastYearWords: lastYearWords, FAMILIES: FAMILIES, family: family, weightOf: weightOf,
+           compareEvents: compareEvents };
 }));

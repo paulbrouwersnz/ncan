@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -110,11 +111,11 @@
     <section class="section" id="merges" aria-labelledby="page-heading" hidden>
       <div class="wrap">
         <form class="mem-add" id="link-add" novalidate autocomplete="off">
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="link-a">Join this page</label>
             <input type="text" id="link-a" placeholder="an athlete page's address, or its number">
           </p>
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="link-b">with this one</label>
             <input type="text" id="link-b" placeholder="the other page">
           </p>
@@ -130,11 +131,11 @@
         <div id="merge-list" hidden>
         <div class="records-bar champs-bar">
           <div class="records-filters">
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="merge-find">Find</label>
               <input type="search" id="merge-find" placeholder="athlete name or number" autocomplete="off">
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="merge-why">Joined by</label>
               <select id="merge-why">
                 <option value="">Anything</option>
@@ -293,6 +294,8 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin.js"></script>
 
 </body>

@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -124,11 +125,11 @@
 
         <div class="records-bar" data-reveal>
           <div class="records-filters">
-            <p class="records-field">
+            <p class="field">
               <label for="filter-grade">Grade</label>
               <select id="filter-grade"><option value="">All grades</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="filter-gender">Girls or boys</label>
               <select id="filter-gender">
                 <option value="">Both</option>
@@ -136,7 +137,7 @@
                 <option value="boys">Boys</option>
               </select>
             </p>
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="filter-text">Search</label>
               <input type="search" id="filter-text" placeholder="event, athlete or venue"
                      autocomplete="off">
@@ -379,7 +380,9 @@
   </script>
 
   <script src="/assets/js/filter-address.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/link-qr.js"></script>
+  <script src="/assets/js/event-names.js"></script>
   <script src="/assets/js/records.js"></script>
 
 </body>

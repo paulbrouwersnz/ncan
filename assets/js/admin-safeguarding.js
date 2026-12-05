@@ -19,12 +19,7 @@
   var NAMES = { admin: 'Admin', committee: 'Committee', coach: 'Coach' };
   var state = null;
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words != null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function say(words) { $('sg-status').textContent = words || ''; }
   function why(r) { return (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').'; }
   function busy(li, on) {
@@ -137,18 +132,8 @@
     });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for the club committee. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'committee')) {
-      $('admin-status').textContent = 'This page is for the club committee and administrators.';
-      return;
-    }
+  NCAN.staffOnly('committee').then(function (who) {
+    if (!who) { return; }
     start();
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

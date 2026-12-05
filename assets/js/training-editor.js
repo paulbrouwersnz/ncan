@@ -79,9 +79,8 @@
                    event_notes: plan.event_notes, status: 'draft' }, true);
     }));
     bar.appendChild(button('Delete', 'btn btn--ghost btn--sm plan__delete', function () {
-      if (window.confirm('Delete the training plan for ' + longDate(plan.date) + '? This can’t be undone.')) {
-        act('delete');
-      }
+      NCANUI.ask({ title: 'Delete the training plan for ' + longDate(plan.date) + '?', text: 'This can’t be undone.',
+        ok: 'Delete', danger: true }).then(function (ok) { if (ok) { act('delete'); } });
     }));
     var box = el('div');
     box.appendChild(bar);
@@ -97,7 +96,7 @@
   }
   function scheduleForm(plan, onSchedule, onBack) {
     var form = el('form', 'plan__cancel-form plan__schedule-form');
-    var field = el('p', 'records-field');
+    var field = el('p', 'field');
     var label = el('label', null, 'Release the plan at');
     var input = el('input');
     input.type = 'datetime-local';
@@ -134,7 +133,7 @@
   // "Why is it cancelled?" -> the reason families will see
   function cancelForm(plan, onCancel, onBack) {
     var form = el('form', 'plan__cancel-form');
-    var field = el('p', 'records-field records-field--grow');
+    var field = el('p', 'field field--grow');
     var label = el('label', null, 'Why is the session cancelled? Families will see this.');
     var input = el('input');
     input.id = 'cancel-why-' + plan.date;
@@ -228,8 +227,12 @@
     editorBox.scrollIntoView({ block: 'start' });
   }
 
-  function closeEditor() {
-    if (dirty && !window.confirm('Leave without saving your changes?')) { return; }
+  function closeEditor(sure) {
+    if (dirty && sure !== true) {
+      NCANUI.ask({ title: 'Leave without saving your changes?', ok: 'Leave', cancel: 'Keep editing', danger: true })
+        .then(function (ok) { if (ok) { closeEditor(true); } });
+      return;
+    }
     editing = null;
     dirty = false;
     editorBox.hidden = true;
@@ -314,7 +317,7 @@
     }
 
     // the plan's own notes
-    var notes = el('p', 'records-field records-field--grow plan-editor__notes');
+    var notes = el('p', 'field field--grow plan-editor__notes');
     var nl = el('label', null, 'Notes for the whole session (shown with the plan)');
     var nt = el('textarea');
     nt.id = 'plan-notes';
@@ -327,7 +330,7 @@
     notes.appendChild(nl);
     notes.appendChild(nt);
     editorBox.appendChild(notes);
-    var cnotes = el('p', 'records-field records-field--grow plan-editor__notes plan-editor__coach');
+    var cnotes = el('p', 'field field--grow plan-editor__notes plan-editor__coach');
     var cl = el('label', null, 'Coaches-only notes for the session (not shown to the public)');
     var ct = el('textarea');
     ct.id = 'plan-coach-notes';
@@ -845,7 +848,7 @@
     }
 
     var foot = el('div', 'plan-slot__foot');
-    var np = el('p', 'records-field records-field--grow');
+    var np = el('p', 'field field--grow');
     var nl = el('label', null, 'Note for this time slot');
     var ni = el('input');
     ni.id = 'slot-' + i + '-note';
@@ -856,7 +859,7 @@
     np.appendChild(nl);
     np.appendChild(ni);
     foot.appendChild(np);
-    var cp = el('p', 'records-field records-field--grow plan-editor__coach');
+    var cp = el('p', 'field field--grow plan-editor__coach');
     var cl = el('label', null, 'Coaches-only note');
     var ci = el('input');
     ci.id = 'slot-' + i + '-coach-note';
@@ -878,10 +881,10 @@
       renderEditor();
     }));
     moves.appendChild(button('Remove slot', 'btn btn--ghost btn--sm plan__delete', function () {
-      if (slot.groups.length && !window.confirm('Remove the ' + timeRange(slot.start, slot.end) + ' slot and its groups?')) { return; }
-      plan.slots.splice(i, 1);
-      changed();
-      renderEditor();
+      var go = function () { plan.slots.splice(i, 1); changed(); renderEditor(); };
+      if (!slot.groups.length) { go(); return; }
+      NCANUI.ask({ title: 'Remove the ' + timeRange(slot.start, slot.end) + ' slot and its groups?', ok: 'Remove', danger: true })
+        .then(function (ok) { if (ok) { go(); } });
     }));
     foot.appendChild(moves);
     row.appendChild(foot);
@@ -1027,11 +1030,15 @@
   }
 
   // `anyway`: save over a change someone else made since the editor opened (see below)
-  function save(then, said, anyway) {
+  function save(then, said, anyway, sure) {
     var plan = editing;
     if (!plan.date) { said.textContent = 'Choose the session’s date.'; return; }
     var replace = taken(plan);
-    if (replace && !window.confirm('There is already a plan for ' + longDate(plan.date) + '. Replace it?')) { return; }
+    if (replace && sure !== true) {
+      NCANUI.ask({ title: 'Replace the plan for ' + longDate(plan.date) + '?', text: 'There is already a plan for that day.',
+        ok: 'Replace it', danger: true }).then(function (ok) { if (ok) { save(then, said, anyway, true); } });
+      return;
+    }
     var moving = !!plan.from && plan.date !== plan.from;
     var bad = plan.slots.filter(function (s) { return s.end <= s.start; })[0];
     if (bad) { said.textContent = 'A time slot ends before it starts (' + bad.start + '–' + bad.end + ').'; return; }
@@ -1094,12 +1101,14 @@
       save(then, said, true);
     }));
     row.appendChild(button('Close and see theirs', null, function () {
-      if (!window.confirm('Close the editor? Your changes will be lost.')) { return; }
-      dirty = false;
-      editing = null;
-      editorBox.hidden = true;
-      editorBox.textContent = '';
-      load();
+      NCANUI.ask({ title: 'Close the editor?', text: 'Your changes will be lost.', ok: 'Close', danger: true }).then(function (ok) {
+        if (!ok) { return; }
+        dirty = false;
+        editing = null;
+        editorBox.hidden = true;
+        editorBox.textContent = '';
+        load();
+      });
     }));
     box.appendChild(row);
     said.parentNode.insertBefore(box, said);

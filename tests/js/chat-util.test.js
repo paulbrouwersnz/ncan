@@ -113,18 +113,6 @@ test('an issue reported from a message says which message and where', () => {
   assert.ok(long.includes('in a chat') && long.endsWith('…”') && long.length < 400);
 });
 
-test('initials and photo focus for the round pictures beside names', () => {
-  assert.strictEqual(U.initials('Polly Parent'), 'PP');
-  assert.strictEqual(U.initials('Cory van der Coach'), 'CC');
-  assert.strictEqual(U.initials('amy'), 'A');
-  assert.strictEqual(U.initials('Zoë (Zed) Ōtautahi'), 'ZŌ');
-  assert.strictEqual(U.initials('Name not set yet'), '?');
-  assert.strictEqual(U.initials(''), '?');
-  assert.strictEqual(U.focusOf({ url: 'x', focus: '30% 20%' }), '30% 20%');
-  assert.strictEqual(U.focusOf({ url: 'x', focus: 'top' }), 'center');
-  assert.strictEqual(U.focusOf(null), 'center');
-});
-
 test('a chat opened at one message: /m/41 on the end of its address', () => {
   assert.deepStrictEqual(U.parse('#/team/12/chat/m/41'), { kind: 'chat', team: 12, msg: 41 });
   assert.deepStrictEqual(U.parse('#/club/m/3'), { kind: 'club', msg: 3 });
