@@ -102,3 +102,13 @@ test('unread counts leave out muted chats', () => {
   assert.strictEqual(U.unread(list), 6);
   assert.strictEqual(U.unread(list, ['sub:7']), 3);
 });
+
+test('an issue reported from a message says which message and where', () => {
+  const m = { id: 41, author: 'Cory Coach', text: 'See   you\nat 8', files: [] };
+  assert.strictEqual(U.issueAbout(' The time is wrong ', m, ["Children's Interclub", 'Team chat']),
+    "The time is wrong\n\nAbout a message from Cory Coach in Children's Interclub · Team chat (message 41): “See you at 8”");
+  assert.ok(U.issueAbout('', { id: 2, mine: true, files: [{}] }, ['Club announcements', null])
+    .startsWith('Reported from a message on the website.\n\nAbout a message from me in Club announcements (message 2) (files only)'));
+  const long = U.issueAbout('x', { id: 3, author: 'A', text: 'y'.repeat(400) }, []);
+  assert.ok(long.includes('in a chat') && long.endsWith('…”') && long.length < 400);
+});

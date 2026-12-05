@@ -5497,6 +5497,30 @@ table.schedule.manage-mem { min-width: 640px; }
   text-decoration: underline; text-decoration-color: var(--line-strong);
 }
 .chat-link-btn:hover { color: var(--accent); }
+.chat-report { position: relative; display: inline-flex; }
+.chat-report__btn {
+  display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft);
+  font-family: inherit; font-size: .75rem; font-weight: 700; line-height: 1; cursor: pointer; opacity: .55; transition: opacity .15s, color .15s, border-color .15s;
+}
+.chat-msg__bubble:hover .chat-report__btn, .chat-report__btn:focus-visible, .chat-report__btn[aria-expanded="true"] { opacity: 1; }
+.chat-report__btn:hover, .chat-report__btn[aria-expanded="true"] { color: var(--warn); border-color: var(--warn); }
+@media (hover: none) { .chat-report__btn { opacity: .8; } }
+.chat-report__menu {
+  position: absolute; z-index: 20; top: calc(100% + .4rem); right: 0; min-width: 15rem; margin: 0; padding: .35rem;
+  list-style: none; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .14);
+}
+.chat-msg:not(.chat-msg--mine) .chat-report__menu { right: auto; left: 0; }
+.chat-report__menu--up { top: auto; bottom: calc(100% + .4rem); }
+.chat-report__menu[hidden] { display: none; }
+.chat-report__item {
+  display: grid; gap: .15rem; width: 100%; padding: .6rem .75rem; border: 0; border-radius: 8px; background: none;
+  text-align: left; font: inherit; color: var(--text); cursor: pointer;
+}
+.chat-report__item strong { font-size: .9rem; color: var(--heading); }
+.chat-report__item span { font-size: .78rem; color: var(--text-soft); }
+.chat-report__item:hover, .chat-report__item:focus-visible { background: var(--surface-tint); }
 .chat-files { display: grid; gap: .6rem; margin-top: .6rem; }
 .chat-file--image img { max-width: min(18rem, 100%); max-height: 16rem; border-radius: 8px; object-fit: cover; }
 .chat-file--video { max-width: min(22rem, 100%); border-radius: 8px; }

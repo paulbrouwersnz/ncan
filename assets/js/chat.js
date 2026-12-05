@@ -755,21 +755,97 @@
         });
       }));
     }
-    if (!m.mine && !concern) {
-      wrap.appendChild(btn('Report', 'chat-link-btn', function () {
-        ask({ title: 'Report this message to the club', input: 'Why (optional)', multiline: true, max: 600,
-              text: 'The club’s safeguarding contacts (the committee and administrators) see it, with who wrote it. They’re told by email that there’s a report, never what it says.',
-              ok: 'Report' }).then(function (why) {
-          if (why === null) { return; }
-          NCAN.send('/messages/' + m.id + '/report', { why: why || 'Reported from the website' }).then(function (r) {
-            if (r.status === 409) { return tell('Already reported', errorText(r, 'You’ve reported this message already.')); }
-            if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
-            tell('Reported', 'The club’s safeguarding contacts have it. Thank you.');
-          });
-        });
-      }));
-    }
+    if (!concern) { wrap.appendChild(reportMenu(me, m)); }
     return wrap.childNodes.length ? wrap : null;
+  }
+
+  // the subtle "!" on a message: report it to the safeguarding contacts, or as another issue
+  var openMenu = null;
+  function closeMenu() {
+    if (!openMenu) { return; }
+    openMenu.menu.hidden = true;
+    openMenu.button.setAttribute('aria-expanded', 'false');
+    openMenu = null;
+  }
+  document.addEventListener('click', function (e) {
+    if (openMenu && !openMenu.wrap.contains(e.target)) { closeMenu(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && openMenu) { var b = openMenu.button; closeMenu(); b.focus(); }
+  });
+
+  function reportMenu(me, m) {
+    var wrap = el('span', 'chat-report');
+    var button = btn('!', 'chat-report__btn');
+    button.setAttribute('aria-label', 'Report this message');
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', 'false');
+    button.title = 'Report this message';
+    var menu = el('ul', 'chat-report__menu');
+    menu.setAttribute('role', 'menu');
+    menu.hidden = true;
+    function option(text, sub, onPick) {
+      var li = el('li');
+      li.setAttribute('role', 'none');
+      var b = btn('', 'chat-report__item', function () { closeMenu(); onPick(); });
+      b.setAttribute('role', 'menuitem');
+      b.appendChild(el('strong', null, text));
+      b.appendChild(el('span', null, sub));
+      li.appendChild(b);
+      menu.appendChild(li);
+    }
+    if (!m.mine) {
+      option('Safeguarding concern', 'To the club’s safeguarding contacts', function () { reportSafeguarding(m); });
+    }
+    option('Other issue', 'Something wrong or not working', function () { reportIssue(me, m); });
+    button.addEventListener('click', function () {
+      var open = openMenu && openMenu.menu === menu;
+      closeMenu();
+      if (open) { return; }
+      menu.hidden = false;
+      menu.classList.remove('chat-report__menu--up');
+      var box = wrap.closest('.chat-scroll'), got = menu.getBoundingClientRect();
+      if (box && got.bottom > box.getBoundingClientRect().bottom) { menu.classList.add('chat-report__menu--up'); }
+      button.setAttribute('aria-expanded', 'true');
+      openMenu = { wrap: wrap, menu: menu, button: button };
+      var first = menu.querySelector('button');
+      if (first) { first.focus(); }
+    });
+    menu.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') { return; }
+      e.preventDefault();
+      var items = [].slice.call(menu.querySelectorAll('button'));
+      var i = items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+      items[(i + items.length) % items.length].focus();
+    });
+    wrap.appendChild(button);
+    wrap.appendChild(menu);
+    return wrap;
+  }
+
+  function reportSafeguarding(m) {
+    ask({ title: 'Report a safeguarding concern about this message', input: 'Why (optional)', multiline: true, max: 600,
+          text: 'The club’s safeguarding contacts (the committee and administrators) see it, with who wrote it. They’re told by email that there’s a report, never what it says.',
+          ok: 'Report' }).then(function (why) {
+      if (why === null) { return; }
+      NCAN.send('/messages/' + m.id + '/report', { why: why || 'Reported from the website' }).then(function (r) {
+        if (r.status === 409) { return tell('Already reported', errorText(r, 'You’ve reported this message already.')); }
+        if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
+        tell('Reported', 'The club’s safeguarding contacts have it. Thank you.');
+      });
+    });
+  }
+
+  function reportIssue(me, m) {
+    ask({ title: 'Report an issue with this message', input: 'What’s wrong?', multiline: true, max: 600,
+          text: 'It goes to the club’s administrators, with a copy of the message and where it was. For anything about someone’s safety, choose Safeguarding concern instead.',
+          ok: 'Report' }).then(function (what) {
+      if (what === null) { return; }
+      NCAN.send('/issues', { text: U.issueAbout(what, m, convTitle(me.route)) }).then(function (r) {
+        if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
+        tell('Reported', 'The club’s administrators have it, and you’ll get an email to say so. Thank you.');
+      });
+    });
   }
 
   /* Writing a message ----------------------------------------------------------- */
