@@ -48,6 +48,33 @@
     if (onClick) { b.addEventListener('click', function () { onClick(b); }); }
     return b;
   }
+  // a round picture beside someone's name: the photo they (or, for a child, a parent or
+  // guardian) chose to show on their teams, from the API with this browser's cookie, or
+  // their initials, as in the app
+  function avatar(name, photo, size) {
+    var box = el('span', 'chat-avatar');
+    box.style.setProperty('--size', (size || 32) + 'px');
+    box.setAttribute('aria-hidden', 'true');
+    function letters() {
+      box.textContent = '';
+      box.classList.remove('chat-avatar--photo');
+      box.appendChild(document.createTextNode(U.initials(name)));
+    }
+    if (photo && photo.url) {
+      var img = el('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.style.objectPosition = U.focusOf(photo);
+      img.addEventListener('error', letters);
+      img.src = photo.url;
+      box.classList.add('chat-avatar--photo');
+      box.appendChild(img);
+    } else {
+      letters();
+    }
+    return box;
+  }
   function link(text, href, cls) {
     var a = el('a', cls, text);
     a.href = href;
@@ -736,6 +763,7 @@
     var li = el('li', 'chat-msg' + (m.mine ? ' chat-msg--mine' : '') + (m.removed ? ' chat-msg--removed' : '') +
       (m.urgent ? ' chat-msg--urgent' : '') + (m.mentions_me || m.everyone && !m.mine ? ' chat-msg--mention' : ''));
     li.id = 'm' + m.id;
+    if (!m.mine && m.role !== 'club') { li.appendChild(avatar(m.author, m.photo, 32)); }
     var bubble = el('div', 'chat-msg__bubble');
     var head = el('p', 'chat-msg__who');
     head.appendChild(el('strong', null, m.mine ? 'You' : m.author));
@@ -1085,6 +1113,7 @@
         li.setAttribute('role', 'option');
         li.id = 'chat-offer-' + i;
         li.setAttribute('aria-selected', i === chosen ? 'true' : 'false');
+        if (x.id !== -1) { li.appendChild(avatar(x.name, x.photo, 24)); }
         li.appendChild(el('strong', null, '@' + x.name));
         li.appendChild(el('span', null, x.id === -1 ? ' tells everyone here' : ' ' + (U.ROLE_NAME[x.role] || x.role || '')));
         li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(x); });
@@ -1279,6 +1308,7 @@
         var aul = el('ul', 'chat-rows');
         d.athletes.forEach(function (a) {
           var li = el('li');
+          li.appendChild(avatar(a.name, a.photo, 36));
           li.appendChild(a.slug ? link(a.name, '/athlete/#/' + a.slug) : el('span', null, a.name));
           if (manage && !d.archived) {
             li.appendChild(btn('Message family', 'btn btn--ghost btn--sm', function (b) { messageFamily(t, a, b); }));
@@ -1291,12 +1321,14 @@
       var pul = el('ul', 'chat-rows');
       (d.people || []).forEach(function (x) {
         var li = el('li');
+        li.appendChild(avatar(x.name, x.photo, 32));
         li.appendChild(el('span', null, x.name));
         li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role));
         pul.appendChild(li);
       });
       (d.guardians || []).forEach(function (g) {
         var li = el('li');
+        li.appendChild(avatar(g.name, g.photo, 32));
         li.appendChild(el('span', null, g.name));
         li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME.guardian + (g.of ? ' of ' + [].concat(g.of).join(', ') : '')));
         pul.appendChild(li);
@@ -1411,6 +1443,7 @@
       var ul = el('ul', 'chat-rows');
       (sub.members || []).forEach(function (m) {
         var li = el('li');
+        li.appendChild(avatar(m.name, m.photo, 32));
         li.appendChild(el('span', null, m.name));
         li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[m.role] || m.role));
         ul.appendChild(li);

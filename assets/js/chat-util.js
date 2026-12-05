@@ -250,11 +250,25 @@
     return (what || 'Reported from a message on the website.') + '\n\n' + about;
   }
 
+  // the letters in someone's round picture when they show no photo (as the app's Avatar)
+  function initials(name) {
+    if (!name || name === 'Name not set yet') { return '?'; }
+    var parts = String(name).replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) { return '?'; }
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
+  }
+
+  // a photo's focus ("30% 20%") as a CSS object-position, or 'center'
+  function focusOf(photo) {
+    var m = /^(\d{1,3})% (\d{1,3})%$/.exec((photo && photo.focus) || '');
+    return m ? m[1] + '% ' + m[2] + '%' : 'center';
+  }
+
   var api = {
     parse: parse, address: address, conversation: conversation, routeOf: routeOf, sentLabel: sentLabel,
     sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
-    issueAbout: issueAbout,
+    issueAbout: issueAbout, initials: initials, focusOf: focusOf,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
