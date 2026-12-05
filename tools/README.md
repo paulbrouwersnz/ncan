@@ -1254,7 +1254,7 @@ and left out of the sitemap. The API's plain sign-in form
 (`/v1/auth/sign-in`) redirects here; `?plain=1` keeps the plain form, for
 browsers without JavaScript.
 
-The filter and form dropdowns (`.records-field select`) draw the site's own
+The filter and form dropdowns (`.field select`) draw the site's own
 arrow, so they look the same in every browser.
 
 Collecting results, the members list, merges, corrections and opt-outs all live

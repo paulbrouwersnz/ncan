@@ -106,11 +106,11 @@
     if (!document.body || !body) { return; }
     if (!limitBox) {
       limitBox = document.createElement('dialog');
-      limitBox.className = 'cal-dialog limit-dialog';
+      limitBox.className = 'dialog limit-dialog';
       limitBox.setAttribute('role', 'alertdialog');
       limitBox.setAttribute('aria-labelledby', 'limit-dialog-head');
       limitBox.setAttribute('aria-describedby', 'limit-dialog-text');
-      limitBox.innerHTML = '<div class="cal-form"><div class="cal-form__head">' +
+      limitBox.innerHTML = '<div class="dialog-form"><div class="dialog-form__head">' +
         '<h2 id="limit-dialog-head">Too many changes for now</h2></div>' +
         '<p id="limit-dialog-text"></p><p class="limit-dialog__count" hidden></p>' +
         '<p class="limit-dialog__acts"><button type="button" class="btn btn--sm">OK</button></p></div>';
@@ -548,7 +548,7 @@
     }
     var form = el('form', 'signin__form');
     form.noValidate = false;
-    var field = el('p', 'records-field records-field--grow');
+    var field = el('p', 'field field--grow');
     var label = el('label', null, 'Email address');
     label.htmlFor = 'signin-email';
     var input = el('input');
@@ -567,7 +567,7 @@
     // after a send: the six digits from the email
     var codeForm = el('form', 'signin__form signin__code');
     codeForm.hidden = true;
-    var codeField = el('p', 'records-field');
+    var codeField = el('p', 'field');
     var codeLabel = el('label', null, 'Sign-in code');
     codeLabel.htmlFor = 'signin-code';
     // the last digit in: on to Sign in, and send it

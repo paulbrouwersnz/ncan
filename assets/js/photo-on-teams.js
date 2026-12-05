@@ -30,7 +30,7 @@
     if (!box) {
       box = document.createElement('div');
       box.className = 'photo-teams';
-      box.innerHTML = '<p class="records-field ath-check"><input type="checkbox" id="photo-teams-show"> ' +
+      box.innerHTML = '<p class="field ath-check"><input type="checkbox" id="photo-teams-show"> ' +
         '<label for="photo-teams-show" id="photo-teams-label"></label></p>' +
         '<p class="mem-help" id="photo-teams-help"></p>' +
         '<p class="access-status" id="photo-teams-status" role="status"></p>';

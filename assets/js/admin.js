@@ -90,7 +90,7 @@
   }
   var boxes = 0;
   function nameBox(label, placeholder) {
-    var p = el('p', 'records-field records-field--grow suggest');
+    var p = el('p', 'field field--grow suggest');
     var id = 'nb-' + (++boxes);
     var l = el('label', null, label);
     l.htmlFor = id;
@@ -110,7 +110,7 @@
     return { field: p, input: input };
   }
   function field(label, type, attrs) {
-    var p = el('p', 'records-field' + (type === 'text' ? ' records-field--grow' : ''));
+    var p = el('p', 'field' + (type === 'text' ? ' field--grow' : ''));
     var id = 'f-' + (++boxes);
     var l = el('label', null, label);
     l.htmlFor = id;
@@ -571,7 +571,7 @@
       if (!list.length) { return; }
       any = true;
       out.appendChild(el('h3', 'access-sub', c[1]));
-      var ul = el('ul', 'access-list');
+      var ul = el('ul', 'admin-list');
       list.slice().reverse().forEach(function (e) {
         var li = el('li');
         var what = el('strong');
@@ -598,7 +598,7 @@
       out.appendChild(el('p', 'mem-help', 'No changes yet: the members list is used as it is.'));
       return;
     }
-    var ul = el('ul', 'access-list');
+    var ul = el('ul', 'admin-list');
     list.slice().reverse().forEach(function (o) {
       var li = el('li');
       li.appendChild(el('strong', null, o.name + (o.born ? ' (born ' + o.born + ')' : '')));
@@ -726,7 +726,7 @@
       var wl = el('ul', 'upload-list upload-list--warn');
       rep.warnings.forEach(function (w) { wl.appendChild(el('li', null, w)); });
       out.appendChild(wl);
-      var p = el('p', 'records-field ath-check');
+      var p = el('p', 'field ath-check');
       tick = el('input');
       tick.type = 'checkbox';
       tick.id = 'upload-checked';
@@ -821,7 +821,7 @@
   function renderBlocks(blocked) {
     var out = $('blocks-out');
     out.textContent = '';
-    var ul = el('ul', 'access-list');
+    var ul = el('ul', 'admin-list');
     blocked.forEach(function (b) {
       var li = el('li');
       li.appendChild(el('strong', null, b.email));
@@ -1082,7 +1082,7 @@
     block.appendChild(head);
 
     var body = el('div', 'champs-day__body');
-    var ul = el('ul', 'access-list');
+    var ul = el('ul', 'admin-list');
     var primary = p.addresses.filter(function (a) { return a.primary; })[0];
     p.addresses.forEach(function (a) {
       var li = el('li');
@@ -1143,7 +1143,7 @@
 
     var form = el('form', 'mem-add addr-add');
     form.noValidate = true;
-    var f1 = el('p', 'records-field records-field--grow');
+    var f1 = el('p', 'field field--grow');
     var l1 = el('label', null, 'Add an address');
     var in1 = el('input');
     in1.type = 'text';
@@ -1151,7 +1151,7 @@
     in1.id = 'addr-new-' + p.page;
     l1.htmlFor = in1.id;
     f1.appendChild(l1); f1.appendChild(in1);
-    var f2 = el('p', 'records-field records-field--grow');
+    var f2 = el('p', 'field field--grow');
     var l2 = el('label', null, 'Why');
     var in2 = el('input');
     in2.type = 'text';

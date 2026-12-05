@@ -981,7 +981,7 @@
       }
       var form = el('form', 'access-add');
       form.noValidate = true;
-      var field = el('p', 'records-field records-field--grow');
+      var field = el('p', 'field field--grow');
       var lab = el('label', null, first + '’s parkrun ID');
       lab.htmlFor = 'parkrun-id';
       var input = el('input');
@@ -1023,7 +1023,7 @@
       out.appendChild(p);
       // the person linking it says, in so many words, that it is this athlete's own ID
       out.appendChild(rules(first));
-      var ok = el('p', 'records-field ath-check parkrun-ok');
+      var ok = el('p', 'field ath-check parkrun-ok');
       var box2 = el('input');
       box2.type = 'checkbox'; box2.id = 'parkrun-ok';
       var lab = el('label', null, 'I confirm parkrun ID ' + c.id + ' belongs to ' + first + ', the athlete this page is ' +

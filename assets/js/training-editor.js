@@ -96,7 +96,7 @@
   }
   function scheduleForm(plan, onSchedule, onBack) {
     var form = el('form', 'plan__cancel-form plan__schedule-form');
-    var field = el('p', 'records-field');
+    var field = el('p', 'field');
     var label = el('label', null, 'Release the plan at');
     var input = el('input');
     input.type = 'datetime-local';
@@ -133,7 +133,7 @@
   // "Why is it cancelled?" -> the reason families will see
   function cancelForm(plan, onCancel, onBack) {
     var form = el('form', 'plan__cancel-form');
-    var field = el('p', 'records-field records-field--grow');
+    var field = el('p', 'field field--grow');
     var label = el('label', null, 'Why is the session cancelled? Families will see this.');
     var input = el('input');
     input.id = 'cancel-why-' + plan.date;
@@ -317,7 +317,7 @@
     }
 
     // the plan's own notes
-    var notes = el('p', 'records-field records-field--grow plan-editor__notes');
+    var notes = el('p', 'field field--grow plan-editor__notes');
     var nl = el('label', null, 'Notes for the whole session (shown with the plan)');
     var nt = el('textarea');
     nt.id = 'plan-notes';
@@ -330,7 +330,7 @@
     notes.appendChild(nl);
     notes.appendChild(nt);
     editorBox.appendChild(notes);
-    var cnotes = el('p', 'records-field records-field--grow plan-editor__notes plan-editor__coach');
+    var cnotes = el('p', 'field field--grow plan-editor__notes plan-editor__coach');
     var cl = el('label', null, 'Coaches-only notes for the session (not shown to the public)');
     var ct = el('textarea');
     ct.id = 'plan-coach-notes';
@@ -848,7 +848,7 @@
     }
 
     var foot = el('div', 'plan-slot__foot');
-    var np = el('p', 'records-field records-field--grow');
+    var np = el('p', 'field field--grow');
     var nl = el('label', null, 'Note for this time slot');
     var ni = el('input');
     ni.id = 'slot-' + i + '-note';
@@ -859,7 +859,7 @@
     np.appendChild(nl);
     np.appendChild(ni);
     foot.appendChild(np);
-    var cp = el('p', 'records-field records-field--grow plan-editor__coach');
+    var cp = el('p', 'field field--grow plan-editor__coach');
     var cl = el('label', null, 'Coaches-only note');
     var ci = el('input');
     ci.id = 'slot-' + i + '-coach-note';

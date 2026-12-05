@@ -1382,7 +1382,7 @@
     var form = el('form', 'chat-pane__body chat-form');
     form.noValidate = true;
     form.appendChild(el('p', null, 'A sub chat is for one topic, like a relay squad or carpooling. You’re in it; the team’s other managers look after it, and join only if they choose to.'));
-    var f1 = el('p', 'records-field');
+    var f1 = el('p', 'field');
     var lab = el('label', null, 'Name');
     lab.htmlFor = 'sub-name';
     var name = el('input');
@@ -1511,7 +1511,7 @@
         gBox.noValidate = true;
         gBox.appendChild(el('h3', null, 'Invite a guest'));
         gBox.appendChild(el('p', 'note', 'An adult from outside the team, like a visiting coach. They’re emailed, and see this sub chat only.'));
-        var gp = el('p', 'records-field');
+        var gp = el('p', 'field');
         var gl = el('label', null, 'Their email');
         gl.htmlFor = 'guest-email';
         var gi = el('input');
@@ -1646,7 +1646,7 @@
       });
     });
     allBox.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = allBox.checked; }); });
-    var tp = el('p', 'records-field');
+    var tp = el('p', 'field');
     var tl = el('label', null, 'What happened, who was involved, and when');
     tl.htmlFor = 'concern-text';
     var ta = el('textarea', 'chat-form__text');
@@ -1756,7 +1756,7 @@
     paneHead(p, 'Report an issue', 'Something wrong or not working? Tell the club’s administrators.');
     var form = el('form', 'chat-pane__body chat-form');
     form.noValidate = true;
-    var tp = el('p', 'records-field');
+    var tp = el('p', 'field');
     var tl = el('label', null, 'What’s wrong, and where');
     tl.htmlFor = 'issue-text';
     var ta = el('textarea', 'chat-form__text');

@@ -50,17 +50,17 @@
     opts = opts || {};
     return new Promise(function (resolve) {
       var id = 'ui-dialog-' + (count += 1);
-      var d = el('dialog', 'cal-dialog ui-dialog');
+      var d = el('dialog', 'dialog ui-dialog');
       d.setAttribute('aria-labelledby', id + '-head');
-      var form = el('form', 'cal-form');
+      var form = el('form', 'dialog-form');
       form.method = 'dialog';
-      var head = el('div', 'cal-form__head');
+      var head = el('div', 'dialog-form__head');
       head.appendChild(el('h2', null, opts.title || 'Are you sure?')).id = id + '-head';
       form.appendChild(head);
       if (opts.text) { form.appendChild(el('p', 'ui-dialog__text', opts.text)); }
       var input = null;
       if (opts.input) {
-        var p = el('p', 'records-field');
+        var p = el('p', 'field');
         var lab = el('label', null, opts.input);
         lab.htmlFor = id + '-input';
         input = el(opts.multiline ? 'textarea' : 'input');

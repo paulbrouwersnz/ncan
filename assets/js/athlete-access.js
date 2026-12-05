@@ -68,7 +68,7 @@
     out.textContent = '';
     admin = !!data.admin;
     named();
-    var list = el('ul', 'access-list');
+    var list = el('ul', 'admin-list');
     data.people.forEach(function (p) {
       var li = el('li');
       li.appendChild(el('strong', null, p.email));
@@ -98,7 +98,7 @@
 
     if (data.blocked && data.blocked.length) {
       out.appendChild(el('h3', 'access-sub', 'Blocked'));
-      var bl = el('ul', 'access-list');
+      var bl = el('ul', 'admin-list');
       data.blocked.forEach(function (b) {
         var li = el('li');
         li.appendChild(el('strong', null, b.email));

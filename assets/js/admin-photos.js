@@ -46,7 +46,7 @@
     return i;
   }
   function labelled(words, control, cls, hint) {
-    var p = el('p', 'records-field ' + (cls || ''));
+    var p = el('p', 'field ' + (cls || ''));
     var id = 'pp-' + Math.random().toString(36).slice(2, 9);
     control.id = id;
     var l = el('label', null, words);
@@ -114,10 +114,10 @@
         var fields = el('div', 'pp-photo__fields');
         var src = input(p.src, { placeholder: 'https://photos.ncan.nz/…/photo.jpg', spellcheck: 'false' });
         src.addEventListener('change', function () { p.src = src.value.trim(); img.src = p.webp || p.src; img.classList.remove('pp-thumb--broken'); emit(); });
-        fields.appendChild(labelled('Photo address', src, 'records-field--grow'));
+        fields.appendChild(labelled('Photo address', src, 'field--grow'));
         var webp = input(p.webp, { placeholder: 'optional: the same photo as WebP', spellcheck: 'false' });
         webp.addEventListener('change', function () { p.webp = webp.value.trim(); img.src = p.webp || p.src; emit(); });
-        fields.appendChild(labelled('WebP address', webp, 'records-field--grow'));
+        fields.appendChild(labelled('WebP address', webp, 'field--grow'));
         var tags = input((p.tags || []).join(', '), { placeholder: 'e.g. hurdles, relays' });
         tags.addEventListener('change', function () {
           p.tags = tags.value.split(/[\s,]+/).map(function (t) { return t.trim().toLowerCase(); }).filter(Boolean);
@@ -208,7 +208,7 @@
         if (list.length) { spec.exclude = list; } else { delete spec.exclude; }
         changed();
       });
-      body.appendChild(labelled('Leave out these photos (from the pools it takes)', ex, 'records-field--grow'));
+      body.appendChild(labelled('Leave out these photos (from the pools it takes)', ex, 'field--grow'));
     }
 
     body.appendChild(el('h4', 'pp-sub', 'Its own photos'));
@@ -219,7 +219,7 @@
 
     var note = input(spec.note, { maxlength: '300', placeholder: 'e.g. consent checked by the committee, Nov 2026' });
     note.addEventListener('change', function () { if (note.value.trim()) { spec.note = note.value.trim(); } else { delete spec.note; } changed(); });
-    body.appendChild(labelled('Note', note, 'records-field--grow'));
+    body.appendChild(labelled('Note', note, 'field--grow'));
 
     body.appendChild(button('Delete this pool', function () {
       var users = usedBy(name);
@@ -304,7 +304,7 @@
     body.appendChild(labelled('Only signed-in people see this page (it may use pools not for public pages)', priv));
     var note = input(entry.note, { maxlength: '300' });
     note.addEventListener('change', function () { if (note.value.trim()) { entry.note = note.value.trim(); } else { delete entry.note; } changed(); });
-    body.appendChild(labelled('Note', note, 'records-field--grow'));
+    body.appendChild(labelled('Note', note, 'field--grow'));
     body.appendChild(button('Delete this entry', function () {
       NCANUI.ask({ title: 'Delete the entry for ' + key + '?', ok: 'Delete', danger: true }).then(function (ok) {
         if (!ok) { return; }

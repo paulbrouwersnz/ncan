@@ -578,7 +578,7 @@
       return b;
     }
     function field(labelText, input, cls) {
-      var p = el('p', cls || 'records-field');
+      var p = el('p', cls || 'field');
       var l = el('label', null, labelText);
       l.htmlFor = input.id;
       p.appendChild(l);
@@ -625,7 +625,7 @@
           'records page within five minutes. Any record it replaced stands again, and the proposal it came from is declined. ' +
           'The deletion is kept in the log, and Undo below brings the book back.'));
       var delWhy = input(idPrefix + '-delwhy-' + r.id, 'text', { maxlength: '300' });
-      del.appendChild(field('Why it’s deleted (kept in the log)', delWhy, 'records-field records-field--grow'));
+      del.appendChild(field('Why it’s deleted (kept in the log)', delWhy, 'field field--grow'));
       var sure = input(idPrefix + '-sure-' + r.id, 'checkbox');
       var sureL = el('label', 'rec-check');
       sureL.appendChild(sure);
@@ -669,7 +669,7 @@
       var row = el('div', 'share-row__why rec-note-row');
       row.hidden = true;
       var text = input(idPrefix + '-' + r.id, 'text', { maxlength: '600' });
-      row.appendChild(field('A note on this record (kept in the log)', text, 'records-field records-field--grow'));
+      row.appendChild(field('A note on this record (kept in the log)', text, 'field field--grow'));
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
       var add = button('Add the note', 'btn btn--sm', function () {
@@ -1322,20 +1322,20 @@
     var edDialog = null;
     function editDialog(r, from, saved) {
       if (!edDialog) {
-        edDialog = el('dialog', 'cal-dialog rec-edit-dialog');
+        edDialog = el('dialog', 'dialog rec-edit-dialog');
         edDialog.setAttribute('aria-labelledby', 'rec-edit-head');
-        var inner = el('div', 'cal-form');
-        var head = el('div', 'cal-form__head');
+        var inner = el('div', 'dialog-form');
+        var head = el('div', 'dialog-form__head');
         var h = el('h2');
         h.id = 'rec-edit-head';
         head.appendChild(h);
-        var x = el('button', 'cal-form__close', '×');
+        var x = el('button', 'dialog-form__close', '×');
         x.type = 'button';
         x.setAttribute('aria-label', 'Close');
         x.addEventListener('click', function () { edDialog.close(); });
         head.appendChild(x);
         inner.appendChild(head);
-        inner.appendChild(el('p', 'cal-form__meta'));
+        inner.appendChild(el('p', 'dialog-form__meta'));
         inner.appendChild(el('div', 'rec-edit-body'));
         edDialog.appendChild(inner);
         edDialog.addEventListener('click', function (e) { if (e.target === edDialog) { edDialog.close(); } });
@@ -1353,7 +1353,7 @@
       d.record = r.id;
       d.saved = saved;
       $('rec-edit-head').textContent = 'Edit grade ' + r.grade + ' ' + r.gender + ', ' + r.event;
-      var meta = d.querySelector('.cal-form__meta');
+      var meta = d.querySelector('.dialog-form__meta');
       meta.textContent = '';
       var shown = r.mark || r.performance || '';
       // the result links to its evidence, as it does in the table
@@ -1423,14 +1423,14 @@
     var tlDialog = null;
     function timelineDialog() {
       if (tlDialog) { return tlDialog; }
-      tlDialog = el('dialog', 'cal-dialog rec-tl-dialog');
+      tlDialog = el('dialog', 'dialog rec-tl-dialog');
       tlDialog.setAttribute('aria-labelledby', 'rec-tl-head');
-      var inner = el('div', 'cal-form');
-      var head = el('div', 'cal-form__head');
+      var inner = el('div', 'dialog-form');
+      var head = el('div', 'dialog-form__head');
       var h = el('h2');
       h.id = 'rec-tl-head';
       head.appendChild(h);
-      var x = el('button', 'cal-form__close', '\u00d7');
+      var x = el('button', 'dialog-form__close', '\u00d7');
       x.type = 'button';
       x.setAttribute('aria-label', 'Close');
       x.addEventListener('click', function () { tlDialog.close(); });
@@ -1461,7 +1461,7 @@
       body.appendChild(ol);
       if (!d.open) {
         if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
-        d.querySelector('.cal-form__close').focus();
+        d.querySelector('.dialog-form__close').focus();
       } else { body.scrollTop = keep; }
     }
     function day(at) { return prettyDate(String(at || '').slice(0, 10)); }
@@ -1631,7 +1631,7 @@
       noteIn.required = true;
       var noted = false;
       noteIn.addEventListener('input', function () { noted = true; check(); });
-      box.appendChild(field('Note kept with the change (needed)', noteIn, 'records-field records-field--grow'));
+      box.appendChild(field('Note kept with the change (needed)', noteIn, 'field field--grow'));
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
       var row = el('div', 'share-row__acts');
@@ -2069,13 +2069,13 @@
       box.appendChild(field('Wind', wind));
       box.appendChild(field('Date', date));
       var meet = input('ed-meet-' + r.id, 'text', { value: r.meeting || '', maxlength: '120' });
-      box.appendChild(field('Meeting', meet, 'records-field records-field--grow'));
+      box.appendChild(field('Meeting', meet, 'field field--grow'));
       var loc = input('ed-loc-' + r.id, 'text', { value: r.location || '', maxlength: '80', list: 'claim-places' });
       var city = input('ed-city-' + r.id, 'text', { value: r.city || '', maxlength: '80', list: 'claim-cities' });
       box.appendChild(field('Location', loc));
       box.appendChild(field('City and country', city));
       var url = input('ed-url-' + r.id, 'url', { value: r.url || '', maxlength: '500', placeholder: 'https://' });
-      box.appendChild(field('Evidence link (blank for none)', url, 'records-field records-field--grow'));
+      box.appendChild(field('Evidence link (blank for none)', url, 'field field--grow'));
       // the team and holders' names go with the record's fields, above Why
       var team = null;
       if (r.relay) {
@@ -2124,7 +2124,7 @@
       function moreRow(link) {
         var row = el('div', 'rec-more__row');
         var inp = input('ed-more-' + r.id + '-' + (moreN++), 'url', { value: link.url || '', maxlength: '500', placeholder: 'https://' });
-        row.appendChild(field('Link', inp, 'records-field records-field--grow'));
+        row.appendChild(field('Link', inp, 'field field--grow'));
         row.appendChild(button('Remove', 'btn btn--ghost btn--sm rec-more__remove', function () {
           row.parentNode.removeChild(row);
           moreInputs = moreInputs.filter(function (x) { return x !== inp; });
@@ -2158,7 +2158,7 @@
       box.appendChild(resultLine(r));
       (r.holders || []).forEach(function (h, i) { box.appendChild(holderLink(r, h, i)); });
       var why = input('ed-why-' + r.id, 'text', { maxlength: '300' });
-      acts.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
+      acts.appendChild(field('Why (kept in the log)', why, 'field field--grow'));
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
       acts.appendChild(button('Save the changes', 'btn btn--sm', function () {
@@ -2250,7 +2250,7 @@
       var undo = el('div', 'rec-holder-link__undo');
       undo.hidden = true;
       var why = input('ed-unlink-' + r.id + '-' + i, 'text', { maxlength: '300' });
-      undo.appendChild(field('Why unlink them (kept in the log)', why, 'records-field records-field--grow'));
+      undo.appendChild(field('Why unlink them (kept in the log)', why, 'field field--grow'));
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
       var go = button('Unlink', 'btn btn--sm', function () {
@@ -2355,7 +2355,7 @@
       q.appendChild(line);
       var note = input(group + '-quick', 'text', { maxlength: '300',
         value: 'Their collected result matches exactly: the same name, date, event and time or distance.' });
-      q.appendChild(field('Note (kept in the log)', note, 'records-field records-field--grow'));
+      q.appendChild(field('Note (kept in the log)', note, 'field field--grow'));
       var go = button('Link to this result and athlete', 'btn btn--sm', function () {
         send('/records/' + x.record + '/link', { holder: x.holder, athlete: c.athlete, why: note.value, since: data.version },
           said, function () { load(); loadLinks(); }, q);
@@ -2434,7 +2434,7 @@
       fs.appendChild(other);
       item.appendChild(fs);
       note.addEventListener('input', function () { noted = true; ready(); });
-      item.appendChild(field('Note (kept in the log)', note, 'records-field records-field--grow'));
+      item.appendChild(field('Note (kept in the log)', note, 'field field--grow'));
       item.appendChild(go);
       item.appendChild(said);
       return item;
@@ -2456,7 +2456,7 @@
           var why = input('pl-why-' + n, 'text', { maxlength: '300' });
           box.appendChild(field('Location', loc));
           box.appendChild(field('City and country', city));
-          box.appendChild(field('Why (kept in the log)', why, 'records-field records-field--grow'));
+          box.appendChild(field('Why (kept in the log)', why, 'field field--grow'));
           var said = el('p', 'access-status');
           box.appendChild(button('Move these records', 'btn btn--sm', function () {
             send('/records/places', { from_location: p.location, from_city: p.city, location: loc.value,

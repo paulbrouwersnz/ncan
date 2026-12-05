@@ -298,7 +298,7 @@
     form.noValidate = true;
     form.autocomplete = 'off';
     function field(label, value, grow) {
-      var p = el('p', 'records-field' + (grow ? ' records-field--grow' : ''));
+      var p = el('p', 'field' + (grow ? ' field--grow' : ''));
       var input = el('input');
       input.type = 'text'; input.value = value || ''; input.maxLength = 80;
       input.id = 'tracks-edit-' + label.replace(/\W+/g, '-').toLowerCase();

@@ -178,7 +178,7 @@
     ROLES.forEach(function (r) {
       var people = data.staff.filter(function (p) { return p.role === r[0]; });
       out.appendChild(el('h3', null, r[1] + ' (' + people.length + ')'));
-      var ul = el('ul', 'access-list');
+      var ul = el('ul', 'admin-list');
       if (!people.length) { ul.appendChild(el('li', null, 'Nobody yet.')); }
       people.forEach(function (p) { ul.appendChild(row(p)); });
       out.appendChild(ul);

@@ -134,7 +134,7 @@
           </p>
         </div>
         <form class="src-add" id="src-add" novalidate>
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="add-url">Meeting address</label>
             <input type="url" id="add-url" required placeholder="https://athleticscanterbury.anet.live/meets/80234" autocomplete="off">
           </p>
@@ -142,21 +142,21 @@
           <div class="src-add__found" id="add-found" hidden>
             <p id="add-about"></p>
             <div class="src-add__fields">
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="add-name">Name on the pages</label>
                 <input type="text" id="add-name" maxlength="120" aria-describedby="add-name-help"
                        placeholder="e.g. Canterbury Children&rsquo;s Interclub, Programme 4">
               </p>
-              <p class="records-field">
+              <p class="field">
                 <label for="add-type">Type</label>
                 <select id="add-type"></select>
               </p>
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="add-location">Location <span class="src-optional">(optional)</span></label>
                 <input type="text" id="add-location" maxlength="80" autocomplete="off" list="src-used-location" placeholder="e.g. Ngā Puna Wai"
                        aria-describedby="add-place-help">
               </p>
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="add-city">City and country <span class="src-optional">(optional)</span></label>
                 <input type="text" id="add-city" maxlength="80" autocomplete="off" list="src-used-city" placeholder="e.g. Christchurch, New Zealand"
                        aria-describedby="add-place-help">
@@ -206,15 +206,15 @@
 
         <div class="records-bar champs-bar" data-reveal>
           <div class="records-filters">
-            <p class="records-field">
+            <p class="field">
               <label for="src-season">Season</label>
               <select id="src-season"><option value="">All seasons</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="src-type">Type</label>
               <select id="src-type"><option value="">All types</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="src-from">Source</label>
               <select id="src-from">
                 <option value="">Any</option>
@@ -222,16 +222,16 @@
                 <option value="By hand">Manually entered</option>
               </select>
             </p>
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="src-text">Search</label>
               <input type="search" id="src-text" placeholder="meeting or athlete" autocomplete="off">
             </p>
             <div class="ath-checks">
-              <p class="records-field ath-check">
+              <p class="field ath-check">
                 <input type="checkbox" id="src-ours">
                 <label for="src-ours">Only meetings with our athletes</label>
               </p>
-              <p class="records-field ath-check">
+              <p class="field ath-check">
                 <input type="checkbox" id="src-noplace">
                 <label for="src-noplace">No location yet</label>
               </p>
@@ -887,7 +887,7 @@
             setTimeout(watchCollect, 3000);
           }, function (err) { lockMeeting(form, false); said.textContent = err.message; });
         });
-        var field = text('p', 'records-field');
+        var field = text('p', 'field');
         field.appendChild(label);
         field.appendChild(box);
         [field, go, said].forEach(function (x) { form.appendChild(x); });
@@ -923,7 +923,7 @@
             setTimeout(watchCollect, 3000);
           }, function (err) { lockMeeting(form, false); said.textContent = err.message; });
         });
-        var field = text('p', 'records-field');
+        var field = text('p', 'field');
         field.appendChild(label);
         field.appendChild(pick);
         [field, go, said].forEach(function (x) { form.appendChild(x); });
@@ -998,7 +998,7 @@
         var now = { location: m.location || '', city: m.city || '' };
         var fields = [['location', 'Location', 'e.g. Ngā Puna Wai'],
                       ['city', 'City and country', 'e.g. Christchurch, New Zealand']].map(function (f) {
-          var field = text('p', 'records-field');
+          var field = text('p', 'field');
           var label = text('label', null, f[1]);
           label.htmlFor = 'src-' + f[0] + '-' + key;
           var box = text('input');
@@ -1113,7 +1113,7 @@
           return t;
         }
         function field(cls, words, value, type, max, holder) {
-          var p = text('p', 'records-field ' + cls + '-field');
+          var p = text('p', 'field ' + cls + '-field');
           var id = 'src-xl-' + key + '-' + (count) + cls.slice(-4);
           var lab = text('label', null, words);
           lab.htmlFor = id;
@@ -1395,7 +1395,7 @@
           what.appendChild(text('strong', null, u.meeting));
           what.appendChild(document.createTextNode(': ' + [u.location, u.city].filter(Boolean).join(' · ')));
           form.appendChild(what);
-          var field = text('p', 'records-field');
+          var field = text('p', 'field');
           var label = text('label', null, 'Move to');
           label.htmlFor = 'src-unmatched-' + i;
           var pick = text('select');

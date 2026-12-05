@@ -120,7 +120,7 @@
               <p class="cal-ed__about" id="cal-about"></p>
             </div>
             <div class="cal-ed__bar">
-              <p class="records-field">
+              <p class="field">
                 <label for="cal-which">Show</label>
                 <select id="cal-which">
                   <option value="upcoming">Upcoming</option>
@@ -128,7 +128,7 @@
                   <option value="all">All</option>
                 </select>
               </p>
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="cal-search">Search</label>
                 <input type="search" id="cal-search" placeholder="a title or place" autocomplete="off">
               </p>
@@ -146,17 +146,17 @@
             <form class="cal-cal" id="cal-cal-form" novalidate autocomplete="off">
               <h3 class="cal-sub" id="cal-cal-heading">This calendar</h3>
               <div class="cal-row">
-                <p class="records-field records-field--grow"><label for="cc-name">Name</label>
+                <p class="field field--grow"><label for="cc-name">Name</label>
                   <input type="text" id="cc-name" maxlength="80" required></p>
-                <p class="records-field cal-colour"><label for="cc-colour">Colour</label>
+                <p class="field cal-colour"><label for="cc-colour">Colour</label>
                   <input type="color" id="cc-colour"></p>
-                <p class="records-field"><label for="cc-kind">Kind</label>
+                <p class="field"><label for="cc-kind">Kind</label>
                   <select id="cc-kind"><option value="events">Events</option><option value="training">Training</option></select></p>
-                <p class="records-field cal-order"><label for="cc-order">Order</label>
+                <p class="field cal-order"><label for="cc-order">Order</label>
                   <input type="number" id="cc-order" min="0" max="9999" step="1"></p>
               </div>
               <p class="ath-check"><input type="checkbox" id="cc-public"><label for="cc-public">Public: on the calendar page and open to subscribe (untick for staff only)</label></p>
-              <p class="records-field"><label for="cc-description">Description</label>
+              <p class="field"><label for="cc-description">Description</label>
                 <textarea id="cc-description" rows="3" maxlength="1000"></textarea></p>
               <p class="records-note cal-slug" id="cc-slug"></p>
               <div class="cal-actions">
@@ -168,13 +168,13 @@
             <form class="cal-cal" id="cal-new-form" novalidate autocomplete="off">
               <h3 class="cal-sub">A new calendar</h3>
               <div class="cal-row">
-                <p class="records-field records-field--grow"><label for="cn-name">Name</label>
+                <p class="field field--grow"><label for="cn-name">Name</label>
                   <input type="text" id="cn-name" maxlength="80" placeholder="e.g. Masters events"></p>
-                <p class="records-field records-field--grow"><label for="cn-slug">Subscription name</label>
+                <p class="field field--grow"><label for="cn-slug">Subscription name</label>
                   <input type="text" id="cn-slug" maxlength="61" placeholder="events-masters" spellcheck="false"></p>
-                <p class="records-field cal-colour"><label for="cn-colour">Colour</label>
+                <p class="field cal-colour"><label for="cn-colour">Colour</label>
                   <input type="color" id="cn-colour" value="#12684d"></p>
-                <p class="records-field"><label for="cn-kind">Kind</label>
+                <p class="field"><label for="cn-kind">Kind</label>
                   <select id="cn-kind"><option value="events">Events</option><option value="training">Training</option></select></p>
               </div>
               <p class="ath-check"><input type="checkbox" id="cn-public" checked><label for="cn-public">Public</label></p>
@@ -185,7 +185,7 @@
             <form class="cal-cal" id="cal-set-form" novalidate autocomplete="off">
               <h3 class="cal-sub">Past events</h3>
               <div class="cal-row">
-                <p class="records-field cal-order"><label for="cs-years">Years kept</label>
+                <p class="field cal-order"><label for="cs-years">Years kept</label>
                   <input type="number" id="cs-years" min="1" max="20" step="1"></p>
                 <button type="submit" class="btn btn--ghost" id="cs-save">Save</button>
               </div>
@@ -207,32 +207,32 @@
     </section>
 
     <!-- one event: locked while it is sent (form-lock.js) -->
-    <dialog class="cal-dialog" id="cal-dialog" aria-labelledby="ce-heading">
-      <form class="cal-form lock-quiet" id="cal-form" novalidate autocomplete="off">
-        <div class="cal-form__head">
+    <dialog class="dialog" id="cal-dialog" aria-labelledby="ce-heading">
+      <form class="dialog-form lock-quiet" id="cal-form" novalidate autocomplete="off">
+        <div class="dialog-form__head">
           <h2 id="ce-heading">Event</h2>
-          <button type="button" class="cal-form__close" id="ce-close" aria-label="Close">&times;</button>
+          <button type="button" class="dialog-form__close" id="ce-close" aria-label="Close">&times;</button>
         </div>
-        <p class="cal-form__meta" id="ce-meta"></p>
-        <p class="records-field"><label for="ce-title">Title</label>
+        <p class="dialog-form__meta" id="ce-meta"></p>
+        <p class="field"><label for="ce-title">Title</label>
           <input type="text" id="ce-title" maxlength="120" required></p>
         <p class="ath-check"><input type="checkbox" id="ce-allday"><label for="ce-allday">All day</label></p>
         <div class="cal-row">
-          <p class="records-field"><label for="ce-start-date" id="ce-start-label">Starts</label>
+          <p class="field"><label for="ce-start-date" id="ce-start-label">Starts</label>
             <input type="date" id="ce-start-date" required></p>
-          <p class="records-field cal-time"><label for="ce-start-time">Time</label>
+          <p class="field cal-time"><label for="ce-start-time">Time</label>
             <input type="time" id="ce-start-time" step="300"></p>
-          <p class="records-field"><label for="ce-end-date" id="ce-end-label">Ends</label>
+          <p class="field"><label for="ce-end-date" id="ce-end-label">Ends</label>
             <input type="date" id="ce-end-date"></p>
-          <p class="records-field cal-time"><label for="ce-end-time">Time</label>
+          <p class="field cal-time"><label for="ce-end-time">Time</label>
             <input type="time" id="ce-end-time" step="300"></p>
         </div>
-        <p class="records-field"><label for="ce-location">Where</label>
+        <p class="field"><label for="ce-location">Where</label>
           <input type="text" id="ce-location" maxlength="200" placeholder="e.g. Ng&amacr; Puna Wai Sports Hub, Augustine Drive, Christchurch"></p>
-        <p class="records-field"><label for="ce-description">Description</label>
+        <p class="field"><label for="ce-description">Description</label>
           <textarea id="ce-description" rows="5" maxlength="2000" aria-describedby="ce-description-count"></textarea>
           <span class="cal-count" id="ce-description-count"></span></p>
-        <p class="records-field"><label for="ce-link">Link</label>
+        <p class="field"><label for="ce-link">Link</label>
           <input type="url" id="ce-link" maxlength="400" placeholder="https://" spellcheck="false"></p>
         <fieldset class="cal-fieldset">
           <legend>Show in calendars</legend>
@@ -240,7 +240,7 @@
         </fieldset>
         <fieldset class="cal-fieldset">
           <legend>Repeats</legend>
-          <p class="records-field"><label for="ce-freq" class="visually-hidden">How often</label>
+          <p class="field"><label for="ce-freq" class="visually-hidden">How often</label>
             <select id="ce-freq">
               <option value="">Doesn&rsquo;t repeat</option>
               <option value="weekly">Every week</option>
@@ -250,10 +250,10 @@
           <div class="ath-checks" id="ce-days" aria-label="On these days" role="group"></div>
           <div class="cal-row cal-ends" id="ce-ends">
             <p class="ath-check"><input type="radio" name="ce-ends" id="ce-ends-until" value="until"><label for="ce-ends-until">Until</label></p>
-            <p class="records-field"><label for="ce-until" class="visually-hidden">The last date</label>
+            <p class="field"><label for="ce-until" class="visually-hidden">The last date</label>
               <input type="date" id="ce-until"></p>
             <p class="ath-check"><input type="radio" name="ce-ends" id="ce-ends-count" value="count"><label for="ce-ends-count">This many times</label></p>
-            <p class="records-field cal-order"><label for="ce-count" class="visually-hidden">How many times</label>
+            <p class="field cal-order"><label for="ce-count" class="visually-hidden">How many times</label>
               <input type="number" id="ce-count" min="1" max="500" step="1"></p>
             <p class="ath-check"><input type="radio" name="ce-ends" id="ce-ends-never" value="never"><label for="ce-ends-never">No end date</label></p>
           </div>
@@ -261,13 +261,13 @@
             <p class="cal-skips__head">Cancelled dates</p>
             <ul class="cal-skips__list" id="ce-skip-list"></ul>
             <div class="cal-row">
-              <p class="records-field"><label for="ce-skip-date">Cancel one date</label>
+              <p class="field"><label for="ce-skip-date">Cancel one date</label>
                 <input type="date" id="ce-skip-date"></p>
               <button type="button" class="btn btn--ghost btn--sm" id="ce-skip-add">Cancel that date</button>
             </div>
           </div>
         </fieldset>
-        <p class="records-field"><label for="ce-status">Status</label>
+        <p class="field"><label for="ce-status">Status</label>
           <select id="ce-status">
             <option value="">On (confirmed)</option>
             <option value="TENTATIVE">To be confirmed</option>
@@ -276,7 +276,7 @@
         <p class="cal-preview" id="ce-preview" aria-live="polite"></p>
         <ul class="cal-problems" id="ce-problems"></ul>
         <p class="access-status lock-keep" id="ce-status-line" role="status"></p>
-        <div class="cal-actions cal-form__actions">
+        <div class="cal-actions dialog-form__actions">
           <button type="submit" class="btn btn--accent" id="ce-save">Save</button>
           <button type="button" class="btn btn--ghost" id="ce-cancel">Close</button>
           <button type="button" class="btn btn--ghost" id="ce-duplicate" hidden>Duplicate</button>

@@ -121,32 +121,32 @@
 
         <div id="hr-results" role="tabpanel" aria-labelledby="hr-tab-results">
           <form class="hr-filters" id="hr-filters" novalidate autocomplete="off">
-            <p class="records-field records-field--grow"><label for="hr-q">Find</label>
+            <p class="field field--grow"><label for="hr-q">Find</label>
               <input type="search" id="hr-q" placeholder="Name, meeting, event, result or id"></p>
-            <p class="records-field records-field--grow"><label for="hr-meeting">Meeting</label>
+            <p class="field field--grow"><label for="hr-meeting">Meeting</label>
               <input type="text" id="hr-meeting" list="hr-meeting-list"><datalist id="hr-meeting-list"></datalist></p>
-            <p class="records-field"><label for="hr-season">Season</label>
+            <p class="field"><label for="hr-season">Season</label>
               <select id="hr-season"><option value="">Any</option></select></p>
-            <p class="records-field"><label for="hr-kind">Kind</label>
+            <p class="field"><label for="hr-kind">Kind</label>
               <select id="hr-kind"><option value="">Any</option><option value="track">Track and field</option><option value="oos">Cross country, road and trail</option><option value="Cross country">Cross country</option><option value="Road">Road</option><option value="Trail">Trail</option></select></p>
-            <p class="records-field"><label for="hr-grade">Grade</label>
+            <p class="field"><label for="hr-grade">Grade</label>
               <select id="hr-grade"><option value="">Any</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></p>
-            <p class="records-field"><label for="hr-gender">Girls or boys</label>
+            <p class="field"><label for="hr-gender">Girls or boys</label>
               <select id="hr-gender"><option value="">Any</option><option value="girls">Girls</option><option value="boys">Boys</option></select></p>
-            <p class="records-field"><label for="hr-event">Event</label>
+            <p class="field"><label for="hr-event">Event</label>
               <input type="text" id="hr-event" size="10"></p>
-            <p class="records-field"><label for="hr-from">From</label>
+            <p class="field"><label for="hr-from">From</label>
               <input type="date" id="hr-from"></p>
-            <p class="records-field"><label for="hr-to">To</label>
+            <p class="field"><label for="hr-to">To</label>
               <input type="date" id="hr-to"></p>
-            <p class="records-field"><label for="hr-status">Problems</label>
+            <p class="field"><label for="hr-status">Problems</label>
               <select id="hr-status"><option value="">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></p>
-            <p class="records-field"><label for="hr-notes">Notes</label>
+            <p class="field"><label for="hr-notes">Notes</label>
               <select id="hr-notes"><option value="">Any</option><option value="yes">With notes</option><option value="no">Without notes</option></select></p>
-            <p class="records-field"><label for="hr-per">Results per page</label>
+            <p class="field"><label for="hr-per">Results per page</label>
               <input type="number" id="hr-per" min="1" max="500" step="5" value="50" inputmode="numeric" class="hr-per"></p>
-            <p class="records-field"><button type="button" class="btn btn--ghost btn--sm" id="hr-clear">Clear</button></p>
-            <p class="records-field hr-add"><button type="button" class="btn btn--sm" id="hr-add" hidden>Add a result</button></p>
+            <p class="field"><button type="button" class="btn btn--ghost btn--sm" id="hr-clear">Clear</button></p>
+            <p class="field hr-add"><button type="button" class="btn btn--sm" id="hr-add" hidden>Add a result</button></p>
           </form>
           <div class="hr-problems" id="hr-problems"></div>
           <p class="hr-summary" id="hr-summary" role="status"></p>
@@ -158,11 +158,11 @@
         <div id="hr-meetings" role="tabpanel" aria-labelledby="hr-tab-meetings" hidden>
           <p class="mem-help">Every meeting the results come from, newest first. Choose one to see its results, or a column heading to sort by it.</p>
           <form class="hr-filters" id="hr-m-filters" novalidate autocomplete="off" onsubmit="return false">
-            <p class="records-field records-field--grow"><label for="hr-m-find">Find</label>
+            <p class="field field--grow"><label for="hr-m-find">Find</label>
               <input type="search" id="hr-m-find" placeholder="Meeting name, year or date"></p>
-            <p class="records-field"><label for="hr-m-type">Type</label>
+            <p class="field"><label for="hr-m-type">Type</label>
               <select id="hr-m-type"><option value="">Any</option></select></p>
-            <p class="records-field"><label for="hr-m-per">Meetings per page</label>
+            <p class="field"><label for="hr-m-per">Meetings per page</label>
               <input type="number" id="hr-m-per" min="1" max="500" step="5" value="25" inputmode="numeric" class="hr-per"></p>
           </form>
           <div class="rec-show hr-m-only">
@@ -263,19 +263,19 @@ Jo Example,High Jump,1.70m,women,Senior Women,1,5</pre>
             </div>
           </details>
           <form class="hr-filters hr-up-form" id="hr-up-form" novalidate autocomplete="off">
-            <p class="records-field records-field--grow"><label for="hr-up-meeting">Meeting</label>
+            <p class="field field--grow"><label for="hr-up-meeting">Meeting</label>
               <input type="text" id="hr-up-meeting" list="hr-meeting-list" placeholder="South Island Colgate Games 2023"></p>
-            <p class="records-field"><label for="hr-up-type">Type</label>
+            <p class="field"><label for="hr-up-type">Type</label>
               <select id="hr-up-type"><option value="">Choose</option></select></p>
-            <p class="records-field"><label for="hr-up-date">Date</label>
+            <p class="field"><label for="hr-up-date">Date</label>
               <input type="date" id="hr-up-date"></p>
-            <p class="records-field"><label for="hr-up-oos">Where it was run</label>
+            <p class="field"><label for="hr-up-oos">Where it was run</label>
               <select id="hr-up-oos"><option value="">Track</option><option>Cross country</option><option>Road</option><option>Trail</option></select></p>
-            <p class="records-field records-field--grow"><label for="hr-up-source">Source (web address of the results)</label>
+            <p class="field field--grow"><label for="hr-up-source">Source (web address of the results)</label>
               <input type="url" id="hr-up-source" placeholder="https://"></p>
-            <p class="records-field records-field--grow"><label for="hr-up-file">CSV file</label>
+            <p class="field field--grow"><label for="hr-up-file">CSV file</label>
               <input type="file" id="hr-up-file" accept=".csv,.tsv,.txt,text/csv,text/plain"></p>
-            <p class="records-field records-field--grow hr-up-paste"><label for="hr-up-text">Or paste the rows, header first</label>
+            <p class="field field--grow hr-up-paste"><label for="hr-up-text">Or paste the rows, header first</label>
               <textarea id="hr-up-text" rows="6" spellcheck="false"></textarea></p>
             <p class="hr-acts"><button type="button" class="btn btn--sm" id="hr-up-check">Check</button>
               <button type="button" class="btn btn--ghost btn--sm" id="hr-up-clear">Clear</button></p>
@@ -291,8 +291,8 @@ Jo Example,High Jump,1.70m,women,Senior Women,1,5</pre>
       </div>
     </section>
 
-    <dialog class="cal-dialog hr-dialog" id="hr-one" aria-labelledby="hr-one-head">
-      <div class="cal-form">
+    <dialog class="dialog hr-dialog" id="hr-one" aria-labelledby="hr-one-head">
+      <div class="dialog-form">
         <h2 id="hr-one-head">Result</h2>
         <div id="hr-one-out"></div>
         <p><button type="button" class="btn btn--ghost btn--sm" id="hr-one-close">Close</button></p>

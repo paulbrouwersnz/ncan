@@ -102,7 +102,7 @@
     function renaming(li, p) {
       li.textContent = '';
       var form = el(doc, 'form', 'profile-name passkey__rename');
-      var field = el(doc, 'p', 'records-field');
+      var field = el(doc, 'p', 'field');
       var label = el(doc, 'label', null, 'Name');
       var input = el(doc, 'input');
       input.type = 'text';

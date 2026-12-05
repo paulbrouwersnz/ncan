@@ -145,7 +145,7 @@
   function askWhy(label, go, opts) {
     opts = opts || {};
     var box = el('div', 'hr-ask');
-    var p = el('p', 'records-field records-field--grow');
+    var p = el('p', 'field field--grow');
     var id = 'hr-why-' + Math.random().toString(36).slice(2);
     var lab = el('label', null, opts.prompt || 'Why (kept in the change log)');
     lab.htmlFor = id;
@@ -380,7 +380,7 @@
       });
     });
     bar.appendChild(el('p', 'hr-bulk__n', rids.length === 1 ? '1 result ticked' : rids.length + ' results ticked'));
-    var p = el('p', 'records-field');
+    var p = el('p', 'field');
     var lab = el('label', null, 'Do');
     var sel = el('select');
     sel.id = 'hr-bulk-do';
@@ -824,7 +824,7 @@
     form.autocomplete = 'off';
     var grid = el('div', 'hr-edit__grid');
     EDITABLE.forEach(function (f) {
-      var p = el('p', 'records-field');
+      var p = el('p', 'field');
       var id = 'hr-f-' + f[0];
       var lab = el('label', null, f[1]);
       lab.htmlFor = id;
@@ -987,7 +987,7 @@
     var box = el('div', 'hr-meeting-edit');
     var grid = el('div', 'hr-edit__grid');
     function field(name, words, input) {
-      var p = el('p', 'records-field');
+      var p = el('p', 'field');
       var id = 'hr-m-' + name;
       var lab = el('label', null, words);
       lab.htmlFor = id;

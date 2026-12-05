@@ -827,7 +827,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .profile-part { margin-top: 2rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
 .profile-part[hidden] { display: none; }
 .profile-name { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem 1rem; margin-top: .8rem; }
-.profile-name .records-field { flex: 1 1 16rem; max-width: 24rem; }
+.profile-name .records-field, .profile-name .field { flex: 1 1 16rem; max-width: 24rem; }
 .profile-ask { margin: 1rem 0; padding: 1rem 1.2rem; border: 1px solid var(--line); border-left: 4px solid var(--accent);
   border-radius: var(--radius-sm); background: var(--surface); max-width: 42rem; }
 .profile-ask__q { font-weight: 700; margin: 0 0 .3rem; }
@@ -1165,9 +1165,12 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
   flex: 1 1 22rem;
 }
 .records-actions { flex: 0 0 auto; }
-.records-field { display: grid; gap: .35rem; margin: 0; }
-.records-field--grow { flex: 1 1 14rem; min-width: 0; }
-.records-field label {
+/* Shared names: .field (a label and its input), .admin-list (a staff page's list
+   of people or things), .dialog and .dialog-form (a pop-up and its form). The
+   older .records-field, .access-list, .cal-dialog and .cal-form still work. */
+.records-field, .field { display: grid; gap: .35rem; margin: 0; }
+.records-field--grow, .field--grow { flex: 1 1 14rem; min-width: 0; }
+.records-field label, .field label {
   font-family: var(--font-display);
   font-size: .72rem;
   font-weight: 700;
@@ -1175,9 +1178,9 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
   text-transform: uppercase;
   color: var(--link);
 }
-.records-field select,
-.records-field input,
-.records-field textarea,
+.records-field select, .field select,
+.records-field input, .field input,
+.records-field textarea, .field textarea,
 .sc__select {
   font: inherit;
   font-size: .95rem;
@@ -1189,10 +1192,10 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
   min-width: 10rem;
   width: 100%;
 }
-.records-field input { min-width: 0; }
-.records-field textarea { min-width: 0; display: block; line-height: 1.5; resize: vertical; }
+.records-field input, .field input { min-width: 0; }
+.records-field textarea, .field textarea { min-width: 0; display: block; line-height: 1.5; resize: vertical; }
 /* the site's own arrow, set in from the edge (the browser's sits hard against it) */
-.records-field select,
+.records-field select, .field select,
 .sc__select {
   -webkit-appearance: none;
   appearance: none;
@@ -1203,9 +1206,9 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
   background-size: 12px 8px;
   cursor: pointer;
 }
-.records-field select:focus-visible,
-.records-field input:focus-visible,
-.records-field textarea:focus-visible {
+.records-field select:focus-visible, .field select:focus-visible,
+.records-field input:focus-visible, .field input:focus-visible,
+.records-field textarea:focus-visible, .field textarea:focus-visible {
   outline: 3px solid var(--yellow-500);
   outline-offset: 1px;
   border-color: var(--accent);
@@ -2212,9 +2215,9 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .src-folds .btn { padding: .45rem .9rem; font-size: .85rem; }
 
 /* five filters share the bar here, so the dropdowns run narrower than the records page's */
-.champs-bar .records-field select { min-width: 7.5rem; }
+.champs-bar .records-field select, .champs-bar .field select { min-width: 7.5rem; }
 .champs-bar .champs-combo { width: 11rem; }
-.champs-bar .records-field--grow { flex-basis: 10rem; }
+.champs-bar .records-field--grow, .champs-bar .field--grow { flex-basis: 10rem; }
 
 /* event filter: a text box with its own dropdown list directly beneath it */
 .champs-combo { position: relative; display: block; }
@@ -4642,7 +4645,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .signin__link:disabled { opacity: .6; cursor: default; }
 /* the sign-in code as six boxes, in the code's font from the email (ncan-api: api.py CODE_FONT) */
 .code-cells { display: flex; gap: .5rem; flex-wrap: nowrap; }
-.records-field .code-cells__cell {
+.records-field .code-cells__cell, .field .code-cells__cell {
   width: 2.75rem; min-width: 0; height: 3.4rem; padding: 0;
   text-align: center; caret-color: var(--accent);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
@@ -4650,7 +4653,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 }
 @media (max-width: 22rem) {
   .code-cells { gap: .35rem; }
-  .records-field .code-cells__cell { width: 2.4rem; height: 3rem; font-size: 1.5rem; }
+  .records-field .code-cells__cell, .field .code-cells__cell { width: 2.4rem; height: 3rem; font-size: 1.5rem; }
 }
 .signin__status { margin: .9rem 0 0; font-weight: 600; color: var(--heading); }
 .signin__status:empty { display: none; }
@@ -4673,7 +4676,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 /* Adding a meeting (results-sources.html, for coaches and the committee) */
 #add-meeting[hidden] { display: none; }
 .src-add { display: grid; gap: .9rem; max-width: 52rem; }
-.src-add > .records-field { margin: 0; }
+.src-add > .records-field, .src-add > .field { margin: 0; }
 .src-add > #add-check { justify-self: start; }
 .src-add__found { padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .src-add__found[hidden] { display: none; }
@@ -4740,11 +4743,11 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 /* an administrator's meeting type: the site's field style, button level with the box */
 .src-type-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem .75rem;
   margin: .9rem 0 .75rem; padding-top: .9rem; border-top: 1px solid var(--line); }
-.src-type-form .records-field { flex: 0 1 15rem; }
-.src-name-form .records-field { flex: 1 1 22rem; }
+.src-type-form .records-field, .src-type-form .field { flex: 0 1 15rem; }
+.src-name-form .records-field, .src-name-form .field { flex: 1 1 22rem; }
 .src-name-form input { width: 100%; }
 /* where a meeting was (for share cards): two boxes side by side, full width on a phone */
-.src-place-form .records-field { flex: 1 1 15rem; min-width: 0; }
+.src-place-form .records-field, .src-place-form .field { flex: 1 1 15rem; min-width: 0; }
 .src-place-form input, .src-add__fields input[id^="add-"] { width: 100%; }
 .src-add__fields #add-place-help { flex: 1 1 100%; margin: 0; }
 .src-optional { font-weight: 400; color: var(--text-soft); }
@@ -4788,9 +4791,9 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 
 /* Who can see an athlete's page (athlete.html, assets/js/athlete-access.js) */
 #ath-access[hidden] { display: none; }
-.access-list { list-style: none; margin: 0 0 1.5rem; padding: 0; max-width: 46rem; }
-.access-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
-.access-list strong { font-weight: 600; word-break: break-all; }
+.access-list, .admin-list { list-style: none; margin: 0 0 1.5rem; padding: 0; max-width: 46rem; }
+.access-list li, .admin-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.access-list strong, .admin-list strong { font-weight: 600; word-break: break-all; }
 .access-how { flex: 1 1 14rem; color: var(--text-soft); font-size: .9rem; }
 .access-sub { margin: 1rem 0 .3rem; font-size: 1rem; color: var(--heading); }
 .access-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; max-width: 46rem; }
@@ -4815,7 +4818,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .track-kind__pick { display: flex; gap: .5rem; align-items: center; }
 .track-kind select { flex: 0 1 13rem; }
 /* each location: its name and Edit / Remove on top, then a colour for each kind, left-aligned */
-.access-list li.track-location--place { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .6rem 1rem; }
+.access-list li.track-location--place, .admin-list li.track-location--place { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .6rem 1rem; }
 .track-location__acts { display: flex; gap: .5rem; }
 .track-location--place .track-kinds { grid-column: 1 / -1; justify-content: flex-start; gap: .6rem 1.5rem; }
 .track-location--place .track-kind select { flex: 0 1 15rem; width: 15rem; max-width: 100%; }
@@ -4869,7 +4872,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-why label { display: block; }
 .rec-why input { width: 100%; }
 .rec-show { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: flex-end; margin: .6rem 0 1rem; font-size: .92rem; }
-.rec-show .records-field, .rec-show__all { margin: 0; }
+.rec-show .records-field, .rec-show .field, .rec-show__all { margin: 0; }
 .rec-show__all { padding-bottom: .55rem; }
 .rec-pager { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; margin: 0 0 .4rem;
   padding: .6rem .75rem; border-radius: var(--radius-sm); background: var(--surface-tint); }
@@ -4887,12 +4890,12 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-seasons[hidden] { display: none; }
 .rec-seasons__label { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--heading); }
 .rec-claim, .rec-names { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; max-width: 60rem; }
-.rec-claim .records-field, .rec-names .records-field { margin: 0; }
+.rec-claim .records-field, .rec-claim .field, .rec-names .records-field, .rec-names .field { margin: 0; }
 .rec-claim__person { display: contents; }
 .rec-claim__person[hidden] { display: none; }
 .rec-claim__go { margin: 0; }
 .rec-claim__row { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; }
-.rec-claim__row .records-field { margin: 0; }
+.rec-claim__row .records-field, .rec-claim__row .field { margin: 0; }
 #claim-mark, #claim-wind { width: 8.5rem; }
 .rec-claim__meeting { flex: 1 1 26rem; max-width: 40rem; }
 .rec-claim__meeting input { width: 100%; }
@@ -4901,7 +4904,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-claim__url { flex: 1 1 22rem; }
 .rec-relay { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; }
 .rec-relay[hidden] { display: none; }
-.rec-relay .records-field { margin: 0; }
+.rec-relay .records-field, .rec-relay .field { margin: 0; }
 .rec-relay__help { flex-basis: 100%; margin: 0; }
 /* the claim form: the club's relay teams found on AthleticLIVE, and the note for the committee */
 .rec-found { flex-basis: 100%; }
@@ -4912,7 +4915,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .rec-claim__note { flex-basis: 100%; }
 .rec-claim__note textarea { width: 100%; max-width: 40rem; }
 .rec-leg { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: flex-end; }
-.rec-leg .records-field { margin: 0; }
+.rec-leg .records-field, .rec-leg .field { margin: 0; }
 .rec-leg__n { flex: 0 0 5.5rem; padding-bottom: .55rem; font-weight: 700; color: var(--heading); font-size: .9rem; }
 .rec-rules { max-width: 56rem; margin: 0 0 1.4rem; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); }
@@ -4944,7 +4947,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-edit__acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
 .rec-edit__acts .rec-delete, .rec-edit__acts .access-status { flex-basis: 100%; }
 .rec-edit__acts .access-status:empty { display: none; }
-.rec-edit .rec-link .records-field { margin: 0 0 .9rem; }
+.rec-edit .rec-link .records-field, .rec-edit .rec-link .field { margin: 0 0 .9rem; }
 .rec-ev-saved { margin: 0 0 .6rem; }
 .rec-upload { display: inline-block; margin-left: .4rem; }
 .rec-more { flex-basis: 100%; margin: .2rem 0 .6rem; padding: .4rem .8rem; border-left: 3px solid var(--line); }
@@ -4953,7 +4956,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-holder-link { margin: .4rem 0; width: 100%; }
 .rec-holder-link__line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
 .rec-holder-link__undo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin-top: .4rem; }
-.rec-holder-link__undo .records-field { margin: 0; }
+.rec-holder-link__undo .records-field, .rec-holder-link__undo .field { margin: 0; }
 .rec-holder-link__undo[hidden] { display: none; }
 .rec-link { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 10px; max-width: 60rem; }
 .rec-link__what { margin: 0; font-weight: 700; }
@@ -4961,11 +4964,11 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-link__choices { border: 0; margin: 0 0 .6rem; padding: 0; }
 .rec-link__choice { display: block; margin: .3rem 0; }
 .rec-link__other input[type="text"] { font: inherit; width: 100%; max-width: 22rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; }
-.rec-link .records-field { margin: 0 0 .6rem; }
+.rec-link .records-field, .rec-link .field { margin: 0 0 .6rem; }
 .rec-link--editor { margin: .4rem 0 .8rem; background: var(--bg); }
 .rec-quick { margin: 0 0 .9rem; padding: .7rem .9rem; border: 1px solid var(--green-600); border-left-width: 4px; border-radius: 8px; }
 .rec-quick__what { margin: 0 0 .5rem; }
-.rec-quick .records-field { margin: 0 0 .5rem; }
+.rec-quick .records-field, .rec-quick .field { margin: 0 0 .5rem; }
 .rec-quick__or { margin: .5rem 0 0; }
 .mem-help.rec-result-line { flex-basis: 100%; margin: .2rem 0 .4rem; }
 .rec-more__head { font-weight: 700; margin: 0; cursor: pointer; }
@@ -4984,7 +4987,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-ev-serve { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1.1rem 1rem; margin: 1.2rem 0 2rem; max-width: 46rem; }
 .rec-ev-serve legend { padding: 0 .4rem; font-weight: 700; color: var(--heading); }
 .rec-ev-serve__row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; margin-top: .9rem; }
-.rec-ev-serve__row .records-field { margin: 0; }
+.rec-ev-serve__row .records-field, .rec-ev-serve__row .field { margin: 0; }
 .rec-ev-serve .access-status:empty { display: none; }
 .rec-ev-none__head { margin-top: 0; }
 .rec-ev-table { margin: .6rem 0 0; }
@@ -5157,7 +5160,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__tag--fastest::before { content: '\2606\00a0'; color: var(--yellow-500); }
 .rec-tl__tag--strongest::before { content: '\2605\00a0'; color: var(--yellow-500); }
 .rec-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; padding: .6rem 0 .4rem; }
-.rec-edit .records-field { margin: 0; }
+.rec-edit .records-field, .rec-edit .field { margin: 0; }
 /* a relay's team name and each runner on a row of their own */
 .rec-edit__runner { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
 #rec-book h3 { margin: 2rem 0 .6rem; }
@@ -5285,7 +5288,7 @@ table.schedule.mship-table { min-width: 0; }
 .pp-photos > .btn { justify-self: start; }
 .pp-photo { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: .8rem; align-items: start; padding: .7rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .pp-photo__fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem .8rem; }
-.pp-photo__fields .records-field--grow { flex: 1 1 16rem; }
+.pp-photo__fields .records-field--grow, .pp-photo__fields .field--grow { flex: 1 1 16rem; }
 .pp-thumb { width: 7.5rem; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 6px; background: var(--green-100); }
 .pp-thumb--broken { outline: 2px solid var(--danger); }
 .pp-hint { max-width: 17rem; font-size: .8rem; line-height: 1.35; color: var(--text-soft); }
@@ -5687,7 +5690,7 @@ table.schedule.manage-mem { min-width: 640px; }
   /* not colours */
   @media screen and (prefers-color-scheme: dark) {
     :root .champs-day__head::after, :root .album__head::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D6E4DD' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
-    :root .records-field select, :root .users-row .users-role { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23D6E4DD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    :root .records-field select, :root .field select, :root .users-row .users-role { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23D6E4DD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
     :root .brand__logo { display: none; }
     :root .brand__logo-dark { display: block; }
     /* supporters' logos are drawn for a white page */
@@ -5754,31 +5757,31 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-history .cal-tag { margin-left: 0; }
 
 /* one event, in a dialog over the page */
-.cal-dialog {
+.cal-dialog, .dialog {
   width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0;
   border: 0; border-radius: var(--radius); background: var(--bg); color: var(--text); box-shadow: var(--shadow-lg);
   overflow-x: hidden;
 }
-.cal-dialog::backdrop { background: rgba(6, 28, 22, .55); }
+.cal-dialog::backdrop, .dialog::backdrop { background: rgba(6, 28, 22, .55); }
 /* too many changes (ncan-account.js): in the middle of the page, so it isn’t missed */
 .limit-dialog { max-width: 30rem; } .limit-dialog::backdrop { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-.limit-dialog .cal-form__head h2 { color: var(--danger); }
+.limit-dialog .cal-form__head h2, .limit-dialog .dialog-form__head h2 { color: var(--danger); }
 .limit-dialog p { margin: 0; }
 .limit-dialog__count { font-weight: 700; font-variant-numeric: tabular-nums; }
 .limit-dialog__acts { display: flex; justify-content: flex-end; }
-.cal-form { display: grid; gap: .9rem; padding: clamp(1.1rem, 3vw, 1.8rem); }
-.cal-form__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.cal-form__head h2 { margin: 0; font-size: 1.35rem; color: var(--heading); }
-.cal-form__close {
+.cal-form, .dialog-form { display: grid; gap: .9rem; padding: clamp(1.1rem, 3vw, 1.8rem); }
+.cal-form__head, .dialog-form__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.cal-form__head h2, .dialog-form__head h2 { margin: 0; font-size: 1.35rem; color: var(--heading); }
+.cal-form__close, .dialog-form__close {
   width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: var(--surface-tint);
   color: var(--heading); font-size: 1.6rem; line-height: 1; cursor: pointer;
 }
-.cal-form__close:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-.cal-form__meta { margin: -.4rem 0 0; color: var(--text-soft); font-size: .85rem; }
-.cal-form__meta[hidden] { display: none; }
-.cal-form .records-field input, .cal-form .records-field select, .cal-form textarea { width: 100%; }
-.cal-form .cal-time input, .cal-form .cal-order input { width: auto; }
-.cal-form textarea {
+.cal-form__close:focus-visible, .dialog-form__close:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.cal-form__meta, .dialog-form__meta { margin: -.4rem 0 0; color: var(--text-soft); font-size: .85rem; }
+.cal-form__meta[hidden], .dialog-form__meta[hidden] { display: none; }
+.cal-form .records-field input, .dialog-form .field input, .cal-form .records-field select, .dialog-form .field select, .cal-form textarea, .dialog-form textarea { width: 100%; }
+.cal-form .cal-time input, .dialog-form .cal-time input, .cal-form .cal-order input, .dialog-form .cal-order input { width: auto; }
+.cal-form textarea, .dialog-form textarea {
   font: inherit; padding: .6rem .75rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--text); resize: vertical; min-height: 6rem;
 }
@@ -5792,24 +5795,24 @@ table.schedule.manage-mem { min-width: 640px; }
 #ce-calendars .ath-check { min-height: 2.2rem; align-items: center; }
 #ce-calendars .ath-check label { font-weight: 500; }
 .cal-ends { align-items: center; gap: .3rem 1rem; }
-.cal-ends[hidden], #ce-days[hidden], .cal-skips[hidden], .cal-row > p[hidden], .records-field[hidden] { display: none; }
+.cal-ends[hidden], #ce-days[hidden], .cal-skips[hidden], .cal-row > p[hidden], .records-field[hidden], .field[hidden] { display: none; }
 .cal-skips { display: grid; gap: .5rem; }
 .cal-skips__head { margin: .3rem 0 0; font-weight: 600; font-size: .92rem; }
 .cal-skips__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .cal-skips__list li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
 .cal-skips__none { color: var(--text-soft); font-size: .9rem; }
-.cal-form .btn:disabled, .cal-cal .btn:disabled { opacity: .5; cursor: not-allowed; }
+.cal-form .btn:disabled, .dialog-form .btn:disabled, .cal-cal .btn:disabled { opacity: .5; cursor: not-allowed; }
 .cal-preview { margin: 0; font-weight: 600; color: var(--accent); }
 .cal-preview:empty { display: none; }
 .cal-problems { margin: 0; padding-left: 1.2rem; color: var(--danger); font-weight: 600; }
 .cal-problems:empty { display: none; }
 .cal-problems li + li { margin-top: .3rem; }
-.cal-form__actions { position: sticky; bottom: calc(-1 * clamp(1.1rem, 3vw, 1.8rem)); margin: 0 calc(-1 * clamp(1.1rem, 3vw, 1.8rem)) calc(-1 * clamp(1.1rem, 3vw, 1.8rem));
+.cal-form__actions, .dialog-form__actions { position: sticky; bottom: calc(-1 * clamp(1.1rem, 3vw, 1.8rem)); margin: 0 calc(-1 * clamp(1.1rem, 3vw, 1.8rem)) calc(-1 * clamp(1.1rem, 3vw, 1.8rem));
   padding: .9rem clamp(1.1rem, 3vw, 1.8rem); background: var(--bg); border-top: 1px solid var(--line); }
 /* the event form while it is sent: shaded by form-lock.js; it is taller than the
    dialog, so the spinner is on its status line (lock-quiet, lock-keep) */
 @media (max-width: 560px) {
-  .cal-form__actions .btn { flex: 1 1 auto; }
+  .cal-form__actions .btn, .dialog-form__actions .btn { flex: 1 1 auto; }
   .cal-actions__gap { display: none; }
 }
 
@@ -6122,7 +6125,7 @@ table.schedule.recap-names { min-width: 0; }
   background: none; color: var(--text-soft); cursor: pointer; }
 .hr-tab[aria-selected="true"] { color: var(--heading); border-bottom-color: var(--accent); }
 .hr-filters { display: flex; flex-wrap: wrap; gap: .6rem .8rem; align-items: flex-end; margin: 0 0 .8rem; }
-.hr-filters .records-field { margin: 0; }
+.hr-filters .records-field, .hr-filters .field { margin: 0; }
 .hr-filters input, .hr-filters select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line-strong);
   border-radius: 10px; background: var(--surface); color: inherit; max-width: 100%; }
 .hr-problems { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .6rem; }
@@ -6176,7 +6179,7 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 #hr-change-out > p { margin: 0; padding: .8rem 1rem; }
 /* the result dialog scrolls inside its rounded edge, so the corners stay round */
 .hr-dialog { overflow: hidden; }
-.hr-dialog > .cal-form { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.hr-dialog > .cal-form, .hr-dialog > .dialog-form { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
 .hr-tab__n { margin-left: .45rem; vertical-align: .1em; }
 .hr-tab__n:empty { display: none; }
 .hr-per { width: 6.5rem; }
@@ -6196,7 +6199,7 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
   background: var(--surface-tint); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); }
 .hr-bulk[hidden] { display: none; }
 .hr-bulk .hr-ask { flex: 1 1 22rem; margin: 0; }
-.hr-bulk .records-field { margin: 0; }
+.hr-bulk .records-field, .hr-bulk .field { margin: 0; }
 .hr-bulk select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--text); max-width: 100%; }
 .hr-bulk__n { margin: 0; font-weight: 700; align-self: center; flex-basis: 100%; }
 @media (max-width: 34rem) {
@@ -6207,11 +6210,11 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .hr-results tbody tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .hr-results tbody tr[tabindex] { cursor: default; }
 .hr-edit__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem .8rem; }
-.hr-edit__grid .records-field { margin: 0; }
+.hr-edit__grid .records-field, .hr-edit__grid .field { margin: 0; }
 .hr-edit__grid input, .hr-edit__grid select, .hr-ask input[type="text"] { width: 100%; font: inherit; padding: .45rem .6rem;
   border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: inherit; }
 .hr-ask { margin: .8rem 0 0; }
-.hr-ask .records-field { margin: 0 0 .4rem; }
+.hr-ask .records-field, .hr-ask .field { margin: 0 0 .4rem; }
 .hr-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
 .hr-tick { display: block; margin: .4rem 0; }
 .hr-note-box { padding: .6rem .8rem; background: var(--surface-tint); border-left: 4px solid var(--accent);
@@ -6296,7 +6299,7 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .users-howto { max-width: 46rem; padding-left: 1.2rem; }
 .users-howto li { margin: 0 0 .7rem; }
 #users-out h3 { margin: 1.6rem 0 .2rem; }
-.access-list li.users-row { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem 6.5rem; align-items: center; gap: .5rem 1rem; }
+.access-list li.users-row, .admin-list li.users-row { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem 6.5rem; align-items: center; gap: .5rem 1rem; }
 .users-who { min-width: 0; display: grid; gap: .15rem; }
 .users-who .access-how { word-break: break-word; }
 .users-name { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; }
@@ -6308,7 +6311,7 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .users-name-form input { font: inherit; font-size: .95rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; flex: 1 1 12rem; min-width: 0; }
 .users-name-note { flex-basis: 100%; }
 @media (max-width: 560px) {
-  .access-list li.users-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .access-list li.users-row, .admin-list li.users-row { grid-template-columns: minmax(0, 1fr) auto; }
   .users-who, .users-name-form { grid-column: 1 / -1; }
   .users-you { grid-column: 1 / -1; }
 }
@@ -6334,10 +6337,10 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .settings-number { width: 6rem; font: inherit; padding: .25rem .4rem; }
 
 /* Safeguarding contacts (/admin/safeguarding/, admin-safeguarding.js); rows as User management's */
-.access-list li.sg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) 6.5rem; }
+.access-list li.sg-row, .admin-list li.sg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) 6.5rem; }
 .sg-label { display: flex; gap: .4rem; min-width: 0; }
 .sg-label input { font: inherit; font-size: .95rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; flex: 1 1 auto; min-width: 0; }
 @media (max-width: 560px) {
-  .access-list li.sg-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .access-list li.sg-row, .admin-list li.sg-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
 #sg h3 { margin: 1.8rem 0 .6rem; }
