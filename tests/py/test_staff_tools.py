@@ -107,7 +107,7 @@ class ThePage(unittest.TestCase):
         self.assertNotIn('Needs a look', committee)
         self.assertEqual(seen(ME, 'admin'), [t['title'] for g in DATA['groups']
                                              for t in DATA['tools'] if t['group'] == g['name']])
-        self.assertEqual((len(seen(ME, 'coach')), len(seen(ME, 'committee')), len(seen(ME, 'admin'))), (8, 9, 25))
+        self.assertEqual((len(seen(ME, 'coach')), len(seen(ME, 'committee')), len(seen(ME, 'admin'))), (8, 10, 26))
 
     def test_admin_only_boxes_say_so(self):
         # in a group coaches see, an admin's box is marked and labelled
