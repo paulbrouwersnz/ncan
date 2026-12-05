@@ -279,7 +279,7 @@
     }
     var hl = data.highlights || [];
     if (hl.length) {
-      var hs = block(p + 'recap-hl-head', 'Highlights');
+      var hs = block(p + 'recap-hl-head', D.hlTitle(recap.hl_title));
       var ul = el('ul', 'recap-hls');
       hl.forEach(function (r) { ul.appendChild(highlightCard(r, opts)); });
       hs.appendChild(ul);
@@ -616,25 +616,26 @@
     });
   }
 
-  // copy a link: the clipboard, or select it in its box and copy from there
+  // copy a link: the clipboard, or select it in its box and copy from there.
+  // Resolves true once it's on the clipboard.
   function copy(input, b) {
     var done = function () {
       var was = b.textContent;
       b.textContent = 'Copied';
       setTimeout(function () { b.textContent = was; }, 1600);
+      return true;
     };
     var fallback = function () {
       input.focus();
       input.select();
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      if (ok) { done(); }
+      return ok ? done() : false;
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(input.value).then(done, fallback);
-    } else {
-      fallback();
+      return navigator.clipboard.writeText(input.value).then(done, fallback);
     }
+    return Promise.resolve(fallback());
   }
 
   /* /recaps/#/<id>/edit: the recap maker ------------------------------------------- */
@@ -679,13 +680,15 @@
     var keys = D.recordKeys(recordList, (data.meeting || {}).meet);
     var S = { step: 0, picked: (data.recap.highlights || []).slice(), title: data.recap.title || '', intro: data.recap.intro || '',
               names: data.recap.names || 'first', include: (data.recap.include || []).slice(),
-              chosen: Looks.resolve(data.recap.look, data.meeting, data.counts), faster: data.recap.faster !== false };
+              chosen: Looks.resolve(data.recap.look, data.meeting, data.counts), faster: data.recap.faster !== false,
+              hlTitle: D.hlTitle(data.recap.hl_title) };
     var outside = !!(data.counts && data.counts.out);   // a meeting out of the stadium
     // the look as saved: only what differs from the suggestion, in a set order
     var lookKey = function (look) { return JSON.stringify(Object.keys(look || {}).sort().map(function (k) { return [k, look[k]]; })); };
     var lookToSave = function () { return Looks.toSave(S.chosen, data.meeting, data.counts); };
     var said = status('access-status recap-edit__said');
     var down = null;
+    var hlHead = null;      // the Highlights heading's box (step 2)
     var stateLine = el('p', 'recap-edit__state');
 
     function heading() {
@@ -706,7 +709,7 @@
       return h.title !== (data.recap.title || '') || h.intro !== (data.recap.intro || '') ||
         S.picked.join('\n') !== (data.recap.highlights || []).join('\n') || S.names !== (data.recap.names || 'first') ||
         S.include.join(' ') !== (data.recap.include || []).join(' ') || lookKey(lookToSave()) !== lookKey(data.recap.look) ||
-        S.faster !== (data.recap.faster !== false);
+        S.faster !== (data.recap.faster !== false) || D.hlTitle(S.hlTitle) !== D.hlTitle(data.recap.hl_title);
     }
     // POST /v1/recaps/<id>: resolves true when saved (or nothing to save), false if not
     function save() {
@@ -716,7 +719,7 @@
       FormLock.lock(out, true);
       said.textContent = 'Saving…';
       return NCAN.send('/recaps/' + encodeURIComponent(id), { title: h.title, intro: h.intro, highlights: S.picked, include: S.include, names: S.names,
-                                                              look: lookToSave(), faster: S.faster, since: data.recap.updated }).then(function (r) {
+                                                              look: lookToSave(), faster: S.faster, hl_title: D.hlTitle(S.hlTitle), since: data.recap.updated }).then(function (r) {
         FormLock.lock(out, false);
         if (r.status === 200) {
           data = r.body;
@@ -724,6 +727,8 @@
           S.names = data.recap.names || 'first'; S.include = (data.recap.include || []).slice();
           S.chosen = Looks.resolve(data.recap.look, data.meeting, data.counts);
           S.faster = data.recap.faster !== false;
+          S.hlTitle = D.hlTitle(data.recap.hl_title);
+          if (hlHead) { hlHead.value = S.hlTitle; }
           said.textContent = 'Saved.';
           heading();
           return true;
@@ -857,6 +862,20 @@
     hlPick.appendChild(hlLab);
     hlPick.appendChild(hlSel);
     panes[1].appendChild(hlPick);
+    // the section's heading on the page: "Highlights" unless renamed ("Highlights - Throws")
+    var hlHeadP = el('p', 'records-field recap-field recap-hl-title');
+    var hlHeadLab = el('label', null, 'Heading on the page');
+    hlHeadLab.htmlFor = 'recap-hl-title';
+    hlHead = el('input');
+    hlHead.type = 'text'; hlHead.id = 'recap-hl-title'; hlHead.maxLength = D.HL_TITLE_MAX; hlHead.autocomplete = 'off';
+    hlHead.value = S.hlTitle; hlHead.placeholder = D.HL_TITLE;
+    hlHead.setAttribute('aria-describedby', 'recap-hl-title-help');
+    var hlHeadHelp = el('span', 'recap-help', 'Up to ' + D.HL_TITLE_MAX + ' characters, like “' + D.HL_TITLE +
+      ' - Throws”. Left empty, it’s “' + D.HL_TITLE + '”.');
+    hlHeadHelp.id = 'recap-hl-title-help';
+    hlHead.addEventListener('input', function () { S.hlTitle = hlHead.value; said.textContent = ''; });
+    hlHeadP.appendChild(hlHeadLab); hlHeadP.appendChild(hlHead); hlHeadP.appendChild(hlHeadHelp);
+    panes[1].appendChild(hlHeadP);
     // out of the stadium: "faster than last year" on the results, or not
     if (outside && ((data.counts && data.counts.faster) || !S.faster)) {
       var fp = el('p', 'ath-check recap-faster');
@@ -1427,10 +1446,18 @@
       cp.addEventListener('click', function () { copy(input, cp); });
       row.appendChild(lab); row.appendChild(input); row.appendChild(cp);
       shareBox.appendChild(row);
+      var copied = status('mem-help recap-share__said');
+      shareBox.appendChild(copied);
       var pg = el('p');
       pg.appendChild(link('Open the recap page', D.pageHref(id)));
       shareBox.appendChild(pg);
-      if (fresh) { cp.focus(); }
+      if (fresh) {
+        // just published: put the link on the clipboard straight away, like the other share links
+        cp.focus();
+        copy(input, cp).then(function (ok) {
+          copied.textContent = ok ? 'Link copied, ready to paste.' : 'Copy the link to share it.';
+        });
+      }
     }
 
     /* Take down (or discard a draft) */

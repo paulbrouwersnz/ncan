@@ -20,6 +20,7 @@
   'use strict';
 
   var TITLE_MAX = 100, INTRO_MAX = 600, HIGHLIGHTS_MAX = 12;
+  var HL_TITLE = 'Highlights', HL_TITLE_MAX = 60;      // the Highlights heading, and how long a new one can be
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
                 'August', 'September', 'October', 'November', 'December'];
   var SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -393,6 +394,12 @@
     return { title: t, intro: i, error: error };
   }
 
+  // the Highlights section's heading as it'll be shown and sent: "Highlights" unless renamed
+  function hlTitle(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    return t || HL_TITLE;
+  }
+
   // the kind of event the heading strip draws (course-strip.js): the meeting's track
   // or course, from the API, or from the meeting's type
   function courseKind(meeting) {
@@ -513,7 +520,7 @@
   }
 
   return {
-    TITLE_MAX: TITLE_MAX, INTRO_MAX: INTRO_MAX, HIGHLIGHTS_MAX: HIGHLIGHTS_MAX, CARD: CARD, COLOURS: COLOURS,
+    TITLE_MAX: TITLE_MAX, INTRO_MAX: INTRO_MAX, HIGHLIGHTS_MAX: HIGHLIGHTS_MAX, HL_TITLE: HL_TITLE, HL_TITLE_MAX: HL_TITLE_MAX, hlTitle: hlTitle, CARD: CARD, COLOURS: COLOURS,
     parseHash: parseHash, pageHref: pageHref, nameSlug: nameSlug, plural: plural, ordinal: ordinal, longDate: longDate,
     shortDate: shortDate, dates: dates, where: where, meetingLine: meetingLine, windWords: windWords,
     eventLabel: eventLabel, paceWords: paceWords, lastYearWords: lastYearWords, groupLabel: groupLabel, placeWords: placeWords, stateLabel: stateLabel,
