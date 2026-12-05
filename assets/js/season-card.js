@@ -1533,13 +1533,7 @@
     el('sc-reset').addEventListener('click', function () { resetPos(); drawFront(true); });
     el('sc-save-front').addEventListener('click', function () { save('front'); });
     el('sc-save-back').addEventListener('click', function () { save('back'); });
-    el('sc-copy').addEventListener('click', function () {
-      var b = this, v = el('sc-caption').value;
-      var said = function (w) { b.textContent = w; setTimeout(function () { b.textContent = 'Copy caption'; }, 2500); };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(v).then(function () { said('Copied'); }, function () { said('Press Ctrl+C to copy'); });
-      } else { said('Press Ctrl+C to copy'); }
-    });
+    el('sc-copy').addEventListener('click', function () { window.NCANUI.copy(el('sc-caption').value, this); });   // ui.js
     el('sc-ok').addEventListener('change', linkButton);
     if (el('sc-clipshare')) {
       el('sc-clip-in').addEventListener('change', function () { publicShow(); linkButton(); });
@@ -2418,7 +2412,7 @@
       say(ready + '.' + clipNote);
       var link = el('sc-link');
       link.focus(); link.select();
-      copy2(el('sc-link-copy'), share.url, 'Copy link').then(function (ok) {
+      copy2(el('sc-link-copy'), share.url, 'Copy link', true).then(function (ok) {
         if (ok && el('sc-link').value === share.url) { say(ready + ', and copied.' + clipNote); }
       });
     }).catch(function (e) {
@@ -2430,15 +2424,8 @@
       ui.sharing = false; go.classList.remove('is-busy'); linkButton();
     });
   }
-  function copy2(button, value, words) {
-    var said = function (w) { button.textContent = w; setTimeout(function () { button.textContent = words; }, 2500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(value).then(function () { said('Copied'); return true; },
-                                                       function () { said('Press Ctrl+C to copy'); return false; });
-    }
-    said('Press Ctrl+C to copy');
-    return Promise.resolve(false);
-  }
+  function copy2(button, value, words, quiet) { return window.NCANUI.copy(value, button, quiet); }   // ui.js
+
 
   function drawAll() { drawBack(); drawFront(); }
   function drawBack() {

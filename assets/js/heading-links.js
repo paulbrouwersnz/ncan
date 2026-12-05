@@ -21,11 +21,6 @@
     return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
-  function copy(words) {
-    if (navigator.clipboard && navigator.clipboard.writeText) { return navigator.clipboard.writeText(words); }
-    return Promise.reject(new Error('no clipboard'));
-  }
-
   function setUp() {
     var main = document.getElementById('main');
     if (!main) { return; }
@@ -62,14 +57,7 @@
       b.addEventListener('click', function () {
         var url = location.origin + location.pathname + location.search + '#' + id;
         if (window.history && history.replaceState) { history.replaceState(null, '', '#' + id); }
-        var said = function (t) {
-          b.title = t; b.setAttribute('aria-label', t); b.classList.add('is-done');
-          setTimeout(function () {
-            b.title = 'Copy a link to this section'; b.setAttribute('aria-label', 'Copy a link to ' + words);
-            b.classList.remove('is-done');
-          }, 2000);
-        };
-        copy(url).then(function () { said('Link copied'); }, function () { said('Copy the address bar'); });
+        NCANUI.copy(url, b);   // ui.js
       });
       h.appendChild(document.createTextNode(' '));
       h.appendChild(b);

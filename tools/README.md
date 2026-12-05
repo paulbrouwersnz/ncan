@@ -399,6 +399,7 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `avatar.test.js` | someone's round picture, the same on /me/, Your profile and the team chat (`assets/js/avatar.js`): initials from the first two words ("Aroha Te Whare-Smith" is AT), one letter for an email address, a photo's focus |
 | `dates.test.js` | dates and times written the same way on every page (`assets/js/dates.js`): "22 November 2026", "22 Nov 2026", and when something was saved on an admin page, "22 Nov 2026 at 9:38 am" |
 | `event-names.test.js` | events out of the stadium in kilometres, pace and last year's time; each event's family (Sprints, Hurdles, Relays, Distance, Walks, Throws, Jumps) and the order events are listed in, shared by Records, Records admin and the season card (`assets/js/event-names.js`) |
+| `ui.test.js` | the shared page pieces (`assets/js/ui.js`): plurals and 1st, 2nd, 3rd. Its copy, ask and tell (the site's own Copy link and Are you sure? dialog, in place of the browser's confirm and prompt) need a browser |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
 | `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |

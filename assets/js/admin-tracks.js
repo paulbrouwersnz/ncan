@@ -19,12 +19,7 @@
   var KINDS = [{ id: 'track', name: 'Track' }];
   var state = { colours: [], locations: [], defaults: { track: 'blue' }, kinds: KINDS };
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words != null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function say(id, words) { $(id).textContent = words; }
   function why(r) { return (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').'; }
   function nameOf(id) {
@@ -126,9 +121,12 @@
         rm.addEventListener('click', function () {
           var sure = used ? 'Remove “' + c.name + '”? ' + used + (used === 1 ? ' location goes' : ' locations go') +
             ' back to the default.' : 'Remove “' + c.name + '”?';
-          if (!window.confirm(sure)) { return; }
-          rm.disabled = true;
-          send('/admin/track-colours/colour/remove', { id: c.id }, 'tracks-colour-said', '“' + c.name + '” removed.');
+          NCANUI.ask({ title: 'Remove “' + c.name + '”?', text: sure.replace(/^Remove “.*?”\? ?/, ''), ok: 'Remove', danger: true })
+            .then(function (ok) {
+              if (!ok) { return; }
+              rm.disabled = true;
+              send('/admin/track-colours/colour/remove', { id: c.id }, 'tracks-colour-said', '“' + c.name + '” removed.');
+            });
         });
         li.appendChild(rm);
         if (used) { li.appendChild(el('span', 'access-how', used === 1 ? 'Set for 1 location.' : 'Set for ' + used + ' locations.')); }
@@ -255,10 +253,12 @@
       rm.type = 'button';
       rm.setAttribute('aria-label', 'Remove ' + l.location);
       rm.addEventListener('click', function () {
-        if (!window.confirm(removeWords(l))) { return; }
-        rm.disabled = true;
-        send('/admin/locations/change', { location: l.location, new_location: '' }, 'tracks-location-said',
-             function (b) { return removedWords(l, b); });
+        NCANUI.ask({ title: 'Remove “' + l.location + '”?', text: removeWords(l).replace(/^Remove “.*?”\? ?/, ''), ok: 'Remove', danger: true }).then(function (ok) {
+          if (!ok) { return; }
+          rm.disabled = true;
+          send('/admin/locations/change', { location: l.location, new_location: '' }, 'tracks-location-said',
+               function (b) { return removedWords(l, b); });
+        });
       });
       var acts = el('div', 'track-location__acts');
       acts.appendChild(edit);

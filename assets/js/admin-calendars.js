@@ -45,12 +45,7 @@
   var copiedFrom = null;     // a new event made with Duplicate: the event it was copied from
   var busy = false;
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function say(id, words, working) {
     var p = $(id);
     p.textContent = words || '';
@@ -379,7 +374,11 @@
 
   function closeEvent(force) {
     if (busy) { return false; }
-    if (!force && form && !C.same(form, orig) && !window.confirm('Close without saving your changes?')) { return false; }
+    if (!force && form && !C.same(form, orig)) {
+      NCANUI.ask({ title: 'Close without saving your changes?', ok: 'Close', cancel: 'Keep editing', danger: true })
+        .then(function (ok) { if (ok) { closeEvent(true); } });
+      return false;
+    }
     form = null;
     if (dialog.open) { if (dialog.close) { dialog.close(); } else { dialog.removeAttribute('open'); } }
     setHash();
@@ -408,13 +407,16 @@
   }
 
   // Duplicate: the same form, as a new event. The original is left as it was saved.
-  function duplicate() {
+  function duplicate(sure) {
     if (busy || !form || !form.id) { return; }
     read();
     var title = orig.title;
-    if (!C.same(form, orig) &&
-        !window.confirm('Your changes to “' + title + '” haven’t been saved. Copy them into a new event, ' +
-                        'and leave “' + title + '” as it was?')) { return; }
+    if (sure !== true && !C.same(form, orig)) {
+      NCANUI.ask({ title: 'Copy your changes into a new event?', text: 'Your changes to “' + title + '” haven’t been saved. ' +
+        'They go into a new event, and “' + title + '” stays as it was.', ok: 'Copy into a new event' })
+        .then(function (ok) { if (ok) { duplicate(true); } });
+      return;
+    }
     var source = JSON.parse(JSON.stringify(form));
     form = C.duplicate(form, today());
     orig = C.blank(slug, today());     // nothing saved yet, so Save is on
@@ -464,13 +466,18 @@
     });
   }
 
-  function remove(everywhere) {
+  function remove(everywhere, sure) {
     var e = orig, title = e.title;
     var words = everywhere || e.calendars.length < 2
       ? 'Delete “' + title + '”' + (e.calendars.length > 1 ? ' from every calendar it’s in' : '') +
         '? It can be brought back from Versions.'
       : 'Take “' + title + '” out of ' + cal.name + '? It stays in its other calendars.';
-    if (!window.confirm(words)) { return; }
+    if (sure !== true) {
+      NCANUI.ask({ title: words.replace(/\?.*$/, '?'), text: words.replace(/^[^?]*\? ?/, ''),
+        ok: everywhere || e.calendars.length < 2 ? 'Delete' : 'Take it out', danger: true })
+        .then(function (ok) { if (ok) { remove(everywhere, true); } });
+      return;
+    }
     if (!/^[A-Za-z0-9@._-]{1,200}$/.test(e.id)) { say('ce-status-line', 'This event can’t be removed here.'); return; }
     lock(true);
     say('ce-status-line', everywhere ? 'Deleting…' : 'Taking it out…', true);
@@ -524,7 +531,7 @@
     $('ce-cancel').addEventListener('click', function () { closeEvent(); });
     $('ce-remove').addEventListener('click', function () { remove(false); });
     $('ce-delete').addEventListener('click', function () { remove(true); });
-    $('ce-duplicate').addEventListener('click', duplicate);
+    $('ce-duplicate').addEventListener('click', function () { duplicate(); });
     $('ce-skip-add').addEventListener('click', addSkip);
     dialog.addEventListener('cancel', function (ev) {      // Escape
       ev.preventDefault();
@@ -565,23 +572,31 @@
                   description: $('cc-description').value.trim() };
       Object.keys(now).forEach(function (k) { if (now[k] !== (cal[k] === undefined ? '' : cal[k])) { change[k] = now[k]; } });
       if (!Object.keys(change).length) { say('cc-status', 'Nothing has changed.'); return; }
-      if (change.public === false && !window.confirm('Make ' + cal.name + ' staff only? It leaves the calendar page, and phones that subscribe stop getting it.')) { return; }
-      FormLock.lock($('cal-cal-form'), true);
-      adminSend('/admin/calendars/' + slug, change, 'cc-status', function () {
-        return reload().then(function () { say('cc-status', 'Saved.'); });
-      }).then(function () { FormLock.lock($('cal-cal-form'), false); });
+      (change.public === false
+        ? NCANUI.ask({ title: 'Make ' + cal.name + ' staff only?', text: 'It leaves the calendar page, and phones that subscribe stop getting it.',
+            ok: 'Make it staff only' })
+        : Promise.resolve(true)).then(function (ok) {
+        if (!ok) { return; }
+        FormLock.lock($('cal-cal-form'), true);
+        adminSend('/admin/calendars/' + slug, change, 'cc-status', function () {
+          return reload().then(function () { say('cc-status', 'Saved.'); });
+        }).then(function () { FormLock.lock($('cal-cal-form'), false); });
+      });
     });
     $('cc-delete').addEventListener('click', function () {
-      var typed = window.prompt('This deletes ' + cal.name + ' and the events that are only in it (shared events stay in their other calendars). ' +
-        'Phones that subscribe to it stop getting it. It can be brought back from Versions for a while.\n\nType the calendar’s name to delete it:');
-      if (typed === null) { return; }
-      if (typed.trim() !== cal.name) { say('cc-status', 'The name didn’t match, so nothing was deleted.'); return; }
-      var gone = cal.name;
-      FormLock.lock($('cal-cal-form'), true);
-      adminSend('/admin/calendars/' + slug + '/delete', {}, 'cc-status', function () {
-        slug = null;
-        return reload().then(function () { say('cal-list-status', 'Deleted ' + gone + '.'); setHash(); });
-      }).then(function () { FormLock.lock($('cal-cal-form'), false); });
+      NCANUI.ask({ title: 'Delete ' + cal.name + '?', text: 'This deletes ' + cal.name + ' and the events that are only in it ' +
+        '(shared events stay in their other calendars). Phones that subscribe to it stop getting it. It can be brought back ' +
+        'from Versions for a while.', input: 'Type the calendar’s name to delete it', required: true, ok: 'Delete', danger: true })
+        .then(function (typed) {
+          if (typed === null) { return; }
+          if (typed.trim() !== cal.name) { say('cc-status', 'The name didn’t match, so nothing was deleted.'); return; }
+          var gone = cal.name;
+          FormLock.lock($('cal-cal-form'), true);
+          adminSend('/admin/calendars/' + slug + '/delete', {}, 'cc-status', function () {
+            slug = null;
+            return reload().then(function () { say('cal-list-status', 'Deleted ' + gone + '.'); setHash(); });
+          }).then(function () { FormLock.lock($('cal-cal-form'), false); });
+        });
     });
 
     var typedSlug = false;
@@ -645,9 +660,13 @@
     });
     if (!versions.length) { ul.appendChild(el('li', 'cal-events__none', 'No versions yet.')); }
   }
-  function goBack(h, b) {
-    if (!window.confirm('Go back to version ' + h.version + ' (' + stamp(h.saved_at) + ')? Every calendar goes back, ' +
-      'and this is saved as a new version, so it can be undone too.')) { return; }
+  function goBack(h, b, sure) {
+    if (sure !== true) {
+      NCANUI.ask({ title: 'Go back to version ' + h.version + ' (' + stamp(h.saved_at) + ')?', text: 'Every calendar goes back, ' +
+        'and this is saved as a new version, so it can be undone too.', ok: 'Go back' })
+        .then(function (ok) { if (ok) { goBack(h, b, true); } });
+      return;
+    }
     b.disabled = true;
     say('cal-history-status', 'Going back…', true);
     NCAN.send('/admin/calendars/undo', { version: h.version, since: version }).then(function (r) {

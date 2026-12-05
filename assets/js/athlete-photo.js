@@ -425,8 +425,12 @@
     });
   }
 
-  function remove() {
-    if (!window.confirm(own ? 'Remove your photo?' : 'Take the photo off ' + first() + '’s page?')) { return; }
+  function remove(sure) {
+    if (sure !== true) {
+      NCANUI.ask({ title: own ? 'Remove your photo?' : 'Take the photo off ' + first() + '’s page?', ok: 'Remove', danger: true })
+        .then(function (ok) { if (ok) { remove(true); } });
+      return;
+    }
     var why = $('photo-why') ? $('photo-why').value.trim() : '';
     say('Removing…');
     NCAN.send(base() + '/remove', why ? { why: why } : {}).then(function (r) {

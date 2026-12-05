@@ -66,12 +66,7 @@
     }, function (e) { $('parkrun-problems-said').textContent = e.message; })
       .then(function () { if (b) { b.disabled = false; } });
   }
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words != null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
 
   function show(s) {
     if (s.problems) { problems(s.problems, s.waiting); }

@@ -140,8 +140,10 @@
         if (a.me !== true && a.can_be_me !== false) { button('This is me', function () { answer(a, true); }); }
         if (a.me !== false) { button(a.me === true ? 'This isn’t me' : 'I’m family', function () { answer(a, false); }); }
         button('Leave this family', function () {
-          if (win.confirm(leaveText(a, staff))) { change('/me/profile/leave', { athlete: a.id }, 'profile-athletes-status',
-            'You’ve left ' + possessive(a.name) + ' family.'); }
+          win.NCANUI.ask({ title: 'Leave ' + possessive(a.name) + ' family?', text: leaveText(a, staff).replace(/^[^\n]*\n\n/, ''),
+            ok: 'Leave', danger: true }).then(function (ok) {
+            if (ok) { change('/me/profile/leave', { athlete: a.id }, 'profile-athletes-status', 'You’ve left ' + possessive(a.name) + ' family.'); }
+          });
         });
         li.appendChild(row);
         list.appendChild(li);

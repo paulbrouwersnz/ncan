@@ -197,18 +197,8 @@
     return e;
   }
 
-  function copyLink(url, button) {
-    var done = function () {
-      var was = button.textContent;
-      button.textContent = 'Copied';
-      setTimeout(function () { button.textContent = was; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
-    } else {
-      window.prompt('Copy this link:', url);
-    }
-  }
+  function copyLink(url, button) { return window.NCANUI.copy(url, button); }   // ui.js
+
 
   // the share's image saved as a file; where the browser can't fetch it, opened instead
   function download(s, button) {
@@ -325,11 +315,13 @@
         });
       } else {
         rm.addEventListener('click', function () {
-          if (!window.confirm('Remove this public link to ' + (s.athlete ? s.athlete + '’s ' : 'this ') +
-                              (/-card$/.test(s.view) ? 'card' : 'chart') + '? The link stops working straight away, for everyone ' +
-                              'it was sent to. This can’t be undone: sharing again makes a new link.')) { return; }
-          rm.disabled = true;
-          opts.remove(s, said, '').then(null, function () { rm.disabled = false; });
+          window.NCANUI.ask({ title: 'Remove this public link to ' + (s.athlete ? s.athlete + '’s ' : 'this ') +
+            (/-card$/.test(s.view) ? 'card' : 'chart') + '?', text: 'The link stops working straight away, for everyone ' +
+            'it was sent to. This can’t be undone: sharing again makes a new link.', ok: 'Remove', danger: true }).then(function (ok) {
+            if (!ok) { return; }
+            rm.disabled = true;
+            opts.remove(s, said, '').then(null, function () { rm.disabled = false; });
+          });
         });
       }
       body.appendChild(said);

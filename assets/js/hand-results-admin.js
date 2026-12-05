@@ -24,12 +24,7 @@
 
   var $ = function (x) { return document.getElementById(x); };
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(words, onClick, cls) {
     var b = el('button', cls || 'btn btn--ghost btn--sm', words);
     b.type = 'button';

@@ -122,21 +122,8 @@
     }
     return location.origin + location.pathname + address;
   }
-  function copyText(words) {
-    if (navigator.clipboard && navigator.clipboard.writeText) { return navigator.clipboard.writeText(words); }
-    return new Promise(function (resolve, reject) {
-      var box = document.createElement('textarea');
-      box.value = words;
-      box.setAttribute('readonly', '');
-      box.style.position = 'fixed'; box.style.opacity = '0';
-      document.body.appendChild(box);
-      box.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(box);
-      if (ok) { resolve(); } else { reject(new Error('not copied')); }
-    });
-  }
+  function copyText(words, button) { return NCANUI.copy(words, button, !button); }   // ui.js
+
 
   /* The calendars shown and the search, in the address: /calendar/#/search/relays,
      /calendar/#/other-meetings/search/relays (only that calendar), or, when most are
@@ -249,12 +236,7 @@
     return fragment;
   }
 
-  function el(tag, className, text) {
-    var node = document.createElement(tag);
-    if (className) { node.className = className; }
-    if (text !== undefined && text !== null && text !== '') { node.textContent = text; }
-    return node;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
 
   function disclosure(labelText, metaText) {
     var box = el('details', 'agenda-past');
@@ -498,16 +480,7 @@
           var url = shareLink(address);
           ADDR.write(address);
           markTarget(false);
-          copyText(url).then(function () {
-            copy.classList.add('is-done');
-            copy.title = 'Link copied';
-            copy.setAttribute('aria-label', 'Link copied');
-            setTimeout(function () {
-              copy.classList.remove('is-done');
-              copy.title = 'Copy a link to this event';
-              copy.setAttribute('aria-label', said);
-            }, 2500);
-          }, function () { copy.title = 'The link is in the address bar'; });
+          copyText(url, copy);
         });
         // and a QR code of it, for a poster or a newsletter (link-qr.js)
         var qrBtn = window.NCANLinkQR && NCANLinkQR.button(function () {

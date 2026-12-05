@@ -34,12 +34,7 @@
     '<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>';
   var UNREACHABLE = 'The club’s results service could not be reached. Please try again later.';
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null && words !== '') { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function link(words, href, outside, cls) {
     var a = el('a', cls || null, words);
     a.href = href;
@@ -397,13 +392,7 @@
     var box = btn.closest('.recap-event');
     if (box) { box.classList.add('is-target'); }
     var url = location.origin + location.pathname + location.hash;
-    var said = function (words) {
-      btn.title = words; btn.classList.add('is-done');
-      setTimeout(function () { btn.title = 'Copy a link to these results'; btn.classList.remove('is-done'); }, 2000);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { said('Link copied'); }, function () { said('Copy the address bar'); });
-    } else { said('Copy the address bar'); }
+    NCANUI.copy(url, btn);   // ui.js
   }
 
   // the page's canonical link: a recap's share link, or the recaps page's own address
@@ -616,27 +605,9 @@
     });
   }
 
-  // copy a link: the clipboard, or select it in its box and copy from there.
+  // copy a link (ui.js); quiet: copied by the page itself, so no dialog where it can't be.
   // Resolves true once it's on the clipboard.
-  function copy(input, b) {
-    var done = function () {
-      var was = b.textContent;
-      b.textContent = 'Copied';
-      setTimeout(function () { b.textContent = was; }, 1600);
-      return true;
-    };
-    var fallback = function () {
-      input.focus();
-      input.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      return ok ? done() : false;
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(input.value).then(done, fallback);
-    }
-    return Promise.resolve(fallback());
-  }
+  function copy(input, b, quiet) { return NCANUI.copy(input.value, b, quiet); }
 
   /* /recaps/#/<id>/edit: the recap maker ------------------------------------------- */
   var STEPS = ['Headline', 'Highlights', 'Links', 'Names check', 'Preview and publish'];
@@ -1454,7 +1425,7 @@
       if (fresh) {
         // just published: put the link on the clipboard straight away, like the other share links
         cp.focus();
-        copy(input, cp).then(function (ok) {
+        copy(input, cp, true).then(function (ok) {
           copied.textContent = ok ? 'Link copied, ready to paste.' : 'Copy the link to share it.';
         });
       }

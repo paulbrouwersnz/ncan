@@ -5603,6 +5603,11 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-contacts legend { font-weight: 700; color: var(--heading); margin-bottom: .3rem; }
 .chat-dialog__acts { display: flex; justify-content: flex-end; gap: .75rem; margin: 0; }
 .chat-dialog textarea { min-height: 5rem; }
+/* the site's own confirm and prompt (ui.js ask and tell) */
+.ui-dialog { max-width: 32rem; }
+.ui-dialog__text { margin: 0; white-space: pre-line; }
+.ui-dialog__acts { display: flex; justify-content: flex-end; gap: .75rem; margin: 0; }
+.ui-dialog textarea { min-height: 5rem; }
 
 /* the admin switch */
 .web-chat-roles fieldset { border: 0; margin: 0; padding: 0; }

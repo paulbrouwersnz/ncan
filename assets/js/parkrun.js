@@ -964,12 +964,15 @@
         var rm = el('button', 'btn btn--ghost', 'Remove the parkrun ID');
         rm.type = 'button';
         rm.addEventListener('click', function () {
-          if (!confirm('Remove ' + first + '’s parkrun ID and every parkrun result the club has kept?')) { return; }
-          busy(true);
-          NCAN.send(base + '/remove', {}).then(function (r) {
-            if (r.status === 200) { draw(r.body); said('Removed: the club no longer keeps any parkrun results for ' + first + '.'); }
-            else { said(why(r)); }
-          }, function (e) { said(e.message); }).then(function () { busy(false); });
+          window.NCANUI.ask({ title: 'Remove ' + first + '’s parkrun ID?', text: 'Every parkrun result the club has kept for ' + first +
+            ' goes too.', ok: 'Remove', danger: true }).then(function (ok) {
+            if (!ok) { return; }
+            busy(true);
+            NCAN.send(base + '/remove', {}).then(function (r) {
+              if (r.status === 200) { draw(r.body); said('Removed: the club no longer keeps any parkrun results for ' + first + '.'); }
+              else { said(why(r)); }
+            }, function (e) { said(e.message); }).then(function () { busy(false); });
+          });
         });
         row.appendChild(rm);
         out.appendChild(row);

@@ -26,12 +26,7 @@
   var NAMES = { admin: 'Admin', committee: 'Committee', coach: 'Coach' };
   var me = '';
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words != null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function say(words) { $('user-status').textContent = words || ''; }
   function why(r) { return (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').'; }
   function an(role) { return role === 'admin' ? 'an admin' : role === 'committee' ? 'on the committee' : 'a coach'; }

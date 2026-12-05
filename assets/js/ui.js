@@ -1,0 +1,154 @@
+/*
+  ui.js - small pieces every page script was making for itself (NCANUI), so they
+  look and behave the same everywhere. Load it before the page's own script.
+
+    el(tag, cls, text)        -> a new element with a class and its words
+    plural(n, one, many)      -> "1 result", "3 results" (many defaults to one + "s")
+    ordinal(n)                -> "1st", "2nd", "11th", "23rd"
+    copy(text, button, quiet) -> copies the words. The button says "Copied" for a
+                                 moment (an icon button: its tooltip says "Link
+                                 copied"). Where the browser won't copy, a small
+                                 dialog shows the words selected, to copy by hand
+                                 (quiet: no dialog, for a copy the page makes by
+                                 itself). Resolves true when copied.
+    ask(opts)                 -> a small dialog in place of the browser's confirm()
+                                 and prompt(). opts: title, text, ok ("OK"),
+                                 cancel ("Cancel"), danger (a red OK), input (a
+                                 label: asks for words), value, multiline, type,
+                                 max, required. Resolves true (or the words typed)
+                                 for OK, null for Cancel or Escape.
+    tell(title, text)         -> a dialog with one Close button, in place of alert()
+
+  The words-only helpers (plural, ordinal) run in Node for tests/js/ui.test.js.
+*/
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  else { root.NCANUI = api; }
+}(this, function (root) {
+  'use strict';
+
+  function doc() { return root.document; }
+
+  function el(tag, cls, text) {
+    var e = doc().createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+
+  function ordinal(n) {
+    if (n % 100 >= 11 && n % 100 <= 13) { return n + 'th'; }
+    return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+  }
+
+  /* ask and tell ------------------------------------------------------------ */
+  var count = 0;
+  function ask(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var id = 'ui-dialog-' + (count += 1);
+      var d = el('dialog', 'cal-dialog ui-dialog');
+      d.setAttribute('aria-labelledby', id + '-head');
+      var form = el('form', 'cal-form');
+      form.method = 'dialog';
+      var head = el('div', 'cal-form__head');
+      head.appendChild(el('h2', null, opts.title || 'Are you sure?')).id = id + '-head';
+      form.appendChild(head);
+      if (opts.text) { form.appendChild(el('p', 'ui-dialog__text', opts.text)); }
+      var input = null;
+      if (opts.input) {
+        var p = el('p', 'records-field');
+        var lab = el('label', null, opts.input);
+        lab.htmlFor = id + '-input';
+        input = el(opts.multiline ? 'textarea' : 'input');
+        input.id = id + '-input';
+        if (opts.max) { input.maxLength = opts.max; }
+        if (opts.type) { input.type = opts.type; }
+        if (opts.value !== undefined && opts.value !== null) { input.value = opts.value; }
+        if (opts.readOnly) { input.readOnly = true; }
+        p.appendChild(lab);
+        p.appendChild(input);
+        form.appendChild(p);
+      }
+      var acts = el('p', 'ui-dialog__acts');
+      var no = null;
+      if (opts.cancel !== false) {
+        no = el('button', 'btn btn--ghost btn--sm', opts.cancel || 'Cancel');
+        no.type = 'button';
+        acts.appendChild(no);
+      }
+      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' btn--danger chat-btn--solid-danger' : ''), opts.ok || 'OK');
+      yes.type = 'submit';
+      acts.appendChild(yes);
+      form.appendChild(acts);
+      d.appendChild(form);
+      doc().body.appendChild(d);
+      var from = doc().activeElement, answer = null;
+      if (no) { no.addEventListener('click', function () { d.close(); }); }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (opts.required && input && !input.value.trim()) { input.focus(); return; }
+        answer = input && !opts.readOnly ? input.value.trim() : true;
+        d.close();
+      });
+      d.addEventListener('close', function () {
+        d.remove();
+        if (from && from.focus && from.isConnected) { from.focus(); }
+        resolve(answer);
+      });
+      if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
+      if (input) { input.focus(); if (opts.readOnly || opts.select) { input.select(); } } else { yes.focus(); }
+    });
+  }
+  function tell(title, text) { return ask({ title: title, text: text, ok: 'Close', cancel: false }); }
+
+  /* copy --------------------------------------------------------------------- */
+  function copyOld(text) {
+    var box = el('textarea');
+    box.value = text;
+    box.setAttribute('readonly', '');
+    box.style.position = 'fixed';
+    box.style.opacity = '0';
+    doc().body.appendChild(box);
+    box.select();
+    var ok = false;
+    try { ok = doc().execCommand('copy'); } catch (e) { ok = false; }
+    box.remove();
+    return ok;
+  }
+  function done(button) {
+    if (!button) { return; }
+    var icon = !button.textContent.trim();
+    if (icon) {
+      var title = button.title, label = button.getAttribute('aria-label');
+      button.title = 'Link copied';
+      button.setAttribute('aria-label', 'Link copied');
+      button.classList.add('is-done');
+      setTimeout(function () {
+        button.title = title;
+        if (label === null) { button.removeAttribute('aria-label'); } else { button.setAttribute('aria-label', label); }
+        button.classList.remove('is-done');
+      }, 2000);
+      return;
+    }
+    if (button.ncanWas === undefined) { button.ncanWas = button.textContent; }
+    button.textContent = 'Copied';
+    clearTimeout(button.ncanCopied);
+    button.ncanCopied = setTimeout(function () { button.textContent = button.ncanWas; button.ncanWas = undefined; }, 2000);
+  }
+  function copy(text, button, quiet) {
+    var clip = root.navigator && root.navigator.clipboard;
+    var tried = clip && clip.writeText ? clip.writeText(text) : Promise.reject(new Error('no clipboard'));
+    return tried.then(function () { done(button); return true; }, function () {
+      if (copyOld(text)) { done(button); return true; }
+      if (quiet) { return false; }
+      return ask({ title: 'Copy this', text: 'Your browser didn’t let the page copy it. It’s selected below: press Ctrl+C (or ⌘C on a Mac) to copy it.',
+        input: 'To copy', value: text, readOnly: true, ok: 'Done', cancel: false }).then(function () { return false; });
+    });
+  }
+
+  return { el: el, plural: plural, ordinal: ordinal, ask: ask, tell: tell, copy: copy };
+}));

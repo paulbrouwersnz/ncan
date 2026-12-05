@@ -31,12 +31,7 @@
   var file = { pools: {}, pages: {} };   // the website's own file (gallery entries)
   var dirty = false;
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(words, onClick, cls) {
     var b = el('button', 'btn ' + (cls || 'btn--ghost btn--sm'), words);
     b.type = 'button';
@@ -229,11 +224,13 @@
     body.appendChild(button('Delete this pool', function () {
       var users = usedBy(name);
       if (users.length) { say('“' + name + '” is used by ' + users.join(', ') + ': change those first.'); return; }
-      if (!window.confirm('Delete the pool “' + name + '”?')) { return; }
-      delete draft.pools[name];
-      changed();
-      drawPools();
-      drawPages();
+      NCANUI.ask({ title: 'Delete the pool “' + name + '”?', ok: 'Delete', danger: true }).then(function (ok) {
+        if (!ok) { return; }
+        delete draft.pools[name];
+        changed();
+        drawPools();
+        drawPages();
+      });
     }));
     card.appendChild(body);
     return card;
@@ -309,10 +306,12 @@
     note.addEventListener('change', function () { if (note.value.trim()) { entry.note = note.value.trim(); } else { delete entry.note; } changed(); });
     body.appendChild(labelled('Note', note, 'records-field--grow'));
     body.appendChild(button('Delete this entry', function () {
-      if (!window.confirm('Delete the entry for ' + key + '?')) { return; }
-      delete draft.pages[key];
-      changed();
-      drawPages();
+      NCANUI.ask({ title: 'Delete the entry for ' + key + '?', ok: 'Delete', danger: true }).then(function (ok) {
+        if (!ok) { return; }
+        delete draft.pages[key];
+        changed();
+        drawPages();
+      });
     }));
     card.appendChild(body);
     return card;
@@ -425,7 +424,11 @@
   }
 
   function undo(to) {
-    if (dirty && !window.confirm('Your changes here aren’t saved; going back loses them. Go back anyway?')) { return; }
+    if (dirty) {
+      NCANUI.ask({ title: 'Go back anyway?', text: 'Your changes here aren’t saved; going back loses them.', ok: 'Go back', danger: true })
+        .then(function (ok) { if (ok) { dirty = false; undo(to); } });
+      return;
+    }
     busy(true);
     say('Going back…');
     NCAN.send('/admin/page-photos/undo', { version: to, since: version }).then(function (r) {
@@ -550,13 +553,16 @@
           ' ' + when(ev.at) + (ev.why ? ' · “' + ev.why + '”' : '')));
         if (ev.current) {
           li.appendChild(button('Remove', function (e) {
-            var why = window.prompt('Remove ' + (ev.name || 'this athlete') + '’s photo. Why? (kept in the log)', '');
-            if (why === null) { return; }
-            e.target.disabled = true;
-            NCAN.send('/athletes/' + (ev.address || ev.page) + '/photo/remove', { why: why }).then(function (res) {
-              $('pp-uploads-status').textContent = res.status === 200 ? 'Removed.' : (res.body && res.body.error) || 'Sorry, that didn’t work.';
-              loadUploads();
-            }, function (err) { $('pp-uploads-status').textContent = err.message; });
+            var b = e.target;
+            NCANUI.ask({ title: 'Remove ' + (ev.name || 'this athlete') + '’s photo?', input: 'Why? (kept in the log)',
+              ok: 'Remove', danger: true }).then(function (why) {
+              if (why === null) { return; }
+              b.disabled = true;
+              NCAN.send('/athletes/' + (ev.address || ev.page) + '/photo/remove', { why: why }).then(function (res) {
+                $('pp-uploads-status').textContent = res.status === 200 ? 'Removed.' : (res.body && res.body.error) || 'Sorry, that didn’t work.';
+                loadUploads();
+              }, function (err) { $('pp-uploads-status').textContent = err.message; });
+            });
           }));
         }
         ul.appendChild(li);
@@ -573,9 +579,10 @@
     $('page-photos').hidden = false;
     $('pp-save').addEventListener('click', save);
     $('pp-reload').addEventListener('click', function () {
-      if (dirty && !window.confirm('Your changes here aren’t saved. Load the latest anyway?')) { return; }
-      say('');
-      load();
+      var go = function () { say(''); load(); };
+      if (!dirty) { go(); return; }
+      NCANUI.ask({ title: 'Load the latest anyway?', text: 'Your changes here aren’t saved.', ok: 'Load the latest', danger: true })
+        .then(function (ok) { if (ok) { go(); } });
     });
     $('pp-test').addEventListener('input', test);
     setUpAdding();

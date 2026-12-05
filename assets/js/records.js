@@ -297,16 +297,11 @@
     if (eventPart) {
       // one record: Copy link gives its sharing page while the API has it on, so a
       // link preview shows the record (shareLink)
-      if (gradeSel.value && genderSel.value && navigator.clipboard && navigator.clipboard.writeText) {
+      if (gradeSel.value && genderSel.value) {
         status.appendChild(document.createTextNode(' '));
         var copy = text('button', 'link-button', 'Copy link');
         copy.type = 'button';
-        copy.addEventListener('click', function () {
-          navigator.clipboard.writeText(shareLink(location.hash)).then(function () {
-            copy.textContent = 'Link copied';
-            setTimeout(function () { copy.textContent = 'Copy link'; }, 2000);
-          }, function () { copy.textContent = 'Copy the address bar'; });
-        });
+        copy.addEventListener('click', function () { NCANUI.copy(shareLink(location.hash), copy); });   // ui.js
         status.appendChild(copy);
       }
       status.appendChild(document.createTextNode(' '));

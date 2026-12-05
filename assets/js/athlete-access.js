@@ -22,12 +22,7 @@
   var $ = function (x) { return document.getElementById(x); };
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id || '')) { return; }
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function button(words, onClick) {
     var b = el('button', 'btn btn--ghost btn--sm', words);
     b.type = 'button';
@@ -81,16 +76,18 @@
       if (p.can_remove) {
         li.appendChild(button('Remove', function () {
           var body = { email: p.email };
-          if (p.origin === 'membership export') {
-            var why = prompt('Remove ' + p.email + '? Their access comes from the membership system, so they’ll ' +
-                             'be blocked from ' + page + '. Why? (kept with the block)', '');
-            if (!why) { load(); return; }
-            body.why = why;
-          } else if (!confirm('Stop ' + p.email + ' seeing ' + page + '?')) { load(); return; }
-          change('/remove', body, function (r) {
-            say(r.blocked ? p.email + ' is blocked from ' + page + '.' :
-                r.still_has_access ? 'Removed, but ' + p.email + ' can still see the page through the membership system.' :
-                p.email + ' can no longer see ' + page + '.');
+          var blocking = p.origin === 'membership export';
+          NCANUI.ask(blocking
+            ? { title: 'Remove ' + p.email + '?', text: 'Their access comes from the membership system, so they’ll be blocked from ' +
+                page + '.', input: 'Why? (kept with the block)', required: true, ok: 'Remove', danger: true }
+            : { title: 'Stop ' + p.email + ' seeing ' + page + '?', ok: 'Stop', danger: true }).then(function (answer) {
+            if (!answer) { load(); return; }
+            if (blocking) { body.why = answer; }
+            change('/remove', body, function (r) {
+              say(r.blocked ? p.email + ' is blocked from ' + page + '.' :
+                  r.still_has_access ? 'Removed, but ' + p.email + ' can still see the page through the membership system.' :
+                  p.email + ' can no longer see ' + page + '.');
+            });
           });
         }));
       }

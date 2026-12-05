@@ -12,12 +12,7 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (text !== undefined) { e.textContent = text; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
 
   var PAGES = { 'junior-athletics': 'Junior Athletics training plans', calendar: 'Calendar', records: 'Club records' };
 

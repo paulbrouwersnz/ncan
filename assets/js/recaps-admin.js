@@ -15,26 +15,11 @@
 
   var D = window.NCANRecapData;
   var $ = function (id) { return document.getElementById(id); };
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null && words !== '') { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   var when = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
 
-  function copyLink(url, b) {
-    var done = function () {
-      var was = b.textContent;
-      b.textContent = 'Copied';
-      setTimeout(function () { b.textContent = was; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
-    } else {
-      window.prompt('Copy this link:', url);
-    }
-  }
+  function copyLink(url, b) { return window.NCANUI.copy(url, b); }   // ui.js
+
 
   function row(s, again, me) {
     var live = s.state === 'draft' || s.state === 'public';

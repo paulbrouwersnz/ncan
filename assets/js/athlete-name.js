@@ -116,11 +116,13 @@
         var undo = el('button', 'btn btn--ghost btn--sm', 'Undo the latest change');
         undo.type = 'button';
         undo.addEventListener('click', function () {
-          if (!confirm('Undo the latest change to this athlete’s preferred name?')) { return; }
-          busy(true);
-          NCAN.send(base + '/undo', {}).then(function (r) {
-            if (r.status === 200) { draw(r.body); said('Undone.'); } else { said(why(r)); }
-          }, function (e) { said(e.message); }).then(function () { busy(false); });
+          NCANUI.ask({ title: 'Undo the latest change to this athlete’s preferred name?', ok: 'Undo' }).then(function (ok) {
+            if (!ok) { return; }
+            busy(true);
+            NCAN.send(base + '/undo', {}).then(function (r) {
+              if (r.status === 200) { draw(r.body); said('Undone.'); } else { said(why(r)); }
+            }, function (e) { said(e.message); }).then(function () { busy(false); });
+          });
         });
         admin.appendChild(undo);
       }

@@ -88,9 +88,10 @@
       rename.type = remove.type = 'button';
       rename.addEventListener('click', function () { renaming(li, p); });
       remove.addEventListener('click', function () {
-        if (win.confirm(removeText(p, known.length))) {
-          change('/me/passkeys/remove', { id: p.id }, 'Removed “' + p.name + '”.');
-        }
+        win.NCANUI.ask({ title: 'Remove the passkey “' + p.name + '”?', text: removeText(p, known.length).replace(/^[^\n]*\n\n/, ''),
+          ok: 'Remove', danger: true }).then(function (ok) {
+          if (ok) { change('/me/passkeys/remove', { id: p.id }, 'Removed “' + p.name + '”.'); }
+        });
       });
       acts.appendChild(rename);
       acts.appendChild(remove);
