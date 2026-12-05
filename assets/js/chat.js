@@ -301,8 +301,11 @@
     tellClub.appendChild(item({ kind: 'safeguarding' }, 'Safeguarding', {
       sub: concerns.length ? plural(concerns.length, 'concern') : 'Raise a concern', unread: concernUnread }));
     tellClub.appendChild(item({ kind: 'issue' }, 'Report an issue'));
-    tellClub.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
     box.appendChild(tellClub);
+    var yours = el('section', 'chat-list__group chat-list__group--you');
+    yours.appendChild(el('h2', 'chat-list__team', 'You'));
+    yours.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
+    box.appendChild(yours);
     showUnread();
   }
 
