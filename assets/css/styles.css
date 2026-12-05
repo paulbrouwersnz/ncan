@@ -6332,3 +6332,12 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-quiet__choice { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; cursor: pointer; }
 .chat-quiet__hours select { font: inherit; padding: .2rem .35rem; }
 .settings-number { width: 6rem; font: inherit; padding: .25rem .4rem; }
+
+/* Safeguarding contacts (/admin/safeguarding/, admin-safeguarding.js); rows as User management's */
+.access-list li.sg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) 6.5rem; }
+.sg-label { display: flex; gap: .4rem; min-width: 0; }
+.sg-label input { font: inherit; font-size: .95rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; flex: 1 1 auto; min-width: 0; }
+@media (max-width: 560px) {
+  .access-list li.sg-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+#sg h3 { margin: 1.8rem 0 .6rem; }

@@ -1709,7 +1709,7 @@
         b.value = c.id;
         var lab = el('label', 'chat-check');
         lab.appendChild(b);
-        lab.appendChild(document.createTextNode(' ' + c.name + ' · ' + (U.ROLE_NAME[c.role] || c.role)));
+        lab.appendChild(document.createTextNode(' ' + c.name + ' · ' + (c.label || U.ROLE_NAME[c.role] || c.role)));
         fs.appendChild(lab);
         boxes.push(b);
         b.addEventListener('change', function () { allBox.checked = boxes.every(function (x) { return x.checked; }); });
