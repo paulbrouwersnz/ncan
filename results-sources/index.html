@@ -772,7 +772,9 @@
       }
 
       function setUpAdding() {
-        return NCAN.get('/sources').then(function (info) {
+        // the form's buttons are wired up first, below: whatever comes back, Check
+        // never does nothing. This promise is returned at the end.
+        var ready = NCAN.get('/sources').then(function (info) {
           $('add-meeting').hidden = false;
           TYPES = info.types;
           info.types.forEach(function (t) { var o = text('option', null, t); o.value = t; $('add-type').appendChild(o); });
@@ -786,8 +788,20 @@
           if (info.can_remove) { CAN_REMOVE = true; }
           if (info.refresh) { REFRESH = info.refresh; }
           if ((CAN_REMOVE || REFRESH) && all.length) { render(); }
-        }, function () { /* not staff after all: nothing to show */ });
+        }, function (err) {
+          // not staff after all: nothing to show. Otherwise say why the form isn't there.
+          if (err && err.status === 403) { return; }
+          $('add-meeting').hidden = false;
+          $('collect-status').textContent = 'Adding meetings isn’t available just now: ' +
+            ((err && err.message) || 'the results service didn’t answer').replace(/\.?$/, '.') + ' Please reload the page, or ask a club administrator.';
+        });
 
+        // something unexpected went wrong: say so, rather than leave the form spinning
+        var oops = function (err) {
+          busy(false);
+          $('add-status').textContent = 'Sorry, something went wrong' + (err && err.message ? ' (' + err.message + ')' : '') +
+            '. Please try again, or ask a club administrator.';
+        };
         fillCity($('add-location'), $('add-city'));
         $('add-url').addEventListener('input', function () { checked = null; $('add-found').hidden = true; });
         $('add-check').addEventListener('click', function () {
@@ -812,11 +826,13 @@
             $('add-found').hidden = false;
             $('add-status').textContent = 'Give it a name and type, then add it.';
             $('add-name').focus();
-          }, function (err) { busy(false); $('add-status').textContent = err.message; });
+          }, function (err) { busy(false); $('add-status').textContent = err.message; })
+            .catch(oops);
         });
         $('src-add').addEventListener('submit', function (e) {
           e.preventDefault();
-          if (!checked) { $('add-status').textContent = 'Check the address first.'; return; }
+          // Enter in the address box checks it
+          if (!checked) { $('add-check').click(); return; }
           busy(true);
           $('add-status').textContent = 'Adding…';
           NCAN.send('/sources', { url: checked.url, name: $('add-name').value, type: $('add-type').value,
@@ -827,8 +843,10 @@
             $('add-status').textContent = 'Added “' + r.body.meeting.name + '”. Its results are being collected now: this form unlocks when that’s done.';
             checked = null;
             setTimeout(watchCollect, 3000);
-          }, function (err) { busy(false); $('add-status').textContent = err.message; });
+          }, function (err) { busy(false); $('add-status').textContent = err.message; })
+            .catch(oops);
         });
+        return ready;
       }
 
       // the meeting's name: renaming collects again, as each result keeps its own copy of the name
