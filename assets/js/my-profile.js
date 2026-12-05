@@ -44,10 +44,15 @@
       'The club’s next membership import won’t add you back. You can undo this on Your profile.';
   }
 
-  // The hint under the name box: a suggestion from GameDay is only filled in, never saved
+  // The hint under the name box. A suggestion from GameDay is offered with a button,
+  // never filled in: a family's shared email often carries a child's name.
   function nameHint(p) {
     if (p && !p.name && p.suggested) {
-      return 'Filled in from the club’s membership records. Check it, then save.';
+      return 'The club’s membership records have “' + p.suggested + '” for this email. If that’s you, use it. ' +
+        'If it’s your child’s name, type your own instead.';
+    }
+    if (p && !p.name) {
+      return 'You haven’t set your name yet, so in team chat and club lists you show as “Name not set yet”.';
     }
     return '';
   }
@@ -73,10 +78,18 @@
     function show(p) {
       nameBox.hidden = false;
       var input = $('profile-name');
-      if (doc.activeElement !== input) { input.value = p.name || p.suggested || ''; }
+      if (doc.activeElement !== input) { input.value = p.name || ''; }
       var hint = nameHint(p);
-      $('profile-name-hint').textContent = hint;
-      $('profile-name-hint').hidden = !hint;
+      var hintBox = $('profile-name-hint');
+      hintBox.textContent = hint;
+      hintBox.hidden = !hint;
+      if (p && !p.name && p.suggested) {
+        var use = el(doc, 'button', 'profile-athlete__btn', 'Use “' + p.suggested + '”');
+        use.type = 'button';
+        use.addEventListener('click', function () { input.value = p.suggested; input.focus(); });
+        hintBox.appendChild(doc.createTextNode(' '));
+        hintBox.appendChild(use);
+      }
 
       var box = $('profile-athletes-box');
       var athletes = p.athletes || [];
@@ -123,7 +136,8 @@
           b.addEventListener('click', fn);
           row.appendChild(b);
         }
-        if (a.me !== true) { button('This is me', function () { answer(a, true); }); }
+        // can_be_me false: the dates of birth rule it out (under 13, or a child and you're staff)
+        if (a.me !== true && a.can_be_me !== false) { button('This is me', function () { answer(a, true); }); }
         if (a.me !== false) { button(a.me === true ? 'This isn’t me' : 'I’m family', function () { answer(a, false); }); }
         button('Leave this family', function () {
           if (win.confirm(leaveText(a, staff))) { change('/me/profile/leave', { athlete: a.id }, 'profile-athletes-status',
@@ -193,7 +207,14 @@
       if (!who) { return; }
       staff = N.atLeast(who, 'coach');
       $('profile-staff-note').hidden = !staff;
-      return N.get('/me/profile').then(show);
+      return N.get('/me/profile').then(function (p) {
+        show(p);
+        // from "Add your name" (the banner, team chat): straight to the box
+        if (win.location.hash === '#profile-name-box' && !p.name) {
+          nameBox.scrollIntoView({ block: 'center' });
+          $('profile-name').focus();
+        }
+      });
     }).catch(function (err) {
       nameBox.hidden = false;
       $('profile-name-status').textContent = err.status === 0 ? err.message

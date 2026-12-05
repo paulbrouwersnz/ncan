@@ -24,7 +24,9 @@ test('asking and leaving', () => {
 });
 
 test('a GameDay suggestion is only a hint until saved', () => {
-  assert.match(P.nameHint({ name: null, suggested: 'Dale Wilhelm' }), /Check it, then save/);
+  // offered, never filled in: a family's shared email often has a child's name
+  assert.match(P.nameHint({ name: null, suggested: 'Dale Wilhelm' }), /have “Dale Wilhelm” for this email/);
+  assert.match(P.nameHint({ name: null, suggested: 'Dale Wilhelm' }), /your child’s name, type your own/);
   assert.strictEqual(P.nameHint({ name: 'Dale', suggested: null }), '');
-  assert.strictEqual(P.nameHint({ name: null, suggested: null }), '');
+  assert.match(P.nameHint({ name: null, suggested: null }), /Name not set yet/);
 });

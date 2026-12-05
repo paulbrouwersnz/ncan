@@ -129,6 +129,16 @@
 
         <div id="users-out"></div>
 
+        <!-- "This is me" answers that look like a parent's email (GET/POST /v1/admin/self-links) -->
+        <div class="pp-card self-links" id="self-links" hidden>
+          <div class="pp-card__body">
+            <h3>Linked as the athlete: worth a check</h3>
+            <p class="mem-help">These people said an athlete&rsquo;s page is theirs, but the athlete is a child, so it&rsquo;s probably a parent using the email on their child&rsquo;s membership record. Clearing it makes them family of that athlete again (they still see the page), and if they saved the athlete&rsquo;s name as their own, clears that too so they&rsquo;re asked for theirs.</p>
+            <ul class="access-list" id="self-links-list"></ul>
+            <p class="access-status" id="self-links-status" role="status"></p>
+          </div>
+        </div>
+
         <details class="pp-card" id="users-roles">
           <summary class="pp-card__head"><strong>What each role can do</strong></summary>
           <div class="pp-card__body">

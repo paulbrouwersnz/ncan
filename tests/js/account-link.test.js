@@ -26,3 +26,22 @@ test('no banner for anything else', () => {
   assert.equal(A.bannerText(null, 'a@b.nz'), '');
   assert.equal(A.bannerText({ role: 'admin' }, 'a@b.nz'), '');
 });
+
+test('a name is asked for only from someone signed in without one', () => {
+  const now = Date.parse('2026-12-05T00:00:00Z');
+  assert.equal(A.askName({ name: null }, '/chat/', 0, now), true);
+  assert.equal(A.askName({ name: 'Dale Wilhelm' }, '/chat/', 0, now), false);
+  assert.equal(A.askName(null, '/chat/', 0, now), false);
+  // not while acting, and not on the pages that ask themselves
+  assert.equal(A.askName({ name: null, acting: { role: 'coach' } }, '/chat/', 0, now), false);
+  assert.equal(A.askName({ name: null }, '/my/profile/', 0, now), false);
+  assert.equal(A.askName({ name: null }, '/sign-in/', 0, now), false);
+  // "Not now" waits a week
+  assert.equal(A.askName({ name: null }, '/me/', now - 2 * 864e5, now), false);
+  assert.equal(A.askName({ name: null }, '/me/', now - 8 * 864e5, now), true);
+});
+
+test('a suggested name is offered as a question, warning about a child’s name', () => {
+  assert.match(A.suggestText('Alex Jones'), /have “Alex Jones” for this email/);
+  assert.match(A.suggestText('Alex Jones'), /your child’s name, type your own/);
+});
