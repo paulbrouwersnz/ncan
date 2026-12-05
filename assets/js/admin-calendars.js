@@ -667,22 +667,8 @@
   wireEvent();
   wireAdmin();
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('cal-status').textContent = '';
-      $('cal-signin').hidden = false;
-      NCAN.signIn($('cal-signin'), 'This page is for club staff: coaches, the committee and administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'coach')) {
-      $('cal-status').textContent = 'This page is for club staff. ';
-      var mine = el('a', null, 'Go to your own page');
-      mine.href = NCAN.home(who);
-      $('cal-status').appendChild(mine);
-      $('cal-status').appendChild(document.createTextNode('.'));
-      return;
-    }
+  NCAN.staffOnly('coach', { status: 'cal-status', signin: 'cal-signin' }).then(function (who) {
+    if (!who) { return; }
     var asked = fromHash();
     loadList().then(function () {
       if (!cals.length) { throw new Error('There are no calendars yet.'); }
@@ -696,5 +682,5 @@
         if (e) { openEvent(e); }
       }
     }, function (err) { $('cal-status').textContent = err.message || 'Sorry, the calendars could not be loaded.'; });
-  }, function () { $('cal-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

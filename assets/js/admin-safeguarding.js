@@ -137,18 +137,8 @@
     });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for the club committee. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'committee')) {
-      $('admin-status').textContent = 'This page is for the club committee and administrators.';
-      return;
-    }
+  NCAN.staffOnly('committee').then(function (who) {
+    if (!who) { return; }
     start();
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

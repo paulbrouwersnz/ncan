@@ -35,7 +35,7 @@
   var api = factory(node ? require('./event-names.js') : root.NCANEventNames);
   if (node) { module.exports = api; return; }
   root.NCANRecordsAdmin = api;
-}(this, function (N) {
+}(this, function (E) {
   'use strict';
 
   var FLAGS = {
@@ -457,7 +457,7 @@
 
   /* Events in the records page's order (records.js): sprints by distance, hurdles,
      relays, distance, walks, throws (discus, shot put ...), jumps; implements lightest first. */
-  var compareEvents = N.compareEvents;   // event-names.js, shared with Records and the season card
+  var compareEvents = E.compareEvents;   // event-names.js, shared with Records and the season card
   var GENDER = { girls: 0, boys: 1 };
   function genderOrder(p) { return GENDER[p.gender] || 0; }
   function byRecordsPage(a, b) {
@@ -2643,30 +2643,16 @@
       }, function (e) { $('rec-status').textContent = (e && e.message) || 'Sorry, the records could not be loaded.'; });
     }
 
-    N.me().then(function (me) {
+    N.staffOnly('coach', { signInWords: 'Club records are looked after by club coaches, the committee and administrators. Sign in with your email address.' }).then(function (me) {
+      if (!me) { return; }
       who = me;
-      N.account($('account'), me);
-      if (!me) {
-        $('admin-status').textContent = '';
-        $('admin-signin').hidden = false;
-        N.signIn($('admin-signin'), 'Club records are looked after by club coaches, the committee and administrators. Sign in with your email address.');
-        return;
-      }
-      if (!N.atLeast(me, 'coach')) {
-        $('admin-status').textContent = 'This page is for club coaches, the committee and administrators. ';
-        var a = el('a', null, 'Go to your own page');
-        a.href = N.home(me);
-        $('admin-status').appendChild(a);
-        $('admin-status').appendChild(doc.createTextNode('.'));
-        return;
-      }
       $('admin-status').hidden = true;
       load().then(function () {
         if (!data) { return; }
         setUpClaim();
         if (data.book) { setUpBook(); }
       });
-    }, function () { $('admin-status').textContent = 'The club’s server could not be reached.'; });
+    });
     return true;
   }
 

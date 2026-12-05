@@ -1496,22 +1496,8 @@
                                        kindWords: kindWords, countsOf: countsOf, changedFields: changedFields };
     return;
   }
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for coaches, the committee and club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'coach')) {
-      $('admin-status').textContent = 'This page is for coaches, the committee and club administrators. ';
-      var mine = el('a', null, 'Go to your own page');
-      mine.href = NCAN.home(who);
-      $('admin-status').appendChild(mine);
-      $('admin-status').appendChild(document.createTextNode('.'));
-      return;
-    }
+  NCAN.staffOnly('coach').then(function (who) {
+    if (!who) { return; }
     isAdmin = NCAN.atLeast(who, 'admin');
     if (isAdmin) {
       $('hr-help').textContent = 'Double-click a result, or select it and press Enter, to edit it. Every change asks why, ' +

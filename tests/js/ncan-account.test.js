@@ -461,3 +461,49 @@ test('without a waiting secret there is no waiting, and no mention of it', async
   assert.doesNotMatch(p.status.textContent, /another device/);
   assert.equal(p.timers.length, 0);
 });
+
+// staffOnly(): the admin pages' sign-in check
+function staffPage(reply) {
+  const els = { 'admin-status': makeEl('p'), 'admin-signin': makeEl('div'), account: makeEl('p') };
+  els['admin-signin'].hidden = true;
+  const sandbox = {
+    location: { hostname: 'ncan.nz', href: 'https://ncan.nz/admin/', protocol: 'https:', host: 'ncan.nz', hash: '' },
+    document: { createElement: makeEl, createTextNode: (t) => ({ text: t, children: [] }), getElementById: (id) => els[id] },
+    localStorage: { setItem() {}, removeItem() {}, getItem() { return null; } },
+    fetch() {
+      if (reply === 'down') { return Promise.reject(new Error('offline')); }
+      return Promise.resolve({ ok: reply.status === 200, status: reply.status, json: () => Promise.resolve(reply.body || {}) });
+    },
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(SRC, sandbox);
+  return { els, NCAN: sandbox.NCAN };
+}
+
+test('staffOnly: someone with the role gets the page', async () => {
+  const p = staffPage({ status: 200, body: { email: 'a@ncan.nz', role: 'admin' } });
+  const who = await p.NCAN.staffOnly('committee');
+  assert.equal(who.role, 'admin');
+  assert.equal(p.els['admin-signin'].hidden, true);
+});
+
+test('staffOnly: signed out gets the sign-in box, saying who the page is for', async () => {
+  const p = staffPage({ status: 401 });
+  assert.equal(await p.NCAN.staffOnly('admin'), null);
+  assert.equal(p.els['admin-signin'].hidden, false);
+  assert.ok(find(p.els['admin-signin'], (e) => e.textContent === 'This page is for club administrators. Sign in with your email address.'));
+});
+
+test('staffOnly: a role that does not reach the page gets a link to their own page', async () => {
+  const p = staffPage({ status: 200, body: { email: 'c@ncan.nz', role: 'coach' } });
+  assert.equal(await p.NCAN.staffOnly('admin'), null);
+  assert.equal(p.els['admin-status'].textContent, 'This page is for club administrators. ');
+  const link = find(p.els['admin-status'], (e) => e.tag === 'a');
+  assert.equal(link.href, '/me/');
+});
+
+test('staffOnly: the API out of reach says so', async () => {
+  const p = staffPage('down');
+  assert.equal(await p.NCAN.staffOnly('coach'), null);
+  assert.match(p.els['admin-status'].textContent, /could not be reached/);
+});

@@ -222,6 +222,42 @@
     return '/me/';
   }
 
+  /* A page for staff only (the admin pages): shows who is signed in (#account),
+     the sign-in box (#admin-signin) to someone signed out, or "This page is for
+     ..." and a link to their own page (#admin-status) to someone whose role
+     doesn't reach it. Resolves to who is signed in when they may use the page,
+     and to null otherwise. opts: {status, signin} element ids, and signInWords
+     for a sign-in box that says more than the usual words. */
+  var STAFF_WORDS = { coach: 'club staff: coaches, the committee and administrators',
+    committee: 'the club committee and administrators', admin: 'club administrators' };
+  function staffOnly(lowest, opts) {
+    opts = opts || {};
+    var status = document.getElementById(opts.status || 'admin-status');
+    var signin = document.getElementById(opts.signin || 'admin-signin');
+    var words = STAFF_WORDS[lowest] || STAFF_WORDS.admin;
+    return me().then(function (who) {
+      account(document.getElementById('account'), who);
+      if (!who) {
+        status.textContent = '';
+        signin.hidden = false;
+        signIn(signin, opts.signInWords || 'This page is for ' + words + '. Sign in with your email address.');
+        return null;
+      }
+      if (!atLeast(who, lowest)) {
+        status.textContent = 'This page is for ' + words + '. ';
+        var mine = el('a', null, 'Go to your own page');
+        mine.href = home(who);
+        status.appendChild(mine);
+        status.appendChild(document.createTextNode('.'));
+        return null;
+      }
+      return who;
+    }, function () {
+      status.textContent = 'The club’s results service could not be reached.';
+      return null;
+    });
+  }
+
   // Only ever send people on to a page of this website: a path ("/athletes/",
   // "/athlete/#/sam-brown") or a full address on this site. Anything else, or
   // /sign-in/ itself (a loop), is null.
@@ -787,6 +823,7 @@
   }
 
   window.NCAN = { api: API, get: get, send: send, sendFile: sendFile, me: me, signIn: signIn, account: account,
+    staffOnly: staffOnly,
     home: home, safeNext: safeNext, nextFromHash: nextFromHash, signInLink: signInLink,
     RANK: RANK, atLeast: atLeast, coachesNote: coachesNote, codeCells: codeCells,
     passkey: { supported: passkeysSupported, signIn: passkeySignIn, creationOptions: creationOptions,
