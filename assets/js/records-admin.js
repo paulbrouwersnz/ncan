@@ -807,7 +807,7 @@
       (data.changed || []).forEach(function (c) {
         var r = (whole || []).filter(function (x) { return x.id === c.record; })[0];
         var box = el('div', 'rec-flag rec-flag--look rec-changed__item');
-    
+        box.appendChild(el('p', null, changedText(c, r, canEdit())));
         if (r) {
           var row = el('div', 'rec-changed__act');
           if (canEdit()) {
