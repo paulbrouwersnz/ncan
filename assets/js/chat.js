@@ -883,7 +883,7 @@
     if (!m.mine) {
       option('Safeguarding concern', 'To the club’s safeguarding contacts', function () { reportSafeguarding(m); });
     }
-    option('Other issue', 'Something wrong or not working', function () { reportIssue(me, m); });
+    option('Report an issue', 'Something wrong or not working', function () { reportIssue(me, m); });
     button.addEventListener('click', function () {
       var open = openMenu && openMenu.menu === menu;
       closeMenu();
