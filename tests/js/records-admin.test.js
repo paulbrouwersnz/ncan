@@ -300,3 +300,20 @@ test('slashDates gives dd/mm/yyyy with and without leading zeros', () => {
   for (const q of ['09/02/2011', '9/2/2011', '02/2011', '2/2011']) { assert.ok(t.includes(q), q); }
   assert.equal(A.slashDates(''), '');
 });
+
+test('a record whose collected result has gone or changed: named, with what to do', () => {
+  const r = { id: 'r0034', grade: 9, gender: 'girls', event: '60m', mark: '9.80', date: '2025-03-01',
+    holders: [{ first_name: 'Mia', surname: 'Moss', recorded: 'M Moss' }] };
+  const gone = { record: 'r0034', why: 'gone', text: 'Its result is no longer in the collected results.' };
+  assert.equal(A.changedText(gone, r, true),
+    'Grade 9 girls 60m record, 9.80 by Mia Moss on 1 March 2025: the result it was set from is no longer in the ' +
+    'collected results (it may have been removed or moved on AthleticLIVE). Check it against its evidence link. ' +
+    'Edit the record only if something is wrong.');
+  assert.match(A.changedText(gone, r, false), /Ask a club administrator to edit the record only if/);
+  // an older API: only the text
+  const changed = { record: 'r0034', text: 'Its result now reads 9.75, not 9.80.' };
+  assert.equal(A.changedText(changed, r, true),
+    'Grade 9 girls 60m record, 9.80 by Mia Moss on 1 March 2025: the results it was set from now give 9.75, ' +
+    'not 9.80. Edit the record if the new mark is right, or leave it if the results are wrong.');
+  assert.match(A.changedText(gone, undefined, true), /^Record r0034: .*no longer in the record book/);
+});
