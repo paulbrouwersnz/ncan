@@ -228,6 +228,24 @@
     return names;
   }
 
+  // a record whose collected result has gone or changed since (record_claims.changed_records), named
+  // by its grade, event, mark, holder and date, with what changed and what to do. editor: may edit
+  function changedText(c, r, editor) {
+    if (!r) {
+      return 'Record ' + c.record + ': ' + c.text + ' It’s no longer in the record book, so nothing needs doing.';
+    }
+    var who = whoHolds(r);
+    var name = 'Grade ' + r.grade + ' ' + r.gender + ' ' + r.event + ' record' + (r.until ? ' (an earlier one)' : '') +
+      ', ' + (r.mark || r.performance || '') + (who ? ' by ' + who : '') + (r.date ? ' on ' + prettyDate(r.date) : '');
+    var act = editor ? ' Edit the record' : ' Ask a club administrator to edit the record';
+    if (c.why === 'changed' || (!c.why && /now reads/.test(c.text))) {
+      var now = c.now || (/now reads (.+?), not/.exec(c.text) || [])[1] || 'something else';
+      return name + ': the results it was set from now give ' + now + ', not ' + r.mark + '.' +
+        act + ' if the new mark is right, or leave it if the results are wrong.';
+    }
+    return name + ': the result it was set from is no longer in the collected results (it may have been ' +
+      'removed or moved on AthleticLIVE). Check it against its evidence link.' + act + ' only if something is wrong.';
+  }
   // how a proposal stands against the record: "Beats the record (9.80, 2019)"
   function comparedText(p) {
     var rec = (p.record || [])[0];
@@ -782,12 +800,25 @@
       return box;
     }
 
-    // what the collected results changed in records already in the book
+    // what the collected results changed in records already in the book, each with buttons to open it
     function drawChanged() {
       var ch = $('rec-changed');
       ch.textContent = '';
       (data.changed || []).forEach(function (c) {
-        ch.appendChild(el('p', 'rec-flag rec-flag--look', 'Record ' + c.record + ': ' + c.text + ' Check it, and edit it in the table if need be.'));
+        var r = (whole || []).filter(function (x) { return x.id === c.record; })[0];
+        var box = el('div', 'rec-flag rec-flag--look rec-changed__item');
+    
+        if (r) {
+          var row = el('div', 'rec-changed__act');
+          if (canEdit()) {
+            row.appendChild(button('Edit this record', 'btn btn--sm', function (b) { editDialog(r, b); }));
+          }
+          var hb = button('History', null, function () { timeline(r, hb); });
+          hb.setAttribute('aria-haspopup', 'dialog');
+          row.appendChild(hb);
+          box.appendChild(row);
+        }
+        ch.appendChild(box);
       });
     }
     // the proposals waiting for the committee, counted by grade, gender and event
@@ -2671,7 +2702,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, slashDates: slashDates, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, slashDates: slashDates, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText, changedText: changedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
