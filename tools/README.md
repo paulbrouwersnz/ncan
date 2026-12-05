@@ -396,6 +396,7 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
 | `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
 | `chat-util.test.js`, `sw.test.js` | the team chat: its addresses, where each conversation is in the API, the chat a notification opens, times and sizes, links and @mentions in a message, offering people as @ is typed, unread counts without muted chats; the service worker showing a notification (not for the chat already in front) and opening its chat when clicked |
+| `avatar.test.js` | someone's round picture, the same on /me/, Your profile and the team chat (`assets/js/avatar.js`): initials from the first two words ("Aroha Te Whare-Smith" is AT), one letter for an email address, a photo's focus |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
 | `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |

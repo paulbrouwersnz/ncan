@@ -49,14 +49,9 @@
 }(this, function () {
   'use strict';
 
-  // "Sam Brown" -> "SB", "Aroha Te Whare-Smith" -> "AT", "sam" -> "S"
-  function initials(name) {
-    var words = String(name || '').trim().split(/[\s@._-]+/).filter(Boolean);
-    if (!words.length) { return '?'; }
-    var first = words[0].charAt(0);
-    var second = words.length > 1 && !/@/.test(name) ? words[1].charAt(0) : '';
-    return (first + second).toUpperCase();
-  }
+  // the round pictures' letters and photos are avatar.js's, the same as the team chat's
+  var Avatar = (typeof module === 'object' && module.exports) ? require('./avatar.js') : window.NCANAvatar;
+  var initials = Avatar.initials;
 
   // The signed-in person's circle: the first letter of their email address
   function emailInitial(email) {
@@ -131,33 +126,9 @@
   }
 
   // photo: {url, focus} from the athlete's page (GET /v1/athletes/<address>), shown
-  // round and centred on the same focus point as the page's heading
-  function avatar(doc, letters, photo) {
-    var box = el(doc, 'span', 'avatar');
-    box.setAttribute('aria-hidden', 'true');
-    box.appendChild(el(doc, 'span', 'avatar__text', letters));
-    if (photo) { setPhoto(doc, box, photo); }
-    return box;
-  }
-
-  function setPhoto(doc, box, photo) {
-    if (!photo || !photo.url) { return; }
-    var img = el(doc, 'img', 'avatar__img');
-    img.alt = '';
-    img.decoding = 'async';
-    img.style.objectPosition = photo.focus || '50% 50%';
-    img.addEventListener('load', function () {
-      // centred on the focus point, as the editor shows it (anchor-grid.js)
-      var A = doc.defaultView && doc.defaultView.NCANAnchor;
-      if (A && img.naturalWidth && img.naturalHeight) {
-        img.style.objectPosition = A.centred(photo.focus, img.naturalWidth / img.naturalHeight, 1);
-      }
-      box.classList.add('avatar--photo');
-    });
-    img.addEventListener('error', function () { img.remove(); });
-    img.src = photo.url;
-    box.appendChild(img);
-  }
+  // round and centred on the same focus point as the page's heading (avatar.js)
+  function avatar(doc, letters, photo) { return Avatar.make(doc, letters, photo, 48); }
+  function setPhoto(doc, box, photo) { Avatar.setPhoto(doc, box, photo); }
 
   // one row of a card, as on the Club admin page: a title (a link, or plain when
   // not there yet), a count badge, and a line saying what it is

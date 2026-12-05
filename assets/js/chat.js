@@ -50,30 +50,9 @@
   }
   // a round picture beside someone's name: the photo they (or, for a child, a parent or
   // guardian) chose to show on their teams, from the API with this browser's cookie, or
-  // their initials, as in the app
+  // their initials, as in the app (avatar.js, the same as on /me/)
   function avatar(name, photo, size) {
-    var box = el('span', 'chat-avatar');
-    box.style.setProperty('--size', (size || 32) + 'px');
-    box.setAttribute('aria-hidden', 'true');
-    function letters() {
-      box.textContent = '';
-      box.classList.remove('chat-avatar--photo');
-      box.appendChild(document.createTextNode(U.initials(name)));
-    }
-    if (photo && photo.url) {
-      var img = el('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.style.objectPosition = U.focusOf(photo);
-      img.addEventListener('error', letters);
-      img.src = photo.url;
-      box.classList.add('chat-avatar--photo');
-      box.appendChild(img);
-    } else {
-      letters();
-    }
-    return box;
+    return window.NCANAvatar.make(document, window.NCANAvatar.initials(name), photo, size || 32);
   }
   function link(text, href, cls) {
     var a = el('a', cls, text);
