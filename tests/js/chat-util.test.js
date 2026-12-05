@@ -197,3 +197,15 @@ test('answers, prices, polls, job lists and calendar days', () => {
   assert.deepStrictEqual(days.map((d) => [d.day, d.items.map((x) => x.id)]),
     [['2026-12-12', [1]], ['2026-12-13', [3, 2]]]);
 });
+
+test('a team\'s coming events, soonest first, and how many wait for my answer', () => {
+  const ev = [
+    { id: 1, starts: '2026-12-01', mine: [{ answer: null }] },                  // past
+    { id: 2, starts: '2026-12-20T09:00', mine: [{ answer: 'yes' }] },
+    { id: 3, starts: '2026-12-06', mine: [{ answer: 'yes' }, { answer: null }] },
+    { id: 4, starts: '2026-12-07', cancelled: true, mine: [{ answer: null }] },
+    { id: 5, starts: '2026-12-05T18:00', mine: [] }];
+  assert.deepStrictEqual(U.upcoming(ev, '2026-12-05').map((e) => e.id), [5, 3, 2]);
+  assert.strictEqual(U.toAnswer(ev, '2026-12-05'), 1);
+  assert.deepStrictEqual(U.upcoming(null, '2026-12-05'), []);
+});
