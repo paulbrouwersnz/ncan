@@ -304,8 +304,11 @@
     if (NCAN.atLeast(who, 'committee') && !(who && who.acting)) {
       tellClub.appendChild(item({ kind: 'reports' }, 'Reported messages', { sub: 'For the safeguarding contacts' }));
     }
-    tellClub.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
     box.appendChild(tellClub);
+    var yours = el('section', 'chat-list__group chat-list__group--you');
+    yours.appendChild(el('h2', 'chat-list__team', 'You'));
+    yours.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
+    box.appendChild(yours);
     showUnread();
   }
 
