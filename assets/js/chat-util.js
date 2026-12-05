@@ -236,10 +236,25 @@
     return (list || []).reduce(function (n, c) { return n + (c.place && off[c.place] ? 0 : (c.unread || 0)); }, 0);
   }
 
+  // the text of an issue reported from a message: what's wrong, then which message and where
+  // (title: [name, subtitle] of the chat), quoting at most QUOTE_MAX characters of it
+  var QUOTE_MAX = 300;
+  function issueAbout(what, m, title) {
+    var where = (title || []).filter(Boolean).join(' · ') || 'a chat';
+    var quote = String(m.text || '').replace(/\s+/g, ' ').trim();
+    if (quote.length > QUOTE_MAX) { quote = quote.slice(0, QUOTE_MAX - 1).trim() + '…'; }
+    var about = 'About a message from ' + (m.mine ? 'me' : m.author || 'someone') + ' in ' + where +
+      (m.sent ? ', ' + sentLabel(m.sent) : '') + ' (message ' + m.id + ')' +
+      (quote ? ': “' + quote + '”' : (m.files || []).length ? ' (files only)' : '');
+    what = String(what || '').trim();
+    return (what || 'Reported from a message on the website.') + '\n\n' + about;
+  }
+
   var api = {
     parse: parse, address: address, conversation: conversation, routeOf: routeOf, sentLabel: sentLabel,
     sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
+    issueAbout: issueAbout,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
