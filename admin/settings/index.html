@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -109,15 +110,15 @@
       <div class="wrap">
         <p class="note settings-warning" id="settings-warning" role="alert" hidden></p>
         <h2>On the website</h2>
-        <ul class="access-list settings-list" id="settings-list"></ul>
+        <ul class="admin-list settings-list" id="settings-list"></ul>
         <p class="note">Teams and who sees the team chat are on <a href="/admin/web-chat/">Team chat on the website</a>.</p>
 
         <h2>Set on the server</h2>
         <p>These are kept in the <code>.env</code> file on the club&rsquo;s server, not here, because they hold a password or could stop people signing in if they were wrong. Whoever looks after the server changes them there (docs/MAINTENANCE.md in ncan-api says how), then restarts the API with <code>./update.sh</code>.</p>
-        <ul class="access-list settings-list settings-list--server" id="settings-server"></ul>
+        <ul class="admin-list settings-list settings-list--server" id="settings-server"></ul>
 
         <h2>Changes</h2>
-        <ul class="access-list settings-log" id="settings-log"></ul>
+        <ul class="admin-list settings-log" id="settings-log"></ul>
       </div>
     </section>
   </main>
@@ -263,6 +264,8 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin-settings.js"></script>
 
 </body>

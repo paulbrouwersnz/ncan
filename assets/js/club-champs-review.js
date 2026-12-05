@@ -14,43 +14,33 @@
 (function () {
   'use strict';
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-                'August', 'September', 'October', 'November', 'December'];
   var season = null, staff = false, review = null;
   var $ = function (id) { return document.getElementById(id); };
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null) { e.textContent = words; }
-    return e;
-  }
-  function longDate(iso) {
-    var p = iso.split('-');
-    return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0];
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
+  var longDate = window.NCANDates.longDate;   // dates.js: "7 November 2025"
   function button(words, cls, onClick) {
     var b = el('button', 'btn btn--sm ' + (cls || 'btn--ghost'), words);
     b.type = 'button';
     b.addEventListener('click', function () { b.disabled = true; onClick(b); });
     return b;
   }
-  function ordinal(n) {
-    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
-    return n + (s[(v - 20) % 10] || s[v] || s[0]);
-  }
+  function ordinal(n) { return NCANUI.ordinal(n); }   // ui.js
 
   // the API's answer to a change: a refreshed Saturday, or an error to show
   function change(path, body, day, onDone) {
     return NCAN.send('/club-champs/' + season + '/' + path, body).then(function (r) {
       if (r.status === 200) { onDone(r.body); return; }
-      if (r.status === 409 && confirm(r.body.error + '\n\nConfirm anyway?')) {
-        body.anyway = true;
-        return change(path, body, day, onDone);
+      if (r.status === 409) {
+        return NCANUI.ask({ title: 'Confirm anyway?', text: r.body.error, ok: 'Confirm anyway' }).then(function (ok) {
+          if (!ok) { load(); return; }
+          body.anyway = true;
+          return change(path, body, day, onDone);
+        });
       }
-      if (r.status !== 409) { alert(r.body.error || 'Sorry, that didn’t work.'); }
+      NCANUI.tell('That didn’t work', r.body.error || 'Sorry, that didn’t work.');
       load();
-    }, function (err) { alert(err.message); load(); });
+    }, function (err) { NCANUI.tell('That didn’t work', err.message); load(); });
   }
 
   // ---------------------------------------------------------------- one Saturday
@@ -83,9 +73,10 @@
     }
     if (issue.kind !== 'excluded' && issue.kind !== 'other team') {
       row.appendChild(button('Leave out', null, function () {
-        var why = prompt('Leave out of this Saturday – why? (for the record)', '');
-        if (why === null) { load(); return; }
-        fix({ exclude: true, why: why || 'left out by hand' })();
+        NCANUI.ask({ title: 'Leave out of this Saturday?', input: 'Why? (for the record)', ok: 'Leave out' }).then(function (why) {
+          if (why === null) { load(); return; }
+          fix({ exclude: true, why: why || 'left out by hand' })();
+        });
       }));
     }
     return row;
@@ -164,8 +155,11 @@
     }
     if (day.confirmed) {
       actions.appendChild(button('Unconfirm', null, function () {
-        if (!confirm('Take ' + longDate(day.date) + '’s results off the public page until confirmed again?')) { load(); return; }
-        change('unconfirm', { date: day.date }, day, function () { location.reload(); });
+        NCANUI.ask({ title: 'Unconfirm ' + longDate(day.date) + '?', text: 'Its results come off the public page until confirmed again.',
+          ok: 'Unconfirm' }).then(function (ok) {
+          if (!ok) { load(); return; }
+          change('unconfirm', { date: day.date }, day, function () { location.reload(); });
+        });
       }));
     }
     body.appendChild(actions);

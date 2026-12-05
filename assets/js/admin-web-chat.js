@@ -8,12 +8,7 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (text !== undefined) { e.textContent = text; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
 
   var ORDER = ['admin', 'committee', 'coach', 'family'];
   var WHO = {
@@ -40,7 +35,7 @@
       li.appendChild(el('span', 'access-how', box.checked ? 'Sees the chat' : 'Doesn’t see it'));
       ul.appendChild(li);
     });
-    var said = s.by ? 'Last changed by ' + s.by + ', ' + s.at + '.' : 'Administrators only, to begin with.';
+    var said = s.by ? 'Last changed by ' + s.by + ', ' + window.NCANDates.stamp(s.at) + '.' : 'Administrators only, to begin with.';
     $('web-chat-said').textContent = said;
   }
 
@@ -64,18 +59,8 @@
     });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'admin')) {
-      $('admin-status').textContent = 'This page is for club administrators.';
-      return;
-    }
+  NCAN.staffOnly('admin').then(function (who) {
+    if (!who) { return; }
     NCAN.get('/admin/web-chat').then(function (s) {
       $('admin-status').hidden = true;
       $('web-chat').hidden = false;
@@ -83,5 +68,5 @@
     }, function (err) {
       $('admin-status').textContent = err.message || 'Sorry, this page could not be loaded.';
     });
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

@@ -32,3 +32,24 @@ test('distances, pace and time gained', () => {
   assert.equal(E.lastYearWords({ by: 'pace', pace: 250, was: 260 }), 'Faster pace than last year: 4:10 /km (was 4:20 /km)');
   assert.equal(E.lastYearWords(null), '');
 });
+
+test('family: the same for Records, Records admin and the season card', () => {
+  assert.equal(E.family('100m'), 'Sprints');
+  assert.equal(E.family('400m'), 'Sprints');
+  assert.equal(E.family('800m'), 'Distance');
+  assert.equal(E.family('80m Hurdles'), 'Hurdles');
+  assert.equal(E.family('2000m Steeplechase'), 'Distance');
+  assert.equal(E.family('4x100m Relay'), 'Relays');
+  assert.equal(E.family('1500m Walk'), 'Walks');
+  assert.equal(E.family('Shot Put 3 kg'), 'Throws');
+  assert.equal(E.family('Vortex'), 'Throws');
+  assert.equal(E.family('Pole Vault'), 'Jumps');
+  assert.equal(E.family('Pentathlon'), 'Other');
+});
+
+test('compareEvents: families in order, then distance and implement weight as numbers', () => {
+  const sorted = ['Long Jump', 'Shot Put 1.5 kg', '1500m', '4x100m Relay', 'Discus 750 g', '800m', 'Shot Put 1 kg', '100m', '80m Hurdles']
+    .sort(E.compareEvents);
+  assert.deepEqual(sorted, ['100m', '80m Hurdles', '4x100m Relay', '800m', '1500m', 'Discus 750 g', 'Shot Put 1 kg',
+    'Shot Put 1.5 kg', 'Long Jump']);
+});

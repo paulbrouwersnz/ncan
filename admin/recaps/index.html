@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -112,7 +113,7 @@
         <p class="recap-left" id="recaps-paused" hidden></p>
         <p class="recap-left" id="recaps-review" role="status" hidden></p>
         <form class="shares-filter" id="recaps-filter" novalidate autocomplete="off" onsubmit="return false">
-          <p class="records-field">
+          <p class="field">
             <label for="recaps-show">Show</label>
             <select id="recaps-show">
               <option value="live">Drafts and public</option>
@@ -121,7 +122,7 @@
               <option value="all">All</option>
             </select>
           </p>
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="recaps-find">Find</label>
             <input type="search" id="recaps-find" placeholder="Title, meeting or who made it">
           </p>
@@ -276,6 +277,8 @@
   <script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/event-names.js"></script>
   <script src="/assets/js/recap-data.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/recaps-admin.js"></script>
   <script src="/assets/js/admin.js"></script>
 

@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -133,7 +134,7 @@
           </p>
         </div>
         <form class="src-add" id="src-add" novalidate>
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="add-url">Meeting address</label>
             <input type="url" id="add-url" required placeholder="https://athleticscanterbury.anet.live/meets/80234" autocomplete="off">
           </p>
@@ -141,21 +142,21 @@
           <div class="src-add__found" id="add-found" hidden>
             <p id="add-about"></p>
             <div class="src-add__fields">
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="add-name">Name on the pages</label>
                 <input type="text" id="add-name" maxlength="120" aria-describedby="add-name-help"
                        placeholder="e.g. Canterbury Children&rsquo;s Interclub, Programme 4">
               </p>
-              <p class="records-field">
+              <p class="field">
                 <label for="add-type">Type</label>
                 <select id="add-type"></select>
               </p>
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="add-location">Location <span class="src-optional">(optional)</span></label>
                 <input type="text" id="add-location" maxlength="80" autocomplete="off" list="src-used-location" placeholder="e.g. Ngā Puna Wai"
                        aria-describedby="add-place-help">
               </p>
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="add-city">City and country <span class="src-optional">(optional)</span></label>
                 <input type="text" id="add-city" maxlength="80" autocomplete="off" list="src-used-city" placeholder="e.g. Christchurch, New Zealand"
                        aria-describedby="add-place-help">
@@ -205,15 +206,15 @@
 
         <div class="records-bar champs-bar" data-reveal>
           <div class="records-filters">
-            <p class="records-field">
+            <p class="field">
               <label for="src-season">Season</label>
               <select id="src-season"><option value="">All seasons</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="src-type">Type</label>
               <select id="src-type"><option value="">All types</option></select>
             </p>
-            <p class="records-field">
+            <p class="field">
               <label for="src-from">Source</label>
               <select id="src-from">
                 <option value="">Any</option>
@@ -221,16 +222,16 @@
                 <option value="By hand">Manually entered</option>
               </select>
             </p>
-            <p class="records-field records-field--grow">
+            <p class="field field--grow">
               <label for="src-text">Search</label>
               <input type="search" id="src-text" placeholder="meeting or athlete" autocomplete="off">
             </p>
             <div class="ath-checks">
-              <p class="records-field ath-check">
+              <p class="field ath-check">
                 <input type="checkbox" id="src-ours">
                 <label for="src-ours">Only meetings with our athletes</label>
               </p>
-              <p class="records-field ath-check">
+              <p class="field ath-check">
                 <input type="checkbox" id="src-noplace">
                 <label for="src-noplace">No location yet</label>
               </p>
@@ -244,8 +245,8 @@
         <div class="src-status-row">
           <p class="records-status" id="src-status" role="status">Loading the meetings&hellip;</p>
           <p class="src-folds" id="src-folds" hidden>
-            <button type="button" class="btn btn--ghost btn--small" id="src-open-all">Expand all seasons</button>
-            <button type="button" class="btn btn--ghost btn--small" id="src-fold-all">Collapse all seasons</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="src-open-all">Expand all seasons</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="src-fold-all">Collapse all seasons</button>
           </p>
         </div>
         <!-- locations saved for by-hand meetings that no meeting has any more (renamed): admins move or remove them -->
@@ -403,6 +404,7 @@
   <script src="/assets/js/meeting-links.js"></script>
   <script src="/assets/js/recap-data.js"></script>
   <script src="/assets/js/filter-address.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/link-qr.js"></script>
   <script>
     (function () {
@@ -511,14 +513,14 @@
         if (address) {
           block.dataset.address = address;
           block.dataset.day = m.first;
-          var cp = text('button', 'btn btn--ghost btn--small src-copy', 'Copy link');
+          var cp = text('button', 'btn btn--ghost btn--sm src-copy', 'Copy link');
           cp.type = 'button';
           cp.setAttribute('aria-label', 'Copy a link to ' + m.name);
           cp.addEventListener('click', function () { copyLink(address, cp); });
           var cpRow = text('p', 'src-copy-row');
           cpRow.appendChild(cp);
           var qrb = window.NCANLinkQR && NCANLinkQR.button(function () { return location.origin + location.pathname + address; },
-                                                           m.name, 'btn btn--ghost btn--small');
+                                                           m.name, 'btn btn--ghost btn--sm');
           if (qrb) { qrb.textContent = 'QR code'; cpRow.appendChild(document.createTextNode(' ')); cpRow.appendChild(qrb); }
           body.appendChild(cpRow);
         }
@@ -885,7 +887,7 @@
             setTimeout(watchCollect, 3000);
           }, function (err) { lockMeeting(form, false); said.textContent = err.message; });
         });
-        var field = text('p', 'records-field');
+        var field = text('p', 'field');
         field.appendChild(label);
         field.appendChild(box);
         [field, go, said].forEach(function (x) { form.appendChild(x); });
@@ -921,7 +923,7 @@
             setTimeout(watchCollect, 3000);
           }, function (err) { lockMeeting(form, false); said.textContent = err.message; });
         });
-        var field = text('p', 'records-field');
+        var field = text('p', 'field');
         field.appendChild(label);
         field.appendChild(pick);
         [field, go, said].forEach(function (x) { form.appendChild(x); });
@@ -996,7 +998,7 @@
         var now = { location: m.location || '', city: m.city || '' };
         var fields = [['location', 'Location', 'e.g. Ngā Puna Wai'],
                       ['city', 'City and country', 'e.g. Christchurch, New Zealand']].map(function (f) {
-          var field = text('p', 'records-field');
+          var field = text('p', 'field');
           var label = text('label', null, f[1]);
           label.htmlFor = 'src-' + f[0] + '-' + key;
           var box = text('input');
@@ -1111,7 +1113,7 @@
           return t;
         }
         function field(cls, words, value, type, max, holder) {
-          var p = text('p', 'records-field ' + cls + '-field');
+          var p = text('p', 'field ' + cls + '-field');
           var id = 'src-xl-' + key + '-' + (count) + cls.slice(-4);
           var lab = text('label', null, words);
           lab.htmlFor = id;
@@ -1393,7 +1395,7 @@
           what.appendChild(text('strong', null, u.meeting));
           what.appendChild(document.createTextNode(': ' + [u.location, u.city].filter(Boolean).join(' · ')));
           form.appendChild(what);
-          var field = text('p', 'records-field');
+          var field = text('p', 'field');
           var label = text('label', null, 'Move to');
           label.htmlFor = 'src-unmatched-' + i;
           var pick = text('select');

@@ -36,12 +36,7 @@
   var LIST_MS = 60000;          // the list of chats
   var KEY_HINT = 'ncan-chat-push-key';
 
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (text !== undefined && text !== null) { e.textContent = text; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function btn(text, cls, onClick) {
     var b = el('button', cls || 'btn btn--ghost btn--sm', text);
     b.type = 'button';
@@ -50,30 +45,9 @@
   }
   // a round picture beside someone's name: the photo they (or, for a child, a parent or
   // guardian) chose to show on their teams, from the API with this browser's cookie, or
-  // their initials, as in the app
+  // their initials, as in the app (avatar.js, the same as on /me/)
   function avatar(name, photo, size) {
-    var box = el('span', 'chat-avatar');
-    box.style.setProperty('--size', (size || 32) + 'px');
-    box.setAttribute('aria-hidden', 'true');
-    function letters() {
-      box.textContent = '';
-      box.classList.remove('chat-avatar--photo');
-      box.appendChild(document.createTextNode(U.initials(name)));
-    }
-    if (photo && photo.url) {
-      var img = el('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.style.objectPosition = U.focusOf(photo);
-      img.addEventListener('error', letters);
-      img.src = photo.url;
-      box.classList.add('chat-avatar--photo');
-      box.appendChild(img);
-    } else {
-      letters();
-    }
-    return box;
+    return window.NCANAvatar.make(document, window.NCANAvatar.initials(name), photo, size || 32);
   }
   function link(text, href, cls) {
     var a = el('a', cls, text);
@@ -87,7 +61,7 @@
   function errorText(r, fallback) {
     return (r && r.body && r.body.error) || (r && r.message) || fallback || 'Sorry, something went wrong.';
   }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function plural(n, one, many) { return NCANUI.plural(n, one, many); }   // ui.js
 
   /* State ------------------------------------------------------------------- */
   var who = null;               // /auth/me
@@ -110,53 +84,9 @@
   }
   function isMuted(place) { return !!(place && web && web.muted.indexOf(place) >= 0); }
 
-  /* A small dialog (in place of the browser's confirm and prompt) --------------- */
-  function ask(opts) {
-    return new Promise(function (resolve) {
-      var d = el('dialog', 'cal-dialog chat-dialog');
-      d.setAttribute('aria-labelledby', 'chat-dialog-head');
-      var form = el('form', 'cal-form');
-      form.method = 'dialog';
-      var head = el('div', 'cal-form__head');
-      head.appendChild(el('h2', null, opts.title)).id = 'chat-dialog-head';
-      form.appendChild(head);
-      if (opts.text) { form.appendChild(el('p', null, opts.text)); }
-      var input = null;
-      if (opts.input) {
-        var p = el('p', 'records-field');
-        var lab = el('label', null, opts.input);
-        lab.htmlFor = 'chat-dialog-input';
-        input = el(opts.multiline ? 'textarea' : 'input');
-        input.id = 'chat-dialog-input';
-        input.maxLength = opts.max || 600;
-        if (opts.type) { input.type = opts.type; }
-        if (opts.value) { input.value = opts.value; }
-        p.appendChild(lab);
-        p.appendChild(input);
-        form.appendChild(p);
-      }
-      var acts = el('p', 'chat-dialog__acts');
-      var no = btn(opts.cancel || 'Cancel', 'btn btn--ghost btn--sm');
-      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' btn--danger chat-btn--solid-danger' : ''), opts.ok || 'OK');
-      yes.type = 'submit';
-      acts.appendChild(no);
-      acts.appendChild(yes);
-      form.appendChild(acts);
-      d.appendChild(form);
-      document.body.appendChild(d);
-      var answer = null;
-      no.addEventListener('click', function () { d.close(); });
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (opts.required && input && !input.value.trim()) { input.focus(); return; }
-        answer = input ? input.value.trim() : true;
-        d.close();
-      });
-      d.addEventListener('close', function () { d.remove(); resolve(answer); });
-      d.showModal();
-      (input || yes).focus();
-    });
-  }
+  /* A small dialog (in place of the browser's confirm and prompt): ui.js, the same on every page */
+  function ask(opts) { return NCANUI.ask(Object.assign({ max: 600 }, opts)); }
+
 
   function tell(title, text) { return ask({ title: title, text: text, ok: 'OK', cancel: 'Close' }); }
 
@@ -1452,7 +1382,7 @@
     var form = el('form', 'chat-pane__body chat-form');
     form.noValidate = true;
     form.appendChild(el('p', null, 'A sub chat is for one topic, like a relay squad or carpooling. You’re in it; the team’s other managers look after it, and join only if they choose to.'));
-    var f1 = el('p', 'records-field');
+    var f1 = el('p', 'field');
     var lab = el('label', null, 'Name');
     lab.htmlFor = 'sub-name';
     var name = el('input');
@@ -1581,7 +1511,7 @@
         gBox.noValidate = true;
         gBox.appendChild(el('h3', null, 'Invite a guest'));
         gBox.appendChild(el('p', 'note', 'An adult from outside the team, like a visiting coach. They’re emailed, and see this sub chat only.'));
-        var gp = el('p', 'records-field');
+        var gp = el('p', 'field');
         var gl = el('label', null, 'Their email');
         gl.htmlFor = 'guest-email';
         var gi = el('input');
@@ -1602,7 +1532,7 @@
         body.appendChild(gBox);
       }
       if (sub.can_manage) {
-        var arch = btn('Archive this sub chat', 'btn btn--ghost btn--sm chat-btn--danger', function () {
+        var arch = btn('Archive this sub chat', 'btn btn--danger-ghost btn--sm', function () {
           ask({ title: 'Archive this sub chat?', text: 'It’s gone for everyone in it. This can’t be undone.', ok: 'Archive', danger: true })
             .then(function (yes) {
               if (!yes) { return; }
@@ -1716,7 +1646,7 @@
       });
     });
     allBox.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = allBox.checked; }); });
-    var tp = el('p', 'records-field');
+    var tp = el('p', 'field');
     var tl = el('label', null, 'What happened, who was involved, and when');
     tl.htmlFor = 'concern-text';
     var ta = el('textarea', 'chat-form__text');
@@ -1826,7 +1756,7 @@
     paneHead(p, 'Report an issue', 'Something wrong or not working? Tell the club’s administrators.');
     var form = el('form', 'chat-pane__body chat-form');
     form.noValidate = true;
-    var tp = el('p', 'records-field');
+    var tp = el('p', 'field');
     var tl = el('label', null, 'What’s wrong, and where');
     tl.htmlFor = 'issue-text';
     var ta = el('textarea', 'chat-form__text');

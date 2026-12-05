@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -109,11 +110,11 @@
       <div class="wrap">
         <h2 class="track-heading" id="staff-heading">Coaches, committee and admins</h2>
         <form class="access-add" id="user-add" novalidate autocomplete="off">
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="user-email">Email address</label>
             <input type="email" id="user-email" placeholder="name@example.com" maxlength="200">
           </p>
-          <p class="records-field">
+          <p class="field">
             <label for="user-role">Role</label>
             <select id="user-role">
               <option value="coach">Coach</option>
@@ -134,7 +135,7 @@
           <div class="pp-card__body">
             <h3>Linked as the athlete: worth a check</h3>
             <p class="mem-help">These people said an athlete&rsquo;s page is theirs, but the athlete is a child, so it&rsquo;s probably a parent using the email on their child&rsquo;s membership record. Clearing it makes them family of that athlete again (they still see the page), and if they saved the athlete&rsquo;s name as their own, clears that too so they&rsquo;re asked for theirs.</p>
-            <ul class="access-list" id="self-links-list"></ul>
+            <ul class="admin-list" id="self-links-list"></ul>
             <p class="access-status" id="self-links-status" role="status"></p>
           </div>
         </div>
@@ -153,7 +154,7 @@
 
         <details class="pp-card" id="users-history-wrap">
           <summary class="pp-card__head"><strong>Recent changes</strong> <span class="pp-card__meta">who gave or took away a role, and when</span></summary>
-          <div class="pp-card__body"><ul class="access-list" id="users-history"></ul></div>
+          <div class="pp-card__body"><ul class="admin-list" id="users-history"></ul></div>
         </details>
       </div>
     </section>
@@ -322,6 +323,8 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin-users.js"></script>
 
 </body>

@@ -58,13 +58,12 @@
                               of this site, or "/sign-in/" if it isn't one.
 
   On this computer (http://localhost:8123), pages call an API run locally on
-  port 8765: see the ncan-api project's docs/API.md.
+  port 8765 (api-base.js; see the ncan-api project's docs/API.md).
 */
 (function () {
   'use strict';
 
-  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var API = local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1';
+  var API = window.NCANApiBase.API;   // api-base.js, from the page's head
 
   function failure(status, text) {
     var err = new Error(text || 'HTTP ' + status);
@@ -107,11 +106,11 @@
     if (!document.body || !body) { return; }
     if (!limitBox) {
       limitBox = document.createElement('dialog');
-      limitBox.className = 'cal-dialog limit-dialog';
+      limitBox.className = 'dialog limit-dialog';
       limitBox.setAttribute('role', 'alertdialog');
       limitBox.setAttribute('aria-labelledby', 'limit-dialog-head');
       limitBox.setAttribute('aria-describedby', 'limit-dialog-text');
-      limitBox.innerHTML = '<div class="cal-form"><div class="cal-form__head">' +
+      limitBox.innerHTML = '<div class="dialog-form"><div class="dialog-form__head">' +
         '<h2 id="limit-dialog-head">Too many changes for now</h2></div>' +
         '<p id="limit-dialog-text"></p><p class="limit-dialog__count" hidden></p>' +
         '<p class="limit-dialog__acts"><button type="button" class="btn btn--sm">OK</button></p></div>';
@@ -220,6 +219,42 @@
 
   function home() {
     return '/me/';
+  }
+
+  /* A page for staff only (the admin pages): shows who is signed in (#account),
+     the sign-in box (#admin-signin) to someone signed out, or "This page is for
+     ..." and a link to their own page (#admin-status) to someone whose role
+     doesn't reach it. Resolves to who is signed in when they may use the page,
+     and to null otherwise. opts: {status, signin} element ids, and signInWords
+     for a sign-in box that says more than the usual words. */
+  var STAFF_WORDS = { coach: 'club staff: coaches, the committee and administrators',
+    committee: 'the club committee and administrators', admin: 'club administrators' };
+  function staffOnly(lowest, opts) {
+    opts = opts || {};
+    var status = document.getElementById(opts.status || 'admin-status');
+    var signin = document.getElementById(opts.signin || 'admin-signin');
+    var words = STAFF_WORDS[lowest] || STAFF_WORDS.admin;
+    return me().then(function (who) {
+      account(document.getElementById('account'), who);
+      if (!who) {
+        status.textContent = '';
+        signin.hidden = false;
+        signIn(signin, opts.signInWords || 'This page is for ' + words + '. Sign in with your email address.');
+        return null;
+      }
+      if (!atLeast(who, lowest)) {
+        status.textContent = 'This page is for ' + words + '. ';
+        var mine = el('a', null, 'Go to your own page');
+        mine.href = home(who);
+        status.appendChild(mine);
+        status.appendChild(document.createTextNode('.'));
+        return null;
+      }
+      return who;
+    }, function () {
+      status.textContent = 'The club’s results service could not be reached.';
+      return null;
+    });
   }
 
   // Only ever send people on to a page of this website: a path ("/athletes/",
@@ -513,7 +548,7 @@
     }
     var form = el('form', 'signin__form');
     form.noValidate = false;
-    var field = el('p', 'records-field records-field--grow');
+    var field = el('p', 'field field--grow');
     var label = el('label', null, 'Email address');
     label.htmlFor = 'signin-email';
     var input = el('input');
@@ -532,7 +567,7 @@
     // after a send: the six digits from the email
     var codeForm = el('form', 'signin__form signin__code');
     codeForm.hidden = true;
-    var codeField = el('p', 'records-field');
+    var codeField = el('p', 'field');
     var codeLabel = el('label', null, 'Sign-in code');
     codeLabel.htmlFor = 'signin-code';
     // the last digit in: on to Sign in, and send it
@@ -787,6 +822,7 @@
   }
 
   window.NCAN = { api: API, get: get, send: send, sendFile: sendFile, me: me, signIn: signIn, account: account,
+    staffOnly: staffOnly,
     home: home, safeNext: safeNext, nextFromHash: nextFromHash, signInLink: signInLink,
     RANK: RANK, atLeast: atLeast, coachesNote: coachesNote, codeCells: codeCells,
     passkey: { supported: passkeysSupported, signIn: passkeySignIn, creationOptions: creationOptions,

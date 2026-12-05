@@ -26,12 +26,7 @@
   var NAMES = { admin: 'Admin', committee: 'Committee', coach: 'Coach' };
   var me = '';
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words != null) { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function say(words) { $('user-status').textContent = words || ''; }
   function why(r) { return (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').'; }
   function an(role) { return role === 'admin' ? 'an admin' : role === 'committee' ? 'on the committee' : 'a coach'; }
@@ -53,7 +48,7 @@
     if (p.name) { bits.push(p.email); }
     if (p.name && !p.saved_name) { bits.push('name from GameDay'); }
     if (p.name_by) { bits.push('name added by ' + p.name_by); }
-    if (p.added) { bits.push('since ' + p.added); }
+    if (p.added) { bits.push('since ' + window.NCANDates.stamp(p.added)); }
     if (p.family) { bits.push('also family to ' + p.family + (p.family === 1 ? ' athlete' : ' athletes')); }
     if (p.blocked) { bits.push('blocked from the site, but the role still signs them in'); }
     who.appendChild(el('span', 'access-how', bits.join(' · ')));
@@ -171,7 +166,7 @@
         : h.role ? 'Given ' + NAMES[h.role].toLowerCase() : 'Removed ' + NAMES[h.was].toLowerCase();
       var li = el('li');
       li.appendChild(el('strong', null, h.email));
-      li.appendChild(el('span', 'access-how', what + ' · by ' + h.by + ' · ' + h.at));
+      li.appendChild(el('span', 'access-how', what + ' · by ' + h.by + ' · ' + window.NCANDates.stamp(h.at)));
       ul.appendChild(li);
     });
   }
@@ -183,7 +178,7 @@
     ROLES.forEach(function (r) {
       var people = data.staff.filter(function (p) { return p.role === r[0]; });
       out.appendChild(el('h3', null, r[1] + ' (' + people.length + ')'));
-      var ul = el('ul', 'access-list');
+      var ul = el('ul', 'admin-list');
       if (!people.length) { ul.appendChild(el('li', null, 'Nobody yet.')); }
       people.forEach(function (p) { ul.appendChild(row(p)); });
       out.appendChild(ul);
@@ -263,18 +258,8 @@
     });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'admin')) {
-      $('admin-status').textContent = 'This page is for club administrators.';
-      return;
-    }
+  NCAN.staffOnly('admin').then(function (who) {
+    if (!who) { return; }
     start();
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

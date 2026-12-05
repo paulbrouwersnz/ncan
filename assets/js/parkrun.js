@@ -964,12 +964,15 @@
         var rm = el('button', 'btn btn--ghost', 'Remove the parkrun ID');
         rm.type = 'button';
         rm.addEventListener('click', function () {
-          if (!confirm('Remove ' + first + '’s parkrun ID and every parkrun result the club has kept?')) { return; }
-          busy(true);
-          NCAN.send(base + '/remove', {}).then(function (r) {
-            if (r.status === 200) { draw(r.body); said('Removed: the club no longer keeps any parkrun results for ' + first + '.'); }
-            else { said(why(r)); }
-          }, function (e) { said(e.message); }).then(function () { busy(false); });
+          window.NCANUI.ask({ title: 'Remove ' + first + '’s parkrun ID?', text: 'Every parkrun result the club has kept for ' + first +
+            ' goes too.', ok: 'Remove', danger: true }).then(function (ok) {
+            if (!ok) { return; }
+            busy(true);
+            NCAN.send(base + '/remove', {}).then(function (r) {
+              if (r.status === 200) { draw(r.body); said('Removed: the club no longer keeps any parkrun results for ' + first + '.'); }
+              else { said(why(r)); }
+            }, function (e) { said(e.message); }).then(function () { busy(false); });
+          });
         });
         row.appendChild(rm);
         out.appendChild(row);
@@ -978,7 +981,7 @@
       }
       var form = el('form', 'access-add');
       form.noValidate = true;
-      var field = el('p', 'records-field records-field--grow');
+      var field = el('p', 'field field--grow');
       var lab = el('label', null, first + '’s parkrun ID');
       lab.htmlFor = 'parkrun-id';
       var input = el('input');
@@ -1020,7 +1023,7 @@
       out.appendChild(p);
       // the person linking it says, in so many words, that it is this athlete's own ID
       out.appendChild(rules(first));
-      var ok = el('p', 'records-field ath-check parkrun-ok');
+      var ok = el('p', 'field ath-check parkrun-ok');
       var box2 = el('input');
       box2.type = 'checkbox'; box2.id = 'parkrun-ok';
       var lab = el('label', null, 'I confirm parkrun ID ' + c.id + ' belongs to ' + first + ', the athlete this page is ' +

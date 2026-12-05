@@ -396,6 +396,11 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
 | `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
 | `chat-util.test.js`, `sw.test.js` | the team chat: its addresses, where each conversation is in the API, the chat a notification opens, times and sizes, links and @mentions in a message, offering people as @ is typed, unread counts without muted chats; the service worker showing a notification (not for the chat already in front) and opening its chat when clicked |
+| `avatar.test.js` | someone's round picture, the same on /me/, Your profile and the team chat (`assets/js/avatar.js`): initials from the first two words ("Aroha Te Whare-Smith" is AT), one letter for an email address, a photo's focus |
+| `api-base.test.js` | where the club's API is, said once (`assets/js/api-base.js`, loaded in every page's head): api.ncan.nz on the site, port 8765 on this computer |
+| `dates.test.js` | dates and times written the same way on every page (`assets/js/dates.js`): "22 November 2026", "22 Nov 2026", and when something was saved on an admin page, "22 Nov 2026 at 9:38 am" |
+| `event-names.test.js` | events out of the stadium in kilometres, pace and last year's time; each event's family (Sprints, Hurdles, Relays, Distance, Walks, Throws, Jumps) and the order events are listed in, shared by Records, Records admin and the season card (`assets/js/event-names.js`) |
+| `ui.test.js` | the shared page pieces (`assets/js/ui.js`): plurals and 1st, 2nd, 3rd. Its copy, ask and tell (the site's own Copy link and Are you sure? dialog, in place of the browser's confirm and prompt) need a browser |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
 | `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |
@@ -1249,7 +1254,7 @@ and left out of the sitemap. The API's plain sign-in form
 (`/v1/auth/sign-in`) redirects here; `?plain=1` keeps the plain form, for
 browsers without JavaScript.
 
-The filter and form dropdowns (`.records-field select`) draw the site's own
+The filter and form dropdowns (`.field select`) draw the site's own
 arrow, so they look the same in every browser.
 
 Collecting results, the members list, merges, corrections and opt-outs all live

@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -118,12 +119,12 @@
         <div id="addr-list" hidden>
           <div class="records-bar champs-bar">
             <div class="records-filters">
-              <p class="records-field records-field--grow">
+              <p class="field field--grow">
                 <label for="addr-find">Find</label>
                 <input type="search" id="addr-find" placeholder="athlete name or address" autocomplete="off">
               </p>
               <div class="ath-checks">
-                <p class="records-field ath-check">
+                <p class="field ath-check">
                   <input type="checkbox" id="addr-many" checked>
                   <label for="addr-many">Only athletes with more than one address</label>
                 </p>
@@ -278,6 +279,8 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/dates.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin.js"></script>
 
 </body>

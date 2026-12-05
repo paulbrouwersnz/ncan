@@ -12,12 +12,7 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (text !== undefined) { e.textContent = text; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
 
   var PAGES = { 'junior-athletics': 'Junior Athletics training plans', calendar: 'Calendar', records: 'Club records' };
 
@@ -190,7 +185,7 @@
       var s = keys[e.setting] || { label: e.setting, kind: '' };
       var li = el('li');
       li.appendChild(el('strong', null, s.label));
-      li.appendChild(el('span', 'access-how', shown(s, e.from) + ' → ' + shown(s, e.to) + ', by ' + e.by + ', ' + e.at));
+      li.appendChild(el('span', 'access-how', shown(s, e.from) + ' → ' + shown(s, e.to) + ', by ' + e.by + ', ' + window.NCANDates.stamp(e.at)));
       log.appendChild(li);
     });
     if (!log.childNodes.length) { log.appendChild(el('li', null, 'Nothing has been changed here yet.')); }
@@ -215,18 +210,8 @@
     });
   }
 
-  NCAN.me().then(function (who) {
-    NCAN.account($('account'), who);
-    if (!who) {
-      $('admin-status').textContent = '';
-      $('admin-signin').hidden = false;
-      NCAN.signIn($('admin-signin'), 'This page is for club administrators. Sign in with your email address.');
-      return;
-    }
-    if (!NCAN.atLeast(who, 'admin')) {
-      $('admin-status').textContent = 'This page is for club administrators.';
-      return;
-    }
+  NCAN.staffOnly('admin').then(function (who) {
+    if (!who) { return; }
     NCAN.get('/admin/settings').then(function (out) {
       $('admin-status').hidden = true;
       $('settings').hidden = false;
@@ -234,5 +219,5 @@
     }, function (err) {
       $('admin-status').textContent = err.message || 'Sorry, this page could not be loaded.';
     });
-  }, function () { $('admin-status').textContent = 'The club’s results service could not be reached.'; });
+  });
 }());

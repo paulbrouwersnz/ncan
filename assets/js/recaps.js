@@ -34,12 +34,7 @@
     '<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>';
   var UNREACHABLE = 'The club’s results service could not be reached. Please try again later.';
 
-  function el(tag, cls, words) {
-    var e = document.createElement(tag);
-    if (cls) { e.className = cls; }
-    if (words !== undefined && words !== null && words !== '') { e.textContent = words; }
-    return e;
-  }
+  function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function link(words, href, outside, cls) {
     var a = el('a', cls || null, words);
     a.href = href;
@@ -397,13 +392,7 @@
     var box = btn.closest('.recap-event');
     if (box) { box.classList.add('is-target'); }
     var url = location.origin + location.pathname + location.hash;
-    var said = function (words) {
-      btn.title = words; btn.classList.add('is-done');
-      setTimeout(function () { btn.title = 'Copy a link to these results'; btn.classList.remove('is-done'); }, 2000);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { said('Link copied'); }, function () { said('Copy the address bar'); });
-    } else { said('Copy the address bar'); }
+    NCANUI.copy(url, btn);   // ui.js
   }
 
   // the page's canonical link: a recap's share link, or the recaps page's own address
@@ -616,27 +605,9 @@
     });
   }
 
-  // copy a link: the clipboard, or select it in its box and copy from there.
+  // copy a link (ui.js); quiet: copied by the page itself, so no dialog where it can't be.
   // Resolves true once it's on the clipboard.
-  function copy(input, b) {
-    var done = function () {
-      var was = b.textContent;
-      b.textContent = 'Copied';
-      setTimeout(function () { b.textContent = was; }, 1600);
-      return true;
-    };
-    var fallback = function () {
-      input.focus();
-      input.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      return ok ? done() : false;
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(input.value).then(done, fallback);
-    }
-    return Promise.resolve(fallback());
-  }
+  function copy(input, b, quiet) { return NCANUI.copy(input.value, b, quiet); }
 
   /* /recaps/#/<id>/edit: the recap maker ------------------------------------------- */
   var STEPS = ['Headline', 'Highlights', 'Links', 'Names check', 'Preview and publish'];
@@ -806,13 +777,13 @@
           facts.appendChild(el('dd', null, f[1]));
         });
       pane.appendChild(facts);
-      var tp = el('p', 'records-field recap-field');
+      var tp = el('p', 'field recap-field');
       var tl = el('label', null, 'Title');
       tl.htmlFor = 'recap-title';
       var ti = el('input');
       ti.type = 'text'; ti.id = 'recap-title'; ti.maxLength = D.TITLE_MAX; ti.autocomplete = 'off'; ti.value = S.title;
       tp.appendChild(tl); tp.appendChild(ti);
-      var ip = el('p', 'records-field recap-field');
+      var ip = el('p', 'field recap-field');
       var il = el('label', null, 'Intro (optional)');
       il.htmlFor = 'recap-intro';
       var ii = el('textarea');
@@ -840,7 +811,7 @@
     var allCounts = D.includeCounts(data.results);
     panes[1].appendChild(el('p', 'mem-help', 'Show the results that stand out: pick up to ' + D.HIGHLIGHTS_MAX +
       ' yourself, or show every result in one group. Every result is on the page either way.'));
-    var hlPick = el('p', 'records-field recap-hl-mode');
+    var hlPick = el('p', 'field recap-hl-mode');
     var hlSel = el('select');
     hlSel.id = 'recap-hl-mode';
     var hlLab = el('label', null, 'Highlights');
@@ -863,7 +834,7 @@
     hlPick.appendChild(hlSel);
     panes[1].appendChild(hlPick);
     // the section's heading on the page: "Highlights" unless renamed ("Highlights - Throws")
-    var hlHeadP = el('p', 'records-field recap-field recap-hl-title');
+    var hlHeadP = el('p', 'field recap-field recap-hl-title');
     var hlHeadLab = el('label', null, 'Heading on the page');
     hlHeadLab.htmlFor = 'recap-hl-title';
     hlHead = el('input');
@@ -985,7 +956,7 @@
         return t;
       }
       function field(cls, words, value, type, max, holder) {
-        var p = el('p', 'records-field ' + cls + '-field');
+        var p = el('p', 'field ' + cls + '-field');
         var fid = 'recap-xl-' + count + cls.slice(-4);
         var lab = el('label', null, words);
         lab.htmlFor = fid;
@@ -1168,7 +1139,7 @@
       var grid = el('div', 'recap-look__grid');
       lookBox.appendChild(grid);
       function field(id, words, control) {
-        var p = el('p', 'records-field recap-look__field');
+        var p = el('p', 'field recap-look__field');
         var lab = el('label', null, words);
         lab.htmlFor = 'recap-look-' + id;
         control.id = 'recap-look-' + id;
@@ -1252,7 +1223,7 @@
       ph.appendChild(el('p', 'mem-help', 'Add a photo from your device. Drag the card to move the photo, and zoom to fit; ' +
         'it’s faded into the theme’s colour. The photo stays on this device: it’s in the card you publish, ' +
         'but isn’t kept with the recap, so add it again if you change the card later.'));
-      var fileP = el('p', 'records-field recap-look__field');
+      var fileP = el('p', 'field recap-look__field');
       var fileLab = el('label', null, 'Photo');
       var file = el('input');
       file.type = 'file'; file.accept = 'image/jpeg,image/png,image/webp'; file.id = 'recap-look-file';
@@ -1261,7 +1232,7 @@
       ph.appendChild(fileP);
       var photoSaid = status('recap-look__said');
       ph.appendChild(photoSaid);
-      var zoomP = el('p', 'records-field recap-look__field');
+      var zoomP = el('p', 'field recap-look__field');
       var zoomLab = el('label', null, 'Zoom');
       var zoom = el('input');
       zoom.type = 'range'; zoom.min = '1'; zoom.max = '3'; zoom.step = '0.05'; zoom.id = 'recap-look-zoom';
@@ -1454,7 +1425,7 @@
       if (fresh) {
         // just published: put the link on the clipboard straight away, like the other share links
         cp.focus();
-        copy(input, cp).then(function (ok) {
+        copy(input, cp, true).then(function (ok) {
           copied.textContent = ok ? 'Link copied, ready to paste.' : 'Copy the link to share it.';
         });
       }
@@ -1476,9 +1447,9 @@
       lab.htmlFor = 'recap-down-why';
       var input = el('input');
       input.type = 'text'; input.id = 'recap-down-why'; input.maxLength = 300; input.autocomplete = 'off';
-      var yes = el('button', 'btn btn--accent btn--small', draft ? 'Discard' : 'Take it down');
+      var yes = el('button', 'btn btn--accent btn--sm', draft ? 'Discard' : 'Take it down');
       yes.type = 'submit';
-      var no = button('Cancel', 'btn btn--ghost btn--small');
+      var no = button('Cancel', 'btn btn--ghost btn--sm');
       var dsaid = status();
       [lab, input, yes, no].forEach(function (x) { form.appendChild(x); });
       down.appendChild(el('p', 'mem-help', draft

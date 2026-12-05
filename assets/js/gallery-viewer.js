@@ -214,16 +214,7 @@
     var link = links[index];
     if (!link) { return; }
     var url = location.origin + location.pathname + '#/photo/' + photoName(link.getAttribute('href'));
-    var said = function (words) {
-      copyBtn.title = words; copyBtn.setAttribute('aria-label', words); copyBtn.classList.add('is-done');
-      setTimeout(function () {
-        copyBtn.title = 'Copy a link to this photo'; copyBtn.setAttribute('aria-label', 'Copy a link to this photo');
-        copyBtn.classList.remove('is-done');
-      }, 2000);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { said('Link copied'); }, function () { said('Copy the address bar'); });
-    } else { said('Copy the address bar'); }
+    window.NCANUI.copy(url, copyBtn);   // ui.js
   });
 
   // open the viewer on one photo of a grid

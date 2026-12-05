@@ -21,6 +21,7 @@
 <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/api-base.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <!-- /@partial:head -->
@@ -109,16 +110,16 @@
       <div class="wrap">
         <h2 class="track-heading" id="sg-heading">Contacts</h2>
         <p class="mem-help" id="sg-roles-note" hidden>Until someone changes this list, it is every committee member and admin, and a new one joins by themselves. Once you add, remove or relabel anyone, the list is exactly who is here.</p>
-        <ul class="access-list" id="sg-list"></ul>
+        <ul class="admin-list" id="sg-list"></ul>
         <p class="access-status" id="sg-status" role="status"></p>
 
         <h3>Add a contact</h3>
         <form class="access-add" id="sg-add" novalidate autocomplete="off">
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="sg-who">Person</label>
             <select id="sg-who"></select>
           </p>
-          <p class="records-field records-field--grow">
+          <p class="field field--grow">
             <label for="sg-label">Label</label>
             <input type="text" id="sg-label" maxlength="40" value="Committee member">
           </p>
@@ -271,6 +272,7 @@
   </script>
 
   <script src="/assets/js/ncan-account.js"></script>
+  <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/admin-safeguarding.js"></script>
 
 </body>
