@@ -1037,7 +1037,11 @@ banner asking a team's managers to keep it going before its end date.
   choices (one, or several); and a team's managers (the committee, for the
   club's) see who has seen each announcement.
 - **Events, the club calendar and the volunteer roster** (`assets/js/chat-events.js`).
-  A team's page shows its next events and links to them all (`#/team/12/events`).
+  Each team has **Events** in the list of chats, under its chats, with the next
+  event and a count of events still waiting for your answer; the team's chat and
+  announcements show the next event at the top, with Going / Can't for you and
+  each of your children right there; and the team's page starts with its next
+  events and a link to them all (`#/team/12/events`).
   An event (`#/team/12/event/5`) has Going / Can't make it for you and each of
   your children on the team, who's going, and (managers) changing or cancelling
   it. Managers add an event, or one from the club calendar: typing `/calendar` in

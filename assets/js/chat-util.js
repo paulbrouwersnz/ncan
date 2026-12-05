@@ -49,6 +49,8 @@
     isCommand(text, name) -> whether the text is that /command
     answerLabel(answer), dollars(cents), pollVotes(poll), tidyJobs(rows),
     calendarDays(items) -> the club calendar's events grouped by day
+    upcoming(events, today) -> a team's events from today on, soonest first, cancelled left out
+    toAnswer(events, today) -> how many of those still wait for my answer (for me or a child)
     REACTIONS
     ROLE_NAME, FILE_MAX
 */
@@ -381,6 +383,18 @@
     return out;
   }
 
+  function upcoming(events, today) {
+    var d = today || nzToday();
+    return (events || []).filter(function (e) { return !e.cancelled && String(e.starts || '').slice(0, 10) >= d; })
+      .sort(function (a, b) { return String(a.starts).localeCompare(String(b.starts)); });
+  }
+
+  function toAnswer(events, today) {
+    return upcoming(events, today).filter(function (e) {
+      return (e.mine || []).some(function (m) { return !m.answer; });
+    }).length;
+  }
+
   var REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '🏃'];
 
   var api = {
@@ -390,7 +404,7 @@
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
     issueAbout: issueAbout,
     pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel,
-    dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, REACTIONS: REACTIONS,
+    dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }

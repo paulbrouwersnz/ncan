@@ -111,12 +111,15 @@
         return Promise.all([
           NCAN.get('/teams/' + t.id + '/channels').catch(function () { return { channels: [], muted: false }; }),
           NCAN.get('/teams/' + t.id + '/family').catch(function () { return { chats: [] }; }),
-          NCAN.get('/teams/' + t.id + '/subchats').catch(function () { return { subchats: [] }; })
+          NCAN.get('/teams/' + t.id + '/subchats').catch(function () { return { subchats: [] }; }),
+          NCAN.get('/teams/' + t.id + '/events').catch(function () { return null; })
         ]).then(function (r) {
           t.channels = r[0].channels || [];
           t.muted = !!r[0].muted;
           t.family = r[1].chats || [];
           t.subs = r[2].subchats || [];
+          t.events = r[3] ? r[3].events || [] : null;     // null: the API has no events for it
+          t.canAddEvents = !!(r[3] && r[3].can_add);
           return t;
         });
       })).then(function (full) {
@@ -182,7 +185,7 @@
   function item(r, name, opts) {
     opts = opts || {};
     var a = link('', U.address(r), 'chat-item');
-    if (U.address(r) === U.address(plain(route))) { a.setAttribute('aria-current', 'page'); }
+    if (U.address(r) === U.address(plain(route)) || opts.current) { a.setAttribute('aria-current', 'page'); }
     a.appendChild(el('span', 'chat-item__name', name));
     if (opts.sub) { a.appendChild(el('span', 'chat-item__sub', opts.sub)); }
     if (opts.muted) {
@@ -191,7 +194,7 @@
     }
     if (opts.unread) {
       var b = el('span', 'chat-badge' + (opts.muted ? ' chat-badge--quiet' : ''), String(opts.unread));
-      b.setAttribute('aria-label', plural(opts.unread, 'new message'));
+      b.setAttribute('aria-label', opts.badgeLabel || plural(opts.unread, 'new message'));
       a.appendChild(b);
     }
     return a;
@@ -230,6 +233,13 @@
         g.appendChild(item({ kind: c.channel, team: t.id }, c.channel === 'chat' ? 'Team chat' : 'Announcements',
           { unread: c.unread, muted: t.muted || isMuted(place) }));
       });
+      if (t.events && (t.events.length || t.canAddEvents)) {
+        var next = U.upcoming(t.events)[0], waiting = U.toAnswer(t.events);
+        g.appendChild(item({ kind: 'events', team: t.id }, 'Events', {
+          sub: next ? next.title + ' · ' + next.when : 'Nothing coming up',
+          unread: waiting, badgeLabel: plural(waiting, 'event') + ' to answer',
+          current: route.team === t.id && (route.kind === 'event' || route.kind === 'roster') }));
+      }
       (t.subs || []).forEach(function (s) {
         var r = s['in'] === false ? { kind: 'sub', id: s.id, view: 'people' } : { kind: 'sub', id: s.id };
         g.appendChild(item(r, s.name, { sub: s['in'] === false ? 'Sub chat · you’re not in it' : 'Sub chat',
@@ -589,6 +599,8 @@
     if (t && (r.kind === 'chat' || r.kind === 'announcements')) {
       var banner = extendBanner(t);
       if (banner) { p.appendChild(banner); }
+      var coming = nextEventStrip(t);
+      if (coming) { p.appendChild(coming); }
     }
     var notice = el('div', 'chat-notice');
     notice.hidden = true;
@@ -1542,6 +1554,7 @@
     if (t.muted) { body.appendChild(el('p', 'note', 'This team is muted: no notifications from it on your phone or here, except when someone mentions you.')); }
     var manage = t.roles.indexOf('manager') >= 0;
 
+    body.appendChild(eventsCard(t, manage));
     var chatsBox = el('div', 'chat-card');
     chatsBox.appendChild(el('h3', null, 'Chats'));
     var ul = el('ul', 'chat-rows');
@@ -1553,7 +1566,6 @@
     });
     chatsBox.appendChild(ul);
     body.appendChild(chatsBox);
-    body.appendChild(eventsCard(t, manage));
 
     var subs = t.subs || [];
     if (subs.length || (manage && !t.builtin)) {
@@ -1640,6 +1652,56 @@
       }
     }, function (err) { peopleBox.textContent = err.message || 'Who’s on the team couldn’t be loaded.'; });
     focusHead();
+  }
+
+  // above a team's chat and announcements: its next event, answering for me and my
+  // children right there, and a link to them all
+  function nextEventStrip(t) {
+    var list = U.upcoming(t.events);
+    if (!list.length) { return null; }
+    var ev = list[0];
+    var box = el('div', 'chat-next-event');
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'Next event');
+    function draw() {
+      box.textContent = '';
+      var head = el('p', 'chat-next-event__head');
+      head.appendChild(el('span', 'chat-next-event__label', 'Next event'));
+      head.appendChild(link(ev.title, U.address({ kind: 'event', team: t.id, id: ev.id }), 'chat-next-event__title'));
+      head.appendChild(el('span', 'chat-rows__sub', [ev.when, ev.place, ev.going + ' going'].filter(Boolean).join(' · ')));
+      if (list.length > 1) {
+        head.appendChild(link('All ' + list.length + ' events', U.address({ kind: 'events', team: t.id }), 'chat-next-event__all'));
+      }
+      box.appendChild(head);
+      if ((ev.mine || []).length) {
+        var row = el('p', 'chat-next-event__answers');
+        ev.mine.forEach(function (m) {
+          var who = el('span', 'chat-next-event__who');
+          who.appendChild(el('span', null, m.name + ':'));
+          ['yes', 'no'].forEach(function (a) {
+            var b = btn(a === 'yes' ? 'Going' : 'Can’t', 'btn btn--sm chat-choice__btn' + (m.answer === a ? ' chat-choice__btn--on' : ' btn--ghost'),
+              function () {
+                b.disabled = true;
+                NCAN.send('/events/' + ev.id + '/answer', { 'for': m['for'], answer: m.answer === a ? null : a }).then(function (r) {
+                  if (r.status !== 200) { b.disabled = false; return tell('Couldn’t save that', errorText(r)); }
+                  ev = r.body;
+                  t.events = t.events.map(function (x) { return x.id === ev.id ? ev : x; });
+                  list = U.upcoming(t.events);
+                  draw();
+                  renderList();
+                });
+              });
+            b.setAttribute('aria-pressed', m.answer === a ? 'true' : 'false');
+            b.setAttribute('aria-label', m.name + ': ' + (a === 'yes' ? 'going' : 'can’t make it'));
+            who.appendChild(b);
+          });
+          row.appendChild(who);
+        });
+        box.appendChild(row);
+      }
+    }
+    draw();
+    return box;
   }
 
   // the team's next events on its page, with a link to them all (and, for managers, adding one)

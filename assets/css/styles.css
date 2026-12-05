@@ -6413,3 +6413,14 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-feed { width: 100%; font: inherit; font-size: .85rem; padding: .35rem .5rem; margin: .5rem 0; }
 .chat-poll .chat-link-btn { justify-self: start; }
 .field__hint { display: block; font-size: .82rem; color: var(--text-soft); margin-top: .2rem; }
+
+/* Team chat: the next event above a team's chat and announcements */
+.chat-next-event { margin: .75rem 1.6rem .6rem; padding: .6rem .85rem; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--surface); display: grid; gap: .4rem; }
+.chat-next-event__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; margin: 0; }
+.chat-next-event__label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.chat-next-event__title { font-weight: 700; }
+.chat-next-event__all { margin-left: auto; font-size: .9rem; }
+.chat-next-event__answers { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; }
+.chat-next-event__who { display: inline-flex; align-items: center; gap: .35rem; }
+@media (max-width: 800px) { .chat-next-event { margin-inline: 1.15rem; } }
