@@ -261,19 +261,19 @@
     } else {
       if (opts.full && s.consent) { body.appendChild(el('p', 'share-row__meta', 'Permission confirmed ' + day(s.consent))); }
       var acts = el('p', 'share-row__acts');
-      var copy = el('button', 'btn btn--ghost btn--small', 'Copy link');
+      var copy = el('button', 'btn btn--ghost btn--sm', 'Copy link');
       copy.type = 'button';
       copy.addEventListener('click', function () { copyLink(s.url, copy); });
-      var open = el('a', 'btn btn--ghost btn--small', 'Open');
+      var open = el('a', 'btn btn--ghost btn--sm', 'Open');
       open.href = s.url;
       open.target = '_blank';
       open.rel = 'noopener';
-      var rm = el('button', 'btn btn--ghost btn--small', 'Remove');
+      var rm = el('button', 'btn btn--ghost btn--sm', 'Remove');
       rm.type = 'button';
       acts.appendChild(open);
       acts.appendChild(copy);
       if (opts.download && s.image) {
-        var dl = el('button', 'btn btn--ghost btn--small', 'Download image');
+        var dl = el('button', 'btn btn--ghost btn--sm', 'Download image');
         dl.type = 'button';
         dl.addEventListener('click', function () { download(s, dl); });
         acts.appendChild(dl);
@@ -295,9 +295,9 @@
         input.id = id;
         input.maxLength = 300;
         input.autocomplete = 'off';
-        var go = el('button', 'btn btn--accent btn--small', 'Remove the link');
+        var go = el('button', 'btn btn--accent btn--sm', 'Remove the link');
         go.type = 'submit';
-        var no = el('button', 'btn btn--ghost btn--small', 'Cancel');
+        var no = el('button', 'btn btn--ghost btn--sm', 'Cancel');
         no.type = 'button';
         form.appendChild(label);
         form.appendChild(input);

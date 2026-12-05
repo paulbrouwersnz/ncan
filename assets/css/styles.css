@@ -263,6 +263,13 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .btn--sm { padding: .6rem 1.1rem; font-size: .9rem; }
 
+/* red, for deleting and removing: solid for the final "yes", outline for the button that
+   starts it (or one that asks again, .is-confirming). The site's --danger, so dark mode too */
+.btn--danger { --btn-bg: var(--danger); --btn-fg: light-dark(#fff, #2a0f0b); }
+.btn--danger:hover { --btn-bg: color-mix(in srgb, var(--danger) 85%, #000); }
+.btn--danger-ghost, .btn.is-confirming { --btn-bg: transparent; --btn-fg: var(--danger); border-color: var(--danger); }
+.btn--danger-ghost:hover, .btn.is-confirming:hover { --btn-bg: var(--danger); --btn-fg: light-dark(#fff, #2a0f0b); border-color: var(--danger); }
+
 .btn__icon {
   width: 18px; height: 18px;
   flex: 0 0 auto;
@@ -274,7 +281,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: .75rem; }
-.btn[hidden] { display: none; }   /* a button shown only to some (Page settings) */
+/* a button's (or a row of them) own display would otherwise show it while hidden */
+.btn[hidden], .btn-row[hidden] { display: none; }
+.btn[disabled], .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 /* stacked: the buttons take the width of the widest one, so they line up */
 .btn-row--stack { flex-direction: column; align-items: stretch; }
 
@@ -2081,7 +2090,6 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 .ath-markline, .ath-pb__mark, .ath-zoom__mark { display: flex; align-items: center; gap: .4rem; }
 .ath-markline .ath-pb-share, .ath-pb__mark .ath-pb-share, .ath-zoom__mark .ath-pb-share { margin-left: auto; vertical-align: 0; }
 .ath-pb__mark .ath-pb-share, .ath-zoom__mark .ath-pb-share { font-size: .95rem; vertical-align: .1em; }
-.btn[disabled] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 @media (max-width: 480px) {
   .ath-share__link { flex-direction: column; }
 }
@@ -4562,8 +4570,6 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .merge-bar .records-status { margin: 0; }
 #merge-list, #corr-out { margin-top: 1.2rem; }   /* the list below its count */
 #merge-list[hidden] { display: none; }
-/* a button's (or a row of them) own display would otherwise show it while hidden */
-.btn[hidden], .btn-row[hidden] { display: none; }
 .roll__head { margin: 0 0 .4rem; font-size: clamp(1.25rem, 2vw, 1.55rem); color: var(--heading); }
 .roll__sub { margin: 1rem 0 .4rem; font-size: .95rem; color: var(--heading); }
 .roll-member .champs-day__body .table-wrap { margin-bottom: .6rem; }
@@ -4823,7 +4829,6 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 
 /* Charts shared publicly: Shared charts (athlete page), Your shared charts
    (/athletes/) and /admin/shared/ (shared-charts.js) */
-.btn--small { padding: .35rem .85rem; font-size: .85rem; }
 .share-list { list-style: none; margin: 0; padding: 0; max-width: 52rem; }
 /* Club records (/admin/records/, records-admin.js): proposals, flags, the claim form */
 .rec-list { max-width: 56rem; }
@@ -5031,10 +5036,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
   .rec-book-table tr.is-saved > td { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
 }
 .rec-same p { margin: 0 0 .5rem; }
-.btn--danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.btn--danger:disabled { opacity: .45; cursor: not-allowed; }
 .rec-delete__open { margin-left: auto; }
-.rec-delete__open.btn--danger, .rec-delete__open.btn--danger:hover { background: #a33a3a; border-color: #a33a3a; color: #fff; }
 .rec-delete { flex-basis: 100%; margin-top: .6rem; padding: .7rem .9rem; border-left: 4px solid var(--danger); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
 .rec-delete__warn { margin: 0 0 .5rem; color: var(--danger); font-weight: 600; }
 .rec-delete .rec-check { display: block; margin: .3rem 0 .6rem; }
@@ -5485,9 +5487,6 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-said:empty { display: none; }
 .chat-said--bad { color: var(--danger); }
 .chat-urgent { font-weight: 700; color: var(--warn); }
-.chat-btn--danger { color: var(--danger); border-color: var(--danger); }
-/* a dialog's red confirm button (Remove, Archive): white on red in light and dark, hover included */
-.chat-btn--solid-danger, .chat-btn--solid-danger:hover, .chat-btn--solid-danger:focus-visible { background: #a33a3a; border-color: #a33a3a; color: #fff; }
 .chat-banner {
   margin: 1.25rem 1.5rem 0; padding: 1.1rem 1.25rem; border-radius: var(--radius-sm);
   background: var(--surface-warm); border: 2px solid var(--yellow-500); display: grid; gap: .75rem;
@@ -5747,7 +5746,6 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-time input { width: 8rem; }
 .cal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .cal-actions__gap { flex: 1 1 auto; }
-.cal-danger { color: var(--danger); border-color: var(--danger); }
 .cal-history { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .cal-history__item { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
 .cal-history__when { font-weight: 600; font-size: .9rem; }
@@ -6304,7 +6302,6 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .users-edit { font: inherit; font-size: .85rem; background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; }
 .users-row .users-role { min-width: 0; padding-top: .45rem; padding-bottom: .45rem; }
 .users-row .users-remove { width: 100%; justify-content: center; }
-.users-row .is-confirming { border-color: var(--danger); color: var(--danger); }
 .users-you { grid-column: 2 / -1; flex: none; }
 .users-name-form { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .users-name-form input { font: inherit; font-size: .95rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; flex: 1 1 12rem; min-width: 0; }

@@ -1447,9 +1447,9 @@
       lab.htmlFor = 'recap-down-why';
       var input = el('input');
       input.type = 'text'; input.id = 'recap-down-why'; input.maxLength = 300; input.autocomplete = 'off';
-      var yes = el('button', 'btn btn--accent btn--small', draft ? 'Discard' : 'Take it down');
+      var yes = el('button', 'btn btn--accent btn--sm', draft ? 'Discard' : 'Take it down');
       yes.type = 'submit';
-      var no = button('Cancel', 'btn btn--ghost btn--small');
+      var no = button('Cancel', 'btn btn--ghost btn--sm');
       var dsaid = status();
       [lab, input, yes, no].forEach(function (x) { form.appendChild(x); });
       down.appendChild(el('p', 'mem-help', draft

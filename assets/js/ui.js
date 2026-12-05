@@ -80,7 +80,7 @@
         no.type = 'button';
         acts.appendChild(no);
       }
-      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' btn--danger chat-btn--solid-danger' : ''), opts.ok || 'OK');
+      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' btn--danger' : ''), opts.ok || 'OK');
       yes.type = 'submit';
       acts.appendChild(yes);
       form.appendChild(acts);

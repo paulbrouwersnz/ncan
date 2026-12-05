@@ -1532,7 +1532,7 @@
         body.appendChild(gBox);
       }
       if (sub.can_manage) {
-        var arch = btn('Archive this sub chat', 'btn btn--ghost btn--sm chat-btn--danger', function () {
+        var arch = btn('Archive this sub chat', 'btn btn--danger-ghost btn--sm', function () {
           ask({ title: 'Archive this sub chat?', text: 'It’s gone for everyone in it. This can’t be undone.', ok: 'Archive', danger: true })
             .then(function (yes) {
               if (!yes) { return; }

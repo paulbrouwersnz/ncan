@@ -69,14 +69,14 @@
     }
     if (live) {
       var acts = el('p', 'share-row__acts');
-      var open = el('a', 'btn btn--ghost btn--small', 'Open');
+      var open = el('a', 'btn btn--ghost btn--sm', 'Open');
       open.href = D.pageHref(s.id, false, s.title || (s.meeting && s.meeting.name));
       acts.appendChild(open);
-      var edit = el('a', 'btn btn--ghost btn--small', 'Edit');
+      var edit = el('a', 'btn btn--ghost btn--sm', 'Edit');
       edit.href = D.pageHref(s.id, true);
       acts.appendChild(edit);
       if (s.state === 'public' && s.share_url) {
-        var cp = el('button', 'btn btn--ghost btn--small', 'Copy link');
+        var cp = el('button', 'btn btn--ghost btn--sm', 'Copy link');
         cp.type = 'button';
         cp.addEventListener('click', function () { copyLink(s.share_url, cp); });
         acts.appendChild(cp);
@@ -84,7 +84,7 @@
       var said = el('p', 'access-status');
       said.setAttribute('role', 'status');
       if (s.needs_review) {
-        var keep = el('button', 'btn btn--accent btn--small', 'Keep it up');
+        var keep = el('button', 'btn btn--accent btn--sm', 'Keep it up');
         keep.type = 'button';
         keep.addEventListener('click', function () {
           keep.disabled = true;
@@ -100,7 +100,7 @@
         });
         acts.appendChild(keep);
       }
-      var rm = el('button', 'btn btn--ghost btn--small', draft ? 'Delete' : 'Take down');
+      var rm = el('button', 'btn btn--ghost btn--sm', draft ? 'Delete' : 'Take down');
       rm.type = 'button';
       acts.appendChild(rm);
       body.appendChild(acts);
@@ -118,9 +118,9 @@
       label.htmlFor = id;
       var input = el('input');
       input.type = 'text'; input.id = id; input.maxLength = 300; input.autocomplete = 'off';
-      var go = el('button', 'btn btn--accent btn--small', draft ? 'Delete the draft' : 'Take it down');
+      var go = el('button', 'btn btn--accent btn--sm', draft ? 'Delete the draft' : 'Take it down');
       go.type = 'submit';
-      var no = el('button', 'btn btn--ghost btn--small', 'Cancel');
+      var no = el('button', 'btn btn--ghost btn--sm', 'Cancel');
       no.type = 'button';
       if (draft) { form.appendChild(el('p', 'share-row__meta', 'Delete this draft? It can’t be undone. A new recap can be started from Results sources.')); }
       [label, input, go, no].forEach(function (x) { form.appendChild(x); });

@@ -244,8 +244,8 @@
         <div class="src-status-row">
           <p class="records-status" id="src-status" role="status">Loading the meetings&hellip;</p>
           <p class="src-folds" id="src-folds" hidden>
-            <button type="button" class="btn btn--ghost btn--small" id="src-open-all">Expand all seasons</button>
-            <button type="button" class="btn btn--ghost btn--small" id="src-fold-all">Collapse all seasons</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="src-open-all">Expand all seasons</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="src-fold-all">Collapse all seasons</button>
           </p>
         </div>
         <!-- locations saved for by-hand meetings that no meeting has any more (renamed): admins move or remove them -->
@@ -512,14 +512,14 @@
         if (address) {
           block.dataset.address = address;
           block.dataset.day = m.first;
-          var cp = text('button', 'btn btn--ghost btn--small src-copy', 'Copy link');
+          var cp = text('button', 'btn btn--ghost btn--sm src-copy', 'Copy link');
           cp.type = 'button';
           cp.setAttribute('aria-label', 'Copy a link to ' + m.name);
           cp.addEventListener('click', function () { copyLink(address, cp); });
           var cpRow = text('p', 'src-copy-row');
           cpRow.appendChild(cp);
           var qrb = window.NCANLinkQR && NCANLinkQR.button(function () { return location.origin + location.pathname + address; },
-                                                           m.name, 'btn btn--ghost btn--small');
+                                                           m.name, 'btn btn--ghost btn--sm');
           if (qrb) { qrb.textContent = 'QR code'; cpRow.appendChild(document.createTextNode(' ')); cpRow.appendChild(qrb); }
           body.appendChild(cpRow);
         }
