@@ -750,7 +750,8 @@
         out.textContent = '';
         $('upload-form').reset();
         $('upload-status').textContent = 'Imported: ' + r.body.members + ' members and ' + r.body.emails +
-          ' contact emails. The uploaded files were deleted. Results are being collected again: athlete pages ' +
+          ' contact emails' + (r.body.names ? ', with ' + r.body.names + ' parents’ or orderers’ names to suggest to them' : '') +
+          '. The uploaded files were deleted. Results are being collected again: athlete pages ' +
           'update when that finishes (a few minutes). If that changes a confirmed club championships Saturday, ' +
           'it appears under Needs a look, to review and confirm again. Delete your downloaded copies.';
         loadAll();
