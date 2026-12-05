@@ -5462,7 +5462,14 @@ table.schedule.manage-mem { min-width: 640px; }
   border-bottom: 1px solid var(--line);
 }
 .chat-rows li:last-child { border-bottom: 0; }
-.chat-rows li > :first-child { font-weight: 600; }
+.chat-rows li > :first-child, .chat-rows li > .chat-avatar + * { font-weight: 600; }
+.chat-rows li > .chat-avatar { margin-right: -.35rem; }
+.chat-avatar {
+  flex: none; display: inline-grid; place-items: center; width: var(--size, 32px); height: var(--size, 32px);
+  border-radius: 50%; overflow: hidden; background: var(--green-800, #0d3b2e); color: var(--yellow-500, #f8c22e);
+  font-size: calc(var(--size, 32px) * .4); font-weight: 700; line-height: 1; letter-spacing: .02em; user-select: none;
+}
+.chat-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .chat-rows__sub { color: var(--text-soft); font-size: .88rem; flex: 1 1 10rem; }
 .chat-rows__more { font-size: .88rem; }
 .chat-rows .btn { margin-left: auto; }
@@ -5494,6 +5501,7 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-day { justify-self: center; font-size: .78rem; font-weight: 600; color: var(--text-soft); padding: .75rem 0 .25rem; }
 .chat-msg { display: flex; }
 .chat-msg--mine { justify-content: flex-end; }
+.chat-msg > .chat-avatar { margin: .15rem .6rem 0 0; }
 .chat-msg__bubble {
   max-width: min(85%, 40rem); padding: .75rem 1rem; border-radius: 16px; border: 1px solid var(--line);
   background: var(--surface-tint); overflow-wrap: anywhere;
@@ -5562,7 +5570,8 @@ table.schedule.manage-mem { min-width: 640px; }
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow); z-index: 2;
 }
 .chat-offers[hidden] { display: none; }
-.chat-offer { padding: .6rem .9rem; cursor: pointer; }
+.chat-offer { display: flex; align-items: center; gap: .4rem; padding: .6rem .9rem; cursor: pointer; }
+.chat-offer .chat-avatar { margin-right: .2rem; }
 .chat-offer span { color: var(--text-soft); font-size: .88rem; }
 .chat-offer[aria-selected="true"], .chat-offer:hover { background: var(--surface-strong); }
 .chat-chips { display: flex; flex-wrap: wrap; gap: .5rem; }

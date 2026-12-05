@@ -112,3 +112,15 @@ test('an issue reported from a message says which message and where', () => {
   const long = U.issueAbout('x', { id: 3, author: 'A', text: 'y'.repeat(400) }, []);
   assert.ok(long.includes('in a chat') && long.endsWith('…”') && long.length < 400);
 });
+
+test('initials and photo focus for the round pictures beside names', () => {
+  assert.strictEqual(U.initials('Polly Parent'), 'PP');
+  assert.strictEqual(U.initials('Cory van der Coach'), 'CC');
+  assert.strictEqual(U.initials('amy'), 'A');
+  assert.strictEqual(U.initials('Zoë (Zed) Ōtautahi'), 'ZŌ');
+  assert.strictEqual(U.initials('Name not set yet'), '?');
+  assert.strictEqual(U.initials(''), '?');
+  assert.strictEqual(U.focusOf({ url: 'x', focus: '30% 20%' }), '30% 20%');
+  assert.strictEqual(U.focusOf({ url: 'x', focus: 'top' }), 'center');
+  assert.strictEqual(U.focusOf(null), 'center');
+});
