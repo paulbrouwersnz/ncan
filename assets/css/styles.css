@@ -5472,6 +5472,8 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-said--bad { color: var(--danger); }
 .chat-urgent { font-weight: 700; color: var(--warn); }
 .chat-btn--danger { color: var(--danger); border-color: var(--danger); }
+/* a dialog's red confirm button (Remove, Archive): white on red in light and dark, hover included */
+.chat-btn--solid-danger, .chat-btn--solid-danger:hover, .chat-btn--solid-danger:focus-visible { background: #a33a3a; border-color: #a33a3a; color: #fff; }
 .chat-banner {
   margin: 1.25rem 1.5rem 0; padding: 1.1rem 1.25rem; border-radius: var(--radius-sm);
   background: var(--surface-warm); border: 2px solid var(--yellow-500); display: grid; gap: .75rem;

@@ -110,7 +110,7 @@
       }
       var acts = el('p', 'chat-dialog__acts');
       var no = btn(opts.cancel || 'Cancel', 'btn btn--ghost btn--sm');
-      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' chat-btn--danger' : ''), opts.ok || 'OK');
+      var yes = el('button', 'btn btn--sm' + (opts.danger ? ' btn--danger chat-btn--solid-danger' : ''), opts.ok || 'OK');
       yes.type = 'submit';
       acts.appendChild(no);
       acts.appendChild(yes);
