@@ -33,10 +33,11 @@
    shared from here. The words and the photo looks are plain functions, so
    tests/js/season-card.test.js runs them without a browser. */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./event-names.js') : root.NCANEventNames);
+  if (node) { module.exports = api; }
   else { root.NCANSeasonCard = api; }
-}(this, function () {
+}(this, function (N) {
   'use strict';
 
   var W = 750, H = 1050, SCALE = 2;    // a 5:7 card, drawn at 1500 x 2100
@@ -204,18 +205,14 @@
   // the kind of event: the photo side's position tag, and the Did you know? fact
   function groupOf(event) {
     var s = String(event || '');
-    if (/shot|discus|javelin|hammer|vortex|weight/i.test(s)) { return 'Throws'; }
-    if (/jump|vault/i.test(s)) { return 'Jumps'; }
-    if (/hurdle|steeple/i.test(s)) { return 'Hurdles'; }
-    if (/walk/i.test(s)) { return 'Walks'; }
     if (/cross country/i.test(s)) { return 'Cross country'; }
-    if (/road/i.test(s)) { return 'Road'; }
-    if (/relay/i.test(s)) { return 'Relays'; }
-    var m = metresOf(s);
-    if (!m) { return 'Athletics'; }
-    return m <= 400 ? 'Sprints' : m <= 1500 ? 'Middle distance' : 'Distance';
+    if (/road/i.test(s) && !/walk/i.test(s)) { return 'Road'; }
+    // the family as Records has it (event-names.js); a distance up to 1500m is middle distance here
+    var fam = N.family(s), m = metresOf(s);
+    if (fam === 'Distance' && m && m <= 1500) { return 'Middle distance'; }
+    if (fam === 'Other') { return m ? (m <= 400 ? 'Sprints' : m <= 1500 ? 'Middle distance' : 'Distance') : 'Athletics'; }
+    return fam;
   }
-
   // a mark's change for the better: '−0.42s' for a time, '+35cm' or '+1.20m' for a distance
   function gain(now, was, field) {
     if (typeof now !== 'number' || typeof was !== 'number') { return ''; }

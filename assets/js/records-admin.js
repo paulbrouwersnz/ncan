@@ -31,10 +31,11 @@
   them (tests/js/records-admin.test.js). No athlete data is in this file.
 */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./event-names.js') : root.NCANEventNames);
+  if (node) { module.exports = api; return; }
   root.NCANRecordsAdmin = api;
-}(this, function () {
+}(this, function (N) {
   'use strict';
 
   var FLAGS = {
@@ -456,40 +457,7 @@
 
   /* Events in the records page's order (records.js): sprints by distance, hurdles,
      relays, distance, walks, throws (discus, shot put ...), jumps; implements lightest first. */
-  var GROUPS = ['Sprints', 'Hurdles', 'Relays', 'Distance', 'Walks', 'Throws', 'Jumps', 'Other'];
-  var SUB_ORDER = { Throws: ['discus', 'shot put', 'javelin', 'hammer'],
-    Jumps: ['long jump', 'high jump', 'triple jump', 'pole vault'] };
-  function groupOf(event) {
-    var e = String(event || '').toLowerCase(), m;
-    if (e.indexOf('relay') !== -1) { return 'Relays'; }
-    if (e.indexOf('hurdle') !== -1) { return 'Hurdles'; }
-    if (e.indexOf('walk') !== -1) { return 'Walks'; }
-    if (e.indexOf('steeple') !== -1) { return 'Distance'; }
-    if (/jump|vault/.test(e)) { return 'Jumps'; }
-    if (/discus|shot put|javelin|hammer/.test(e)) { return 'Throws'; }
-    m = /^(\d+(?:\.\d+)?)\s*m\b/.exec(e);
-    if (m) { return Number(m[1]) <= 400 ? 'Sprints' : 'Distance'; }
-    return 'Other';
-  }
-  function subIndex(group, event) {
-    var list = SUB_ORDER[group] || [], s = String(event).toLowerCase();
-    for (var i = 0; i < list.length; i += 1) { if (s.indexOf(list[i]) !== -1) { return i; } }
-    return list.length;
-  }
-  function distanceOf(event) {
-    var m = /(\d+(?:\.\d+)?)\s*m\b/.exec(String(event).toLowerCase());
-    return m ? Number(m[1]) : 0;
-  }
-  function weightOf(event) {
-    var m = /(\d+(?:\.\d+)?)\s*(kg|g)\b/i.exec(String(event));
-    return m ? Number(m[1]) * (m[2].toLowerCase() === 'kg' ? 1000 : 1) : 0;
-  }
-  function compareEvents(a, b) {
-    var ga = groupOf(a), gb = groupOf(b);
-    if (ga !== gb) { return GROUPS.indexOf(ga) - GROUPS.indexOf(gb); }
-    return (subIndex(ga, a) - subIndex(gb, b)) || (distanceOf(a) - distanceOf(b)) ||
-      (weightOf(a) - weightOf(b)) || String(a).localeCompare(String(b));
-  }
+  var compareEvents = N.compareEvents;   // event-names.js, shared with Records and the season card
   var GENDER = { girls: 0, boys: 1 };
   function genderOrder(p) { return GENDER[p.gender] || 0; }
   function byRecordsPage(a, b) {
