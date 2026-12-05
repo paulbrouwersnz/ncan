@@ -2,10 +2,12 @@
   admin-users.js - /admin/users/ (club administrators only): User management.
   Giving, changing and taking away the coach, committee and admin roles.
 
-    GET  /v1/admin/staff          {staff: [{email, role, added, name, family, blocked}],
+    GET  /v1/admin/staff          {staff: [{email, role, added, name, family, blocked, saved_name, name_by, gameday_name}],
                                    history: [{email, role, was, by, at}], counts, me, teams}
     POST /v1/admin/staff          {email, role, tell}: give a role, or change theirs
     POST /v1/admin/staff/remove   {email}: take the role away (family links stay)
+    POST /v1/admin/staff/name     {email, name, replace}: add or change their name (409 with
+                                  own_name when they set it themselves, until replace: true)
     GET  /v1/admin/self-links     {links: [{email, athlete, name, age, why, saved_name, at}]}:
                                   "this is me" answers that look like a parent's email
     POST /v1/admin/self-links/clear {email, athlete}: forget one (and the athlete's name, if saved as theirs)
@@ -34,22 +36,35 @@
   function why(r) { return (r.body && r.body.error) || 'Sorry, that didn’t work (' + r.status + ').'; }
   function an(role) { return role === 'admin' ? 'an admin' : role === 'committee' ? 'on the committee' : 'a coach'; }
 
+  // a person's row: who they are (name, which an admin can add or change, and
+  // the facts under it), then the role picker and Remove, in fixed columns so
+  // the rows line up however long the email
   function row(p) {
     var li = el('li', 'users-row');
-    var who = el('strong', null, p.name || p.email);
-    li.appendChild(who);
+    var who = el('div', 'users-who');
+    var head = el('p', 'users-name');
+    head.appendChild(el('strong', null, p.name || p.email));
+    var edit = el('button', 'users-edit', p.saved_name ? 'Edit name' : 'Add name');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', (p.saved_name ? 'Edit name for ' : 'Add a name for ') + p.email);
+    head.appendChild(edit);
+    who.appendChild(head);
     var bits = [];
     if (p.name) { bits.push(p.email); }
+    if (p.name && !p.saved_name) { bits.push('name from GameDay'); }
+    if (p.name_by) { bits.push('name added by ' + p.name_by); }
     if (p.added) { bits.push('since ' + p.added); }
     if (p.family) { bits.push('also family to ' + p.family + (p.family === 1 ? ' athlete' : ' athletes')); }
     if (p.blocked) { bits.push('blocked from the site, but the role still signs them in'); }
-    li.appendChild(el('span', 'access-how', bits.join(' · ')));
+    who.appendChild(el('span', 'access-how', bits.join(' · ')));
+    edit.addEventListener('click', function () { nameForm(li, who, p); });
+    li.appendChild(who);
     if (p.email === me) {
-      li.appendChild(el('span', 'access-how', 'You. Another admin can change your role.'));
+      li.appendChild(el('span', 'access-how users-you', 'You. Another admin can change your role.'));
       return li;
     }
     var label = el('label', 'visually-hidden', 'Role for ' + p.email);
-    var pick = el('select');
+    var pick = el('select', 'sc__select users-role');
     pick.id = 'role-' + p.email.replace(/[^a-z0-9]/gi, '-');
     label.htmlFor = pick.id;
     ['coach', 'committee', 'admin'].forEach(function (r) {
@@ -71,16 +86,17 @@
     li.appendChild(label);
     li.appendChild(pick);
     // two steps, so a slip doesn't take a role away
-    var remove = el('button', 'btn btn--ghost btn--sm', 'Remove role');
+    var remove = el('button', 'btn btn--ghost btn--sm users-remove', 'Remove');
     remove.type = 'button';
+    remove.setAttribute('aria-label', 'Remove ' + p.email + '’s role');
     remove.addEventListener('click', function () {
       if (!remove.classList.contains('is-confirming')) {
         remove.classList.add('is-confirming');
-        remove.textContent = 'Yes, remove ' + NAMES[p.role].toLowerCase() + ' role';
+        remove.textContent = 'Sure?';
         setTimeout(function () {
           if (remove.isConnected && remove.classList.contains('is-confirming')) {
             remove.classList.remove('is-confirming');
-            remove.textContent = 'Remove role';
+            remove.textContent = 'Remove';
           }
         }, 6000);
         return;
@@ -98,6 +114,48 @@
     });
     li.appendChild(remove);
     return li;
+  }
+
+  // adding or changing a name, in place of the name; a name they gave themselves
+  // (Your profile) is only replaced after a second press
+  function nameForm(li, who, p) {
+    var form = el('form', 'users-name-form');
+    form.noValidate = true;
+    var label = el('label', 'visually-hidden', 'Name for ' + p.email);
+    var input = el('input');
+    input.type = 'text';
+    input.maxLength = 80;
+    input.id = 'name-' + p.email.replace(/[^a-z0-9]/gi, '-');
+    input.value = p.saved_name || p.gameday_name || '';
+    input.placeholder = 'Their name';
+    label.htmlFor = input.id;
+    var save = el('button', 'btn btn--accent btn--sm', 'Save');
+    save.type = 'submit';
+    var cancel = el('button', 'btn btn--ghost btn--sm', 'Cancel');
+    cancel.type = 'button';
+    var note = el('span', 'access-how users-name-note',
+      'Shown on their profile and in the club’s app. They can change it on Your profile.');
+    [label, input, save, cancel, note].forEach(function (x) { form.appendChild(x); });
+    var replace = false;
+    cancel.addEventListener('click', function () { li.replaceChild(who, form); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      save.disabled = true;
+      NCAN.send('/admin/staff/name', { email: p.email, name: input.value.trim(), replace: replace }).then(function (r) {
+        if (r.status === 200) {
+          say(r.body.unchanged ? 'No change.' : input.value.trim()
+            ? 'Saved ' + p.email + '’s name.' : 'Cleared ' + p.email + '’s name.');
+          load();
+        } else if (r.status === 409 && r.body && r.body.own_name) {
+          replace = true;
+          note.textContent = 'They called themselves “' + r.body.own_name + '” on Your profile. Press again to replace it.';
+          save.textContent = 'Replace their name';
+          save.disabled = false;
+        } else { note.textContent = why(r); save.disabled = false; }
+      }, function (err) { note.textContent = err.message; save.disabled = false; });
+    });
+    li.replaceChild(form, who);
+    input.focus();
   }
 
   function busy(li, on) {

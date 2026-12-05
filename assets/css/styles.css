@@ -5667,7 +5667,7 @@ table.schedule.manage-mem { min-width: 640px; }
   /* not colours */
   @media screen and (prefers-color-scheme: dark) {
     :root .champs-day__head::after, :root .album__head::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D6E4DD' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
-    :root .records-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23D6E4DD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    :root .records-field select, :root .users-row .users-role { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23D6E4DD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
     :root .brand__logo { display: none; }
     :root .brand__logo-dark { display: block; }
     /* supporters' logos are drawn for a white page */
@@ -6277,8 +6277,23 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .users-howto { max-width: 46rem; padding-left: 1.2rem; }
 .users-howto li { margin: 0 0 .7rem; }
 #users-out h3 { margin: 1.6rem 0 .2rem; }
-.users-row select { min-width: 9rem; }
-.users-row .is-confirming { border-color: var(--danger, #b42318); color: var(--danger, #b42318); }
+.access-list li.users-row { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem 6.5rem; align-items: center; gap: .5rem 1rem; }
+.users-who { min-width: 0; display: grid; gap: .15rem; }
+.users-who .access-how { word-break: break-word; }
+.users-name { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; }
+.users-edit { font: inherit; font-size: .85rem; background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; }
+.users-row .users-role { min-width: 0; padding-top: .45rem; padding-bottom: .45rem; }
+.users-row .users-remove { width: 100%; justify-content: center; }
+.users-row .is-confirming { border-color: var(--danger); color: var(--danger); }
+.users-you { grid-column: 2 / -1; flex: none; }
+.users-name-form { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.users-name-form input { font: inherit; font-size: .95rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; flex: 1 1 12rem; min-width: 0; }
+.users-name-note { flex-basis: 100%; }
+@media (max-width: 560px) {
+  .access-list li.users-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .users-who, .users-name-form { grid-column: 1 / -1; }
+  .users-you { grid-column: 1 / -1; }
+}
 #families h3 { margin: 1.6rem 0 .4rem; }
 
 /* Settings (/admin/settings/, admin-settings.js) */
