@@ -296,3 +296,10 @@ test('preview card: 1200 x 630, counts, the track strip in its colour, all on th
   assert.deepEqual(R.wrap('one two three four', 9, 2), ['one two', 'three four']);
   assert.deepEqual(R.wrap('', 9, 2), []);
 });
+
+test('the Highlights heading: renamed, or "Highlights"', () => {
+  assert.equal(R.hlTitle('  Highlights  -   Throws '), 'Highlights - Throws');
+  assert.equal(R.hlTitle(''), 'Highlights');
+  assert.equal(R.hlTitle(null), 'Highlights');
+  assert.equal(R.HL_TITLE_MAX, 60);
+});
