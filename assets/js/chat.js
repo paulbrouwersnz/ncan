@@ -17,7 +17,12 @@
   - safeguarding concerns (to the safeguarding team, or some of them) and issue
     reports; reporting and removing a message;
   - teens' own accounts (asking, and a guardian approving), and the banner that
-    asks a team's managers to keep it going before its end date.
+    asks a team's managers to keep it going before its end date;
+  - reactions, pinned messages, polls, and (managers) who has seen an announcement;
+  - a team's events and who's going, /calendar (managers add an event from the
+    club calendar), the volunteer roster and saying whether you can help, your
+    volunteer jobs, training blocks, and where a team's results go: the pages in
+    chat-events.js.
 
   Notifications: browser notifications through Web Push (sw.js, at the site's
   root), turned on from this page; unread counts on each chat, in the tab's title
@@ -99,6 +104,7 @@
   var route = { kind: 'home' };
   var open = null;              // the open conversation: {route, conv, messages, page, last, first, done}
   var pollTimer = null;
+  var features = { jobs: false, blocks: false };   // whether the API has volunteer rosters and training blocks yet
 
   function teamById(id) {
     for (var i = 0; i < teams.length; i++) { if (teams[i].id === id) { return teams[i]; } }
@@ -160,6 +166,13 @@
 
   function tell(title, text) { return ask({ title: title, text: text, ok: 'OK', cancel: 'Close' }); }
 
+  // events, rosters, jobs and training blocks (chat-events.js), with these helpers
+  var EV = window.ChatEvents({
+    U: U, el: el, btn: btn, link: link, avatar: avatar, ask: ask, tell: tell, said: said, errorText: errorText,
+    plural: plural, pane: pane, paneHead: paneHead, focusHead: focusHead, teamById: teamById,
+    who: function () { return who; }, teams: function () { return teams; }
+  });
+
   /* The list of chats -------------------------------------------------------- */
   function loadList() {
     return NCAN.get('/teams').then(function (doc) {
@@ -183,8 +196,10 @@
         return Promise.all([
           NCAN.get('/me/subchats').catch(function () { return { subchats: [] }; }),
           NCAN.get('/club/announcements').catch(function () { return null; }),
-          NCAN.get('/safeguarding/concerns').catch(function () { return { concerns: [] }; })
+          NCAN.get('/safeguarding/concerns').catch(function () { return { concerns: [] }; }),
+          checkExtras()
         ]).then(function (r) {
+          features = r[3];
           guestSubs = (r[0].subchats || []).filter(function (s) { return !mine[s.team.id]; });
           var c = r[1];
           club = { unread: c ? c.messages.filter(function (m) { return m.id > (c.read_upto || 0) && !m.mine; }).length : 0 };
@@ -193,6 +208,16 @@
         });
       });
     });
+  }
+
+  // whether the API has volunteer rosters and training blocks (asked once)
+  var extrasAsked = null;
+  function checkExtras() {
+    extrasAsked = extrasAsked || Promise.all([
+      NCAN.get('/me/jobs').then(function () { return true; }, function () { return false; }),
+      NCAN.get('/blocks').then(function () { return true; }, function () { return false; })
+    ]).then(function (r) { return { jobs: r[0], blocks: r[1] }; });
+    return extrasAsked;
   }
 
   // every chat in the list, as {route, name, unread, place}
@@ -307,6 +332,8 @@
     box.appendChild(tellClub);
     var yours = el('section', 'chat-list__group chat-list__group--you');
     yours.appendChild(el('h2', 'chat-list__team', 'You'));
+    if (features.jobs) { yours.appendChild(item({ kind: 'jobs' }, 'My volunteer jobs', { sub: 'And when you can help' })); }
+    if (features.blocks) { yours.appendChild(item({ kind: 'training' }, 'Training blocks')); }
     yours.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
     box.appendChild(yours);
     showUnread();
@@ -364,6 +391,11 @@
       case 'issue': return showIssue();
       case 'reports': return showReports(false);
       case 'settings': return showSettings();
+      case 'events': return EV.showEvents(route.team);
+      case 'event': return EV.showEvent(route.team, route.id);
+      case 'roster': return EV.showRoster(route.team, route.id);
+      case 'jobs': return EV.showJobs();
+      case 'training': return EV.showTraining();
       default: return showHome();
     }
   }
@@ -631,6 +663,9 @@
     var notice = el('div', 'chat-notice');
     notice.hidden = true;
     p.appendChild(notice);
+    var pins = el('div', 'chat-pins');
+    pins.hidden = true;
+    p.appendChild(pins);
     var original = null;
     if (r.kind === 'comments') {            // the announcement itself, above its comments
       original = el('div', 'chat-original');
@@ -653,7 +688,7 @@
 
     open = { route: r, conv: conv, messages: [], page: null, last: 0, first: 0, list: list, scroller: scroller,
              foot: foot, notice: notice, older: older, status: status, team: tid, composer: null,
-             original: original };
+             original: original, pins: pins };
     var me = open;
     older.addEventListener('click', function () { loadOlder(me); });
     list.appendChild(el('li', 'chat-messages__empty', 'Loading…'));
@@ -705,7 +740,7 @@
       else if (!newer || atEnd) { me.scroller.scrollTop = me.scroller.scrollHeight; }
       if (!newer || !me.composer) { drawFoot(me); }
       drawNotice(me);
-      if (!newer) { drawOriginal(me, doc.announcement); }
+      if (!newer) { drawOriginal(me, doc.announcement); drawPins(me); }
       markRead(me);
     }, function (err) {
       if (open !== me) { return; }
@@ -850,12 +885,15 @@
     if (m.role && !m.mine) { head.appendChild(el('span', 'chat-msg__role', U.ROLE_NAME[m.role] || m.role)); }
     if (m.urgent) { head.appendChild(el('span', 'chat-tag chat-tag--warn', 'Urgent')); }
     if (m.mentions_me) { head.appendChild(el('span', 'chat-tag chat-tag--mention', 'Mentions you')); }
+    if (m.pinned && !m.removed) { head.appendChild(el('span', 'chat-tag', 'Pinned')); }
     bubble.appendChild(head);
     if (m.removed) {
       bubble.appendChild(el('p', 'chat-msg__text chat-msg__text--removed', 'Message removed'));
     } else {
       if (m.text) { bubble.appendChild(messageText(m)); }
       if ((m.files || []).length) { bubble.appendChild(messageFiles(m)); }
+      if (m.poll) { bubble.appendChild(pollBox(me, m)); }
+      if ((m.reactions || []).length) { bubble.appendChild(reactionsRow(me, m)); }
     }
     var foot = el('p', 'chat-msg__foot');
     var time = el('time', null, U.sentLabel(m.sent));
@@ -872,6 +910,146 @@
     bubble.appendChild(foot);
     li.appendChild(bubble);
     return li;
+  }
+
+  // a message the API sent back changed (a reaction, a vote, a pin): put it in place
+  function replaceMessage(me, m) {
+    if (!m || !m.id || open !== me) { return; }
+    for (var i = 0; i < me.messages.length; i++) {
+      if (me.messages[i].id === m.id) { me.messages[i] = m; }
+    }
+    var li = document.getElementById('m' + m.id);
+    if (li && me.list.contains(li)) { li.replaceWith(messageItem(me, m)); }
+  }
+
+  function react(me, m, emoji, on) {
+    NCAN.send('/messages/' + m.id + '/react', { emoji: emoji, on: on }).then(function (r) {
+      if (r.status !== 200) { return said(me.status, errorText(r), true); }
+      replaceMessage(me, r.body && r.body.message ? r.body.message : r.body);
+    });
+  }
+
+  function reactionsRow(me, m) {
+    var row = el('p', 'chat-reactions');
+    m.reactions.forEach(function (x) {
+      var b = btn(x.emoji + ' ' + x.count, 'chat-reaction' + (x.mine ? ' chat-reaction--mine' : ''), function () {
+        react(me, m, x.emoji, !x.mine);
+      });
+      b.setAttribute('aria-pressed', x.mine ? 'true' : 'false');
+      b.setAttribute('aria-label', x.emoji + ' ' + plural(x.count, 'reaction') + (x.mine ? ', yours: take it off' : ''));
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  // the seven reactions, under the React button
+  function reactPicker(me, m) {
+    var wrap = el('span', 'chat-report chat-react');
+    var button = btn('React', 'chat-link-btn');
+    button.setAttribute('aria-haspopup', 'true');
+    button.setAttribute('aria-expanded', 'false');
+    var menu = el('span', 'chat-report__menu chat-react__menu');
+    menu.hidden = true;
+    var mine = {};
+    (m.reactions || []).forEach(function (x) { if (x.mine) { mine[x.emoji] = true; } });
+    U.REACTIONS.forEach(function (e) {
+      var b = btn(e, 'chat-react__item' + (mine[e] ? ' chat-reaction--mine' : ''), function () {
+        closeMenu();
+        react(me, m, e, !mine[e]);
+      });
+      b.setAttribute('aria-label', (mine[e] ? 'Take off ' : 'React with ') + e);
+      menu.appendChild(b);
+    });
+    button.addEventListener('click', function () {
+      var was = openMenu && openMenu.menu === menu;
+      closeMenu();
+      if (was) { return; }
+      menu.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      openMenu = { wrap: wrap, menu: menu, button: button };
+      menu.querySelector('button').focus();
+    });
+    wrap.appendChild(button);
+    wrap.appendChild(menu);
+    return wrap;
+  }
+
+  // a poll: choose (one, or several), see the votes, and (its author, managers) close it
+  function pollBox(me, m) {
+    var poll = m.poll;
+    var box = el('div', 'chat-poll' + (poll.closed ? ' chat-poll--closed' : ''));
+    var v = U.pollVotes(poll);
+    var chosen = poll.options.filter(function (o) { return o.mine; }).map(function (o) { return o.id; });
+    box.appendChild(el('p', 'chat-poll__head', (poll.closed ? 'Poll closed' : poll.multiple ? 'Poll: choose any' : 'Poll: choose one') +
+      ' · ' + plural(v.total, 'vote')));
+    var ul = el('ul', 'chat-poll__options');
+    poll.options.forEach(function (o, i) {
+      var li = el('li');
+      var b = btn('', 'chat-poll__option' + (o.mine ? ' chat-poll__option--mine' : ''), function () {
+        var next;
+        if (poll.multiple) {
+          next = o.mine ? chosen.filter(function (id) { return id !== o.id; }) : chosen.concat([o.id]);
+        } else {
+          next = o.mine ? [] : [o.id];
+        }
+        NCAN.send('/messages/' + m.id + '/vote', { options: next }).then(function (r) {
+          if (r.status !== 200) { return said(me.status, errorText(r), true); }
+          replaceMessage(me, r.body && r.body.message ? r.body.message : r.body);
+        });
+      });
+      b.disabled = !!poll.closed;
+      b.setAttribute('aria-pressed', o.mine ? 'true' : 'false');
+      b.style.setProperty('--share', v.shares[i] + '%');
+      b.appendChild(el('span', 'chat-poll__label', (o.mine ? '✓ ' : '') + o.label));
+      b.appendChild(el('span', 'chat-poll__votes', String(o.votes || 0)));
+      li.appendChild(b);
+      if ((o.voters || []).length) { li.appendChild(el('span', 'chat-poll__voters', o.voters.join(', '))); }
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if (!poll.closed && (m.mine || (me.team && managing(me.team)))) {
+      box.appendChild(btn('Close the poll', 'chat-link-btn', function () {
+        NCAN.send('/messages/' + m.id + '/close-poll', {}).then(function (r) {
+          if (r.status !== 200) { return said(me.status, errorText(r), true); }
+          if (r.body && r.body.id) { replaceMessage(me, r.body); } else { load(me, false); }
+        });
+      }));
+    }
+    return box;
+  }
+
+  // the chat's pinned messages, above it
+  function drawPins(me) {
+    var path = U.pinnedPath(me.route);
+    if (!path || !me.pins) { return; }
+    NCAN.get(path).then(function (doc) {
+      if (open !== me) { return; }
+      var list = (doc.messages || []).filter(function (m) { return !m.removed; });
+      me.pins.textContent = '';
+      me.pins.hidden = !list.length;
+      if (!list.length) { return; }
+      me.pins.appendChild(el('p', 'chat-pins__head', list.length === 1 ? 'Pinned' : plural(list.length, 'pinned message')));
+      var ul = el('ul');
+      list.forEach(function (m) {
+        var li = el('li');
+        var at = plain(me.route);
+        at.msg = m.id;
+        var text = String(m.text || (m.poll ? 'A poll' : (m.files || []).length ? 'Files' : '')).replace(/\s+/g, ' ');
+        li.appendChild(link((m.mine ? 'You' : m.author) + ': ' + (text.length > 120 ? text.slice(0, 119) + '…' : text),
+          U.address(at)));
+        ul.appendChild(li);
+      });
+      me.pins.appendChild(ul);
+    }, function () { me.pins.hidden = true; });
+  }
+
+  function showSeen(m) {
+    NCAN.get('/messages/' + m.id + '/seen').then(function (d) {
+      if (typeof d.seen === 'number') { return tell('Seen by', plural(d.seen, 'person', 'people') + ' so far.'); }
+      tell('Seen by ' + d.seen.length + ' of ' + (d.seen.length + d.not_seen.length),
+        (d.seen.length ? 'Seen: ' + d.seen.join(', ') + '.' : 'Nobody yet.') +
+        (d.not_seen.length ? '\n\nNot yet: ' + d.not_seen.join(', ') + '.' : ''));
+    }, function (err) { tell('Couldn’t see who has read it', err.message); });
   }
 
   function messageText(m) {
@@ -929,6 +1107,19 @@
     var manager = me.team && managing(me.team);
     var clubStaff = me.route.kind === 'club' && NCAN.atLeast(who, 'committee');
     var wrap = el('span', 'chat-msg__acts');
+    if (!concern) { wrap.appendChild(reactPicker(me, m)); }
+    if (U.pinnedPath(me.route) && (manager || clubStaff)) {
+      wrap.appendChild(btn(m.pinned ? 'Unpin' : 'Pin', 'chat-link-btn', function () {
+        NCAN.send('/messages/' + m.id + '/pin', { on: !m.pinned }).then(function (r) {
+          if (r.status >= 300) { return tell('Couldn’t change that', errorText(r)); }
+          if (r.body && r.body.id) { replaceMessage(me, r.body); } else { load(me, false); }
+          drawPins(me);
+        });
+      }));
+    }
+    if ((me.route.kind === 'announcements' && manager) || clubStaff) {
+      wrap.appendChild(btn('Seen by', 'chat-link-btn', function () { showSeen(m); }));
+    }
     if (!concern && (m.mine || manager)) {
       wrap.appendChild(btn('Remove', 'chat-link-btn', function () {
         ask({ title: 'Remove this message?', text: 'It’s hidden for everyone. The club keeps it for its safeguarding records.',
@@ -1115,11 +1306,78 @@
       cl.appendChild(document.createTextNode(' Allow comments'));
       extras.appendChild(cl);
     }
+    // /calendar, for a team's managers in its chat and announcements
+    var commands = me.team && managing(me.team) && (r.kind === 'chat' || r.kind === 'announcements')
+      ? [{ name: 'calendar', text: 'Add an event from the club calendar' }] : [];
+    function runCommand(name) {
+      if (name !== 'calendar') { return; }
+      ta.value = '';
+      drawOffers();
+      EV.calendarPick(me.team).then(function (ev) {
+        if (ev && ev.id) {
+          said(status, '');
+          status.appendChild(document.createTextNode(ev.title ? ev.title + ' is on the team’s events. ' : 'It’s on the team’s events. '));
+          status.appendChild(link('Open it (who’s going, the roster)', U.address({ kind: 'event', team: me.team, id: ev.id })));
+          if (r.kind === 'announcements') { load(me, true); }
+        }
+        ta.focus();
+      });
+    }
+    if (commands.length) { ta.placeholder += ' (or /calendar)'; }
+
+    // a poll: the message is the question, with two to ten choices
+    var pollOn = false, pollRows = ['', ''], pollEdit = null, several = null;
+    if (r.kind !== 'comments' && r.kind !== 'concern') {
+      pollEdit = el('div', 'chat-poll-edit');
+      pollEdit.hidden = true;
+      several = el('input');
+      several.type = 'checkbox';
+      var pollBtn = btn('Add a poll', 'chat-link-btn', function () {
+        pollOn = !pollOn;
+        pollEdit.hidden = !pollOn;
+        pollBtn.textContent = pollOn ? 'No poll' : 'Add a poll';
+        pollBtn.setAttribute('aria-expanded', pollOn ? 'true' : 'false');
+        if (pollOn) { drawPoll(); var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
+      });
+      pollBtn.setAttribute('aria-expanded', 'false');
+      extras.appendChild(pollBtn);
+    }
+    function drawPoll() {
+      pollEdit.textContent = '';
+      pollEdit.appendChild(el('p', 'note', 'Write the question as the message, and the choices here.'));
+      pollRows.forEach(function (v, i) {
+        var line = el('p', 'chat-poll-edit__row');
+        var input = el('input');
+        input.maxLength = 80;
+        input.value = v;
+        input.placeholder = 'Choice ' + (i + 1);
+        input.setAttribute('aria-label', 'Choice ' + (i + 1));
+        input.addEventListener('input', function () { pollRows[i] = input.value; });
+        line.appendChild(input);
+        if (pollRows.length > 2) {
+          var x = btn('×', 'chat-chip__x', function () { pollRows.splice(i, 1); drawPoll(); });
+          x.setAttribute('aria-label', 'Take off choice ' + (i + 1));
+          line.appendChild(x);
+        }
+        pollEdit.appendChild(line);
+      });
+      var more = el('p', 'chat-actions');
+      if (pollRows.length < 10) {
+        more.appendChild(btn('Add a choice', 'btn btn--ghost btn--sm', function () { pollRows.push(''); drawPoll(); }));
+      }
+      var sl = el('label', 'chat-check');
+      sl.appendChild(several);
+      sl.appendChild(document.createTextNode(' People can choose more than one'));
+      more.appendChild(sl);
+      pollEdit.appendChild(more);
+    }
+
     var status = el('p', 'chat-said');
     status.setAttribute('role', 'status');
 
     form.appendChild(offersBox);
     form.appendChild(chips);
+    if (pollEdit) { form.appendChild(pollEdit); }
     form.appendChild(row);
     if (extras.childNodes.length) { form.appendChild(extras); }
     form.appendChild(status);
@@ -1186,6 +1444,8 @@
     function drawOffers() {
       var t = U.typingMention(ta.value, ta.selectionStart);
       current = t && people ? U.offers(people.people, people.everyone, t.query) : [];
+      var cmds = U.commandOffers(ta.value, commands);
+      if (cmds.length) { current = cmds.map(function (c) { return { command: c.name, name: c.name, text: c.text }; }); }
       offersBox.textContent = '';
       offersBox.hidden = !current.length;
       ta.setAttribute('aria-expanded', current.length ? 'true' : 'false');
@@ -1195,9 +1455,14 @@
         li.setAttribute('role', 'option');
         li.id = 'chat-offer-' + i;
         li.setAttribute('aria-selected', i === chosen ? 'true' : 'false');
-        if (x.id !== -1) { li.appendChild(avatar(x.name, x.photo, 24)); }
-        li.appendChild(el('strong', null, '@' + x.name));
-        li.appendChild(el('span', null, x.id === -1 ? ' tells everyone here' : ' ' + (U.ROLE_NAME[x.role] || x.role || '')));
+        if (x.command) {
+          li.appendChild(el('strong', null, '/' + x.name));
+          li.appendChild(el('span', null, ' ' + x.text));
+        } else {
+          if (x.id !== -1) { li.appendChild(avatar(x.name, x.photo, 24)); }
+          li.appendChild(el('strong', null, '@' + x.name));
+          li.appendChild(el('span', null, x.id === -1 ? ' tells everyone here' : ' ' + (U.ROLE_NAME[x.role] || x.role || '')));
+        }
         li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(x); });
         offersBox.appendChild(li);
       });
@@ -1205,6 +1470,7 @@
       else { ta.removeAttribute('aria-activedescendant'); }
     }
     function pick(x) {
+      if (x.command) { runCommand(x.command); return; }
       var t = U.typingMention(ta.value, ta.selectionStart);
       if (!t) { return; }
       var before = ta.value.slice(0, t.start), after = ta.value.slice(ta.selectionStart);
@@ -1238,9 +1504,16 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = ta.value.trim();
+      if (commands.length && U.isCommand(text, 'calendar')) { runCommand('calendar'); return; }
       if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
+      var choices = pollOn ? pollRows.map(function (x) { return x.trim(); }).filter(Boolean) : [];
+      if (pollOn && (!text || choices.length < 2)) {
+        said(status, !text ? 'Write the poll’s question as the message.' : 'A poll needs at least two choices.', true);
+        return;
+      }
       if (!text && !files.length) { return; }
       var body = { text: text };
+      if (pollOn) { body.poll = { options: choices, multiple: several.checked }; }
       if (files.length) { body.files = files.map(function (f) { return f.id; }); }
       var ids = U.mentionIds(text, picked);
       if (ids.length) { body.mentions = ids; }
@@ -1256,6 +1529,14 @@
         files = []; picked = []; everyone = false;
         if (urgent) { urgent.checked = false; }
         if (comments) { comments.checked = true; }
+        if (pollOn) {
+          pollOn = false;
+          pollRows = ['', ''];
+          several.checked = false;
+          pollEdit.hidden = true;
+          var pb = extras.querySelector('[aria-expanded]');
+          if (pb) { pb.textContent = 'Add a poll'; pb.setAttribute('aria-expanded', 'false'); }
+        }
         drawChips();
         drawOffers();
         load(me, true).then(function () { me.scroller.scrollTop = me.scroller.scrollHeight; });
@@ -1342,6 +1623,7 @@
     });
     chatsBox.appendChild(ul);
     body.appendChild(chatsBox);
+    body.appendChild(eventsCard(t, manage));
 
     var subs = t.subs || [];
     if (subs.length || (manage && !t.builtin)) {
@@ -1416,6 +1698,7 @@
         pul.appendChild(li);
       });
       peopleBox.appendChild(pul);
+      if (manage && !d.archived && d.results_to !== undefined) { body.appendChild(resultsCard(t, d)); }
       // someone with no name of their own shows as "Name not set yet": say so, with the fix
       if (who && !who.name && !who.acting) {
         var fix = el('p', 'note chat-name-nudge');
@@ -1427,6 +1710,77 @@
       }
     }, function (err) { peopleBox.textContent = err.message || 'Who’s on the team couldn’t be loaded.'; });
     focusHead();
+  }
+
+  // the team's next events on its page, with a link to them all (and, for managers, adding one)
+  function eventsCard(t, manage) {
+    var c = el('div', 'chat-card');
+    c.appendChild(el('h3', null, 'Events'));
+    var box = el('div');
+    box.appendChild(el('p', 'chat-said', 'Loading…'));
+    c.appendChild(box);
+    NCAN.get('/teams/' + t.id + '/events').then(function (doc) {
+      box.textContent = '';
+      var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' });
+      var next = (doc.events || []).filter(function (e) { return String(e.starts).slice(0, 10) >= today; }).slice(0, 3);
+      if (!next.length) { box.appendChild(el('p', 'chat-said', 'Nothing coming up.')); }
+      else {
+        var ul = el('ul', 'chat-rows');
+        next.forEach(function (e) {
+          var li = el('li');
+          li.appendChild(link(e.title, U.address({ kind: 'event', team: t.id, id: e.id })));
+          li.appendChild(el('span', 'chat-rows__sub', [e.when, e.cancelled ? 'Cancelled' : e.going + ' going'].join(' · ')));
+          if (!e.cancelled && (e.mine || []).some(function (m) { return !m.answer; })) {
+            li.appendChild(el('span', 'chat-tag chat-tag--mention', 'Answer'));
+          }
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      }
+      var acts = el('p', 'chat-actions');
+      acts.appendChild(link('All events', U.address({ kind: 'events', team: t.id }), 'btn btn--ghost btn--sm'));
+      if (doc.can_add) {
+        acts.appendChild(btn('From the club calendar', 'btn btn--ghost btn--sm', function () {
+          EV.calendarPick(t.id).then(function (ev) { EV.goEvent(t.id, ev); });
+        }));
+      }
+      box.appendChild(acts);
+    }, function () { c.hidden = true; });
+    return c;
+  }
+
+  // where the team's results go after each meeting (GameDay's, collected hourly)
+  function resultsCard(t, d) {
+    var c = el('div', 'chat-card');
+    c.appendChild(el('h3', null, 'Results after each meeting'));
+    c.appendChild(el('p', 'note', 'The team’s results are posted after each meeting. Choose where, or turn it off.'));
+    var sel = el('select');
+    sel.id = 'chat-results-to';
+    var lab = el('label', null, 'Post them in ');
+    lab.htmlFor = sel.id;
+    [['chat', 'Team chat']].concat((t.subs || []).map(function (s) { return ['sub:' + s.id, s.name + ' (sub chat)']; }))
+      .concat([['off', 'Nowhere (off)']]).forEach(function (o) {
+        var op = el('option', null, o[1]);
+        op.value = o[0];
+        sel.appendChild(op);
+      });
+    sel.value = d.results_to || 'chat';
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    sel.addEventListener('change', function () {
+      sel.disabled = true;
+      NCAN.send('/teams/' + t.id, { results_to: sel.value }).then(function (r) {
+        sel.disabled = false;
+        if (r.status !== 200) { said(status, errorText(r), true); return; }
+        said(status, 'Saved.');
+      });
+    });
+    var row = el('p', 'records-field');
+    row.appendChild(lab);
+    row.appendChild(sel);
+    c.appendChild(row);
+    c.appendChild(status);
+    return c;
   }
 
   function messageFamily(t, a, b) {

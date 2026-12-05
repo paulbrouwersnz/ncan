@@ -149,3 +149,63 @@ test('a reported message opens in its own chat', () => {
   assert.ok(U.issueAbout('x', { id: 41, author: 'A', text: 'hi' }, ['T', 'Team chat'], 'https://ncan.nz/chat/#/team/12/chat/m/41')
     .endsWith('“hi”\nOpen it: https://ncan.nz/chat/#/team/12/chat/m/41'));
 });
+
+test('a team\'s events, an event, its roster, my jobs and training blocks have addresses', () => {
+  for (const a of ['#/team/12/events', '#/team/12/event/5', '#/team/12/event/5/roster', '#/jobs', '#/training']) {
+    assert.strictEqual(U.address(U.parse(a)), a, a);
+  }
+  assert.deepStrictEqual(U.parse('#/team/12/event/5'), { kind: 'event', team: 12, id: 5 });
+  assert.deepStrictEqual(U.parse('#/team/12/event/5/roster'), { kind: 'roster', team: 12, id: 5 });
+  assert.deepStrictEqual(U.parse('#/team/12/event/x'), { kind: 'team', team: 12 });
+  assert.strictEqual(U.parse('#/team/12/event/5/m/9').msg, undefined);   // not a chat
+  assert.strictEqual(U.conversation(U.parse('#/team/12/event/5')), null);
+});
+
+test('a notification about an event, a roster or a training block opens it', () => {
+  assert.deepStrictEqual(U.routeOf({ team: 3, event: 8 }), { kind: 'event', team: 3, id: 8 });
+  assert.deepStrictEqual(U.routeOf({ team: '3', event: '8', roster: true }), { kind: 'roster', team: 3, id: 8 });
+  assert.deepStrictEqual(U.routeOf({ block: 2 }), { kind: 'training' });
+});
+
+test('pinned messages are asked for with the chat\'s team and channel', () => {
+  assert.strictEqual(U.pinnedPath(U.parse('#/team/12/chat')), '/messages/pinned?team=12&channel=chat');
+  assert.strictEqual(U.pinnedPath(U.parse('#/team/12/announcements')), '/messages/pinned?team=12&channel=announcements');
+  assert.strictEqual(U.pinnedPath(U.parse('#/team/12/family/3')), '/messages/pinned?team=12&channel=family%3A3');
+  assert.strictEqual(U.pinnedPath(U.parse('#/sub/7')), '/messages/pinned?channel=sub%3A7');
+  assert.strictEqual(U.pinnedPath(U.parse('#/club')), '/messages/pinned?channel=announcements');
+  assert.strictEqual(U.pinnedPath(U.parse('#/team/12/comments/9')), null);
+  assert.strictEqual(U.pinnedPath(U.parse('#/concern/3')), null);
+  assert.strictEqual(U.pinnedPath(U.parse('#/team/12')), null);
+});
+
+test('/commands are offered while one is typed, and recognised when sent', () => {
+  const cmds = [{ name: 'calendar', text: 'Add an event from the club calendar' }];
+  assert.strictEqual(U.commandOffers('/', cmds).length, 1);
+  assert.strictEqual(U.commandOffers('/cal', cmds).length, 1);
+  assert.strictEqual(U.commandOffers('/x', cmds).length, 0);
+  assert.strictEqual(U.commandOffers('/calendar now', cmds).length, 0);
+  assert.strictEqual(U.commandOffers('hi /cal', cmds).length, 0);
+  assert.strictEqual(U.commandOffers('/cal', []).length, 0);
+  assert.ok(U.isCommand('/calendar', 'calendar'));
+  assert.ok(U.isCommand('  /Calendar ', 'calendar'));
+  assert.ok(!U.isCommand('/calendar tomorrow', 'calendar'));
+  assert.ok(!U.isCommand('see /calendar', 'calendar'));
+});
+
+test('answers, prices, polls, job lists and calendar days', () => {
+  assert.strictEqual(U.answerLabel('yes'), 'Going');
+  assert.strictEqual(U.answerLabel('no'), 'Can’t make it');
+  assert.strictEqual(U.answerLabel(null), 'Not answered');
+  assert.strictEqual(U.dollars(4500), '$45');
+  assert.strictEqual(U.dollars(4550), '$45.50');
+  assert.strictEqual(U.dollars(0), '$0');
+  assert.deepStrictEqual(U.pollVotes({ options: [{ votes: 1 }, { votes: 3 }] }), { total: 4, shares: [25, 75] });
+  assert.deepStrictEqual(U.pollVotes({ options: [{ votes: 0 }, { votes: 0 }] }), { total: 0, shares: [0, 0] });
+  assert.deepStrictEqual(U.tidyJobs([{ name: ' Timekeeper ', at: '09:00', places: '2' }, { name: '  ' },
+    { id: 4, name: 'Rake', places: 99 }, { name: 'Starter', places: 0 }]),
+  [{ name: 'Timekeeper', at: '09:00', places: 2 }, { id: 4, name: 'Rake', places: 20 }, { name: 'Starter', places: 1 }]);
+  const days = U.calendarDays([{ id: 2, start: '2026-12-13T09:00' }, { id: 1, start: '2026-12-12' },
+    { id: 3, start: '2026-12-13T08:00' }]);
+  assert.deepStrictEqual(days.map((d) => [d.day, d.items.map((x) => x.id)]),
+    [['2026-12-12', [1]], ['2026-12-13', [3, 2]]]);
+});

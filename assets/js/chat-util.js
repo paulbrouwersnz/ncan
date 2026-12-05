@@ -14,6 +14,11 @@
     sub/7                         a sub chat (a guest's too)
     sub/7/people                  who's in it, and (managers) changing that
     team/12/new-sub               a manager starting a sub chat
+    team/12/events                a team's events (training, meetings, trips)
+    team/12/event/5               one event: who's going, answering for me and my children
+    team/12/event/5/roster        its volunteer roster, and saying whether I can help
+    jobs                          my volunteer jobs, and the events I can help at
+    training                      training blocks: paying for one, and (coaches) setting them up
     concern/3                     a safeguarding concern
     safeguarding                  raising a concern, and the concerns I'm in
     issue                         reporting an issue
@@ -39,6 +44,12 @@
     offers(people, everyoneOk, query) -> the people to offer for it
     mentionIds(text, picked) -> the ids still named in the text
     unread(list)       -> the unread count over the chats, leaving out muted ones
+    pinnedPath(route)  -> GET /messages/pinned's address for a chat, or null
+    commandOffers(text, commands) -> the /commands to offer while one is typed
+    isCommand(text, name) -> whether the text is that /command
+    answerLabel(answer), dollars(cents), pollVotes(poll), tidyJobs(rows),
+    calendarDays(items) -> the club calendar's events grouped by day
+    REACTIONS
     ROLE_NAME, FILE_MAX
 */
 (function (root) {
@@ -84,13 +95,18 @@
       if (p[2] === 'comments' && num(p[3])) { return { kind: 'comments', team: team, id: num(p[3]) }; }
       if (p[2] === 'family' && num(p[3])) { return { kind: 'family', team: team, id: num(p[3]) }; }
       if (p[2] === 'new-sub') { return { kind: 'new-sub', team: team }; }
+      if (p[2] === 'events') { return { kind: 'events', team: team }; }
+      if (p[2] === 'event' && num(p[3])) {
+        return { kind: p[4] === 'roster' ? 'roster' : 'event', team: team, id: num(p[3]) };
+      }
       return { kind: 'team', team: team };
     }
     if (p[0] === 'sub' && num(p[1])) {
       return { kind: 'sub', id: num(p[1]), view: p[2] === 'people' ? 'people' : null };
     }
     if (p[0] === 'concern' && num(p[1])) { return { kind: 'concern', id: num(p[1]) }; }
-    if (p[0] === 'safeguarding' || p[0] === 'issue' || p[0] === 'settings' || p[0] === 'reports') { return { kind: p[0] }; }
+    if (p[0] === 'safeguarding' || p[0] === 'issue' || p[0] === 'settings' || p[0] === 'reports' ||
+        p[0] === 'jobs' || p[0] === 'training') { return { kind: p[0] }; }
     return home;
   }
 
@@ -107,9 +123,13 @@
       case 'chat': case 'announcements': return '#/team/' + r.team + '/' + r.kind;
       case 'family': return '#/team/' + r.team + '/family/' + r.id;
       case 'new-sub': return '#/team/' + r.team + '/new-sub';
+      case 'events': return '#/team/' + r.team + '/events';
+      case 'event': return '#/team/' + r.team + '/event/' + r.id;
+      case 'roster': return '#/team/' + r.team + '/event/' + r.id + '/roster';
       case 'sub': return '#/sub/' + r.id + (r.view === 'people' ? '/people' : '');
       case 'concern': return '#/concern/' + r.id;
-      case 'safeguarding': case 'issue': case 'settings': case 'reports': return '#/' + r.kind;
+      case 'safeguarding': case 'issue': case 'settings': case 'reports': case 'jobs': case 'training':
+        return '#/' + r.kind;
       default: return '#/';
     }
   }
@@ -152,6 +172,10 @@
   // family}, {team, subchat}, {club}, {announcement}, {concern}, {team, extend}).
   function routeOf(data) {
     data = data || {};
+    if (data.event && data.team) {
+      return { kind: data.roster ? 'roster' : 'event', team: Number(data.team), id: Number(data.event) };
+    }
+    if (data.block) { return { kind: 'training' }; }
     if (data.concern) { return { kind: 'concern', id: Number(data.concern) }; }
     if (data.announcement) {
       return { kind: 'comments', team: data.club ? null : (data.team ? Number(data.team) : null), id: Number(data.announcement) };
@@ -296,6 +320,69 @@
     return (what || 'Reported from a message on the website.') + '\n\n' + about + (url ? '\nOpen it: ' + url : '');
   }
 
+  // Where a chat's pinned messages are (GET /v1/messages/pinned); null for comments,
+  // concerns and anything that isn't a chat
+  function pinnedPath(r) {
+    var c = conversation(r);
+    if (!c || !c.upload || r.kind === 'comments' || r.kind === 'concern') { return null; }
+    return '/messages/pinned?' + (c.upload.team ? 'team=' + c.upload.team + '&' : '') +
+      'channel=' + encodeURIComponent(c.upload.channel);
+  }
+
+  // The chat's /commands ([{name, text}]) to offer while the text is just "/" and
+  // some letters of one
+  function commandOffers(text, commands) {
+    var m = /^\/([a-z]{0,20})$/.exec(String(text || ''));
+    if (!m) { return []; }
+    return (commands || []).filter(function (c) { return c.name.indexOf(m[1]) === 0; });
+  }
+
+  // "/calendar" (with nothing after it but spaces) is the calendar command
+  function isCommand(text, name) {
+    return new RegExp('^\\s*/' + escapeRe(name) + '\\s*$', 'i').test(String(text || ''));
+  }
+
+  function answerLabel(a) { return a === 'yes' ? 'Going' : a === 'no' ? 'Can’t make it' : 'Not answered'; }
+
+  // a training block's price, in cents, as "$45" or "$45.50"
+  function dollars(cents) {
+    var n = Number(cents) || 0;
+    return '$' + (n % 100 ? (n / 100).toFixed(2) : String(n / 100));
+  }
+
+  // a poll's votes in all, and each option's share of them (0 to 100)
+  function pollVotes(poll) {
+    var opts = (poll && poll.options) || [];
+    var total = opts.reduce(function (n, o) { return n + (o.votes || 0); }, 0);
+    return { total: total, shares: opts.map(function (o) { return total ? Math.round(100 * (o.votes || 0) / total) : 0; }) };
+  }
+
+  // The job editor's rows as the API takes them: blank names left out, places 1 to 20
+  function tidyJobs(rows) {
+    return (rows || []).filter(function (j) { return String(j.name || '').trim(); }).map(function (j) {
+      var out = { name: String(j.name).trim().slice(0, 60) };
+      if (j.id) { out.id = j.id; }
+      if (j.at) { out.at = j.at; }
+      var n = Math.round(Number(j.places) || 1);
+      out.places = Math.min(20, Math.max(1, n));
+      return out;
+    });
+  }
+
+  // GET /v1/teams/{id}/calendar's events in days: [{day, items}], in order
+  function calendarDays(items) {
+    var out = [], at = {};
+    (items || []).slice().sort(function (a, b) { return String(a.start).localeCompare(String(b.start)); })
+      .forEach(function (x) {
+        var d = String(x.start || '').slice(0, 10);
+        if (!at[d]) { at[d] = { day: d, items: [] }; out.push(at[d]); }
+        at[d].items.push(x);
+      });
+    return out;
+  }
+
+  var REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '🏃'];
+
   // the letters in someone's round picture when they show no photo (as the app's Avatar)
   function initials(name) {
     if (!name || name === 'Name not set yet') { return '?'; }
@@ -316,6 +403,8 @@
     sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
     issueAbout: issueAbout, initials: initials, focusOf: focusOf,
+    pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel,
+    dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, REACTIONS: REACTIONS,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }

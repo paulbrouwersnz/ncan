@@ -89,7 +89,7 @@ left alone.
 | Recaps | the recap by id and name, `/recaps/#/12/ac-twilight-1-2026` (the id alone still finds it); one event's results, `#/12/interclub-1/4x100m-relay` (Copy link on each event) | `assets/js/recap-data.js` (`recap-data.test.js`) |
 | Gallery | one photo, `/gallery/<album>/#/photo/dsc-0080`, opens the viewer on it; the viewer writes the address as it steps and has a Copy link button | `assets/js/gallery-viewer.js` (`gallery-viewer.test.js`) |
 | Information pages and the home page | a readable id for each section heading (`/safeguarding/#raising-a-concern`) with a button that copies it; the headings' own ids keep working; the home page keeps its short addresses (`#training`) | `assets/js/heading-links.js` |
-| Team chat | the chat that's open: `/chat/#/club`, `#/team/12/chat`, `#/team/12/announcements`, `#/team/12/family/3`, `#/sub/7` (and `#/sub/7/people`), an announcement's comments `#/team/12/comments/345` (or `#/club/comments/345`), `#/team/12` (the team), `#/concern/3`, `#/safeguarding`, `#/issue`, `#/settings`, `#/reports` (reported messages, for the committee and admins). Any chat's address can end in `/m/41` to open it at that message, marked for a moment (`#/team/12/chat/m/41`): an issue reported from a message links back to it this way, as does each reported message. A browser notification opens its chat's address | `assets/js/chat-util.js` (`chat-util.test.js`) |
+| Team chat | the chat that's open: `/chat/#/club`, `#/team/12/chat`, `#/team/12/announcements`, `#/team/12/family/3`, `#/sub/7` (and `#/sub/7/people`), an announcement's comments `#/team/12/comments/345` (or `#/club/comments/345`), `#/team/12` (the team), `#/concern/3`, `#/safeguarding`, `#/issue`, `#/settings`, `#/reports` (reported messages, for the committee and admins), a team's events `#/team/12/events`, one event `#/team/12/event/5` and its volunteer roster `#/team/12/event/5/roster`, `#/jobs` (my volunteer jobs) and `#/training` (training blocks). Any chat's address can end in `/m/41` to open it at that message, marked for a moment (`#/team/12/chat/m/41`): an issue reported from a message links back to it this way, as does each reported message. A browser notification opens its chat's address | `assets/js/chat-util.js` (`chat-util.test.js`) |
 | Admin tools | hand-entered results: the tab and filters; members list: season and search; calendar editor: `#/events-senior/<event id>` | `assets/js/admin.js`, `assets/js/hand-results-admin.js` |
 
 - **Addresses without the `#`**: typed or printed as `/athlete/sam-brown/track/pbs`,
@@ -395,7 +395,7 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `recap-data.test.js` | meeting recaps: the recap's named address (and its id alone), one event's address |
 | `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
 | `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
-| `chat-util.test.js`, `sw.test.js` | the team chat: its addresses, where each conversation is in the API, the chat a notification opens, times and sizes, links and @mentions in a message, offering people as @ is typed, unread counts without muted chats; the service worker showing a notification (not for the chat already in front) and opening its chat when clicked |
+| `chat-util.test.js`, `sw.test.js` | the team chat: its addresses, where each conversation is in the API, the chat a notification opens, times and sizes, links and @mentions in a message, offering people as @ is typed, unread counts without muted chats; events, rosters, /calendar, pinned messages, polls and prices; the service worker showing a notification (not for the chat already in front) and opening its chat when clicked |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
 | `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |
@@ -1024,6 +1024,33 @@ messages and where you type), sub chats with guests, @mentions (@everyone for
 managers), links, pictures, PDFs and videos up to 20 MB, safeguarding concerns
 and issue reports, reporting and removing a message, teens' own accounts, and the
 banner asking a team's managers to keep it going before its end date.
+
+- **Reactions, pins, polls, seen by.** Each message has React (👍 ❤️ 😂 🎉 😮 🙏 🏃)
+  and its reactions under it; managers pin and unpin, and the chat's pinned
+  messages show above it (each opens the chat at that message); "Add a poll"
+  under the message box makes the message a poll's question with two to ten
+  choices (one, or several); and a team's managers (the committee, for the
+  club's) see who has seen each announcement.
+- **Events, the club calendar and the volunteer roster** (`assets/js/chat-events.js`).
+  A team's page shows its next events and links to them all (`#/team/12/events`).
+  An event (`#/team/12/event/5`) has Going / Can't make it for you and each of
+  your children on the team, who's going, and (managers) changing or cancelling
+  it. Managers add an event, or one from the club calendar: typing `/calendar` in
+  the team chat or announcements, or "From the club calendar" on the team's page,
+  lists the next 120 days and adds the one picked (it then follows the calendar).
+  The event's volunteer roster (`#/team/12/event/5/roster`) has "Can you help at
+  this event?", the jobs (I'll take it, Give it back, Ask someone to swap) and
+  swaps asked of you; managers list the jobs, assign (those who can help first,
+  and a check before assigning someone who can't), fill fairly, publish, ask the
+  team who can help, check people in, approve swaps and undo. **My volunteer jobs**
+  (`#/jobs`) lists your jobs, the next 60 days' events with "I can help" / "I
+  can't", and a private calendar feed of your jobs. These show once the API has
+  rosters (`GET /v1/me/jobs` answers).
+- **Training blocks** (`#/training`): paying for a block opens Stripe's payment
+  page; coaches set blocks up and stop payments, and the committee see who has
+  paid. Shown once the API has payments switched on (`GET /v1/blocks` answers).
+- **Where results go.** A team's managers choose, on the team's page, whether its
+  results after each meeting go to the team chat, one of its sub chats, or nowhere.
 
 - **Quiet hours.** Notifications and settings has a Quiet hours card: the
   club's (set on **Settings**, `/admin/settings/`), the person's own hours, or
