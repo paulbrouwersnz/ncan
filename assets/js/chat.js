@@ -341,6 +341,7 @@
     var body = el('div', 'chat-pane__body chat-home');
     body.appendChild(el('p', null, 'Pick a chat from the list. New messages show a count beside each chat, and messages that mention you are marked.'));
     body.appendChild(notifyBox());
+    body.appendChild(quietBox());
     p.appendChild(body);
   }
 
@@ -431,7 +432,7 @@
       }).then(function (sub) {
         acts.textContent = '';
         if (sub && Notification.permission === 'granted') {
-          line.textContent = 'On for this browser. A notification says which chat has something new, never what it says or who wrote it. Nothing comes between 9 pm and 7 am, except urgent announcements and safeguarding concerns.';
+          line.textContent = 'On for this browser. A notification says which chat has something new, never what it says or who wrote it. Nothing comes in your quiet hours (below), except urgent announcements and safeguarding concerns.';
           acts.appendChild(btn('Turn off on this browser', null, function (b) {
             b.disabled = true;
             unsubscribe().then(draw, function (e) { said(status, e.message, true); b.disabled = false; });
@@ -450,6 +451,91 @@
       });
     }
     draw();
+    return box;
+  }
+
+  /* Quiet hours: the club's, or my own (GET/POST /v1/me/quiet-hours) ------------ */
+  function hourName(h) {
+    h = Number(h);
+    if (h === 0 || h === 24) { return 'midnight'; }
+    if (h === 12) { return 'noon'; }
+    return (h % 12) + (h < 12 ? ' am' : ' pm');
+  }
+
+  function hoursText(v) {
+    var m = /^(\d+)-(\d+)$/.exec(v || '');
+    return v === 'off' ? 'none' : m ? hourName(m[1]) + ' to ' + hourName(m[2]) : '9 pm to 7 am';
+  }
+
+  function quietBox() {
+    var box = el('div', 'chat-card chat-quiet');
+    box.appendChild(el('h3', null, 'Quiet hours'));
+    var line = el('p', null, 'Loading…');
+    box.appendChild(line);
+    var form = el('div', 'chat-quiet__choices');
+    box.appendChild(form);
+    var status = el('p', 'chat-said');
+    status.setAttribute('role', 'status');
+    box.appendChild(status);
+    box.appendChild(el('p', 'note', 'For notifications on your phone and in this browser, New Zealand time. Urgent announcements and safeguarding concerns still come.'));
+
+    function hourSelect(value) {
+      var sel = el('select');
+      for (var h = 0; h <= 23; h++) {
+        var o = el('option', null, hourName(h));
+        o.value = String(h);
+        sel.appendChild(o);
+      }
+      sel.value = String(Number(value) % 24);
+      return sel;
+    }
+
+    function draw(q) {
+      form.textContent = '';
+      line.textContent = 'When notifications wait until morning. The club’s quiet hours are ' + hoursText(q.club) + '.';
+      var mine = /^(\d+)-(\d+)$/.exec(q.own || '') || /^(\d+)-(\d+)$/.exec(q.club || '') || [null, '21', '7'];
+      var start = hourSelect(mine[1]);
+      var end = hourSelect(mine[2]);
+      var name = 'quiet-' + Math.random().toString(36).slice(2);
+      function choice(value, text, extra) {
+        var label = el('label', 'chat-quiet__choice');
+        var r = el('input');
+        r.type = 'radio';
+        r.name = name;
+        r.checked = value === 'club' ? q.own === null : value === 'off' ? q.own === 'off' : !!q.own && q.own !== 'off';
+        r.addEventListener('change', function () { if (r.checked) { save(value === 'club' ? null : value === 'off' ? 'off' : start.value + '-' + end.value); } });
+        label.appendChild(r);
+        label.appendChild(document.createTextNode(' ' + text));
+        if (extra) { label.appendChild(extra); }
+        form.appendChild(label);
+        return r;
+      }
+      choice('club', 'The club’s (' + hoursText(q.club) + ')');
+      var hours = el('span', 'chat-quiet__hours');
+      hours.appendChild(document.createTextNode(' from '));
+      hours.appendChild(start);
+      hours.appendChild(document.createTextNode(' to '));
+      hours.appendChild(end);
+      var own = choice('own', 'My own:', hours);
+      choice('off', 'None: notify me at any time');
+      function changed() { own.checked = true; save(start.value + '-' + end.value); }
+      start.addEventListener('change', changed);
+      end.addEventListener('change', changed);
+    }
+
+    function save(hours) {
+      said(status, 'Saving…');
+      NCAN.send('/me/quiet-hours', { hours: hours }).then(function (r) {
+        if (r.status !== 200) { said(status, (r.body && r.body.error) || 'Sorry, that wasn’t saved.', true); return; }
+        draw(r.body);
+        said(status, r.body.own === null ? 'You have the club’s quiet hours.'
+          : 'Saved: your quiet hours are ' + hoursText(r.body.own) + '.');
+      }, function (e) { said(status, e.message, true); });
+    }
+
+    NCAN.get('/me/quiet-hours').then(draw, function () {
+      line.textContent = 'Quiet hours can’t be changed just now.';
+    });
     return box;
   }
 

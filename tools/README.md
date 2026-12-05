@@ -1025,6 +1025,9 @@ managers), links, pictures, PDFs and videos up to 20 MB, safeguarding concerns
 and issue reports, reporting and removing a message, teens' own accounts, and the
 banner asking a team's managers to keep it going before its end date.
 
+- **Quiet hours.** Notifications and settings has a Quiet hours card: the
+  club's (set on **Settings**, `/admin/settings/`), the person's own hours, or
+  none (`GET`/`POST /v1/me/quiet-hours`).
 - **Who sees it.** Only the people an administrator switches it on for, on
   **Team chat on the website** (`/admin/web-chat/`, `assets/js/admin-web-chat.js`;
   under Sign-in and access on My NCAN): administrators, the committee, coaches,
@@ -1282,3 +1285,15 @@ so it runs in your browser rather than from here:
 
 It only reads, one folder at a time with a pause between, and can compare
 with an earlier inventory.
+
+## Settings (/admin/settings/)
+
+`admin/settings/index.html` and `assets/js/admin-settings.js`, for administrators
+(under Sign-in and access on My NCAN): the club's settings managed on the website
+(`GET`/`POST /v1/admin/settings`, ncan-api's `settings.py`). Sharing pages (one
+switch each), the club app's sign-in, and the club's quiet hours, each saved as
+soon as it's changed and applied straight away. A setting the server's `.env`
+sets is shown greyed out with the line that sets it. Under **Set on the server**
+are the settings kept only in `.env` (the mail server, the site's addresses, the
+cookie and passkey domains), read-only, the mail password only as Set or Not
+set. **Changes** lists the newest 50 changes with who made each.
