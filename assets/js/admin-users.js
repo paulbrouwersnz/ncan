@@ -6,6 +6,9 @@
                                    history: [{email, role, was, by, at}], counts, me, teams}
     POST /v1/admin/staff          {email, role, tell}: give a role, or change theirs
     POST /v1/admin/staff/remove   {email}: take the role away (family links stay)
+    GET  /v1/admin/self-links     {links: [{email, athlete, name, age, why, saved_name, at}]}:
+                                  "this is me" answers that look like a parent's email
+    POST /v1/admin/self-links/clear {email, athlete}: forget one (and the athlete's name, if saved as theirs)
 
   The Committee and Coaches team, the safeguarding contacts and the Issues
   reported chat follow roles on the server by themselves. Nobody can change their
@@ -130,6 +133,45 @@
     history(data.history);
   }
 
+  // "This is me" answers that look like a parent's email, with a fix for each
+  var WHY = {
+    young: 'under 13, so never their own account',
+    staff: 'under 18, and this email has a staff role',
+    family: 'under 18, and this email is linked to other athletes too'
+  };
+  function selfLinks() {
+    return NCAN.get('/admin/self-links').then(function (d) {
+      var list = $('self-links-list');
+      list.textContent = '';
+      var links = (d && d.links) || [];
+      $('self-links').hidden = !links.length;
+      links.forEach(function (l) {
+        var li = el('li', 'users-row');
+        li.appendChild(el('strong', null, l.email));
+        var bits = ['says they’re ' + (l.name || 'athlete ' + l.athlete) + (l.age != null ? ' (' + l.age + ')' : '')];
+        if (WHY[l.why]) { bits.push(WHY[l.why]); }
+        if (l.saved_name) { bits.push('their name: ' + l.saved_name); }
+        li.appendChild(el('span', 'access-how', bits.join(' · ')));
+        var b = el('button', 'btn btn--ghost btn--sm', 'Clear: they’re family');
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          $('self-links-status').textContent = 'Saving…';
+          NCAN.send('/admin/self-links/clear', { email: l.email, athlete: l.athlete }).then(function (r) {
+            if (r.status === 200) {
+              $('self-links-status').textContent = l.email + ' is now family of ' + (l.name || 'that athlete') + '.' +
+                (r.body && r.body.name_cleared ? ' Their saved name was the athlete’s, so it’s cleared: they’ll be asked for theirs.' : '');
+              selfLinks();
+              load();
+            } else { $('self-links-status').textContent = why(r); b.disabled = false; }
+          }, function (e) { $('self-links-status').textContent = e.message; b.disabled = false; });
+        });
+        li.appendChild(b);
+        list.appendChild(li);
+      });
+    }, function () { $('self-links').hidden = true; });
+  }
+
   function load() {
     return NCAN.get('/admin/staff').then(function (data) {
       $('admin-status').hidden = true;
@@ -141,6 +183,7 @@
 
   function start() {
     load();
+    selfLinks();
     $('user-add').addEventListener('submit', function (e) {
       e.preventDefault();
       var email = $('user-email').value.trim();

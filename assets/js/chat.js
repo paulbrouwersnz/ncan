@@ -1216,6 +1216,15 @@
         pul.appendChild(li);
       });
       peopleBox.appendChild(pul);
+      // someone with no name of their own shows as "Name not set yet": say so, with the fix
+      if (who && !who.name && !who.acting) {
+        var fix = el('p', 'note chat-name-nudge');
+        fix.appendChild(document.createTextNode('You haven’t set your name yet, so others see you as “Name not set yet”. '));
+        var go = el('a', null, 'Add your name');
+        go.href = '/my/profile/#profile-name-box';
+        fix.appendChild(go);
+        peopleBox.appendChild(fix);
+      }
     }, function (err) { peopleBox.textContent = err.message || 'Who’s on the team couldn’t be loaded.'; });
     focusHead();
   }
