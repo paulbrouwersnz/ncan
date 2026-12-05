@@ -65,6 +65,7 @@ function setUp(replies) {
     },
   };
   sandbox.window = sandbox;
+  sandbox.NCANApiBase = require('../../assets/js/api-base.js');
   vm.runInNewContext(SRC, sandbox);
   const box = makeEl('div');
   sandbox.NCAN.signIn(box, 'Admins only.');
@@ -278,6 +279,7 @@ function account(replies, store) {
     },
   };
   sandbox.window = sandbox;
+  sandbox.NCANApiBase = require('../../assets/js/api-base.js');
   vm.runInNewContext(SRC, sandbox);
   return sandbox.NCAN;
 }
@@ -476,6 +478,7 @@ function staffPage(reply) {
     },
   };
   sandbox.window = sandbox;
+  sandbox.NCANApiBase = require('../../assets/js/api-base.js');
   vm.runInNewContext(SRC, sandbox);
   return { els, NCAN: sandbox.NCAN };
 }

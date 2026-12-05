@@ -39,9 +39,7 @@
 
   // the calendars edited on /admin/calendars/; on this computer, the API run
   // locally (as in ncan-account.js)
-  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var API = LOCAL ? 'http://' + location.hostname + ':8765/v1/calendars'
-    : 'https://api.ncan.nz/v1/calendars';
+  var API = NCANApiBase.API + '/calendars';
   var API_WAIT = 2500;   // ms before giving up on the API and using the published files
 
   // used only when the manifest does not name a colour for a calendar

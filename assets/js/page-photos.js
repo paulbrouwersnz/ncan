@@ -61,11 +61,8 @@
   'use strict';
 
   var DATA_URL = '/assets/data/page-photos.json';
-  // the settings changed on the Club admin page; on this computer, the API run
-  // locally (as in ncan-account.js)
-  var LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var API_URL = LOCAL ? 'http://' + location.hostname + ':8765/v1/page-photos'
-    : 'https://api.ncan.nz/v1/page-photos';
+  // the settings changed on the Club admin page, from the club's API (api-base.js)
+  var API_URL = (global.NCANApiBase || require('./api-base.js')).API + '/page-photos';
   var API_WAIT = 2500;   // ms before giving up on the API and using the file's copy
   var PRELOAD_WAIT = 4000;   // ms to wait for a new photo before showing it anyway
   var FADE_MS = 400;         // the fade's length, as in styles.css (.page-head--fade)

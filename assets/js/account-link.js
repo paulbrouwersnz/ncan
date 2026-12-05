@@ -207,8 +207,7 @@
     try { hinted = win.localStorage.getItem('ncan-signed-in') === '1'; } catch (e) { /* blocked */ }
     if (!hinted) { return; }
 
-    var local = /^(localhost|127\.0\.0\.1)$/.test(win.location.hostname);
-    var api = local ? 'http://' + win.location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1';
+    var api = win.NCANApiBase.base(win.location.hostname);
     win.fetch(api + '/auth/me', { credentials: 'include', cache: 'no-store' }).then(function (res) {
       if (res.status === 401) {
         try { win.localStorage.removeItem('ncan-signed-in'); } catch (e) { /* blocked */ }

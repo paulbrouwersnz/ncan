@@ -7,8 +7,7 @@
      with holders named in the style the committee chooses. The committee
      ratifies new records there; nothing about them is kept on the website. */
 
-  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var DATA_URL = (local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1') + '/records';
+  var DATA_URL = NCANApiBase.API + '/records';
   var out = document.getElementById('records-out');
   var status = document.getElementById('records-status');
   var updated = document.getElementById('records-updated');

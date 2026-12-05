@@ -58,13 +58,12 @@
                               of this site, or "/sign-in/" if it isn't one.
 
   On this computer (http://localhost:8123), pages call an API run locally on
-  port 8765: see the ncan-api project's docs/API.md.
+  port 8765 (api-base.js; see the ncan-api project's docs/API.md).
 */
 (function () {
   'use strict';
 
-  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var API = local ? 'http://' + location.hostname + ':8765/v1' : 'https://api.ncan.nz/v1';
+  var API = window.NCANApiBase.API;   // api-base.js, from the page's head
 
   function failure(status, text) {
     var err = new Error(text || 'HTTP ' + status);
