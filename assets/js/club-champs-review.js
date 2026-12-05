@@ -14,8 +14,6 @@
 (function () {
   'use strict';
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-                'August', 'September', 'October', 'November', 'December'];
   var season = null, staff = false, review = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -25,10 +23,7 @@
     if (words !== undefined && words !== null) { e.textContent = words; }
     return e;
   }
-  function longDate(iso) {
-    var p = iso.split('-');
-    return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0];
-  }
+  var longDate = window.NCANDates.longDate;   // dates.js: "7 November 2025"
   function button(words, cls, onClick) {
     var b = el('button', 'btn btn--sm ' + (cls || 'btn--ghost'), words);
     b.type = 'button';

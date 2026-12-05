@@ -7,8 +7,6 @@
      their own children, coaches and administrators everyone. Each name
      links to its page address, /athlete/#/<their name> (a.slug). */
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-                'August', 'September', 'October', 'November', 'December'];
   var $ = function (id) { return document.getElementById(id); };
   var all = [];
 
@@ -18,10 +16,7 @@
     if (value !== undefined && value !== null) { el.textContent = value; }
     return el;
   }
-  function longDate(iso) {
-    var p = iso.split('-');
-    return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0];
-  }
+  var longDate = window.NCANDates.longDate;   // dates.js: "7 November 2025"
 
   // girls and boys to grade 14; women and men from U16, as the competition rules name them
   function sex(a) {

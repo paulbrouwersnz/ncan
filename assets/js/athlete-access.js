@@ -56,8 +56,8 @@
 
   function how(p) {
     if (p.origin === 'membership export') { return 'A contact in the club’s membership system'; }
-    if (p.origin === 'family') { return 'Added by ' + p.added_by + ' on ' + p.added; }
-    return 'Added by a club administrator' + (p.added ? ' on ' + p.added : '');
+    if (p.origin === 'family') { return 'Added by ' + p.added_by + ' on ' + window.NCANDates.stamp(p.added); }
+    return 'Added by a club administrator' + (p.added ? ' on ' + window.NCANDates.stamp(p.added) : '');
   }
 
   function change(path, body, done) {
@@ -106,7 +106,7 @@
         var li = el('li');
         li.appendChild(el('strong', null, b.email));
         li.appendChild(el('span', 'access-how', (b.athlete_id ? 'From ' + page : 'From the whole site') +
-          ': ' + b.why + ' (' + b.by + ', ' + b.at + ')'));
+          ': ' + b.why + ' (' + b.by + ', ' + window.NCANDates.stamp(b.at) + ')'));
         if (b.athlete_id) {
           li.appendChild(button('Unblock', function () {
             change('/unblock', { email: b.email }, function () { say(b.email + ' is no longer blocked from ' + page + '.'); });

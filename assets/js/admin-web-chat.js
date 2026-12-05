@@ -40,7 +40,7 @@
       li.appendChild(el('span', 'access-how', box.checked ? 'Sees the chat' : 'Doesn’t see it'));
       ul.appendChild(li);
     });
-    var said = s.by ? 'Last changed by ' + s.by + ', ' + s.at + '.' : 'Administrators only, to begin with.';
+    var said = s.by ? 'Last changed by ' + s.by + ', ' + window.NCANDates.stamp(s.at) + '.' : 'Administrators only, to begin with.';
     $('web-chat-said').textContent = said;
   }
 

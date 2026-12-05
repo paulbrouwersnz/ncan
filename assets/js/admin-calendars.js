@@ -70,11 +70,7 @@
     for (var i = 0; i < cals.length; i++) { if (cals[i].slug === s) { return cals[i]; } }
     return null;
   }
-  function stamp(t) {               // "2026-11-22 09:38" -> "22 Nov 2026 at 9:38 am"
-    if (!t || !C.realDate(t.slice(0, 10))) { return t || ''; }
-    var d = C.dayText(t.slice(0, 10)).replace(/^\w+ /, '');
-    return t.length >= 16 ? d + ' at ' + C.timeText(t.slice(11, 16)) : d;
-  }
+  var stamp = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
 
   /* The address ---------------------------------------------------------------- */
   function fromHash() {

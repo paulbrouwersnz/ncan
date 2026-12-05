@@ -504,7 +504,7 @@
       b.textContent = p ? 'Start sharing again' : 'Pause sharing';
       b.setAttribute('aria-pressed', p ? 'true' : 'false');
       $('shares-paused').textContent = p
-        ? 'Sharing is paused' + (p.by ? ' by ' + p.by : '') + (p.at ? ' since ' + day(p.at) + ' ' + p.at.slice(11, 16) : '') +
+        ? 'Sharing is paused' + (p.by ? ' by ' + p.by : '') + (p.at ? ' since ' + window.NCANDates.stamp(p.at) : '') +
           '. Nobody can share a new chart; links already shared keep working.'
         : 'Sharing is on. Pausing stops new shares across the club; links already shared keep working.';
     }

@@ -2542,7 +2542,7 @@
         var at = String(h.saved_at || '');
         var saved = el('td', 'rec-ch-table__saved');
         saved.setAttribute('data-label', 'Saved');
-        saved.appendChild(el('span', null, day(at) + (at.slice(11, 16) ? ' at ' + at.slice(11, 16) : '')));
+        saved.appendChild(el('span', null, window.NCANDates.stamp(at)));   // dates.js, as on every admin page
         if (h.saved_by) { saved.appendChild(el('span', 'rec-ch-table__who', h.saved_by)); }
         tr.appendChild(saved);
         var why = el('td', null, versionNote(h));

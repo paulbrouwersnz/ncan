@@ -68,9 +68,8 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
     return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : (d || '');
   }
-  function prettyWhen(at) {
-    var m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(at || '');
-    return m ? prettyDate(m[1]) + ', ' + m[2] : (at || '');
+  function prettyWhen(at) {   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
+    return window.NCANDates.stamp(at);
   }
   function windWords(w) {
     if (w === null || w === undefined || w === '') { return ''; }

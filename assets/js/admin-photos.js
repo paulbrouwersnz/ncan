@@ -69,11 +69,7 @@
   var FOCUS_HINT = 'Across, then down: 0% left/top, 100% right/bottom. Empty keeps the middle.';
   function checkbox(on) { var c = el('input'); c.type = 'checkbox'; c.checked = !!on; return c; }
   function say(words) { $('pp-status').textContent = words || ''; }
-  function when(iso) {
-    if (!iso) { return ''; }
-    var d = new Date(iso);
-    return isNaN(d) ? iso : d.toLocaleString('en-NZ', { dateStyle: 'medium', timeStyle: 'short' });
-  }
+  var when = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
   function changed() {
     dirty = true;
     $('pp-save').disabled = false;

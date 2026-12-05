@@ -21,7 +21,7 @@
     if (words !== undefined && words !== null && words !== '') { e.textContent = words; }
     return e;
   }
-  function when(at) { return at ? D.shortDate(at) + (at.length > 10 ? ' ' + at.slice(11, 16) : '') : ''; }
+  var when = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
 
   function copyLink(url, b) {
     var done = function () {

@@ -28,7 +28,7 @@
     unreachable: 'Usually passes: mark it seen if updates work again.',
     other: ''
   };
-  function when(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
+  var when = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
   function problems(list, waiting) {
     var ul = $('parkrun-problems');
     ul.textContent = '';

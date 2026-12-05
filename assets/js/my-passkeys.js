@@ -12,21 +12,17 @@
   them (tests/js/my-passkeys.test.js).
 */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./dates.js') : root.NCANDates);
+  if (node) { module.exports = api; return; }
   root.NCANPasskeys = api;
   if (root.document) { root.document.addEventListener('DOMContentLoaded', function () { api.start(root); }); }
-}(this, function () {
+}(this, function (Dates) {
   'use strict';
 
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-    'October', 'November', 'December'];
 
-  // "2026-12-03T15:47:21" -> "3 December 2026"
-  function dateText(iso) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
-  }
+  // "2026-12-03T15:47:21" -> "3 December 2026" (dates.js); not a date: ''
+  function dateText(iso) { return Dates.parts(iso) ? Dates.longDate(iso) : ''; }
 
   // The line under a passkey's name
   function describe(p) {

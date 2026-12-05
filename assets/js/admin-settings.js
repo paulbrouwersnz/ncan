@@ -190,7 +190,7 @@
       var s = keys[e.setting] || { label: e.setting, kind: '' };
       var li = el('li');
       li.appendChild(el('strong', null, s.label));
-      li.appendChild(el('span', 'access-how', shown(s, e.from) + ' → ' + shown(s, e.to) + ', by ' + e.by + ', ' + e.at));
+      li.appendChild(el('span', 'access-how', shown(s, e.from) + ' → ' + shown(s, e.to) + ', by ' + e.by + ', ' + window.NCANDates.stamp(e.at)));
       log.appendChild(li);
     });
     if (!log.childNodes.length) { log.appendChild(el('li', null, 'Nothing has been changed here yet.')); }

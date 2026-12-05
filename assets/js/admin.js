@@ -24,6 +24,7 @@
   var $ = function (x) { return document.getElementById(x); };
   var members = [];        // names on the members list, for suggestions
 
+  var stamp = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
   function el(tag, cls, words) {
     var e = document.createElement(tag);
     if (cls) { e.className = cls; }
@@ -573,7 +574,7 @@
         var what = el('strong');
         c[2](e).forEach(function (n) { what.appendChild(n); });
         li.appendChild(what);
-        li.appendChild(el('span', 'access-how', (e.why ? e.why + ' ' : '') + '(' + e.by + ', ' + e.at + ')'));
+        li.appendChild(el('span', 'access-how', (e.why ? e.why + ' ' : '') + '(' + e.by + ', ' + stamp(e.at) + ')'));
         li.appendChild(button(c[0] === 'dismissed' ? 'Show again' : 'Undo', function (b) {
           b.disabled = true;
           change('/admin/corrections/undo', { kind: c[0], number: e.number }, 'corr-status',
@@ -599,7 +600,7 @@
       var li = el('li');
       li.appendChild(el('strong', null, o.name + (o.born ? ' (born ' + o.born + ')' : '')));
       li.appendChild(el('span', null, o.words));
-      li.appendChild(el('span', 'access-how', o.why + ' (' + o.by + ', ' + o.at + ')'));
+      li.appendChild(el('span', 'access-how', o.why + ' (' + o.by + ', ' + stamp(o.at) + ')'));
       li.appendChild(button('Undo', function (b) {
         if (!confirm('Undo “' + o.name + ': ' + o.words + '”?')) { return; }
         b.disabled = true;
@@ -816,7 +817,7 @@
     blocked.forEach(function (b) {
       var li = el('li');
       li.appendChild(el('strong', null, b.email));
-      li.appendChild(el('span', 'access-how', b.why + ' (' + b.by + ', ' + b.at + ')'));
+      li.appendChild(el('span', 'access-how', b.why + ' (' + b.by + ', ' + stamp(b.at) + ')'));
       li.appendChild(button('Unblock', function (x) {
         x.disabled = true;
         change('/access/unblock', { email: b.email }, 'block-status', b.email + ' can sign in again.');
@@ -917,7 +918,7 @@
     var said = el('ul', 'roll-emails');
     (m.statements || []).forEach(function (st) {
       var li = el('li', null, '“' + st.statement + '”');
-      li.appendChild(el('span', 'roll-emails__how', ' · kept ' + st.at + ' by ' + st.by));
+      li.appendChild(el('span', 'roll-emails__how', ' · kept ' + stamp(st.at) + ' by ' + st.by));
       said.appendChild(li);
     });
     if (!(m.statements || []).length) { said.appendChild(el('li', 'roll-emails__how', 'None.')); }
@@ -1053,8 +1054,8 @@
     var out = [];
     if (a.primary) { out.push('primary: the one links use'); }
     if (a.from_name) { out.push('from their name'); }
-    if (a.added) { out.push('added by ' + a.added.by + ' on ' + a.added.at + (a.added.why ? ': ' + a.added.why : '')); }
-    if (a.retired) { out.push('RETIRED by ' + a.retired.by + ' on ' + a.retired.at + ': ' + a.retired.why); }
+    if (a.added) { out.push('added by ' + a.added.by + ' on ' + stamp(a.added.at) + (a.added.why ? ': ' + a.added.why : '')); }
+    if (a.retired) { out.push('RETIRED by ' + a.retired.by + ' on ' + stamp(a.retired.at) + ': ' + a.retired.why); }
     return out.join(' · ');
   }
 

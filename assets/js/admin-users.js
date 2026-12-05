@@ -53,7 +53,7 @@
     if (p.name) { bits.push(p.email); }
     if (p.name && !p.saved_name) { bits.push('name from GameDay'); }
     if (p.name_by) { bits.push('name added by ' + p.name_by); }
-    if (p.added) { bits.push('since ' + p.added); }
+    if (p.added) { bits.push('since ' + window.NCANDates.stamp(p.added)); }
     if (p.family) { bits.push('also family to ' + p.family + (p.family === 1 ? ' athlete' : ' athletes')); }
     if (p.blocked) { bits.push('blocked from the site, but the role still signs them in'); }
     who.appendChild(el('span', 'access-how', bits.join(' · ')));
@@ -171,7 +171,7 @@
         : h.role ? 'Given ' + NAMES[h.role].toLowerCase() : 'Removed ' + NAMES[h.was].toLowerCase();
       var li = el('li');
       li.appendChild(el('strong', null, h.email));
-      li.appendChild(el('span', 'access-how', what + ' · by ' + h.by + ' · ' + h.at));
+      li.appendChild(el('span', 'access-how', what + ' · by ' + h.by + ' · ' + window.NCANDates.stamp(h.at)));
       ul.appendChild(li);
     });
   }
