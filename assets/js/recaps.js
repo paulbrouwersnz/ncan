@@ -616,25 +616,26 @@
     });
   }
 
-  // copy a link: the clipboard, or select it in its box and copy from there
+  // copy a link: the clipboard, or select it in its box and copy from there.
+  // Resolves true once it's on the clipboard.
   function copy(input, b) {
     var done = function () {
       var was = b.textContent;
       b.textContent = 'Copied';
       setTimeout(function () { b.textContent = was; }, 1600);
+      return true;
     };
     var fallback = function () {
       input.focus();
       input.select();
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      if (ok) { done(); }
+      return ok ? done() : false;
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(input.value).then(done, fallback);
-    } else {
-      fallback();
+      return navigator.clipboard.writeText(input.value).then(done, fallback);
     }
+    return Promise.resolve(fallback());
   }
 
   /* /recaps/#/<id>/edit: the recap maker ------------------------------------------- */
@@ -1427,10 +1428,18 @@
       cp.addEventListener('click', function () { copy(input, cp); });
       row.appendChild(lab); row.appendChild(input); row.appendChild(cp);
       shareBox.appendChild(row);
+      var copied = status('mem-help recap-share__said');
+      shareBox.appendChild(copied);
       var pg = el('p');
       pg.appendChild(link('Open the recap page', D.pageHref(id)));
       shareBox.appendChild(pg);
-      if (fresh) { cp.focus(); }
+      if (fresh) {
+        // just published: put the link on the clipboard straight away, like the other share links
+        cp.focus();
+        copy(input, cp).then(function (ok) {
+          copied.textContent = ok ? 'Link copied, ready to paste.' : 'Copy the link to share it.';
+        });
+      }
     }
 
     /* Take down (or discard a draft) */
