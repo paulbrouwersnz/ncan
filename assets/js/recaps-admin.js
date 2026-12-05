@@ -1,8 +1,9 @@
 /*
   recaps-admin.js - /admin/recaps/: every meeting recap, for club administrators
-  (GET /v1/admin/recaps), with who made it, its state (Draft, Public or Taken down),
-  when it was published, its links, and Take down with a reason, which is required
-  and kept (POST /v1/recaps/<id>/remove). Nothing comes down on its own: a public
+  (GET /v1/admin/recaps), with who made it, its state (Draft, Public, Taken down or
+  Deleted), when it was published, its links, Edit (the recap maker), and Take down
+  with a reason, which is required and kept (POST /v1/recaps/<id>/remove). A draft is
+  deleted instead, the same call: a reason only when it's someone else's. Nothing comes down on its own: a public
   recap three seasons old (since published, or last kept) needs a look, and is
   kept up (POST /v1/recaps/<id>/keep) or taken down here. Modelled on Shared cards and
   charts (shared-charts.js). admin.js starts it once it knows this is an administrator.
@@ -35,8 +36,10 @@
     }
   }
 
-  function row(s, again) {
+  function row(s, again, me) {
     var live = s.state === 'draft' || s.state === 'public';
+    var draft = s.state === 'draft';
+    var deleted = s.state === 'removed' && !s.published_at;     // a draft thrown away, never public
     var li = el('li', 'share-row' + (live ? '' : ' share-row--gone'));
     if (s.card_image && live) {
       var thumb = el('a', 'share-row__thumb');
@@ -47,7 +50,7 @@
       thumb.appendChild(img);
       li.appendChild(thumb);
     } else {
-      li.appendChild(el('span', 'share-row__thumb share-row__thumb--gone', live ? 'No card yet' : D.stateLabel(s.state)));
+      li.appendChild(el('span', 'share-row__thumb share-row__thumb--gone', live ? 'No card yet' : deleted ? 'Deleted' : D.stateLabel(s.state)));
     }
     var body = el('div', 'share-row__body');
     var head = el('p', 'share-row__what');
@@ -59,7 +62,7 @@
       head.appendChild(el('strong', null, s.title || (s.meeting && s.meeting.name) || 'Recap'));
     }
     head.appendChild(document.createTextNode(' '));
-    head.appendChild(el('span', 'champs-tag' + (s.state === 'public' ? ' champs-tag--next' : ''), D.stateLabel(s.state)));
+    head.appendChild(el('span', 'champs-tag' + (s.state === 'public' ? ' champs-tag--next' : ''), deleted ? 'Deleted' : D.stateLabel(s.state)));
     if (s.needs_review) {
       head.appendChild(document.createTextNode(' '));
       head.appendChild(el('span', 'champs-tag recap-review-tag', 'Needs a look'));
@@ -76,7 +79,7 @@
       D.plural(c.pbs || 0, 'PB', 'PBs'), D.plural(c.medals || 0, 'podium', 'podiums')].join(' · ')));
     if (s.removed) {
       var r = s.removed;
-      body.appendChild(el('p', 'share-row__meta share-row__gone', (r.by_club ? 'Taken down by the club' : 'Taken down') +
+      body.appendChild(el('p', 'share-row__meta share-row__gone', (deleted ? (r.by_club ? 'Deleted by the club' : 'Deleted') : r.by_club ? 'Taken down by the club' : 'Taken down') +
         ' on ' + when(r.at) + (r.by ? ' (' + r.by + ')' : '') + (r.reason ? ': ' + r.reason : '')));
     }
     if (live) {
@@ -84,6 +87,9 @@
       var open = el('a', 'btn btn--ghost btn--small', 'Open');
       open.href = D.pageHref(s.id, false, s.title || (s.meeting && s.meeting.name));
       acts.appendChild(open);
+      var edit = el('a', 'btn btn--ghost btn--small', 'Edit');
+      edit.href = D.pageHref(s.id, true);
+      acts.appendChild(edit);
       if (s.state === 'public' && s.share_url) {
         var cp = el('button', 'btn btn--ghost btn--small', 'Copy link');
         cp.type = 'button';
@@ -109,7 +115,7 @@
         });
         acts.appendChild(keep);
       }
-      var rm = el('button', 'btn btn--ghost btn--small', 'Take down');
+      var rm = el('button', 'btn btn--ghost btn--small', draft ? 'Delete' : 'Take down');
       rm.type = 'button';
       acts.appendChild(rm);
       body.appendChild(acts);
@@ -121,14 +127,17 @@
       form.hidden = true;
       form.noValidate = true;
       var id = 'recap-why-' + s.id;
-      var label = el('label', null, 'Why is the club taking it down?');
+      // someone else's: the club says why (kept); one's own draft needs no reason
+      var need = !(draft && me && s.by === me);
+      var label = el('label', null, draft ? (need ? 'Why is the club deleting it?' : 'Why? (optional)') : 'Why is the club taking it down?');
       label.htmlFor = id;
       var input = el('input');
       input.type = 'text'; input.id = id; input.maxLength = 300; input.autocomplete = 'off';
-      var go = el('button', 'btn btn--accent btn--small', 'Take it down');
+      var go = el('button', 'btn btn--accent btn--small', draft ? 'Delete the draft' : 'Take it down');
       go.type = 'submit';
       var no = el('button', 'btn btn--ghost btn--small', 'Cancel');
       no.type = 'button';
+      if (draft) { form.appendChild(el('p', 'share-row__meta', 'Delete this draft? It can’t be undone. A new recap can be started from Results sources.')); }
       [label, input, go, no].forEach(function (x) { form.appendChild(x); });
       body.appendChild(form);
       body.appendChild(said);
@@ -137,13 +146,17 @@
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var why = input.value.trim();
-        if (!why) { said.textContent = 'Say why the club is taking this recap down.'; input.focus(); return; }
+        if (need && !why) {
+          said.textContent = draft ? 'Say why the club is deleting this draft.' : 'Say why the club is taking this recap down.';
+          input.focus();
+          return;
+        }
         go.disabled = no.disabled = true;
-        said.textContent = 'Taking it down…';
-        NCAN.send('/recaps/' + encodeURIComponent(s.id) + '/remove', { reason: why }).then(function (r) {
+        said.textContent = draft ? 'Deleting…' : 'Taking it down…';
+        NCAN.send('/recaps/' + encodeURIComponent(s.id) + '/remove', why ? { reason: why } : {}).then(function (r) {
           if (r.status === 200 || r.status === 410) { return again(); }
           go.disabled = no.disabled = false;
-          said.textContent = (r.body && r.body.error) || 'Sorry, it couldn’t be taken down (' + r.status + ').';
+          said.textContent = (r.body && r.body.error) || 'Sorry, it couldn’t be ' + (draft ? 'deleted' : 'taken down') + ' (' + r.status + ').';
         }, function (err) {
           go.disabled = no.disabled = false;
           said.textContent = (err && err.message) || 'The club’s results service could not be reached.';
@@ -158,6 +171,7 @@
     var section = $('recaps-admin');
     if (!section) { return; }
     var data = { recaps: [] };
+    var me = null;      // who's signed in: their own drafts are deleted without a reason
     function draw() {
       var all = data.recaps || [];
       var shown = D.adminPick(all, $('recaps-show').value, $('recaps-find').value);
@@ -179,7 +193,7 @@
         return;
       }
       var ul = el('ul', 'share-list');
-      shown.forEach(function (s) { ul.appendChild(row(s, load)); });
+      shown.forEach(function (s) { ul.appendChild(row(s, load, me)); });
       out.appendChild(ul);
     }
     function load() {
@@ -197,7 +211,7 @@
     }
     $('recaps-show').addEventListener('change', draw);
     $('recaps-find').addEventListener('input', draw);
-    return load();
+    return NCAN.me().then(function (who) { me = (who && who.email) || null; }, function () { /* the list still loads */ }).then(load);
   }
 
   window.NCANRecapsAdmin = { start: start };
