@@ -124,3 +124,28 @@ test('initials and photo focus for the round pictures beside names', () => {
   assert.strictEqual(U.focusOf({ url: 'x', focus: 'top' }), 'center');
   assert.strictEqual(U.focusOf(null), 'center');
 });
+
+test('a chat opened at one message: /m/41 on the end of its address', () => {
+  assert.deepStrictEqual(U.parse('#/team/12/chat/m/41'), { kind: 'chat', team: 12, msg: 41 });
+  assert.deepStrictEqual(U.parse('#/club/m/3'), { kind: 'club', msg: 3 });
+  assert.deepStrictEqual(U.parse('#/team/12/comments/345/m/9'), { kind: 'comments', team: 12, id: 345, msg: 9 });
+  assert.deepStrictEqual(U.parse('#/sub/7/m/2'), { kind: 'sub', id: 7, view: null, msg: 2 });
+  assert.deepStrictEqual(U.parse('#/team/12/m/41'), { kind: 'team', team: 12 });   // not a chat: no message
+  assert.deepStrictEqual(U.parse('#/reports'), { kind: 'reports' });
+  for (const a of ['#/team/12/chat/m/41', '#/club/m/3', '#/team/12/family/3/m/5', '#/club/comments/8/m/9', '#/sub/7/m/2']) {
+    assert.strictEqual(U.address(U.parse(a)), a);
+  }
+  assert.strictEqual(U.address({ kind: 'chat', team: 12 }), '#/team/12/chat');
+  assert.strictEqual(U.link({ kind: 'chat', team: 12, msg: 41 }, 'http://localhost:8123/'),
+    'http://localhost:8123/chat/#/team/12/chat/m/41');
+});
+
+test('a reported message opens in its own chat', () => {
+  assert.deepStrictEqual(U.routeOfMessage({ id: 41, channel: 'chat', team_id: 12, club: false }), { kind: 'chat', team: 12, msg: 41 });
+  assert.deepStrictEqual(U.routeOfMessage({ id: 5, channel: 'announcements', team_id: 1, club: true }), { kind: 'club', msg: 5 });
+  assert.deepStrictEqual(U.routeOfMessage({ id: 6, channel: 'comment:5', team_id: 1, club: true }), { kind: 'comments', team: null, id: 5, msg: 6 });
+  assert.deepStrictEqual(U.routeOfMessage({ id: 7, channel: 'family:3', team_id: 12 }), { kind: 'family', team: 12, id: 3, msg: 7 });
+  assert.deepStrictEqual(U.routeOfMessage({ id: 8, channel: 'sub:9', team_id: 12 }), { kind: 'sub', id: 9, msg: 8 });
+  assert.ok(U.issueAbout('x', { id: 41, author: 'A', text: 'hi' }, ['T', 'Team chat'], 'https://ncan.nz/chat/#/team/12/chat/m/41')
+    .endsWith('“hi”\nOpen it: https://ncan.nz/chat/#/team/12/chat/m/41'));
+});

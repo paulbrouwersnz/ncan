@@ -18,6 +18,9 @@
     safeguarding                  raising a concern, and the concerns I'm in
     issue                         reporting an issue
     settings                      notifications, and teens' own accounts
+    reports                       reported messages (the safeguarding contacts)
+  A chat's address can end in /m/41 to open it at message 41 (team/12/chat/m/41,
+  club/m/41, sub/7/m/41, team/12/comments/345/m/41, ...).
 
   ChatUtil:
     parse(hash)        -> a route {kind, team, id, view} or {kind: 'home'}
@@ -27,6 +30,8 @@
                           place, title, announcements}; null if it isn't one
     routeOf(data)      -> the route a notification opens (its data, as the API
                           sends it to phones and browsers)
+    routeOfMessage(m)  -> the route to a reported message ({channel, team_id, club, id})
+    link(route, origin)-> the chat page's full link for a route
     sentLabel(sent, today), sizeLabel(bytes), daysUntil(day, today),
     addYears(day, n), longDate(day)
     parts(message)     -> its text in pieces: {text}, {link}, {mention}
@@ -50,8 +55,22 @@
 
   function num(x) { return /^\d{1,12}$/.test(x || '') ? Number(x) : null; }
 
+  var AT_MESSAGE = { club: 1, chat: 1, announcements: 1, comments: 1, family: 1, sub: 1, concern: 1 };
+
+  // a chat's route, opened at message `msg` when the address ends in /m/41
   function parse(hash) {
     var p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
+    var msg = null;
+    if (p.length > 2 && p[p.length - 2] === 'm' && num(p[p.length - 1])) {
+      msg = num(p[p.length - 1]);
+      p = p.slice(0, -2);
+    }
+    var r = parsePlain(p);
+    if (msg && AT_MESSAGE[r.kind] && !r.view) { r.msg = msg; }
+    return r;
+  }
+
+  function parsePlain(p) {
     var home = { kind: 'home' };
     if (!p.length) { return home; }
     if (p[0] === 'club') {
@@ -71,11 +90,16 @@
       return { kind: 'sub', id: num(p[1]), view: p[2] === 'people' ? 'people' : null };
     }
     if (p[0] === 'concern' && num(p[1])) { return { kind: 'concern', id: num(p[1]) }; }
-    if (p[0] === 'safeguarding' || p[0] === 'issue' || p[0] === 'settings') { return { kind: p[0] }; }
+    if (p[0] === 'safeguarding' || p[0] === 'issue' || p[0] === 'settings' || p[0] === 'reports') { return { kind: p[0] }; }
     return home;
   }
 
   function address(r) {
+    var a = addressPlain(r);
+    return r && r.msg && AT_MESSAGE[r.kind] && !r.view ? a + '/m/' + r.msg : a;
+  }
+
+  function addressPlain(r) {
     switch (r && r.kind) {
       case 'club': return '#/club';
       case 'comments': return r.team ? '#/team/' + r.team + '/comments/' + r.id : '#/club/comments/' + r.id;
@@ -85,7 +109,7 @@
       case 'new-sub': return '#/team/' + r.team + '/new-sub';
       case 'sub': return '#/sub/' + r.id + (r.view === 'people' ? '/people' : '');
       case 'concern': return '#/concern/' + r.id;
-      case 'safeguarding': case 'issue': case 'settings': return '#/' + r.kind;
+      case 'safeguarding': case 'issue': case 'settings': case 'reports': return '#/' + r.kind;
       default: return '#/';
     }
   }
@@ -143,6 +167,28 @@
     if (data.team && (ch === 'chat' || ch === 'announcements')) { return { kind: ch, team: Number(data.team) }; }
     if (data.team) { return { kind: 'team', team: Number(data.team) }; }
     return { kind: 'home' };
+  }
+
+  // A message's own chat, opened at it: m is {id, channel, team_id, club} (a report's
+  // message, as GET /v1/admin/reports sends it; club: it's the club's own team)
+  function routeOfMessage(m) {
+    m = m || {};
+    var ch = String(m.channel || ''), team = m.team_id ? Number(m.team_id) : null, id = Number(m.id) || null;
+    var x = /^(family|sub|comment|concern):(\d+)$/.exec(ch), r;
+    if (x && x[1] === 'sub') { r = { kind: 'sub', id: Number(x[2]) }; }
+    else if (x && x[1] === 'family' && team) { r = { kind: 'family', team: team, id: Number(x[2]) }; }
+    else if (x && x[1] === 'comment') { r = { kind: 'comments', team: m.club ? null : team, id: Number(x[2]) }; }
+    else if (x && x[1] === 'concern') { r = { kind: 'concern', id: Number(x[2]) }; }
+    else if (m.club) { r = { kind: 'club' }; }
+    else if (team && (ch === 'chat' || ch === 'announcements')) { r = { kind: ch, team: team }; }
+    else { return team ? { kind: 'team', team: team } : { kind: 'home' }; }
+    if (id) { r.msg = id; }
+    return r;
+  }
+
+  // the chat page's whole link for a route, for pasting into an issue or a report
+  function link(r, origin) {
+    return String(origin || 'https://ncan.nz').replace(/\/$/, '') + '/chat/' + address(r);
   }
 
   function nzToday() {
@@ -239,7 +285,7 @@
   // the text of an issue reported from a message: what's wrong, then which message and where
   // (title: [name, subtitle] of the chat), quoting at most QUOTE_MAX characters of it
   var QUOTE_MAX = 300;
-  function issueAbout(what, m, title) {
+  function issueAbout(what, m, title, url) {
     var where = (title || []).filter(Boolean).join(' · ') || 'a chat';
     var quote = String(m.text || '').replace(/\s+/g, ' ').trim();
     if (quote.length > QUOTE_MAX) { quote = quote.slice(0, QUOTE_MAX - 1).trim() + '…'; }
@@ -247,7 +293,7 @@
       (m.sent ? ', ' + sentLabel(m.sent) : '') + ' (message ' + m.id + ')' +
       (quote ? ': “' + quote + '”' : (m.files || []).length ? ' (files only)' : '');
     what = String(what || '').trim();
-    return (what || 'Reported from a message on the website.') + '\n\n' + about;
+    return (what || 'Reported from a message on the website.') + '\n\n' + about + (url ? '\nOpen it: ' + url : '');
   }
 
   // the letters in someone's round picture when they show no photo (as the app's Avatar)
@@ -265,7 +311,8 @@
   }
 
   var api = {
-    parse: parse, address: address, conversation: conversation, routeOf: routeOf, sentLabel: sentLabel,
+    parse: parse, address: address, conversation: conversation, routeOf: routeOf, routeOfMessage: routeOfMessage,
+    link: link, sentLabel: sentLabel,
     sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
     issueAbout: issueAbout, initials: initials, focusOf: focusOf,

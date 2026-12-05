@@ -227,7 +227,7 @@
   function item(r, name, opts) {
     opts = opts || {};
     var a = link('', U.address(r), 'chat-item');
-    if (U.address(r) === U.address(route)) { a.setAttribute('aria-current', 'page'); }
+    if (U.address(r) === U.address(plain(route))) { a.setAttribute('aria-current', 'page'); }
     a.appendChild(el('span', 'chat-item__name', name));
     if (opts.sub) { a.appendChild(el('span', 'chat-item__sub', opts.sub)); }
     if (opts.muted) {
@@ -301,6 +301,9 @@
     tellClub.appendChild(item({ kind: 'safeguarding' }, 'Safeguarding', {
       sub: concerns.length ? plural(concerns.length, 'concern') : 'Raise a concern', unread: concernUnread }));
     tellClub.appendChild(item({ kind: 'issue' }, 'Report an issue'));
+    if (NCAN.atLeast(who, 'committee') && !(who && who.acting)) {
+      tellClub.appendChild(item({ kind: 'reports' }, 'Reported messages', { sub: 'For the safeguarding contacts' }));
+    }
     tellClub.appendChild(item({ kind: 'settings' }, 'Notifications and settings'));
     box.appendChild(tellClub);
     showUnread();
@@ -330,6 +333,13 @@
     return tools;
   }
 
+  // a route without the message it was opened at
+  function plain(r) {
+    var c = {};
+    Object.keys(r || {}).forEach(function (k) { if (k !== 'msg') { c[k] = r[k]; } });
+    return c;
+  }
+
   function stopPolling() {
     clearInterval(pollTimer);
     pollTimer = null;
@@ -349,6 +359,7 @@
       case 'sub': return showSubPeople(route.id);
       case 'safeguarding': return showSafeguarding();
       case 'issue': return showIssue();
+      case 'reports': return showReports(false);
       case 'settings': return showSettings();
       default: return showHome();
     }
@@ -617,6 +628,12 @@
     var notice = el('div', 'chat-notice');
     notice.hidden = true;
     p.appendChild(notice);
+    var original = null;
+    if (r.kind === 'comments') {            // the announcement itself, above its comments
+      original = el('div', 'chat-original');
+      original.hidden = true;
+      p.appendChild(original);
+    }
     var list = el('ol', 'chat-messages');
     list.setAttribute('aria-label', 'Messages');
     var older = btn('Show earlier messages', 'btn btn--ghost btn--sm chat-older');
@@ -632,7 +649,8 @@
     p.appendChild(status);
 
     open = { route: r, conv: conv, messages: [], page: null, last: 0, first: 0, list: list, scroller: scroller,
-             foot: foot, notice: notice, older: older, status: status, team: tid, composer: null };
+             foot: foot, notice: notice, older: older, status: status, team: tid, composer: null,
+             original: original };
     var me = open;
     older.addEventListener('click', function () { loadOlder(me); });
     list.appendChild(el('li', 'chat-messages__empty', 'Loading…'));
@@ -680,9 +698,11 @@
         me.last = me.messages[me.messages.length - 1].id;
         me.first = me.messages[0].id;
       }
-      if (!newer || atEnd) { me.scroller.scrollTop = me.scroller.scrollHeight; }
+      if (!newer && me.route.msg) { focusMessage(me, 0); }
+      else if (!newer || atEnd) { me.scroller.scrollTop = me.scroller.scrollHeight; }
       if (!newer || !me.composer) { drawFoot(me); }
       drawNotice(me);
+      if (!newer) { drawOriginal(me, doc.announcement); }
       markRead(me);
     }, function (err) {
       if (open !== me) { return; }
@@ -691,6 +711,37 @@
         me.list.appendChild(el('li', 'chat-messages__empty',
           err.status === 404 ? 'This chat isn’t there any more, or isn’t one you’re in.' : (err.message || 'The messages couldn’t be loaded.')));
       }
+    });
+  }
+
+  // opened at a message (#/.../m/41): load earlier pages until it's there, then
+  // scroll to it and mark it for a moment
+  var FOCUS_PAGES = 20;
+  function focusMessage(me, tries) {
+    var id = me.route.msg;
+    var li = document.getElementById('m' + id);
+    if (li && me.list.contains(li)) {
+      li.classList.add('chat-msg--focus');
+      li.setAttribute('tabindex', '-1');
+      li.scrollIntoView({ block: 'center' });
+      li.focus({ preventScroll: true });
+      setTimeout(function () { li.classList.remove('chat-msg--focus'); }, 6000);
+      return;
+    }
+    var older = me.first && id < me.first;
+    if (!older || me.done || tries >= FOCUS_PAGES) {
+      me.scroller.scrollTop = me.scroller.scrollHeight;
+      said(me.status, 'That message isn’t here any more: it may have been removed, or the chat closed.');
+      return;
+    }
+    NCAN.get(me.conv.messages + '?before=' + me.first).then(function (doc) {
+      if (open !== me) { return; }
+      var got = doc.messages || [];
+      me.messages = got.concat(me.messages);
+      me.done = got.length < 50;
+      if (got.length) { me.first = got[0].id; }
+      drawMessages(me);
+      focusMessage(me, tries + 1);
     });
   }
 
@@ -731,6 +782,32 @@
     if (!t) { return; }
     if (r.kind === 'family') { (t.family || []).forEach(function (f) { if (f.id === r.id) { f.unread = 0; } }); return; }
     (t.channels || []).forEach(function (c) { if (c.channel === r.kind) { c.unread = 0; } });
+  }
+
+  // the announcement a comments page is about: who, when and what, then a link back
+  function drawOriginal(me, a) {
+    var box = me.original;
+    if (!box) { return; }
+    box.textContent = '';
+    box.hidden = !a;
+    if (!a) { return; }
+    var head = el('p', 'chat-original__head');
+    head.appendChild(el('span', 'chat-original__label', 'Announcement'));
+    head.appendChild(el('strong', null, a.mine ? 'You' : a.author));
+    var t = el('time', null, U.sentLabel(a.sent));
+    t.dateTime = String(a.sent || '').replace(' ', 'T');
+    head.appendChild(t);
+    box.appendChild(head);
+    if (a.removed) {
+      box.appendChild(el('p', 'chat-msg__text chat-msg__text--removed', 'Announcement removed'));
+    } else {
+      if (a.text) {
+        var text = messageText(a);
+        text.classList.add('chat-original__text');
+        box.appendChild(text);
+      }
+      if ((a.files || []).length) { box.appendChild(messageFiles(a)); }
+    }
   }
 
   function drawNotice(me) {
@@ -955,7 +1032,9 @@
           text: 'It goes to the club’s administrators, with a copy of the message and where it was. For anything about someone’s safety, choose Safeguarding concern instead.',
           ok: 'Report' }).then(function (what) {
       if (what === null) { return; }
-      NCAN.send('/issues', { text: U.issueAbout(what, m, convTitle(me.route)) }).then(function (r) {
+      var at = plain(me.route);
+      at.msg = m.id;
+      NCAN.send('/issues', { text: U.issueAbout(what, m, convTitle(me.route), U.link(at, location.origin)) }).then(function (r) {
         if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
         tell('Reported', 'The club’s administrators have it, and you’ll get an email to say so. Thank you.');
       });
@@ -1670,6 +1749,72 @@
       });
     });
     body.appendChild(form);
+    focusHead();
+  }
+
+  // the messages reported to the safeguarding contacts (the committee and administrators),
+  // each with a link that opens it in its chat, for those who can read that chat
+  function channelLabel(m) {
+    var ch = String(m.channel || '');
+    if (m.club && ch === 'announcements') { return 'Club announcements'; }
+    if (/^family:/.test(ch)) { return m.team + ' · Family chat'; }
+    if (/^sub:/.test(ch)) { return m.team + ' · Sub chat'; }
+    if (/^comment:/.test(ch)) { return (m.club ? 'Club announcements' : m.team) + ' · Comments'; }
+    return m.team + ' · ' + (ch === 'announcements' ? 'Announcements' : 'Team chat');
+  }
+
+  function showReports(closed) {
+    var p = pane();
+    var tools = paneHead(p, 'Reported messages', 'Reported to the club’s safeguarding contacts: the committee and administrators.');
+    tools.appendChild(btn(closed ? 'Open reports' : 'Closed too', 'btn btn--ghost btn--sm', function () { showReports(!closed); }));
+    var body = el('div', 'chat-pane__body');
+    var status = el('p', 'chat-said', 'Loading…');
+    body.appendChild(status);
+    p.appendChild(body);
+    NCAN.get('/admin/reports' + (closed ? '?closed=1' : '')).then(function (doc) {
+      said(status, '');
+      var found = doc.reports || [];
+      if (!found.length) { said(status, closed ? 'No reports yet.' : 'No open reports. Thank you.'); return; }
+      var ul = el('ul', 'chat-reports');
+      found.forEach(function (r) {
+        var m = r.message || {};
+        var li = el('li', 'chat-card chat-report-card' + (r.closed ? ' chat-report-card--closed' : ''));
+        var head = el('p', 'chat-report-card__head');
+        head.appendChild(el('strong', null, m.author || 'Someone'));
+        if (m.role) { head.appendChild(el('span', 'chat-msg__role', U.ROLE_NAME[m.role] || m.role)); }
+        head.appendChild(el('span', 'chat-rows__sub', channelLabel(m) + (m.sent ? ', ' + U.sentLabel(m.sent) : '')));
+        li.appendChild(head);
+        var q = el('blockquote', 'chat-report-card__text', m.text || '(files only)');
+        li.appendChild(q);
+        if (m.removed) { li.appendChild(el('p', 'note', 'Since removed from the chat. Only you, the other safeguarding contacts and the club’s records keep this copy.')); }
+        li.appendChild(el('p', null, 'Reported by ' + (r.reporter || 'someone') + (r.reported ? ', ' + U.sentLabel(r.reported) : '') +
+          (r.why ? ': “' + r.why + '”' : '')));
+        var acts = el('p', 'chat-actions');
+        if (!m.removed) {
+          acts.appendChild(link('Open it in the chat', U.address(U.routeOfMessage(m)), 'btn btn--ghost btn--sm'));
+        }
+        if (r.closed) {
+          li.appendChild(el('p', 'note', 'Closed ' + U.sentLabel(r.closed) + (r.note ? ': ' + r.note : '')));
+        } else {
+          acts.appendChild(btn('Close the report', 'btn btn--sm', function () {
+            ask({ title: 'Close this report', input: 'What was done (the other contacts see it)', multiline: true, max: 600,
+                  ok: 'Close it' }).then(function (note) {
+              if (note === null) { return; }
+              if (!note.trim()) { return tell('Add a note', 'Say what was done, so the other contacts know.'); }
+              NCAN.send('/admin/reports/' + r.id + '/close', { note: note }).then(function (res) {
+                if (res.status >= 300) { return tell('Couldn’t close it', errorText(res)); }
+                showReports(closed);
+              });
+            });
+          }));
+        }
+        if (acts.childNodes.length) { li.appendChild(acts); }
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }, function (err) {
+      said(status, err.status === 403 ? 'Only the committee and administrators see reported messages.' : (err.message || 'The reports couldn’t be loaded.'), true);
+    });
     focusHead();
   }
 
