@@ -5466,11 +5466,13 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-rows li:last-child { border-bottom: 0; }
 .chat-rows li > :first-child, .chat-rows li > .chat-avatar + * { font-weight: 600; }
 .chat-rows li > .chat-avatar { margin-right: -.35rem; }
-.chat-avatar {
+/* someone's round picture: their photo, or their initials in NCAN green on white with a green ring (as in the app) */
+.chat-avatar, .chat-offer .chat-avatar {
   flex: none; display: inline-grid; place-items: center; width: var(--size, 32px); height: var(--size, 32px);
-  border-radius: 50%; overflow: hidden; background: var(--green-800, #0d3b2e); color: var(--yellow-500, #f8c22e);
-  font-size: calc(var(--size, 32px) * .4); font-weight: 700; line-height: 1; letter-spacing: .02em; user-select: none;
+  border-radius: 50%; overflow: hidden; background: #fff; color: var(--green-800); border: 1.5px solid var(--green-800);
+  font-size: calc(var(--size, 32px) * .38); font-weight: 700; line-height: 1; letter-spacing: .02em; user-select: none;
 }
+.chat-avatar--photo, .chat-offer .chat-avatar--photo { border-color: var(--line); }
 .chat-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .chat-rows__sub { color: var(--text-soft); font-size: .88rem; flex: 1 1 10rem; }
 .chat-rows__more { font-size: .88rem; }
