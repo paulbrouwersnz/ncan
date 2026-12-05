@@ -5631,7 +5631,38 @@ table.schedule.manage-mem { min-width: 640px; }
   .chat-scroll { padding-inline: 1.15rem; }
   .chat-foot { padding-inline: 1.15rem; }
   .chat-banner, .chat-notice { margin-inline: 1.15rem; }
+  /* tighter on a phone: the list of chats, the pane and its cards */
+  .chat { padding-block: .75rem 2rem; }
+  .page-head--slim { padding-block: .9rem; }
+  .page-head--slim h1 { font-size: 1.6rem; }
+  .chat__list { padding: .35rem .4rem; }
+  .chat-list__group { padding: .35rem 0; }
+  .chat-list__team { margin: .3rem .6rem .15rem; font-size: .72rem; }
+  .chat-item { padding: .38rem .6rem; margin-block: 0; line-height: 1.25; }
+  .chat-item__name { font-size: .95rem; }
+  .chat-item__sub { margin-top: .05rem; font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-item .chat-badge { grid-row: 1 / span 2; }
+  .chat-pane__head, .chat-pane__body { padding: .75rem .9rem; }
+  .chat-pane__body { gap: .75rem; }
+  .chat-card { padding: .85rem .95rem; }
+  .chat-card h3 { margin-bottom: .45rem; font-size: 1.05rem; }
+  .chat-rows li { padding-block: .45rem; }
+  .chat-scroll, .chat-foot { padding-inline: .9rem; }
+  .chat-banner, .chat-notice, .chat-pins, .chat-next-event { margin-inline: .9rem; }
+  .chat-pane__head { gap: .3rem .75rem; }
+  .chat-pane__titles { flex-basis: 8rem; }
+  .chat-pane__title { font-size: 1.15rem; }
+  .chat-pane__sub { margin-top: .1rem; font-size: .8rem; }
+  .chat-pane__tools .btn--sm { padding: .3rem .8rem; font-size: .82rem; }
+  .chat-next-event { margin-block: .5rem .4rem; padding: .45rem .7rem; gap: .3rem; }
+  .chat-next-event .btn--sm { padding: .25rem .75rem; font-size: .82rem; }
+  .chat-next-event__answers { gap: .3rem .8rem; font-size: .9rem; }
+  .chat-pins { margin-bottom: .4rem; padding: .35rem .7rem; font-size: .85rem; }
+  .page-head--slim h1 { font-size: 1.4rem; margin-bottom: .1em; }
+  .page-head--slim .account-line { font-size: .85rem; }
+  .page-head--slim .breadcrumb { margin-bottom: .3rem; font-size: .8rem; }
 }
+.chat-pins__head { margin: 0; }
 
 /* =========================================================
    Dark mode
@@ -6423,4 +6454,3 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-next-event__all { margin-left: auto; font-size: .9rem; }
 .chat-next-event__answers { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; }
 .chat-next-event__who { display: inline-flex; align-items: center; gap: .35rem; }
-@media (max-width: 800px) { .chat-next-event { margin-inline: 1.15rem; } }
