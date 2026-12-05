@@ -6248,3 +6248,4 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-quiet__choices { display: grid; gap: .5rem; margin: .4rem 0; }
 .chat-quiet__choice { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; cursor: pointer; }
 .chat-quiet__hours select { font: inherit; padding: .2rem .35rem; }
+.settings-number { width: 6rem; font: inherit; padding: .25rem .4rem; }

@@ -38,6 +38,7 @@
       var m = /^(\d+)-(\d+)$/.exec(value || '');
       return m ? hourName(m[1]) + ' to ' + hourName(m[2]) : String(value);
     }
+    if (s.kind === 'number' && s.unit) { return value + ' ' + (Number(value) === 1 ? s.unit.replace(/s$/, '') : s.unit); }
     return String(value);
   }
 
@@ -125,6 +126,29 @@
       end.addEventListener('change', change);
       ctl.appendChild(hours);
       ctl.appendChild(offLabel);
+    } else if (s.kind === 'number') {
+      var wrap = el('p', 'settings-hours');
+      var input = el('input');
+      input.type = 'number';
+      input.min = String(s.lowest);
+      input.max = String(s.highest);
+      input.step = '1';
+      input.value = String(s.value);
+      input.disabled = !!s.locked;
+      input.className = 'settings-number';
+      input.setAttribute('aria-label', s.label + ' (' + s.unit + ')');
+      input.addEventListener('change', function () {
+        var n = Number(input.value);
+        if (!(n >= s.lowest && n <= s.highest && Math.floor(n) === n)) {
+          said.textContent = 'A whole number of ' + s.unit + ' from ' + s.lowest + ' to ' + s.highest + ', please.';
+          input.value = String(s.value);
+          return;
+        }
+        save(s, n, said, function () { input.value = String(s.value); });
+      });
+      wrap.appendChild(input);
+      wrap.appendChild(document.createTextNode(' ' + s.unit + ' (' + s.lowest + ' to ' + s.highest + ')'));
+      ctl.appendChild(wrap);
     }
     if (s.locked) {
       li.classList.add('settings-item--locked');

@@ -54,7 +54,7 @@
     {"title": "User management", "href": "/admin/users/", "lowest": "admin", "group": "Sign-in and access",
      "blurb": "Give someone a coach, committee or admin role, change it or take it away, and where athletes and families come from."},
     {"title": "Settings", "href": "/admin/settings/", "lowest": "admin", "group": "Sign-in and access",
-     "blurb": "Switch the club’s features on and off (sharing pages, the app’s sign-in) and set the club’s quiet hours, with a list of every change."},
+     "blurb": "Switch the club’s features on and off (sharing pages, the app’s sign-in), set the club’s quiet hours and sign-in times, with a list of every change."},
     {"title": "Team chat on the website", "href": "/admin/web-chat/", "lowest": "admin", "group": "Sign-in and access",
      "blurb": "Who sees the club app’s team chat on the website while it’s tried out: admins, the committee, coaches, and athletes and families."},
     {"title": "Blocked", "href": "/admin/blocked/", "lowest": "admin", "group": "Sign-in and access",
