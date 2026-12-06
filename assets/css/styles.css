@@ -364,6 +364,20 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-size: .9rem;
   cursor: pointer;
 }
+/* Small phones, or larger text (which narrows the page in CSS pixels): the
+   logo, name and Menu button didn't fit, so the button ran off the right
+   edge and the whole page scrolled sideways. Shrink them to fit. */
+@media (max-width: 23em) {
+  .site-header__bar { gap: .6rem; }
+  .brand { gap: .5rem; }
+  .brand img { height: 36px; }
+  .brand__name { font-size: .88rem; }
+  .nav-toggle { padding: .5rem .8rem; gap: .45rem; }
+}
+@media (max-width: 19.5em) {
+  .brand img { height: 30px; }
+  .brand__name { font-size: .8rem; }
+}
 .nav-toggle__bars { position: relative; width: 16px; height: 10px; }
 .nav-toggle__bars::before,
 .nav-toggle__bars::after,
@@ -521,6 +535,16 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-size: .76rem;
   letter-spacing: .06em;
   text-transform: uppercase;
+  white-space: nowrap;   /* "2026–27" must never break at the dash */
+  flex-shrink: 0;
+}
+/* Narrow screens, or a phone with larger text: tighten the pill so
+   "Registrations now open" stays on one line beside the badge. The pill is a
+   <p> in .hero__text, so `.hero__text p` sets its size and line height;
+   `.hero__text .hero__pill` outranks that here. */
+@media (max-width: 23em) {
+  .hero__text .hero__pill { gap: .45rem; font-size: .92rem; line-height: 1.3; padding-right: .85rem; }
+  .hero__pill b { padding-inline: .5rem; letter-spacing: .04em; }
 }
 
 .hero__media { position: relative; padding-bottom: 2.5rem; }
@@ -2895,7 +2919,7 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 
 .contact__grid {
   display: grid;
-  grid-template-columns: 1fr;   /* one card per row at every width */
+  grid-template-columns: minmax(0, 1fr);   /* one card per row at every width */
   gap: clamp(1rem, 2vw, 1.25rem);
 }
 .contact-card {
@@ -2908,7 +2932,7 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 }
 .contact-card h3 { font-size: 1.05rem; margin-bottom: .45em; }
 .contact-card p { font-size: .94rem; color: var(--text-soft); }
-.contact-card a { font-weight: 600; }
+.contact-card a { font-weight: 600; overflow-wrap: anywhere; }
 
 /* =========================================================
    Committee page
