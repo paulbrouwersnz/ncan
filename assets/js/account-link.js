@@ -23,7 +23,7 @@
   chat as "Name not set yet". Every page then opens a dialog asking for it (the
   site's own, NCANUI.dialog from ui.js), with a box to type it and save (POST
   /me/profile), or "Not now" (asked again a week later, on this browser; so is
-  closing it with Escape). When the club's membership records have a name for
+  closing it with Escape). The first time it opens with a welcome. When the club's membership records have a name for
   the email (GET /me/profile's `suggested`), it is offered, but never saved without
   a press: a family's shared email often has a child's name on it. Not on Your
   profile itself (its own name box asks), nor while acting as another role.
@@ -111,11 +111,20 @@
 
   // The name prompt, in the site's dialog (NCANUI.dialog from ui.js). "Not now",
   // Escape or closing it any other way without saving: asked again in a week.
-  function nameDialog(win, api) {
+  // The dialog's heading and words. `first`: never asked on this browser before
+  // ("Not now" not pressed), so it opens with a welcome.
+  function nameWords(first) {
+    var why = 'In team chat and club lists you show as “Name not set yet” until you add it.';
+    return first
+      ? { title: 'Welcome to NCAN!', text: 'Great to have you here. What’s your name? ' + why }
+      : { title: 'What’s your name?', text: why };
+  }
+
+  function nameDialog(win, api, first) {
     var doc = win.document, UI = win.NCANUI;
     if (!UI || !UI.dialog) { return; }
-    var box = UI.dialog({ title: 'What’s your name?', cls: 'name-dialog',
-      text: 'In team chat and club lists you show as “Name not set yet” until you add it.' });
+    var words = nameWords(first);
+    var box = UI.dialog({ title: words.title, cls: 'name-dialog', text: words.text });
     var d = box.dialog, form = box.form, acts = box.acts;
     var field = UI.el('p', 'field');
     var label = UI.el('label', null, 'Your name');
@@ -211,11 +220,11 @@
         if (who && who.acting) { banner(doc, api, who); }
         var snoozed = 0;
         try { snoozed = Number(win.localStorage.getItem(SNOOZE_KEY)) || 0; } catch (e) { /* blocked */ }
-        if (askName(who, win.location.pathname, snoozed, Date.now())) { nameDialog(win, api); }
+        if (askName(who, win.location.pathname, snoozed, Date.now())) { nameDialog(win, api, !snoozed); }
       });
     }).catch(function () { /* API unreachable: leave "Sign in" */ });
   }
 
-  return { AS: AS, untilText: untilText, bannerText: bannerText, askName: askName, suggestText: suggestText,
+  return { AS: AS, untilText: untilText, bannerText: bannerText, askName: askName, suggestText: suggestText, nameWords: nameWords,
     start: start };
 }));
