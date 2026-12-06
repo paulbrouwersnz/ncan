@@ -19,12 +19,20 @@
                                  for OK, null for Cancel or Escape.
     tell(title, text)         -> a dialog with one Close button, in place of alert()
 
+    dialog(opts)              -> the same dialog, built but not shown, for a page
+                                 that needs more in it than ask() gives (opts:
+                                 title, text, cls). Returns {dialog, form, text,
+                                 acts, show(focus)}.
+
+  Loaded on every page from partials/head.html (deferred), and by some pages in
+  their body as well, before their own script.
+
   The words-only helpers (plural, ordinal) run in Node for tests/js/ui.test.js.
 */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) { module.exports = api; }
-  else { root.NCANUI = api; }
+  else if (!root.NCANUI) { root.NCANUI = api; } // loaded twice on some pages: keep the first
 }(this, function (root) {
   'use strict';
 
@@ -44,20 +52,41 @@
     return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
   }
 
-  /* ask and tell ------------------------------------------------------------ */
+  /* dialog, ask and tell ---------------------------------------------------- */
+  // The site's dialog, built but not shown: a heading, optional words, and a row
+  // of buttons (acts). Put more in with form.insertBefore(x, acts). show(focus)
+  // opens it over the page; on close it is taken away and focus goes back.
   var count = 0;
+  function dialog(opts) {
+    opts = opts || {};
+    var id = 'ui-dialog-' + (count += 1);
+    var d = el('dialog', 'dialog ui-dialog' + (opts.cls ? ' ' + opts.cls : ''));
+    d.setAttribute('aria-labelledby', id + '-head');
+    var form = el('form', 'dialog-form');
+    form.method = 'dialog';
+    var head = el('div', 'dialog-form__head');
+    head.appendChild(el('h2', null, opts.title || 'Are you sure?')).id = id + '-head';
+    form.appendChild(head);
+    var text = opts.text ? form.appendChild(el('p', 'ui-dialog__text', opts.text)) : null;
+    var acts = form.appendChild(el('p', 'ui-dialog__acts'));
+    d.appendChild(form);
+    function show(focus) {
+      doc().body.appendChild(d);
+      var from = doc().activeElement;
+      d.addEventListener('close', function () {
+        d.remove();
+        if (from && from.focus && from.isConnected) { from.focus(); }
+      });
+      if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
+      if (focus) { focus.focus(); }
+    }
+    return { id: id, dialog: d, form: form, text: text, acts: acts, show: show };
+  }
+
   function ask(opts) {
     opts = opts || {};
     return new Promise(function (resolve) {
-      var id = 'ui-dialog-' + (count += 1);
-      var d = el('dialog', 'dialog ui-dialog');
-      d.setAttribute('aria-labelledby', id + '-head');
-      var form = el('form', 'dialog-form');
-      form.method = 'dialog';
-      var head = el('div', 'dialog-form__head');
-      head.appendChild(el('h2', null, opts.title || 'Are you sure?')).id = id + '-head';
-      form.appendChild(head);
-      if (opts.text) { form.appendChild(el('p', 'ui-dialog__text', opts.text)); }
+      var box = dialog(opts), d = box.dialog, form = box.form, acts = box.acts, id = box.id;
       var input = null;
       if (opts.input) {
         var p = el('p', 'field');
@@ -71,9 +100,8 @@
         if (opts.readOnly) { input.readOnly = true; }
         p.appendChild(lab);
         p.appendChild(input);
-        form.appendChild(p);
+        form.insertBefore(p, acts);
       }
-      var acts = el('p', 'ui-dialog__acts');
       var no = null;
       if (opts.cancel !== false) {
         no = el('button', 'btn btn--ghost btn--sm', opts.cancel || 'Cancel');
@@ -83,10 +111,7 @@
       var yes = el('button', 'btn btn--sm' + (opts.danger ? ' btn--danger' : ''), opts.ok || 'OK');
       yes.type = 'submit';
       acts.appendChild(yes);
-      form.appendChild(acts);
-      d.appendChild(form);
-      doc().body.appendChild(d);
-      var from = doc().activeElement, answer = null;
+      var answer = null;
       if (no) { no.addEventListener('click', function () { d.close(); }); }
       form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -94,13 +119,9 @@
         answer = input && !opts.readOnly ? input.value.trim() : true;
         d.close();
       });
-      d.addEventListener('close', function () {
-        d.remove();
-        if (from && from.focus && from.isConnected) { from.focus(); }
-        resolve(answer);
-      });
-      if (d.showModal) { d.showModal(); } else { d.setAttribute('open', ''); }
-      if (input) { input.focus(); if (opts.readOnly || opts.select) { input.select(); } } else { yes.focus(); }
+      d.addEventListener('close', function () { resolve(answer); });
+      box.show(input || yes);
+      if (input && (opts.readOnly || opts.select)) { input.select(); }
     });
   }
   function tell(title, text) { return ask({ title: title, text: text, ok: 'Close', cancel: false }); }
@@ -150,5 +171,5 @@
     });
   }
 
-  return { el: el, plural: plural, ordinal: ordinal, ask: ask, tell: tell, copy: copy };
+  return { el: el, plural: plural, ordinal: ordinal, dialog: dialog, ask: ask, tell: tell, copy: copy };
 }));

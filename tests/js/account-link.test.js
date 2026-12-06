@@ -45,3 +45,10 @@ test('a suggested name is offered as a question, warning about a child’s name'
   assert.match(A.suggestText('Alex Jones'), /have “Alex Jones” for this email/);
   assert.match(A.suggestText('Alex Jones'), /your child’s name, type your own/);
 });
+
+test('the name dialog welcomes on the first ask only', () => {
+  assert.equal(A.nameWords(true).title, 'Welcome to NCAN!');
+  assert.match(A.nameWords(true).text, /What’s your name\?/);
+  assert.equal(A.nameWords(false).title, 'What’s your name?');
+  assert.doesNotMatch(A.nameWords(false).text, /Welcome/);
+});

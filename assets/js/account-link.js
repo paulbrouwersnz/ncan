@@ -20,9 +20,10 @@
   that lasts, every page shows a banner saying so, with Back to admin.
 
   Your name: someone signed in who hasn't given their name shows to others in team
-  chat as "Name not set yet". Every page then shows a small banner asking for it,
-  with a box to type it and save (POST /me/profile), or "Not now" (asked again a
-  week later, on this browser). When the club's membership records have a name for
+  chat as "Name not set yet". Every page then opens a dialog asking for it (the
+  site's own, NCANUI.dialog from ui.js), with a box to type it and save (POST
+  /me/profile), or "Not now" (asked again a week later, on this browser; so is
+  closing it with Escape). The first time it opens with a welcome. When the club's membership records have a name for
   the email (GET /me/profile's `suggested`), it is offered, but never saved without
   a press: a family's shared email often has a child's name on it. Not on Your
   profile itself (its own name box asks), nor while acting as another role.
@@ -108,51 +109,55 @@
       'If it’s your child’s name, type your own instead.';
   }
 
-  function nameBanner(win, api) {
-    var doc = win.document;
-    var box = doc.createElement('div');
-    box.className = 'name-banner';
-    var wrap = doc.createElement('div');
-    wrap.className = 'wrap name-banner__wrap';
-    var head = doc.createElement('p');
-    head.className = 'name-banner__head';
-    head.textContent = 'What’s your name? In team chat and club lists you show as “Name not set yet” until you add it.';
-    var form = doc.createElement('form');
-    form.className = 'name-banner__form';
-    var label = doc.createElement('label');
-    label.className = 'visually-hidden';
-    label.htmlFor = 'name-banner-input';
-    label.textContent = 'Your name';
-    var input = doc.createElement('input');
+  // The name prompt, in the site's dialog (NCANUI.dialog from ui.js). "Not now",
+  // Escape or closing it any other way without saving: asked again in a week.
+  // The dialog's heading and words. `first`: never asked on this browser before
+  // ("Not now" not pressed), so it opens with a welcome.
+  function nameWords(first) {
+    var why = 'In team chat and club lists you show as “Name not set yet” until you add it.';
+    return first
+      ? { title: 'Welcome to NCAN!', text: 'Great to have you here. What’s your name? ' + why }
+      : { title: 'What’s your name?', text: why };
+  }
+
+  function nameDialog(win, api, first) {
+    var doc = win.document, UI = win.NCANUI;
+    if (!UI || !UI.dialog) { return; }
+    var words = nameWords(first);
+    var box = UI.dialog({ title: words.title, cls: 'name-dialog', text: words.text });
+    var d = box.dialog, form = box.form, acts = box.acts;
+    var field = UI.el('p', 'field');
+    var label = UI.el('label', null, 'Your name');
+    label.htmlFor = 'name-dialog-input';
+    var input = UI.el('input');
     input.type = 'text';
-    input.id = 'name-banner-input';
+    input.id = 'name-dialog-input';
     input.maxLength = 80;
     input.autocomplete = 'name';
     input.placeholder = 'Your first and last name';
-    var save = doc.createElement('button');
-    save.type = 'submit';
-    save.className = 'btn btn--accent btn--sm';
-    save.textContent = 'Save';
-    var later = doc.createElement('button');
-    later.type = 'button';
-    later.className = 'name-banner__later';
-    later.textContent = 'Not now';
-    var hint = doc.createElement('p');
-    hint.className = 'name-banner__hint';
+    field.appendChild(label);
+    field.appendChild(input);
+    var hint = UI.el('p', 'name-dialog__hint');
     hint.hidden = true;
-    var status = doc.createElement('p');
-    status.className = 'name-banner__status';
+    var status = UI.el('p', 'name-dialog__status');
     status.setAttribute('role', 'status');
-    [label, input, save, later].forEach(function (e) { form.appendChild(e); });
-    [head, form, hint, status].forEach(function (e) { wrap.appendChild(e); });
-    box.appendChild(wrap);
+    [field, hint, status].forEach(function (e) { form.insertBefore(e, acts); });
+    var later = UI.el('button', 'btn btn--ghost btn--sm', 'Not now');
+    later.type = 'button';
+    var save = UI.el('button', 'btn btn--sm', 'Save');
+    save.type = 'submit';
+    acts.appendChild(later);
+    acts.appendChild(save);
 
-    later.addEventListener('click', function () {
+    var saved = false;
+    later.addEventListener('click', function () { d.close(); });
+    d.addEventListener('close', function () {
+      if (saved) { return; }
       try { win.localStorage.setItem(SNOOZE_KEY, String(Date.now())); } catch (e) { /* blocked */ }
-      box.parentNode.removeChild(box);
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (saved) { d.close(); return; }
       var name = input.value.replace(/\s+/g, ' ').trim();
       if (!name) { status.textContent = 'Type your name first.'; input.focus(); return; }
       save.disabled = true;
@@ -164,12 +169,11 @@
         return res.json().catch(function () { return {}; }).then(function (body) {
           save.disabled = false;
           if (!res.ok) { status.textContent = body.error || 'Sorry, that couldn’t be saved. Please try again.'; return; }
-          wrap.textContent = '';
-          var done = doc.createElement('p');
-          done.className = 'name-banner__head';
-          done.textContent = 'Thanks, ' + name + '. That’s the name people see now. You can change it on Your profile.';
-          wrap.appendChild(done);
-          win.setTimeout(function () { if (box.parentNode) { box.parentNode.removeChild(box); } }, 6000);
+          saved = true;
+          [field, hint, status, later].forEach(function (x) { x.remove(); });
+          box.text.textContent = 'Thanks, ' + name + '. That’s the name people see now. You can change it on Your profile.';
+          save.textContent = 'Close';
+          save.focus();
         });
       }, function () {
         save.disabled = false;
@@ -177,21 +181,16 @@
       });
     });
 
-    var header = doc.querySelector('.site-header');
-    var after = doc.querySelector('.acting-banner') || header;
-    if (after && after.parentNode) { after.parentNode.insertBefore(box, after.nextSibling); }
-    else { doc.body.insertBefore(box, doc.body.firstChild); }
+    box.show(input);
 
     // GameDay's name for this email, offered with a button (never filled in and saved by itself)
     win.fetch(api + '/me/profile', { credentials: 'include', cache: 'no-store' }).then(function (res) {
       return res.ok ? res.json() : null;
     }).then(function (p) {
-      if (!p || p.name || !p.suggested) { return; }
+      if (!p || p.name || !p.suggested || saved) { return; }
       hint.textContent = suggestText(p.suggested) + ' ';
-      var use = doc.createElement('button');
+      var use = UI.el('button', 'name-dialog__use', 'Use “' + p.suggested + '”');
       use.type = 'button';
-      use.className = 'name-banner__use';
-      use.textContent = 'Use “' + p.suggested + '”';
       use.addEventListener('click', function () { input.value = p.suggested; input.focus(); });
       hint.appendChild(use);
       hint.hidden = false;
@@ -221,11 +220,11 @@
         if (who && who.acting) { banner(doc, api, who); }
         var snoozed = 0;
         try { snoozed = Number(win.localStorage.getItem(SNOOZE_KEY)) || 0; } catch (e) { /* blocked */ }
-        if (askName(who, win.location.pathname, snoozed, Date.now())) { nameBanner(win, api); }
+        if (askName(who, win.location.pathname, snoozed, Date.now())) { nameDialog(win, api, !snoozed); }
       });
     }).catch(function () { /* API unreachable: leave "Sign in" */ });
   }
 
-  return { AS: AS, untilText: untilText, bannerText: bannerText, askName: askName, suggestText: suggestText,
+  return { AS: AS, untilText: untilText, bannerText: bannerText, askName: askName, suggestText: suggestText, nameWords: nameWords,
     start: start };
 }));
