@@ -294,7 +294,7 @@
     return e;
   }
 
-  var CONTACT = 'ncanathletics@gmail.com';
+  var CONTACT = 'hello@ncan.nz';
 
   // ------------------------------------------------------------ passkeys
   // A passkey is kept by the person's phone, computer or password manager, which
