@@ -6454,3 +6454,9 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-next-event__all { margin-left: auto; font-size: .9rem; }
 .chat-next-event__answers { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; }
 .chat-next-event__who { display: inline-flex; align-items: center; gap: .35rem; }
+
+/* User management's folds: the Members list's round-chevron heading, a size down */
+.users-fold { max-width: 60rem; margin: 1.6rem 0 0; }
+.users-fold__head { margin: 0; font-size: 1.1rem; color: var(--heading); }
+.users-fold__meta { color: var(--text-soft); font-size: .9rem; }
+.users-fold > .champs-day__body { padding-top: .8rem; }
