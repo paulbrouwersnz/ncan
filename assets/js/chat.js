@@ -1720,6 +1720,8 @@
     var list = U.upcoming(t.events);
     if (!list.length) { return null; }
     var ev = list[0];
+    var hideKey = 'ncan-chat-next-hidden-' + t.id;   // dismissed, until the next event is another one
+    try { if (localStorage.getItem(hideKey) === String(ev.id)) { return null; } } catch (e) { /* private mode */ }
     var box = el('div', 'chat-next-event');
     box.setAttribute('role', 'region');
     box.setAttribute('aria-label', 'Next event');
@@ -1749,6 +1751,13 @@
         if (again) { again.focus(); }
       });
       head.appendChild(toggle);
+      var shoo = btn('×', 'chat-icon-btn chat-next-event__hide', function () {
+        try { localStorage.setItem(hideKey, String(ev.id)); } catch (e) { /* private mode */ }
+        box.remove();
+      });
+      shoo.setAttribute('aria-label', 'Hide the next event (until there’s a new one)');
+      shoo.title = 'Hide until there’s a new next event';
+      head.appendChild(shoo);
       box.appendChild(head);
       if ((ev.mine || []).length && !shut) {
         var row = el('p', 'chat-next-event__answers');

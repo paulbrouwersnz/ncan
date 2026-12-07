@@ -6503,8 +6503,9 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-next-event__answers { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; }
 .chat-next-event__who { display: inline-flex; align-items: center; gap: .35rem; }
 .chat-next-event { position: relative; }
-.chat-next-event__head { padding-right: 1.9rem; }
-.chat-next-event__fold { position: absolute; top: .3rem; right: .35rem; margin: 0; }
+.chat-next-event__head { padding-right: 3.6rem; }
+.chat-next-event__fold { position: absolute; top: .3rem; right: 2.05rem; margin: 0; }
+.chat-next-event__hide { position: absolute; top: .3rem; right: .35rem; margin: 0; font-size: 1.3rem; line-height: 1; }
 .chat-next-event__fold svg { transform: rotate(180deg); transition: transform .15s; }
 .chat-next-event--folded .chat-next-event__fold svg { transform: none; }
 .chat-next-event--folded { padding-block: .35rem; }
