@@ -912,11 +912,14 @@
     var typed = el('form', 'chat-react__type');
     var input = el('input');
     input.type = 'text';
-    input.placeholder = 'Type or paste any emoji';
-    input.setAttribute('aria-label', 'Type or paste any emoji');
+    input.id = 'react-any-' + m.id;
     input.autocomplete = 'off';
+    input.maxLength = 16;
+    var label = el('label', null, 'Or type any emoji');
+    label.htmlFor = input.id;
     var go = btn('React', 'btn btn--sm');
     go.type = 'submit';
+    typed.appendChild(label);
     typed.appendChild(input);
     typed.appendChild(go);
     typed.addEventListener('submit', function (e) {
