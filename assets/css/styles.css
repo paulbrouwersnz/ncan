@@ -5565,6 +5565,11 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-card-link__site::after { content: ' ·'; }
 .chat-card-link__title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-card-link__go { color: var(--accent); font-weight: 700; }
+.chat-compose__preview { display: grid; gap: .3rem; margin: 0 0 .4rem; }
+.chat-compose__preview[hidden] { display: none; }
+.chat-compose__preview-note { margin: 0; font-size: .8rem; opacity: .75; }
+.chat-compose__preview .chat-card-link { max-width: min(13rem, 100%); }
+.chat-compose__preview .chat-card-link__caption { font-size: .72rem; padding: .2rem .45rem; }
 @media (prefers-reduced-motion: reduce) { .chat-card-link { transition: none; } .chat-card-link:hover, .chat-card-link:focus-visible { transform: none; } }
 .chat-msg__text--removed { font-style: italic; color: var(--text-soft); }
 .chat-mention { color: var(--heading); }
