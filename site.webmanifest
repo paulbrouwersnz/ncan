@@ -2,9 +2,10 @@
   "name": "North Canterbury Athletic Club",
   "short_name": "NCAN",
   "description": "Athletics for all ages in North Canterbury: training, results and club calendar.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
-  "display": "browser",
+  "display": "standalone",
   "lang": "en-NZ",
   "theme_color": "#0B3B2E",
   "background_color": "#FFFFFF",
@@ -12,5 +13,10 @@
     { "src": "/assets/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/assets/img/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/assets/img/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Team chat", "url": "/chat/", "icons": [{ "src": "/assets/img/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Club calendar", "url": "/calendar/", "icons": [{ "src": "/assets/img/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My NCAN", "url": "/me/", "icons": [{ "src": "/assets/img/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

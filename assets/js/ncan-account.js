@@ -184,6 +184,8 @@
   }
   function remember(who) {
     try {
+      // newly signed in: chat-push.js saves this browser's notifications for them on the next page
+      if (who && localStorage.getItem(HINT) !== '1') { localStorage.removeItem('ncan-chat-push-check'); }
       if (who) { localStorage.setItem(HINT, '1'); } else { localStorage.removeItem(HINT); }
     } catch (e) { /* storage blocked: the header link just says Sign in */ }
   }
@@ -816,7 +818,11 @@
     out.addEventListener('click', function () {
       out.disabled = true;
       remember(null);
-      post('/auth/sign-out').then(function () { location.reload(); }, function () { location.reload(); });
+      // this browser's chat notifications stop too (chat-push.js), before the cookie goes
+      var stop = window.NCANPush ? NCANPush.forget(true, window) : Promise.resolve();
+      var waited = new Promise(function (done) { setTimeout(done, 2000); });
+      Promise.race([stop, waited]).then(function () { return post('/auth/sign-out'); })
+        .then(function () { location.reload(); }, function () { location.reload(); });
     });
     box.appendChild(out);
   }

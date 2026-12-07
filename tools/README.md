@@ -1071,13 +1071,24 @@ banner asking a team's managers to keep it going before its end date.
   with. Everyone else gets "isn't switched on for you yet" at `/chat/`, and no
   Team chat link on My NCAN (`assets/js/chat-link.js`). The API keeps the setting.
 - **Notifications.** "Turn on notifications" (on the chat's first view and in
-  Notifications and settings) registers `/sw.js` and subscribes the browser to Web
-  Push with the API's key; the API then tells that browser whenever it would tell
-  a phone, with the same words (which chat, never what or who). Clicking one opens
-  that chat. Signing out on the chat page, or Turn off, stops them for that
-  browser. iPhones and iPads only get them once ncan.nz is added to the Home
-  Screen as an app (`site.webmanifest` would need `"display": "standalone"`), so
-  for now the club's app is the way there.
+  Notifications and settings, or on the bar every other page offers someone signed
+  in whose browser hasn't been asked: `assets/js/chat-push.js`) registers `/sw.js`
+  and subscribes the browser to Web Push with the API's key; the API then tells
+  that browser whenever it would tell a phone, with the same words (which chat,
+  never what or who). The service worker shows them whichever page of the site is
+  open, or none, once however many tabs are open; clicking one opens that chat.
+  Every page a signed-in person opens keeps the browser saved with the API for
+  them (at most every 6 hours, or when the subscription or key changed). Signing
+  out on any page, or Turn off, stops them for that browser. iPhones and iPads
+  (iOS 16.4 and later) get them once ncan.nz is added to the Home Screen
+  (`site.webmanifest` has `"display": "standalone"`, so it opens as an app) and
+  signed in there: a Home Screen app has its own sign-in, apart from Safari's.
+- **Installing the site.** Chrome and Edge (Windows, Mac, ChromeOS, Android) can
+  install ncan.nz as an app from `site.webmanifest` (its own window, a Start menu
+  or Dock icon, shortcuts to Team chat, the calendar and My NCAN). The footer's
+  **Install ncan.nz as an app** shows only when the browser says it can
+  (`beforeinstallprompt`, `assets/js/install-app.js`); on an iPhone or iPad the
+  footer says how to add it to the Home Screen from Safari instead.
 - **Unread counts** on each chat, the total in the tab's title and on an installed
   app's icon; messages that mention you are marked. **Mute** at the top of a chat
   stops its browser notifications (mentions still come through); **Mute team** on

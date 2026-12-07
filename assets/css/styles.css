@@ -956,6 +956,14 @@ details:not([open]) > .admin-tools__summary { margin-bottom: 0; }
 .acting-banner__back { font: inherit; font-weight: 700; padding: .3rem .8rem; border-radius: 6px; cursor: pointer;
   border: 2px solid var(--ink); background: var(--white); color: var(--ink); }
 .acting-banner__back:disabled { opacity: .6; cursor: progress; }
+/* the footer's "Install ncan.nz as an app" (install-app.js) */
+.install-app { margin-top: 1rem; }
+.install-app[hidden], .install-app [hidden] { display: none; }
+/* every page, for someone signed in whose browser hasn't been asked about chat notifications (chat-push.js) */
+.push-offer { background: var(--surface-tint); border-bottom: 1px solid var(--line); font-size: .95rem; }
+.push-offer__wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding-top: .55rem;
+  padding-bottom: .55rem; }
+.push-offer p { margin: 0; flex: 1 1 18rem; }
 /* every page, for someone signed in who hasn't given their name (account-link.js, in NCANUI.dialog) */
 .name-dialog__hint, .name-dialog__status { margin: 0; font-size: .9rem; }
 .name-dialog__status:empty { display: none; }
