@@ -209,3 +209,17 @@ test('a team\'s coming events, soonest first, and how many wait for my answer', 
   assert.strictEqual(U.toAnswer(ev, '2026-12-05'), 1);
   assert.deepStrictEqual(U.upcoming(null, '2026-12-05'), []);
 });
+
+test('a notification opens at its message, where that chat can', () => {
+  assert.strictEqual(U.address(U.routeOfNote({ team: 4, channel: 'chat', message: 41 })), '#/team/4/chat/m/41');
+  assert.strictEqual(U.address(U.routeOfNote({ team: 4, family: 3, message: 7 })), '#/team/4/family/3/m/7');
+  assert.strictEqual(U.address(U.routeOfNote({ club: true, announcement: 5, message: 6 })), '#/club/comments/5/m/6');
+  assert.strictEqual(U.address(U.routeOfNote({ team: 4, event: 8, message: 9 })), '#/team/4/event/8');
+  assert.strictEqual(U.address(U.routeOfNote({ team: 4, channel: 'chat' })), '#/team/4/chat');
+});
+
+test('the same chat, whichever message it is open at', () => {
+  assert.strictEqual(U.samePlace('#/sub/9', '#/sub/9/m/12'), true);
+  assert.strictEqual(U.samePlace('#/sub/9/m/3', '#/sub/9/m/12'), true);
+  assert.strictEqual(U.samePlace('#/sub/19', '#/sub/9'), false);
+});

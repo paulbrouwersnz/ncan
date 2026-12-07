@@ -46,13 +46,13 @@ test('a push shows which chat, and tells an open chat page', async () => {
   assert.strictEqual(w.shown.length, 1);
   assert.strictEqual(w.shown[0].title, 'New message in Relay squad');
   assert.strictEqual(w.shown[0].tag, 'sub:9');
-  assert.strictEqual(w.shown[0].data.where, '#/sub/9');
+  assert.strictEqual(w.shown[0].data.where, '#/sub/9/m/12');   // opens at the message
   assert.strictEqual(w.posted[0].type, 'ncan-chat-push');
 });
 
 test('no notification stays for the chat already in front (a silent one, closed at once)', async () => {
   const w = worker([{ url: 'https://ncan.nz/chat/#/sub/9', focused: true, visibilityState: 'visible' }]);
-  await fire(w, 'push', { data: { json: () => ({ title: 'x', data: { team: 4, subchat: 9 } }) } });
+  await fire(w, 'push', { data: { json: () => ({ title: 'x', data: { team: 4, subchat: 9, message: 30 } }) } });
   assert.strictEqual(w.shown.filter((n) => n.open).length, 0);
   assert.strictEqual(w.shown.length, 1);
   assert.strictEqual(w.shown[0].silent, true);
