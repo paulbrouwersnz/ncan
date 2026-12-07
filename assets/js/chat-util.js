@@ -47,7 +47,7 @@
     pinnedPath(route)  -> GET /messages/pinned's address for a chat, or null
     commandOffers(text, commands) -> the /commands to offer while one is typed
     isCommand(text, name) -> whether the text is that /command
-    answerLabel(answer), dollars(cents), pollVotes(poll), tidyJobs(rows),
+    answerLabel(answer), whoAnswered(event) -> its people grouped going / can’t / not answered, dollars(cents), pollVotes(poll), tidyJobs(rows),
     calendarDays(items) -> the club calendar's events grouped by day
     upcoming(events, today) -> a team's events from today on, soonest first, cancelled left out
     toAnswer(events, today) -> how many of those still wait for my answer (for me or a child)
@@ -365,6 +365,29 @@
 
   function answerLabel(a) { return a === 'yes' ? 'Going' : a === 'no' ? 'Can’t make it' : 'Not answered'; }
 
+  // an event's athletes and people grouped by their answer: {yes, no, none}, each a list
+  // of {name, sub} (sub: the person's role, or "Athlete" when the team has both), and the
+  // card's heading, e.g. "3 going, 1 can’t make it, 2 haven’t answered"
+  function whoAnswered(ev) {
+    var athletes = (ev && ev.athletes) || [], people = (ev && ev.people) || [];
+    var out = { yes: [], no: [], none: [] };
+    athletes.forEach(function (x) {
+      out[x.answer === 'yes' || x.answer === 'no' ? x.answer : 'none'].push(
+        { name: x.name, sub: people.length ? 'Athlete' : '' });
+    });
+    people.forEach(function (x) {
+      out[x.answer === 'yes' || x.answer === 'no' ? x.answer : 'none'].push(
+        { name: x.name, sub: x.role ? ROLE_NAME[x.role] || x.role : '' });
+    });
+    var listed = athletes.length + people.length;
+    var going = listed ? out.yes.length : (ev && ev.going) || 0;
+    var not = listed ? out.no.length : (ev && ev.not_going) || 0;
+    out.heading = going + ' going' + (not ? ', ' + not + ' can’t make it' : '') +
+      (out.none.length ? ', ' + out.none.length + (out.none.length === 1 ? ' hasn’t' : ' haven’t') + ' answered' : '');
+    out.listed = listed;
+    return out;
+  }
+
   // a training block's price, in cents, as "$45" or "$45.50"
   function dollars(cents) {
     var n = Number(cents) || 0;
@@ -481,7 +504,7 @@
     sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,
     issueAbout: issueAbout,
-    pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel,
+    pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel, whoAnswered: whoAnswered,
     dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
     EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText, cardLabel: cardLabel,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS

@@ -354,6 +354,7 @@
       body.appendChild(status);
       body.appendChild(box);
       loading(box);
+      var seen = { open: false };     // the who's-going card stays open across redraws
       function draw(ev) {
         var title = p.querySelector('.chat-pane__title');
         if (title) { title.textContent = ev.title; }
@@ -427,27 +428,44 @@
 
         box.appendChild(rosterCard(teamId, ev));
 
-        var gc = card(ev.going + ' going' + (ev.not_going ? ', ' + ev.not_going + ' can’t make it' : ''));
-        [['Athletes', ev.athletes || []], ['People', ev.people || []]].forEach(function (part) {
-          if (!part[1].length) { return; }
-          gc.appendChild(el('h4', 'chat-event__part', part[0]));
-          var ul2 = el('ul', 'chat-rows');
-          part[1].forEach(function (x) {
-            var li = el('li');
-            li.appendChild(el('span', null, x.name));
-            if (x.role) { li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role)); }
-            li.appendChild(el('span', 'chat-answer chat-answer--' + (x.answer || 'none'), U.answerLabel(x.answer)));
-            ul2.appendChild(li);
-          });
-          gc.appendChild(ul2);
-        });
-        box.appendChild(gc);
+        box.appendChild(whoCard(ev, seen));
       }
       NCAN.get('/events/' + id).then(draw, function (err) {
         failed(box, err, 'This event isn’t there any more, or isn’t on a team you’re on.');
       });
       kit.focusHead();
       return tools;
+    }
+
+    // who's going, who can't, and who hasn't answered yet: a card that opens to the names
+    function whoCard(ev, seen) {
+      var w = U.whoAnswered(ev);
+      if (!w.listed) { return card(w.heading); }
+      var c = el('details', 'chat-card chat-who');
+      var sum = el('summary', 'chat-who__summary');
+      sum.appendChild(el('h3', null, w.heading));
+      var more = el('span', 'chat-who__more', seen.open ? 'Hide' : 'See who');
+      sum.appendChild(more);
+      c.appendChild(sum);
+      c.open = seen.open;
+      c.addEventListener('toggle', function () {
+        seen.open = c.open;
+        more.textContent = c.open ? 'Hide' : 'See who';
+      });
+      [['yes', 'Going'], ['no', 'Can’t make it'], ['none', 'Not answered yet']].forEach(function (g) {
+        var list = w[g[0]];
+        if (!list.length) { return; }
+        c.appendChild(el('h4', 'chat-event__part chat-who__head--' + g[0], g[1] + ' (' + list.length + ')'));
+        var ul = el('ul', 'chat-rows');
+        list.forEach(function (x) {
+          var li = el('li');
+          li.appendChild(el('span', null, x.name));
+          if (x.sub) { li.appendChild(el('span', 'chat-rows__sub', x.sub)); }
+          ul.appendChild(li);
+        });
+        c.appendChild(ul);
+      });
+      return c;
     }
 
     // the event's volunteer roster: a summary and a link, once there's one to see
