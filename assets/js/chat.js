@@ -836,7 +836,9 @@
   // icons for a message's buttons (24px, drawn with the text colour)
   var ICONS = {
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/>',
-    more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>'
+    more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke-width="2.2"/>',
+    chevron: '<path d="M6 9l6 6 6-6" stroke-width="2.2" stroke-linejoin="round"/>'
   };
   function iconBtn(name, label, cls) {
     var b = btn('', 'chat-icon-btn' + (cls ? ' ' + cls : ''));
@@ -1148,9 +1150,9 @@
     if (e.key === 'Escape' && openMenu) { var b = openMenu.button; closeMenu(); b.focus(); }
   });
 
-  function moreMenu(options) {
-    var wrap = el('span', 'chat-report');
-    var button = iconBtn('more', 'More options for this message', 'chat-report__btn');
+  function moreMenu(options, icon, label, cls) {
+    var wrap = el('span', 'chat-report' + (cls ? ' ' + cls : ''));
+    var button = iconBtn(icon || 'more', label || 'More options for this message', 'chat-report__btn');
     button.setAttribute('aria-haspopup', 'menu');
     var menu = el('ul', 'chat-report__menu');
     menu.setAttribute('role', 'menu');
@@ -1159,8 +1161,9 @@
       li.setAttribute('role', 'none');
       var b = btn('', 'chat-report__item' + (o.danger ? ' chat-report__item--danger' : ''), function () { closeMenu(); o.pick(); });
       b.setAttribute('role', 'menuitem');
-      b.appendChild(el('strong', null, o.text));
-      b.appendChild(el('span', null, o.sub));
+      o.title = el('strong', null, o.text);
+      b.appendChild(o.title);
+      if (o.sub) { b.appendChild(el('span', null, o.sub)); }
       li.appendChild(b);
       menu.appendChild(li);
     });
@@ -1238,19 +1241,21 @@
     ta.setAttribute('aria-label', ta.placeholder);
     ta.setAttribute('aria-controls', 'chat-offers');
     ta.setAttribute('aria-autocomplete', 'list');
-    var attach = null, picker = null;
+    var picker = null;
     if (conv.upload) {
       picker = el('input');
       picker.type = 'file';
       picker.multiple = true;
       picker.accept = 'image/*,video/mp4,video/quicktime,video/webm,application/pdf';
       picker.hidden = true;
-      attach = btn('Attach', 'btn btn--ghost btn--sm chat-attach');
-      attach.setAttribute('aria-label', 'Attach a picture, PDF or video');
-      attach.addEventListener('click', function () { picker.click(); });
       row.appendChild(picker);
-      row.appendChild(attach);
     }
+    var addOptions = [];
+    if (picker) {
+      addOptions.push({ text: 'File', pick: function () { picker.click(); } });
+    }
+    var addSlot = el('span', 'chat-compose__add');
+    row.appendChild(addSlot);
     row.appendChild(ta);
     var send = el('button', 'btn btn--sm chat-send', 'Send');
     send.type = 'submit';
@@ -1272,13 +1277,32 @@
       cl.appendChild(document.createTextNode(' Allow comments'));
       extras.appendChild(cl);
     }
-    // /calendar, for a team's managers in its chat and announcements
-    var commands = me.team && managing(me.team) && (r.kind === 'chat' || r.kind === 'announcements')
-      ? [{ name: 'calendar', text: 'Add an event from the club calendar' }] : [];
+    // the /commands (typing / or /? lists them): /file and /poll where the + menu has them;
+    // /recap, /share and /training, which put a link in the message box; and /remind and
+    // /calendar for a team's managers in its chat and announcements
+    var commands = [];
+    var calendarOn = me.team && managing(me.team) && (r.kind === 'chat' || r.kind === 'announcements');
     function runCommand(name) {
-      if (name !== 'calendar') { return; }
       ta.value = '';
       drawOffers();
+      if (name === 'file') { picker.click(); return; }
+      if (name === 'poll') {
+        if (!pollOn) { setPoll(true); }
+        var first = pollEdit.querySelector('input');
+        if (first) { first.focus(); }
+        return;
+      }
+      if (['recap', 'share', 'training', 'remind'].indexOf(name) >= 0) {
+        EV.commandPick(name, me.team).then(function (x) {
+          if (x) {
+            ta.value = U.commandText(name, x, location.origin);
+            ta.dispatchEvent(new Event('input'));
+          }
+          ta.focus();
+        });
+        return;
+      }
+      if (name !== 'calendar') { return; }
       EV.calendarPick(me.team).then(function (ev) {
         if (ev && ev.id) {
           said(status, '');
@@ -1289,7 +1313,6 @@
         ta.focus();
       });
     }
-    if (commands.length) { ta.placeholder += ' (or /calendar)'; }
 
     // a poll: the message is the question, with two to ten choices
     var pollOn = false, pollRows = ['', ''], pollEdit = null, several = null;
@@ -1298,16 +1321,31 @@
       pollEdit.hidden = true;
       several = el('input');
       several.type = 'checkbox';
-      var pollBtn = btn('Add a poll', 'chat-link-btn', function () {
-        pollOn = !pollOn;
-        pollEdit.hidden = !pollOn;
-        pollBtn.textContent = pollOn ? 'No poll' : 'Add a poll';
-        pollBtn.setAttribute('aria-expanded', pollOn ? 'true' : 'false');
-        if (pollOn) { drawPoll(); var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
-      });
-      pollBtn.setAttribute('aria-expanded', 'false');
-      extras.appendChild(pollBtn);
+      addOptions.push({ text: 'Poll', pick: function () {
+        setPoll(!pollOn);
+        if (pollOn) { var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
+      } });
     }
+    var pollOption = pollEdit ? addOptions[addOptions.length - 1] : null;
+    function setPoll(on) {
+      pollOn = on;
+      pollEdit.hidden = !on;
+      if (on) { drawPoll(); }
+      pollOption.title.textContent = on ? 'No poll' : 'Poll';
+    }
+    if (picker) { commands.push({ name: 'file', text: 'Attach a picture, video or PDF' }); }
+    if (pollEdit) { commands.push({ name: 'poll', text: 'Add a poll' }); }
+    if (r.kind !== 'concern') {
+      commands.push({ name: 'recap', text: 'Post a meeting recap' });
+      if (who) { commands.push({ name: 'share', text: 'Post a chart or card you’ve shared' }); }
+      commands.push({ name: 'training', text: 'Post a training plan' });
+    }
+    if (calendarOn) {
+      commands.push({ name: 'remind', text: 'Remind the team to answer for an event' });
+      commands.push({ name: 'calendar', text: 'Add an event from the club calendar' });
+      addOptions.push({ text: 'Event', pick: function () { runCommand('calendar'); } });
+    }
+    if (addOptions.length) { addSlot.appendChild(moreMenu(addOptions, 'plus', 'Add a file, a poll or an event', 'chat-add')); }
     function drawPoll() {
       pollEdit.textContent = '';
       pollEdit.appendChild(el('p', 'note', 'Write the question as the message, and the choices here.'));
@@ -1470,7 +1508,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = ta.value.trim();
-      if (commands.length && U.isCommand(text, 'calendar')) { runCommand('calendar'); return; }
+      var typed = commands.filter(function (c) { return U.isCommand(text, c.name); })[0];
+      if (typed) { runCommand(typed.name); return; }
       if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
       var choices = pollOn ? pollRows.map(function (x) { return x.trim(); }).filter(Boolean) : [];
       if (pollOn && (!text || choices.length < 2)) {
@@ -1496,12 +1535,9 @@
         if (urgent) { urgent.checked = false; }
         if (comments) { comments.checked = true; }
         if (pollOn) {
-          pollOn = false;
           pollRows = ['', ''];
           several.checked = false;
-          pollEdit.hidden = true;
-          var pb = extras.querySelector('[aria-expanded]');
-          if (pb) { pb.textContent = 'Add a poll'; pb.setAttribute('aria-expanded', 'false'); }
+          setPoll(false);
         }
         drawChips();
         drawOffers();
@@ -1684,20 +1720,46 @@
     var list = U.upcoming(t.events);
     if (!list.length) { return null; }
     var ev = list[0];
+    var hideKey = 'ncan-chat-next-hidden-' + t.id;   // dismissed, until the next event is another one
+    try { if (localStorage.getItem(hideKey) === String(ev.id)) { return null; } } catch (e) { /* private mode */ }
     var box = el('div', 'chat-next-event');
     box.setAttribute('role', 'region');
     box.setAttribute('aria-label', 'Next event');
+    // folded to its one line, until the next event is another one (kept in this browser)
+    var foldKey = 'ncan-chat-next-folded-' + t.id;
+    function folded() { try { return localStorage.getItem(foldKey) === String(ev.id); } catch (e) { return false; } }
+    function fold(on) {
+      try { if (on) { localStorage.setItem(foldKey, String(ev.id)); } else { localStorage.removeItem(foldKey); } } catch (e) { /* private mode */ }
+      draw();
+    }
     function draw() {
       box.textContent = '';
+      var shut = folded();
+      box.classList.toggle('chat-next-event--folded', shut);
       var head = el('p', 'chat-next-event__head');
       head.appendChild(el('span', 'chat-next-event__label', 'Next event'));
       head.appendChild(link(ev.title, U.address({ kind: 'event', team: t.id, id: ev.id }), 'chat-next-event__title'));
       head.appendChild(el('span', 'chat-rows__sub', [ev.when, ev.place, ev.going + ' going'].filter(Boolean).join(' · ')));
-      if (list.length > 1) {
+      if (list.length > 1 && !shut) {
         head.appendChild(link('All ' + list.length + ' events', U.address({ kind: 'events', team: t.id }), 'chat-next-event__all'));
       }
+      var toggle = iconBtn('chevron', shut ? 'Show the next event' : 'Fold the next event away', 'chat-next-event__fold');
+      toggle.setAttribute('aria-expanded', shut ? 'false' : 'true');
+      toggle.addEventListener('click', function () {
+        fold(!shut);
+        var again = box.querySelector('.chat-next-event__fold');
+        if (again) { again.focus(); }
+      });
+      head.appendChild(toggle);
+      var shoo = btn('×', 'chat-icon-btn chat-next-event__hide', function () {
+        try { localStorage.setItem(hideKey, String(ev.id)); } catch (e) { /* private mode */ }
+        box.remove();
+      });
+      shoo.setAttribute('aria-label', 'Hide the next event (until there’s a new one)');
+      shoo.title = 'Hide until there’s a new next event';
+      head.appendChild(shoo);
       box.appendChild(head);
-      if ((ev.mine || []).length) {
+      if ((ev.mine || []).length && !shut) {
         var row = el('p', 'chat-next-event__answers');
         ev.mine.forEach(function (m) {
           var who = el('span', 'chat-next-event__who');

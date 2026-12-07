@@ -17,7 +17,8 @@
     jobs                      my volunteer jobs, the events I can help at, and a calendar feed
     training                  training blocks: paying for one (Stripe's page), and coaches
                               setting them up
-  It also gives chat.js calendarPick(teamId), for the chat's /calendar.
+  It also gives chat.js calendarPick(teamId), for the chat's /calendar, and commandPick(kind,
+  teamId), for /recap, /share, /training and /remind.
 */
 (function (root) {
   'use strict';
@@ -185,6 +186,55 @@
 
     /* The club calendar, for /calendar and the events page --------------------- */
     // resolves to the team's event made (or already there), or null
+    // what the chat's /recap, /share, /training and /remind offer to choose from; resolves to
+    // the one chosen (for chat-util.js commandText) or null
+    function commandPick(kind, teamId) {
+      var failed = function (what) {
+        return function (err) { tell(what + ' couldn’t be loaded', err.status === 404 ? 'This isn’t available yet.' : err.message); return null; };
+      };
+      if (kind === 'recap') {
+        return NCAN.get('/recaps').then(function (doc) {
+          var options = (doc.recaps || []).filter(function (x) { return x.state === 'public'; }).slice(0, 30).map(function (x) {
+            var m = x.meeting || {};
+            return { value: x, label: x.title, sub: [m.last || m.first ? U.longDate(m.last || m.first) : '', m.location].filter(Boolean).join(' · ') };
+          });
+          return choose({ title: 'Post a meeting recap', options: options, empty: 'There are no published recaps yet.' });
+        }, failed('The recaps'));
+      }
+      if (kind === 'share') {
+        return NCAN.get('/me/shares').then(function (doc) {
+          var options = (doc.shares || []).filter(function (x) { return x.url && !x.removed; }).slice(0, 40).map(function (x) {
+            return { value: x, label: x.title || 'Shared results', sub: [x.athlete, x.at ? U.longDate(String(x.at).slice(0, 10)) : ''].filter(Boolean).join(' · ') };
+          });
+          return choose({ title: 'Post a shared chart or card', options: options,
+                          empty: 'Nothing shared yet. Share a chart or PB card from an athlete’s page first.' });
+        }, failed('Your shared charts'));
+      }
+      if (kind === 'training') {
+        return NCAN.get('/training').then(function (doc) {
+          var options = [].concat(doc.upcoming || [], doc.past || []).filter(function (x) {
+            return x.status === 'released' || x.status === 'cancelled';
+          }).map(function (x) {
+            return { value: x, label: U.longDate(x.date), sub: x.status === 'cancelled' ? 'Cancelled' : '' };
+          });
+          return choose({ title: 'Post a training plan', options: options, empty: 'No training plans are out yet.' });
+        }, failed('The training plans'));
+      }
+      if (kind === 'remind') {
+        return NCAN.get('/teams/' + teamId + '/events').then(function (doc) {
+          var today = new Date().toISOString().slice(0, 10);
+          var options = (doc.events || []).filter(function (x) { return !x.cancelled && String(x.starts).slice(0, 10) >= today; })
+            .map(function (x) {
+              return { value: Object.assign({}, x, { team: teamId }), label: x.title,
+                       sub: [x.when, (x.going || 0) + ' going', (x.not_going || 0) + ' can’t make it'].filter(Boolean).join(' · ') };
+            });
+          return choose({ title: 'Remind the team to answer', text: 'Puts a reminder in the message box, with a link to the event.',
+                          options: options, empty: 'No events coming up.' });
+        }, failed('The team’s events'));
+      }
+      return Promise.resolve(null);
+    }
+
     function calendarPick(teamId) {
       return NCAN.get('/teams/' + teamId + '/calendar').then(function (doc) {
         var options = [];
@@ -944,6 +994,6 @@
     }
 
     return { showEvents: showEvents, showEvent: showEvent, showRoster: showRoster, showJobs: showJobs,
-             showTraining: showTraining, calendarPick: calendarPick, goEvent: goEvent };
+             showTraining: showTraining, calendarPick: calendarPick, commandPick: commandPick, goEvent: goEvent };
   };
 })(this);
