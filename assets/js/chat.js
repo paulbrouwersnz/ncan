@@ -943,7 +943,7 @@
         all.appendChild(groups);
       }
       placeMenu(wrap, menu);
-      if (!all.hidden) { input.focus(); }
+      if (!all.hidden) { all.querySelector('.chat-react__grid button').focus(); }
     });
     menu.appendChild(all);
     return popup(wrap, button, menu);

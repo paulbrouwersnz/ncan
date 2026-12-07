@@ -6414,8 +6414,13 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-react__more { color: var(--text-soft); font-weight: 600; }
 .chat-react__all { width: min(19.5rem, calc(100vw - 4rem)); padding: .3rem .2rem .1rem; border-top: 1px solid var(--line); margin-top: .3rem; }
 .chat-react__all[hidden] { display: none; }
-.chat-react__type { display: flex; gap: .4rem; margin: .2rem 0 .4rem; }
-.chat-react__type input { flex: 1; min-width: 0; font: inherit; font-size: .9rem; padding: .35rem .6rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
+.chat-react__type { display: flex; align-items: center; gap: .6rem; margin: .3rem .2rem .4rem; }
+.chat-react__type input {
+  flex: 1; min-width: 0; height: 2rem; font: inherit; font-size: .85rem; padding: 0 .6rem;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text);
+}
+.chat-react__type input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.chat-react__type .btn { height: 2rem; padding: 0 .9rem; font-size: .85rem; }
 .chat-react__groups { max-height: min(12rem, 40vh); overflow-y: auto; overscroll-behavior: contain; }
 .chat-react__group { margin: .5rem .2rem .2rem; font-size: .72rem; font-weight: 600; color: var(--text-soft); }
 .chat-react__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.2rem, 1fr)); }
