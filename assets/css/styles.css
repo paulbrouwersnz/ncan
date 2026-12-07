@@ -5553,6 +5553,9 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-msg__who { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; margin: 0 0 .1rem; font-size: .85rem; }
 .chat-msg__role { color: var(--text-soft); }
 .chat-msg__text { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+.chat-msg__cards { display: grid; gap: .4rem; }
+.chat-card-link { display: block; max-width: min(22rem, 100%); }
+.chat-card-link img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .chat-msg__text--removed { font-style: italic; color: var(--text-soft); }
 .chat-mention { color: var(--heading); }
 .chat-msg__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; margin: .2rem 0 0; font-size: .76rem; color: var(--text-soft); }

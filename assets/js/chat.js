@@ -1056,21 +1056,48 @@
     }, function (err) { tell('Couldn’t see who has read it', err.message); });
   }
 
+  // a recap's or a shared chart's link (/r/<id>, /s/<id>) shows as its share image, linking
+  // to it; a message that's only such links shows just the images
+  var CARD_LINK = /^https?:\/\/[^/\s]+\/(r|s)\/[A-Za-z0-9]{16}$/;
+  function cardLink(url) {
+    var a = link('', url, 'chat-card-link');
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    var img = el('img');
+    img.alt = 'Open the shared page';
+    img.loading = 'lazy';
+    img.src = url + '.jpg';
+    img.addEventListener('error', function () {   // the card is a .png instead, or gone
+      if (img.src.slice(-4) === '.jpg') { img.src = url + '.png'; } else { a.replaceWith(link(url, url)); }
+    });
+    a.appendChild(img);
+    return a;
+  }
   function messageText(m) {
     var p = el('p', 'chat-msg__text');
+    var cards = [], words = false;
     U.parts(m).forEach(function (part) {
-      if (part.link) {
+      if (part.link && CARD_LINK.test(part.link)) {
+        cards.push(cardLink(part.link));
+      } else if (part.link) {
         var a = link(part.link, part.link);
         a.target = '_blank';
         a.rel = 'noopener noreferrer nofollow';
         p.appendChild(a);
+        words = true;
       } else if (part.mention) {
         p.appendChild(el('strong', 'chat-mention', part.mention));
+        words = true;
       } else {
         p.appendChild(document.createTextNode(part.text));
+        if (/\S/.test(part.text)) { words = true; }
       }
     });
-    return p;
+    if (!cards.length) { return p; }
+    var box = el('div', 'chat-msg__cards');
+    if (words) { box.appendChild(p); }
+    cards.forEach(function (c) { box.appendChild(c); });
+    return box;
   }
 
   function fileUrl(f) { return NCAN.api + '/files/' + encodeURIComponent(f.key); }
