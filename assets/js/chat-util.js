@@ -196,6 +196,21 @@
     return { kind: 'home' };
   }
 
+  // Where a notification opens: its route (routeOf), at the message it's about when
+  // the API says which (`message`) and that chat opens at a message
+  function routeOfNote(data) {
+    var r = routeOf(data);
+    var id = Number((data || {}).message) || null;
+    if (id && AT_MESSAGE[r.kind] && !r.view) { r.msg = id; }
+    return r;
+  }
+
+  // The same place, whichever message it's opened at: '#/sub/9/m/12' -> '#/sub/9'
+  function samePlace(a, b) {
+    var strip = function (h) { return String(h || '').replace(/\/m\/\d+$/, ''); };
+    return strip(a) === strip(b);
+  }
+
   // A message's own chat, opened at it: m is {id, channel, team_id, club} (a report's
   // message, as GET /v1/admin/reports sends it; club: it's the club's own team)
   function routeOfMessage(m) {
@@ -429,7 +444,7 @@
   }
 
   var api = {
-    parse: parse, address: address, conversation: conversation, routeOf: routeOf, routeOfMessage: routeOfMessage,
+    parse: parse, address: address, conversation: conversation, routeOf: routeOf, routeOfNote: routeOfNote, samePlace: samePlace, routeOfMessage: routeOfMessage,
     link: link, sentLabel: sentLabel,
     sizeLabel: sizeLabel, daysUntil: daysUntil, addYears: addYears, longDate: longDate, parts: parts,
     typingMention: typingMention, offers: offers, mentionIds: mentionIds, unread: unread,

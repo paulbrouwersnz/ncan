@@ -394,13 +394,13 @@
       NCANPush.current(window).then(function (sub) {
         acts.textContent = '';
         if (sub && Notification.permission === 'granted') {
-          line.textContent = 'On for this browser. A notification says which chat has something new, never what it says or who wrote it. Nothing comes in your quiet hours (below), except urgent announcements and safeguarding concerns.';
+          line.textContent = 'On for this browser. A notification says which chat, who wrote it and the start of the message (only which chat, for anything about safeguarding). Nothing comes in your quiet hours (below), except urgent announcements and safeguarding concerns.';
           acts.appendChild(btn('Turn off on this browser', null, function (b) {
             b.disabled = true;
             unsubscribe().then(draw, function (e) { said(status, e.message, true); b.disabled = false; });
           }));
         } else {
-          line.textContent = 'Get a notification on this computer or phone when there’s something new in your chats, even when this page is closed. It says which chat, never what the message says or who wrote it.';
+          line.textContent = 'Get a notification on this computer or phone when there’s something new in your chats, even when this page is closed. It shows which chat, who wrote it and the start of the message, except for anything about safeguarding.';
           acts.appendChild(btn('Turn on notifications', 'btn btn--sm', function (b) {
             b.disabled = true;
             said(status, '');
