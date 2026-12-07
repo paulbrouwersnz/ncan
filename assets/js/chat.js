@@ -784,7 +784,6 @@
       if (m.text) { bubble.appendChild(messageText(m)); }
       if ((m.files || []).length) { bubble.appendChild(messageFiles(m)); }
       if (m.poll) { bubble.appendChild(pollBox(me, m)); }
-      if ((m.reactions || []).length) { bubble.appendChild(reactionsRow(me, m)); }
     }
     var foot = el('p', 'chat-msg__foot');
     var time = el('time', null, U.sentLabel(m.sent));
@@ -799,6 +798,10 @@
     var acts = actions(me, m);
     if (acts) { foot.appendChild(acts); }
     bubble.appendChild(foot);
+    if (!m.removed && (m.reactions || []).length) {
+      bubble.classList.add('chat-msg__bubble--reacted');
+      bubble.appendChild(reactionsRow(me, m));
+    }
     li.appendChild(bubble);
     return li;
   }
@@ -820,17 +823,38 @@
     });
   }
 
+  // a message's reactions: its emoji, close together on the bubble's bottom edge; tapping
+  // them unfolds upwards each one with its count and who gave it (tap one there to give or
+  // take back yours)
   function reactionsRow(me, m) {
-    var row = el('p', 'chat-reactions');
+    var wrap = el('span', 'chat-report chat-reactions');
+    var total = m.reactions.reduce(function (n, x) { return n + x.count; }, 0);
+    var button = btn('', 'chat-reactions__btn');
+    m.reactions.forEach(function (x) { button.appendChild(el('span', 'chat-reactions__emoji' + (x.mine ? ' chat-reactions__emoji--mine' : ''), x.emoji)); });
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-label', plural(total, 'reaction') + ': ' + m.reactions.map(function (x) { return x.emoji + ' ' + x.count; }).join(', '));
+    var menu = el('ul', 'chat-report__menu chat-reactions__menu');
+    menu.setAttribute('role', 'menu');
     m.reactions.forEach(function (x) {
-      var b = btn(x.emoji + ' ' + x.count, 'chat-reaction' + (x.mine ? ' chat-reaction--mine' : ''), function () {
+      var li = el('li');
+      li.setAttribute('role', 'none');
+      var b = btn('', 'chat-reactions__item' + (x.mine ? ' chat-reactions__item--mine' : ''), function () {
+        closeMenu();
         react(me, m, x.emoji, !x.mine);
       });
-      b.setAttribute('aria-pressed', x.mine ? 'true' : 'false');
-      b.setAttribute('aria-label', x.emoji + ' ' + plural(x.count, 'reaction') + (x.mine ? ', yours: take it off' : ''));
-      row.appendChild(b);
+      b.setAttribute('role', 'menuitem');
+      b.setAttribute('aria-label', x.emoji + ' ' + x.count + (x.mine ? ', yours: take it off' : ', add yours'));
+      b.appendChild(el('span', 'chat-reactions__big', x.emoji));
+      b.appendChild(el('span', 'chat-reactions__count', String(x.count)));
+      var names = (x.who || []).join(', ');
+      if (names) {
+        b.appendChild(el('span', 'chat-reactions__who', names));
+        b.setAttribute('aria-label', x.emoji + ' ' + x.count + ': ' + names + (x.mine ? '. Yours: take it off' : '. Add yours'));
+      }
+      li.appendChild(b);
+      menu.appendChild(li);
     });
-    return row;
+    return popup(wrap, button, menu);
   }
 
   // icons for a message's buttons (24px, drawn with the text colour)
