@@ -833,36 +833,120 @@
     return row;
   }
 
-  // the seven reactions, under the React button
-  function reactPicker(me, m) {
-    var wrap = el('span', 'chat-report chat-react');
-    var button = btn('React', 'chat-link-btn');
-    button.setAttribute('aria-haspopup', 'true');
+  // icons for a message's buttons (24px, drawn with the text colour)
+  var ICONS = {
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/>',
+    more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>'
+  };
+  function iconBtn(name, label, cls) {
+    var b = btn('', 'chat-icon-btn' + (cls ? ' ' + cls : ''));
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="' + (name === 'more' ? 'currentColor' : 'none') +
+      '" stroke="' + (name === 'more' ? 'none' : 'currentColor') + '" stroke-width="1.8" stroke-linecap="round">' + ICONS[name] + '</svg>';
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    return b;
+  }
+
+  // a pop-up beside a message's button: opens and closes with it, opens upwards when there's
+  // no room below in the chat, and one is open at a time
+  function popup(wrap, button, menu) {
     button.setAttribute('aria-expanded', 'false');
-    var menu = el('span', 'chat-report__menu chat-react__menu');
     menu.hidden = true;
-    var mine = {};
-    (m.reactions || []).forEach(function (x) { if (x.mine) { mine[x.emoji] = true; } });
-    U.REACTIONS.forEach(function (e) {
-      var b = btn(e, 'chat-react__item' + (mine[e] ? ' chat-reaction--mine' : ''), function () {
-        closeMenu();
-        react(me, m, e, !mine[e]);
-      });
-      b.setAttribute('aria-label', (mine[e] ? 'Take off ' : 'React with ') + e);
-      menu.appendChild(b);
-    });
     button.addEventListener('click', function () {
       var was = openMenu && openMenu.menu === menu;
       closeMenu();
       if (was) { return; }
       menu.hidden = false;
+      placeMenu(wrap, menu);
       button.setAttribute('aria-expanded', 'true');
       openMenu = { wrap: wrap, menu: menu, button: button };
-      menu.querySelector('button').focus();
+      var first = menu.querySelector('button');
+      if (first) { first.focus(); }
     });
     wrap.appendChild(button);
     wrap.appendChild(menu);
     return wrap;
+  }
+  // keep an open pop-up inside the chat: upwards when there's no room below, and moved
+  // sideways when it would go past either edge
+  function placeMenu(wrap, menu) {
+    menu.classList.remove('chat-report__menu--up');
+    menu.style.transform = '';
+    var box = wrap.closest('.chat-scroll');
+    if (!box) { return; }
+    var area = box.getBoundingClientRect(), got = menu.getBoundingClientRect(), at = wrap.getBoundingClientRect();
+    if (got.bottom > area.bottom && got.height < at.top - area.top) { menu.classList.add('chat-report__menu--up'); }
+    var shift = got.left < area.left + 8 ? area.left + 8 - got.left : got.right > area.right - 8 ? area.right - 8 - got.right : 0;
+    if (shift) { menu.style.transform = 'translateX(' + Math.round(shift) + 'px)'; }
+  }
+
+  // the smiley on a message: the seven usual reactions, then any emoji (by group, or typed or
+  // pasted, so the phone's or computer's own emoji keyboard works too)
+  function reactPicker(me, m) {
+    var wrap = el('span', 'chat-report chat-react');
+    var button = iconBtn('smile', 'React', 'chat-react__btn');
+    button.setAttribute('aria-haspopup', 'dialog');
+    var menu = el('div', 'chat-report__menu chat-react__menu');
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', 'React with an emoji');
+    var mine = {};
+    (m.reactions || []).forEach(function (x) { if (x.mine) { mine[x.emoji] = true; } });
+    function pick(e) {
+      closeMenu();
+      react(me, m, e, !mine[e]);
+    }
+    function item(e) {
+      var b = btn(e, 'chat-react__item' + (mine[e] ? ' chat-reaction--mine' : ''), function () { pick(e); });
+      b.setAttribute('aria-label', (mine[e] ? 'Take off ' : 'React with ') + e);
+      return b;
+    }
+    var quick = el('div', 'chat-react__quick');
+    U.REACTIONS.forEach(function (e) { quick.appendChild(item(e)); });
+    var more = btn('+', 'chat-react__item chat-react__more');
+    more.setAttribute('aria-label', 'More emoji');
+    more.setAttribute('aria-expanded', 'false');
+    quick.appendChild(more);
+    menu.appendChild(quick);
+    var all = el('div', 'chat-react__all');
+    all.hidden = true;
+    var typed = el('form', 'chat-react__type');
+    var input = el('input');
+    input.type = 'text';
+    input.placeholder = 'Type or paste any emoji';
+    input.setAttribute('aria-label', 'Type or paste any emoji');
+    input.autocomplete = 'off';
+    var go = btn('React', 'btn btn--sm');
+    go.type = 'submit';
+    typed.appendChild(input);
+    typed.appendChild(go);
+    typed.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var got = U.firstEmoji(input.value);
+      if (!got) { input.setCustomValidity('That isn’t an emoji'); input.reportValidity(); return; }
+      pick(got);
+    });
+    input.addEventListener('input', function () { input.setCustomValidity(''); });
+    all.appendChild(typed);
+    var drawn = false;
+    more.addEventListener('click', function () {
+      all.hidden = !all.hidden;
+      more.setAttribute('aria-expanded', all.hidden ? 'false' : 'true');
+      if (!drawn) {    // only drawn the first time it's wanted
+        drawn = true;
+        var groups = el('div', 'chat-react__groups');
+        U.EMOJI_GROUPS.forEach(function (g) {
+          groups.appendChild(el('p', 'chat-react__group', g.name));
+          var grid = el('div', 'chat-react__grid');
+          g.emoji.forEach(function (e) { grid.appendChild(item(e)); });
+          groups.appendChild(grid);
+        });
+        all.appendChild(groups);
+      }
+      placeMenu(wrap, menu);
+      if (!all.hidden) { input.focus(); }
+    });
+    menu.appendChild(all);
+    return popup(wrap, button, menu);
   }
 
   // a poll: choose (one, or several), see the votes, and (its author, managers) close it
@@ -999,29 +1083,8 @@
     var clubStaff = me.route.kind === 'club' && NCAN.atLeast(who, 'committee');
     var wrap = el('span', 'chat-msg__acts');
     if (!concern) { wrap.appendChild(reactPicker(me, m)); }
-    if (U.pinnedPath(me.route) && (manager || clubStaff)) {
-      wrap.appendChild(btn(m.pinned ? 'Unpin' : 'Pin', 'chat-link-btn', function () {
-        NCAN.send('/messages/' + m.id + '/pin', { on: !m.pinned }).then(function (r) {
-          if (r.status >= 300) { return tell('Couldn’t change that', errorText(r)); }
-          if (r.body && r.body.id) { replaceMessage(me, r.body); } else { load(me, false); }
-          drawPins(me);
-        });
-      }));
-    }
     if ((me.route.kind === 'announcements' && manager) || clubStaff) {
       wrap.appendChild(btn('Seen by', 'chat-link-btn', function () { showSeen(m); }));
-    }
-    if (!concern && (m.mine || manager)) {
-      wrap.appendChild(btn('Remove', 'chat-link-btn', function () {
-        ask({ title: 'Remove this message?', text: 'It’s hidden for everyone. The club keeps it for its safeguarding records.',
-              ok: 'Remove', danger: true }).then(function (yes) {
-          if (!yes) { return; }
-          NCAN.send('/messages/' + m.id + '/remove', {}).then(function (r) {
-            if (r.status >= 300) { return tell('Couldn’t remove it', errorText(r)); }
-            load(me, false);
-          });
-        });
-      }));
     }
     if (me.conv.announcements && (m.mine || manager || clubStaff)) {
       wrap.appendChild(btn(m.comments_off ? 'Turn comments on' : 'Turn comments off', 'chat-link-btn', function () {
@@ -1031,11 +1094,43 @@
         });
       }));
     }
-    if (!concern) { wrap.appendChild(reportMenu(me, m)); }
+    var options = [];
+    if (U.pinnedPath(me.route) && (manager || clubStaff)) {
+      options.push({ text: m.pinned ? 'Unpin' : 'Pin', sub: m.pinned ? 'Take it off the top of the chat' : 'Keep it at the top of the chat',
+        pick: function () {
+          NCAN.send('/messages/' + m.id + '/pin', { on: !m.pinned }).then(function (r) {
+            if (r.status >= 300) { return tell('Couldn’t change that', errorText(r)); }
+            if (r.body && r.body.id) { replaceMessage(me, r.body); } else { load(me, false); }
+            drawPins(me);
+          });
+        } });
+    }
+    if (!concern && (m.mine || manager)) {
+      options.push({ text: 'Remove', sub: 'Hide it for everyone', danger: true, pick: function () {
+        ask({ title: 'Remove this message?', text: 'It’s hidden for everyone. The club keeps it for its safeguarding records.',
+              ok: 'Remove', danger: true }).then(function (yes) {
+          if (!yes) { return; }
+          NCAN.send('/messages/' + m.id + '/remove', {}).then(function (r) {
+            if (r.status >= 300) { return tell('Couldn’t remove it', errorText(r)); }
+            load(me, false);
+          });
+        });
+      } });
+    }
+    if (!concern && !m.mine) {
+      options.push({ text: 'Safeguarding concern', sub: 'To the club’s safeguarding contacts', line: !!options.length,
+        pick: function () { reportSafeguarding(m); } });
+    }
+    if (!concern) {
+      options.push({ text: 'Report an issue', sub: 'Something wrong or not working', line: !!options.length && m.mine,
+        pick: function () { reportIssue(me, m); } });
+    }
+    if (options.length) { wrap.appendChild(moreMenu(options)); }
     return wrap.childNodes.length ? wrap : null;
   }
 
-  // the subtle "!" on a message: report it to the safeguarding contacts, or as another issue
+  // the menu (⋮) on a message: pin, remove, and report it (to the safeguarding contacts, or as
+  // another issue), as each person may
   var openMenu = null;
   function closeMenu() {
     if (!openMenu) { return; }
@@ -1050,42 +1145,21 @@
     if (e.key === 'Escape' && openMenu) { var b = openMenu.button; closeMenu(); b.focus(); }
   });
 
-  function reportMenu(me, m) {
+  function moreMenu(options) {
     var wrap = el('span', 'chat-report');
-    var button = btn('!', 'chat-report__btn');
-    button.setAttribute('aria-label', 'Report this message');
+    var button = iconBtn('more', 'More options for this message', 'chat-report__btn');
     button.setAttribute('aria-haspopup', 'menu');
-    button.setAttribute('aria-expanded', 'false');
-    button.title = 'Report this message';
     var menu = el('ul', 'chat-report__menu');
     menu.setAttribute('role', 'menu');
-    menu.hidden = true;
-    function option(text, sub, onPick) {
-      var li = el('li');
+    options.forEach(function (o) {
+      var li = el('li', o.line ? 'chat-report__line' : null);
       li.setAttribute('role', 'none');
-      var b = btn('', 'chat-report__item', function () { closeMenu(); onPick(); });
+      var b = btn('', 'chat-report__item' + (o.danger ? ' chat-report__item--danger' : ''), function () { closeMenu(); o.pick(); });
       b.setAttribute('role', 'menuitem');
-      b.appendChild(el('strong', null, text));
-      b.appendChild(el('span', null, sub));
+      b.appendChild(el('strong', null, o.text));
+      b.appendChild(el('span', null, o.sub));
       li.appendChild(b);
       menu.appendChild(li);
-    }
-    if (!m.mine) {
-      option('Safeguarding concern', 'To the club’s safeguarding contacts', function () { reportSafeguarding(m); });
-    }
-    option('Report an issue', 'Something wrong or not working', function () { reportIssue(me, m); });
-    button.addEventListener('click', function () {
-      var open = openMenu && openMenu.menu === menu;
-      closeMenu();
-      if (open) { return; }
-      menu.hidden = false;
-      menu.classList.remove('chat-report__menu--up');
-      var box = wrap.closest('.chat-scroll'), got = menu.getBoundingClientRect();
-      if (box && got.bottom > box.getBoundingClientRect().bottom) { menu.classList.add('chat-report__menu--up'); }
-      button.setAttribute('aria-expanded', 'true');
-      openMenu = { wrap: wrap, menu: menu, button: button };
-      var first = menu.querySelector('button');
-      if (first) { first.focus(); }
     });
     menu.addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') { return; }
@@ -1094,9 +1168,7 @@
       var i = items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
       items[(i + items.length) % items.length].focus();
     });
-    wrap.appendChild(button);
-    wrap.appendChild(menu);
-    return wrap;
+    return popup(wrap, button, menu);
   }
 
   function reportSafeguarding(m) {

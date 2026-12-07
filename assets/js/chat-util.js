@@ -51,7 +51,8 @@
     calendarDays(items) -> the club calendar's events grouped by day
     upcoming(events, today) -> a team's events from today on, soonest first, cancelled left out
     toAnswer(events, today) -> how many of those still wait for my answer (for me or a child)
-    REACTIONS
+    REACTIONS, EMOJI_GROUPS -> the reaction picker's quick seven, and its emoji by group
+    firstEmoji(text) -> the first emoji in typed or pasted text (one reaction), or null
     ROLE_NAME, FILE_MAX
 */
 (function (root) {
@@ -397,6 +398,36 @@
 
   var REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '🏃'];
 
+  // the reaction picker's emoji, by group (any other emoji can be typed or pasted in it too)
+  var EMOJI_GROUPS = [
+    ['Smileys', '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 💩 🤡 👻 👽 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾'],
+    ['Hands and people', '👍 👎 👏 🙌 👐 🤲 🤝 🙏 ✌️ 🤞 🤟 🤘 🤙 👌 🤌 🤏 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 💪 🦵 🦶 👀 👁️ 🧠 🫶 🫡 🫠 🙋 🙆 🙅 🤷 🤦 💁 🙇 🧍 🚶 🏃 💃 🕺 👯 🧘 👶 🧒 👦 👧 🧑 👨 👩 🧓 👴 👵 👪 🧑‍🏫 🧑‍⚕️ 🦸 🧙'],
+    ['Sport', '🏃 🏃‍♀️ 🏃‍♂️ 🚶 🏅 🥇 🥈 🥉 🏆 🎖️ 🏁 ⏱️ ⏲️ 👟 🎽 🩳 🤸 🤾 🏋️ 🚴 🏊 🤽 ⛹️ 🤺 🧗 🏇 ⛷️ 🏂 🏌️ 🏄 🚣 ⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🏏 🏑 🏒 🥍 🏓 🏸 🥊 🥋 ⛳ 🎯 🛹 🛼 🥅 📣 🎫 🗓️ 📏 💯'],
+    ['Hearts and symbols', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ❤️‍🔥 ✨ ⭐ 🌟 💫 🔥 💥 💢 💦 💨 🎉 🎊 🎈 🎁 🎂 🍰 ✅ ☑️ ✔️ ❌ ❎ ❗ ❓ ‼️ ⁉️ ⚠️ 🚫 ⛔ 💤 💬 💭 🗯️ 🆗 🆒 🆕 🆙 🔝 🔜 ➕ ➖ 👑 💎 🔔 📌 📍 🎵 🎶 1️⃣ 2️⃣ 3️⃣'],
+    ['Nature and weather', '☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 🌪️ 🌫️ 🌈 ☔ ⚡ 🌊 💧 🌙 🌍 🌏 🌋 🏔️ ⛰️ 🏕️ 🏖️ 🌳 🌲 🌴 🌵 🌱 🌿 🍀 🍁 🍂 🍃 🌸 🌼 🌻 🌺 🌹 🌷 🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦅 🦉 🐴 🦄 🐝 🦋 🐌 🐢 🐍 🐙 🐬 🐳 🦈 🦘 🦖 🐑 🥝'],
+    ['Food and drink', '🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🥦 🥕 🌽 🥔 🍞 🥐 🥯 🥨 🧀 🥚 🥞 🧇 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🥗 🍝 🍜 🍣 🍱 🍦 🍩 🍪 🎂 🍫 🍬 🍭 🍯 🥛 ☕ 🍵 🧃 🥤 🧋 🍺 🍻 🥂 🍷 🧊 🍽️'],
+    ['Travel and things', '🚗 🚕 🚙 🚌 🚐 🚑 🚒 🚓 🚲 🛴 🛵 🏍️ 🚂 🚆 🚇 🚊 ✈️ 🚀 🚁 ⛵ 🚤 🛳️ 🚦 🚧 ⛽ 🗺️ 🏠 🏡 🏫 🏟️ 🏥 ⛪ ⛺ 🎡 🎢 ⌚ 📱 💻 ⌨️ 🖨️ 📷 📸 📹 🎥 📞 📺 📻 ⏰ ⌛ 🔋 🔌 💡 🔦 🕯️ 💰 💳 🧾 ✉️ 📧 📦 📝 📅 📆 📋 📎 ✂️ 🔒 🔑 🔨 🧰 🧲 🧪 💊 🩹 🎒 👕 🧢 🧦 🧤 🧣 🎓 🎤 🎧 🎸 🎹 🥁 🎨 🎬 🎮 🎲 🧩'],
+    ['Flags', '🇳🇿 🇦🇺 🇬🇧 🇺🇸 🇨🇦 🇮🇪 🇿🇦 🇫🇯 🇼🇸 🇹🇴 🇨🇰 🇳🇺 🇮🇳 🇨🇳 🇯🇵 🇰🇷 🇵🇭 🇫🇷 🇩🇪 🇮🇹 🇪🇸 🇳🇱 🇧🇷 🇰🇪 🇪🇹 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿 🏴󠁧󠁢󠁷󠁬󠁳󠁿 🏳️ 🏴 🏁 🚩 🏳️‍🌈 🏳️‍⚧️']
+  ].map(function (g) { return { name: g[0], emoji: g[1].split(' ') }; });
+
+  // the first emoji in some typed or pasted text, as one reaction (with its skin tone, joined
+  // people, flag or keycap), or null when there's none
+  function firstEmoji(text) {
+    var s = String(text || '').trim();
+    if (!s) { return null; }
+    var pictures = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+    var parts;
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      parts = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), function (x) { return x.segment; });
+    } else {
+      parts = s.match(/(\p{Regional_Indicator}{2}|[#*0-9]\ufe0f?\u20e3|\p{Extended_Pictographic}(\p{Emoji_Modifier}|\ufe0f|[\u{E0020}-\u{E007F}])*(\u200d\p{Extended_Pictographic}(\p{Emoji_Modifier}|\ufe0f)*)*|.)/gu) || [];
+    }
+    for (var i = 0; i < parts.length; i++) {
+      if (pictures.test(parts[i]) && Array.from(parts[i]).length <= 16) { return parts[i]; }
+    }
+    return null;
+  }
+
   var api = {
     parse: parse, address: address, conversation: conversation, routeOf: routeOf, routeOfMessage: routeOfMessage,
     link: link, sentLabel: sentLabel,
@@ -405,6 +436,7 @@
     issueAbout: issueAbout,
     pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel,
     dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
+    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }

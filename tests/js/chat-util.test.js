@@ -209,3 +209,15 @@ test('a team\'s coming events, soonest first, and how many wait for my answer', 
   assert.strictEqual(U.toAnswer(ev, '2026-12-05'), 1);
   assert.deepStrictEqual(U.upcoming(null, '2026-12-05'), []);
 });
+
+test('any emoji is a reaction: the first in what was typed or pasted, words left out', () => {
+  assert.strictEqual(U.firstEmoji('🦘'), '🦘');
+  assert.strictEqual(U.firstEmoji('  great 👏🏽 thanks'), '👏🏽');
+  assert.strictEqual(U.firstEmoji('👨‍👩‍👧👍'), '👨‍👩‍👧');
+  assert.strictEqual(U.firstEmoji('🇳🇿🇦🇺'), '🇳🇿');
+  assert.strictEqual(U.firstEmoji('1️⃣'), '1️⃣');
+  for (const none of ['', '   ', 'thanks', '1', null]) { assert.strictEqual(U.firstEmoji(none), null, String(none)); }
+  for (const g of U.EMOJI_GROUPS) {
+    for (const e of g.emoji) { assert.strictEqual(U.firstEmoji(e), e, g.name + ' ' + e); }
+  }
+});
