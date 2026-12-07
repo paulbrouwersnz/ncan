@@ -99,6 +99,7 @@
   // events, rosters, jobs and training blocks (chat-events.js), with these helpers
   var EV = window.ChatEvents({
     U: U, el: el, btn: btn, link: link, avatar: avatar, ask: ask, tell: tell, said: said, errorText: errorText,
+    seenBadge: seenBadge, seenDialog: seenDialog,
     plural: plural, pane: pane, paneHead: paneHead, focusHead: focusHead, teamById: teamById,
     who: function () { return who; }, teams: function () { return teams; }
   });
@@ -789,6 +790,7 @@
     var time = el('time', null, U.sentLabel(m.sent));
     time.dateTime = String(m.sent || '').replace(' ', 'T');
     foot.appendChild(time);
+    if (m.seen && m.seen.of && !m.removed) { foot.appendChild(seenBadge(m.seen, function () { showSeen(m); })); }
     if (me.conv.announcements && !m.removed) {
       var cr = { kind: 'comments', team: me.route.kind === 'club' ? null : me.route.team, id: m.id };
       var label = m.comments_off ? (m.comments ? plural(m.comments, 'comment') + ' · off' : 'Comments off')
@@ -1048,12 +1050,50 @@
     }, function () { me.pins.hidden = true; });
   }
 
+  // who has seen a message (or an event): the API gives its author a count, and the
+  // conversation's managers the names too. Seen is having opened the chat since it came.
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>' +
+    '<circle cx="12" cy="12" r="3"/></svg>';
+  function seenBadge(s, pick) {
+    var all = s.n >= s.of;
+    var label = all ? 'Seen by all ' + s.of : 'Seen by ' + s.n + ' of ' + s.of;
+    var b = btn('', 'chat-seen' + (all ? ' chat-seen--all' : ''), pick);
+    b.innerHTML = EYE;
+    b.appendChild(el('span', null, all ? 'All ' + s.of : s.n + '/' + s.of));
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    return b;
+  }
+  function seenDialog(title, seen, notSeen) {
+    var box = NCANUI.dialog({ title: title, cls: 'chat-seen-dialog' });
+    var body = el('div', 'chat-seen-list');
+    [['Not yet', notSeen], ['Seen', seen]].forEach(function (g) {
+      if (!g[1].length) { return; }
+      body.appendChild(el('h3', 'chat-seen-list__head', g[0] + ' (' + g[1].length + ')'));
+      var ul = el('ul', 'chat-seen-list__people');
+      g[1].forEach(function (n) {
+        var li = el('li');
+        li.appendChild(avatar(n, null, 28));
+        li.appendChild(el('span', null, n));
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    });
+    box.form.insertBefore(body, box.acts);
+    var close = el('button', 'btn btn--sm', 'Close');
+    close.type = 'submit';
+    box.acts.appendChild(close);
+    box.show(close);
+  }
   function showSeen(m) {
     NCAN.get('/messages/' + m.id + '/seen').then(function (d) {
-      if (typeof d.seen === 'number') { return tell('Seen by', plural(d.seen, 'person', 'people') + ' so far.'); }
-      tell('Seen by ' + d.seen.length + ' of ' + (d.seen.length + d.not_seen.length),
-        (d.seen.length ? 'Seen: ' + d.seen.join(', ') + '.' : 'Nobody yet.') +
-        (d.not_seen.length ? '\n\nNot yet: ' + d.not_seen.join(', ') + '.' : ''));
+      if (typeof d.seen === 'number') {
+        return tell(d.of != null ? 'Seen by ' + d.seen + ' of ' + d.of : 'Seen by',
+          d.of != null ? 'The team’s managers can see who has and hasn’t seen it.'
+            : plural(d.seen, 'person', 'people') + ' so far.');
+      }
+      seenDialog('Seen by ' + d.seen.length + ' of ' + d.of, d.seen, d.not_seen);
     }, function (err) { tell('Couldn’t see who has read it', err.message); });
   }
 
@@ -1154,7 +1194,7 @@
     var clubStaff = me.route.kind === 'club' && NCAN.atLeast(who, 'committee');
     var wrap = el('span', 'chat-msg__acts');
     if (!concern) { wrap.appendChild(reactPicker(me, m)); }
-    if ((me.route.kind === 'announcements' && manager) || clubStaff) {
+    if (clubStaff) {             // a team's messages show who has seen them in their footer (seenBadge)
       wrap.appendChild(btn('Seen by', 'chat-link-btn', function () { showSeen(m); }));
     }
     if (me.conv.announcements && (m.mine || manager || clubStaff)) {
