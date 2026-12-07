@@ -1293,7 +1293,9 @@
         ta.focus();
       });
     }
-    if (commands.length) { ta.placeholder += ' (or /calendar)'; }
+    if (commands.length) {
+      addOptions.push({ text: 'Event', sub: 'Add one from the club calendar', pick: function () { runCommand('calendar'); } });
+    }
 
     // a poll: the message is the question, with two to ten choices
     var pollOn = false, pollRows = ['', ''], pollEdit = null, several = null;
@@ -1314,7 +1316,7 @@
       if (on) { drawPoll(); }
       pollOption.title.textContent = on ? 'No poll' : 'Poll';
     }
-    if (addOptions.length) { addSlot.appendChild(moreMenu(addOptions, 'plus', 'Add a file or a poll', 'chat-add')); }
+    if (addOptions.length) { addSlot.appendChild(moreMenu(addOptions, 'plus', 'Add a file, a poll or an event', 'chat-add')); }
     function drawPoll() {
       pollEdit.textContent = '';
       pollEdit.appendChild(el('p', 'note', 'Write the question as the message, and the choices here.'));

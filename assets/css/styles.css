@@ -5606,7 +5606,8 @@ table.schedule.manage-mem { min-width: 640px; }
 }
 .chat-compose__text { min-height: 2.9rem; max-height: 12rem; }
 .chat-compose__add:empty { display: none; }
-.chat-add .chat-icon-btn { width: 2.6rem; height: 2.6rem; margin: 0 0 .15rem; border: 1px solid var(--line-strong); }
+.chat-add .chat-icon-btn { width: 2.6rem; height: 2.6rem; margin: 0 0 .15rem; background: var(--solid); color: var(--white); }
+.chat-add .chat-icon-btn:hover, .chat-add .chat-icon-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--solid) 85%, #000); color: var(--white); }
 .chat-add .chat-icon-btn svg { width: 1.3rem; height: 1.3rem; }
 .chat-add .chat-report__menu { top: auto; bottom: calc(100% + .4rem); left: 0; right: auto; }
 .chat-form__text { width: 100%; min-height: 8rem; }
