@@ -6408,8 +6408,27 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 #sg h3 { margin: 1.8rem 0 .6rem; }
 
 /* Team chat: reactions, polls, pinned messages (assets/js/chat.js) */
-.chat-reactions { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
-.chat-reaction, .chat-react__item {
+.chat-msg__bubble--reacted { position: relative; margin-bottom: .85rem; padding-bottom: .7rem; }
+.chat-reactions { position: absolute; left: .7rem; bottom: -.8rem; }
+.chat-reactions__btn {
+  display: inline-flex; align-items: center; padding: .1rem .3rem; border: 0; border-radius: 999px;
+  background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); cursor: pointer; font: inherit; line-height: 1;
+}
+.chat-reactions__btn:hover, .chat-reactions__btn[aria-expanded="true"] { box-shadow: 0 1px 4px rgba(0, 0, 0, .24); }
+.chat-reactions__emoji { font-size: 1rem; }
+.chat-reactions__emoji + .chat-reactions__emoji { margin-left: -.2rem; }
+.chat-reactions__menu { top: auto; bottom: calc(100% + .4rem); left: 0; right: auto; width: max-content; min-width: 9rem; max-width: min(18rem, 80vw); }
+.chat-msg--mine .chat-reactions__menu { left: 0; right: auto; }
+.chat-reactions__item {
+  display: flex; align-items: center; gap: .5rem; width: 100%; padding: .35rem .6rem; border: 0; border-radius: 8px;
+  background: none; font: inherit; color: var(--text); cursor: pointer; text-align: left;
+}
+.chat-reactions__item:hover, .chat-reactions__item:focus-visible { background: var(--surface-tint); }
+.chat-reactions__item--mine { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.chat-reactions__big { font-size: 1.25rem; }
+.chat-reactions__count { font-weight: 700; color: var(--heading); }
+.chat-reactions__who { flex: 1 1 auto; min-width: 0; font-size: .8rem; color: var(--text-soft); }
+.chat-react__item {
   font: inherit; font-size: .85rem; line-height: 1; padding: .3rem .5rem; border: 1px solid var(--line);
   border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer;
 }
