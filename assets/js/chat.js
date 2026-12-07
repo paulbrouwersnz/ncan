@@ -1162,7 +1162,7 @@
       b.setAttribute('role', 'menuitem');
       o.title = el('strong', null, o.text);
       b.appendChild(o.title);
-      b.appendChild(el('span', null, o.sub));
+      if (o.sub) { b.appendChild(el('span', null, o.sub)); }
       li.appendChild(b);
       menu.appendChild(li);
     });
@@ -1251,7 +1251,7 @@
     }
     var addOptions = [];
     if (picker) {
-      addOptions.push({ text: 'Picture, video or PDF', sub: 'Attach a file to the message', pick: function () { picker.click(); } });
+      addOptions.push({ text: 'File', pick: function () { picker.click(); } });
     }
     var addSlot = el('span', 'chat-compose__add');
     row.appendChild(addSlot);
@@ -1276,13 +1276,21 @@
       cl.appendChild(document.createTextNode(' Allow comments'));
       extras.appendChild(cl);
     }
-    // /calendar, for a team's managers in its chat and announcements
-    var commands = me.team && managing(me.team) && (r.kind === 'chat' || r.kind === 'announcements')
-      ? [{ name: 'calendar', text: 'Add an event from the club calendar' }] : [];
+    // the /commands: /file and /poll where the + menu has them, and /calendar for a team's
+    // managers in its chat and announcements (typing / or /? lists them)
+    var commands = [];
+    var calendarOn = me.team && managing(me.team) && (r.kind === 'chat' || r.kind === 'announcements');
     function runCommand(name) {
-      if (name !== 'calendar') { return; }
       ta.value = '';
       drawOffers();
+      if (name === 'file') { picker.click(); return; }
+      if (name === 'poll') {
+        if (!pollOn) { setPoll(true); }
+        var first = pollEdit.querySelector('input');
+        if (first) { first.focus(); }
+        return;
+      }
+      if (name !== 'calendar') { return; }
       EV.calendarPick(me.team).then(function (ev) {
         if (ev && ev.id) {
           said(status, '');
@@ -1293,9 +1301,6 @@
         ta.focus();
       });
     }
-    if (commands.length) {
-      addOptions.push({ text: 'Event', sub: 'Add one from the club calendar', pick: function () { runCommand('calendar'); } });
-    }
 
     // a poll: the message is the question, with two to ten choices
     var pollOn = false, pollRows = ['', ''], pollEdit = null, several = null;
@@ -1304,7 +1309,7 @@
       pollEdit.hidden = true;
       several = el('input');
       several.type = 'checkbox';
-      addOptions.push({ text: 'Poll', sub: 'Ask everyone to choose', pick: function () {
+      addOptions.push({ text: 'Poll', pick: function () {
         setPoll(!pollOn);
         if (pollOn) { var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
       } });
@@ -1315,6 +1320,12 @@
       pollEdit.hidden = !on;
       if (on) { drawPoll(); }
       pollOption.title.textContent = on ? 'No poll' : 'Poll';
+    }
+    if (picker) { commands.push({ name: 'file', text: 'Attach a picture, video or PDF' }); }
+    if (pollEdit) { commands.push({ name: 'poll', text: 'Add a poll' }); }
+    if (calendarOn) {
+      commands.push({ name: 'calendar', text: 'Add an event from the club calendar' });
+      addOptions.push({ text: 'Event', pick: function () { runCommand('calendar'); } });
     }
     if (addOptions.length) { addSlot.appendChild(moreMenu(addOptions, 'plus', 'Add a file, a poll or an event', 'chat-add')); }
     function drawPoll() {
@@ -1479,7 +1490,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = ta.value.trim();
-      if (commands.length && U.isCommand(text, 'calendar')) { runCommand('calendar'); return; }
+      var typed = commands.filter(function (c) { return U.isCommand(text, c.name); })[0];
+      if (typed) { runCommand(typed.name); return; }
       if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
       var choices = pollOn ? pollRows.map(function (x) { return x.trim(); }).filter(Boolean) : [];
       if (pollOn && (!text || choices.length < 2)) {
