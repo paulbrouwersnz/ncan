@@ -6502,6 +6502,13 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .chat-next-event__all { margin-left: auto; font-size: .9rem; }
 .chat-next-event__answers { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; }
 .chat-next-event__who { display: inline-flex; align-items: center; gap: .35rem; }
+.chat-next-event { position: relative; }
+.chat-next-event__head { padding-right: 1.9rem; }
+.chat-next-event__fold { position: absolute; top: .3rem; right: .35rem; margin: 0; }
+.chat-next-event__fold svg { transform: rotate(180deg); transition: transform .15s; }
+.chat-next-event--folded .chat-next-event__fold svg { transform: none; }
+.chat-next-event--folded { padding-block: .35rem; }
+.chat-next-event--folded .chat-rows__sub { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* User management's folds: the Members list's round-chevron heading, a size down */
 .users-fold { max-width: 60rem; margin: 1.6rem 0 0; }

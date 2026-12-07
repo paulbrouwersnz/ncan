@@ -52,6 +52,7 @@
     upcoming(events, today) -> a team's events from today on, soonest first, cancelled left out
     toAnswer(events, today) -> how many of those still wait for my answer (for me or a child)
     REACTIONS, EMOJI_GROUPS -> the reaction picker's quick seven, and its emoji by group
+    commandText(kind, picked, origin) -> what /recap, /share, /training or /remind writes
     firstEmoji(text) -> the first emoji in typed or pasted text (one reaction), or null
     ROLE_NAME, FILE_MAX
 */
@@ -413,6 +414,23 @@
     }).length;
   }
 
+  // the text a /command puts in the message box, from what was picked: a recap, a shared
+  // chart or card, a training plan, or a team event to remind people about. origin: the
+  // website's own (for links that come back as paths)
+  function commandText(kind, x, origin) {
+    var full = function (u) { return u && u.charAt(0) === '/' ? (origin || '') + u : u || ''; };
+    if (kind === 'recap') { return x.title + ': ' + full(x.share_url || x.url); }
+    if (kind === 'share') { return (x.title || 'Shared results') + ': ' + full(x.url); }
+    if (kind === 'training') {
+      return 'Training plan for ' + longDate(x.date) + ': ' + full(x.share_url || '/junior-athletics/#/plan/' + x.date);
+    }
+    if (kind === 'remind') {
+      return 'Reminder: please say whether you’re going to ' + x.title + (x.when ? ' (' + x.when + ')' : '') + '. ' +
+        full('/chat/' + address({ kind: 'event', team: x.team, id: x.id }));
+    }
+    return '';
+  }
+
   var REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '🏃'];
 
   // the reaction picker's emoji, by group (any other emoji can be typed or pasted in it too)
@@ -453,7 +471,7 @@
     issueAbout: issueAbout,
     pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel,
     dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
-    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji,
+    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }

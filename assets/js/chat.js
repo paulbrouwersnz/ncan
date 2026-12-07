@@ -837,7 +837,8 @@
   var ICONS = {
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/>',
     more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>',
-    plus: '<path d="M12 5v14M5 12h14" stroke-width="2.2"/>'
+    plus: '<path d="M12 5v14M5 12h14" stroke-width="2.2"/>',
+    chevron: '<path d="M6 9l6 6 6-6" stroke-width="2.2" stroke-linejoin="round"/>'
   };
   function iconBtn(name, label, cls) {
     var b = btn('', 'chat-icon-btn' + (cls ? ' ' + cls : ''));
@@ -1276,8 +1277,9 @@
       cl.appendChild(document.createTextNode(' Allow comments'));
       extras.appendChild(cl);
     }
-    // the /commands: /file and /poll where the + menu has them, and /calendar for a team's
-    // managers in its chat and announcements (typing / or /? lists them)
+    // the /commands (typing / or /? lists them): /file and /poll where the + menu has them;
+    // /recap, /share and /training, which put a link in the message box; and /remind and
+    // /calendar for a team's managers in its chat and announcements
     var commands = [];
     var calendarOn = me.team && managing(me.team) && (r.kind === 'chat' || r.kind === 'announcements');
     function runCommand(name) {
@@ -1288,6 +1290,16 @@
         if (!pollOn) { setPoll(true); }
         var first = pollEdit.querySelector('input');
         if (first) { first.focus(); }
+        return;
+      }
+      if (['recap', 'share', 'training', 'remind'].indexOf(name) >= 0) {
+        EV.commandPick(name, me.team).then(function (x) {
+          if (x) {
+            ta.value = U.commandText(name, x, location.origin);
+            ta.dispatchEvent(new Event('input'));
+          }
+          ta.focus();
+        });
         return;
       }
       if (name !== 'calendar') { return; }
@@ -1323,7 +1335,13 @@
     }
     if (picker) { commands.push({ name: 'file', text: 'Attach a picture, video or PDF' }); }
     if (pollEdit) { commands.push({ name: 'poll', text: 'Add a poll' }); }
+    if (r.kind !== 'concern') {
+      commands.push({ name: 'recap', text: 'Post a meeting recap' });
+      if (who) { commands.push({ name: 'share', text: 'Post a chart or card you’ve shared' }); }
+      commands.push({ name: 'training', text: 'Post a training plan' });
+    }
     if (calendarOn) {
+      commands.push({ name: 'remind', text: 'Remind the team to answer for an event' });
       commands.push({ name: 'calendar', text: 'Add an event from the club calendar' });
       addOptions.push({ text: 'Event', pick: function () { runCommand('calendar'); } });
     }
@@ -1705,17 +1723,34 @@
     var box = el('div', 'chat-next-event');
     box.setAttribute('role', 'region');
     box.setAttribute('aria-label', 'Next event');
+    // folded to its one line, until the next event is another one (kept in this browser)
+    var foldKey = 'ncan-chat-next-folded-' + t.id;
+    function folded() { try { return localStorage.getItem(foldKey) === String(ev.id); } catch (e) { return false; } }
+    function fold(on) {
+      try { if (on) { localStorage.setItem(foldKey, String(ev.id)); } else { localStorage.removeItem(foldKey); } } catch (e) { /* private mode */ }
+      draw();
+    }
     function draw() {
       box.textContent = '';
+      var shut = folded();
+      box.classList.toggle('chat-next-event--folded', shut);
       var head = el('p', 'chat-next-event__head');
       head.appendChild(el('span', 'chat-next-event__label', 'Next event'));
       head.appendChild(link(ev.title, U.address({ kind: 'event', team: t.id, id: ev.id }), 'chat-next-event__title'));
       head.appendChild(el('span', 'chat-rows__sub', [ev.when, ev.place, ev.going + ' going'].filter(Boolean).join(' · ')));
-      if (list.length > 1) {
+      if (list.length > 1 && !shut) {
         head.appendChild(link('All ' + list.length + ' events', U.address({ kind: 'events', team: t.id }), 'chat-next-event__all'));
       }
+      var toggle = iconBtn('chevron', shut ? 'Show the next event' : 'Fold the next event away', 'chat-next-event__fold');
+      toggle.setAttribute('aria-expanded', shut ? 'false' : 'true');
+      toggle.addEventListener('click', function () {
+        fold(!shut);
+        var again = box.querySelector('.chat-next-event__fold');
+        if (again) { again.focus(); }
+      });
+      head.appendChild(toggle);
       box.appendChild(head);
-      if ((ev.mine || []).length) {
+      if ((ev.mine || []).length && !shut) {
         var row = el('p', 'chat-next-event__answers');
         ev.mine.forEach(function (m) {
           var who = el('span', 'chat-next-event__who');
