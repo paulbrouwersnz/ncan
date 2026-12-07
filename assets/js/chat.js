@@ -384,7 +384,7 @@
       if (!pushSupported()) {
         line.textContent = web && !web.push_key
           ? 'Browser notifications aren’t available from the club’s service just now.'
-          : 'This browser can’t show notifications from a website. On an iPhone or iPad (iOS 16.4 or later), tap Share, then Add to Home Screen, open NCAN from your Home Screen, sign in there and turn them on. Or use the club’s app.';
+          : 'This browser can’t show notifications from a website. On an iPhone or iPad (iOS 16.4 or later), open ncan.nz in Safari, tap Share, then Add to Home Screen, open NCAN from your Home Screen, sign in there and turn them on. Or use the club’s app.';
         return;
       }
       if (Notification.permission === 'denied') {
