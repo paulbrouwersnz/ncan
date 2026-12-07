@@ -169,6 +169,7 @@ test('pinned messages are asked for with the chat\'s team and channel', () => {
 test('/commands are offered while one is typed, and recognised when sent', () => {
   const cmds = [{ name: 'calendar', text: 'Add an event from the club calendar' }];
   assert.strictEqual(U.commandOffers('/', cmds).length, 1);
+  assert.strictEqual(U.commandOffers('/?', cmds).length, 1);
   assert.strictEqual(U.commandOffers('/cal', cmds).length, 1);
   assert.strictEqual(U.commandOffers('/x', cmds).length, 0);
   assert.strictEqual(U.commandOffers('/calendar now', cmds).length, 0);

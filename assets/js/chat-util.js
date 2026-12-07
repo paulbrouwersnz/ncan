@@ -350,7 +350,9 @@
   // The chat's /commands ([{name, text}]) to offer while the text is just "/" and
   // some letters of one
   function commandOffers(text, commands) {
-    var m = /^\/([a-z]{0,20})$/.exec(String(text || ''));
+    var t = String(text || '');
+    if (/^\/\?$/.test(t)) { return (commands || []).slice(); }    // "/?": every command
+    var m = /^\/([a-z]{0,20})$/.exec(t);
     if (!m) { return []; }
     return (commands || []).filter(function (c) { return c.name.indexOf(m[1]) === 0; });
   }
