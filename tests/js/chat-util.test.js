@@ -246,3 +246,10 @@ test('/recap, /share, /training and /remind write a line with its link', () => {
   assert.strictEqual(U.commandText('remind', { title: 'Colgate Games', when: 'Sat 10 Jan', team: 4, id: 8 }, o),
     'Reminder: please say whether you’re going to Colgate Games (Sat 10 Jan). https://www.ncan.nz/chat/#/team/4/event/8');
 });
+
+test('a share link\'s caption names the site and the page', () => {
+  assert.deepStrictEqual(U.cardLabel('https://api.ncan.nz/r/AbCdEfGhIjKlMnOp'), { site: 'ncan.nz', title: 'Meet recap' });
+  assert.deepStrictEqual(U.cardLabel('https://www.ncan.nz/s/AbCdEfGhIjKlMnOp'), { site: 'ncan.nz', title: 'Shared result' });
+  assert.deepStrictEqual(U.cardLabel('https://www.ncan.nz/junior-athletics/plan/2026-12-05'), { site: 'ncan.nz', title: 'Training plan, 5 Dec' });
+  assert.deepStrictEqual(U.cardLabel('nonsense'), { site: '', title: 'Open link' });
+});
