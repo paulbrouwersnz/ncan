@@ -220,6 +220,7 @@ test('any emoji is a reaction: the first in what was typed or pasted, words left
   for (const g of U.EMOJI_GROUPS) {
     for (const e of g.emoji) { assert.strictEqual(U.firstEmoji(e), e, g.name + ' ' + e); }
   }
+});
 
 test('a notification opens at its message, where that chat can', () => {
   assert.strictEqual(U.address(U.routeOfNote({ team: 4, channel: 'chat', message: 41 })), '#/team/4/chat/m/41');
