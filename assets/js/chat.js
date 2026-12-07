@@ -1056,9 +1056,10 @@
     }, function (err) { tell('Couldn’t see who has read it', err.message); });
   }
 
-  // a recap's or a shared chart's link (/r/<id>, /s/<id>) shows as its share image, linking
-  // to it; a message that's only such links shows just the images
-  var CARD_LINK = /^https?:\/\/[^/\s]+\/(r|s)\/[A-Za-z0-9]{16}$/;
+  // a recap's, a shared chart's or a training plan's link (/r/<id>, /s/<id>,
+  // /junior-athletics/plan/<date>) shows as its share image, linking to it; a message
+  // that's only such links shows just the images
+  var CARD_LINK = /^https?:\/\/[^/\s]+\/((r|s)\/[A-Za-z0-9]{16}|junior-athletics\/plan\/\d{4}-\d\d-\d\d)$/;
   function cardLink(url) {
     var a = link('', url, 'chat-card-link');
     a.target = '_blank';
@@ -1068,7 +1069,7 @@
     img.loading = 'lazy';
     img.src = url + '.jpg';
     img.addEventListener('error', function () {   // the card is a .png instead, or gone
-      if (img.src.slice(-4) === '.jpg') { img.src = url + '.png'; } else { a.replaceWith(link(url, url)); }
+      if (img.src.slice(-4) === '.jpg' && !/\/plan\//.test(url)) { img.src = url + '.png'; } else { a.replaceWith(link(url, url)); }
     });
     a.appendChild(img);
     return a;
