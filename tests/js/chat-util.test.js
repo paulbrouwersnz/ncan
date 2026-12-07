@@ -185,6 +185,16 @@ test('answers, prices, polls, job lists and calendar days', () => {
   assert.strictEqual(U.answerLabel('yes'), 'Going');
   assert.strictEqual(U.answerLabel('no'), 'Can’t make it');
   assert.strictEqual(U.answerLabel(null), 'Not answered');
+  const w = U.whoAnswered({ going: 9, not_going: 9,
+    athletes: [{ name: 'Ana', answer: 'yes' }, { name: 'Ben', answer: null }],
+    people: [{ name: 'Cat', role: 'manager', answer: 'no' }, { name: 'Dan', role: 'coach' }] });
+  assert.deepStrictEqual(w.yes, [{ name: 'Ana', sub: 'Athlete' }]);
+  assert.deepStrictEqual(w.no, [{ name: 'Cat', sub: 'Manager' }]);
+  assert.deepStrictEqual(w.none, [{ name: 'Ben', sub: 'Athlete' }, { name: 'Dan', sub: 'Coach' }]);
+  assert.strictEqual(w.heading, '1 going, 1 can’t make it, 2 haven’t answered');
+  assert.strictEqual(U.whoAnswered({ people: [{ name: 'Eve', answer: null }] }).heading, '0 going, 1 hasn’t answered');
+  assert.strictEqual(U.whoAnswered({ athletes: [{ name: 'Fi', answer: 'yes' }] }).yes[0].sub, '');
+  assert.strictEqual(U.whoAnswered({ going: 2, not_going: 0 }).heading, '2 going');
   assert.strictEqual(U.dollars(4500), '$45');
   assert.strictEqual(U.dollars(4550), '$45.50');
   assert.strictEqual(U.dollars(0), '$0');
