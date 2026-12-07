@@ -210,6 +210,18 @@ test('a team\'s coming events, soonest first, and how many wait for my answer', 
   assert.deepStrictEqual(U.upcoming(null, '2026-12-05'), []);
 });
 
+test('any emoji is a reaction: the first in what was typed or pasted, words left out', () => {
+  assert.strictEqual(U.firstEmoji('🦘'), '🦘');
+  assert.strictEqual(U.firstEmoji('  great 👏🏽 thanks'), '👏🏽');
+  assert.strictEqual(U.firstEmoji('👨‍👩‍👧👍'), '👨‍👩‍👧');
+  assert.strictEqual(U.firstEmoji('🇳🇿🇦🇺'), '🇳🇿');
+  assert.strictEqual(U.firstEmoji('1️⃣'), '1️⃣');
+  for (const none of ['', '   ', 'thanks', '1', null]) { assert.strictEqual(U.firstEmoji(none), null, String(none)); }
+  for (const g of U.EMOJI_GROUPS) {
+    for (const e of g.emoji) { assert.strictEqual(U.firstEmoji(e), e, g.name + ' ' + e); }
+  }
+});
+
 test('a notification opens at its message, where that chat can', () => {
   assert.strictEqual(U.address(U.routeOfNote({ team: 4, channel: 'chat', message: 41 })), '#/team/4/chat/m/41');
   assert.strictEqual(U.address(U.routeOfNote({ team: 4, family: 3, message: 7 })), '#/team/4/family/3/m/7');
