@@ -6406,7 +6406,7 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
   font: inherit; font-size: .85rem; line-height: 1; padding: .3rem .5rem; border: 1px solid var(--line);
   border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer;
 }
-.chat-reaction--mine { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.chat-reaction--mine { border-color: var(--accent); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
 .chat-react__menu { min-width: 0; padding: .3rem; }
 .chat-react__quick { display: flex; gap: .2rem; }
 .chat-react__item { font-size: 1.1rem; border-color: transparent; }
