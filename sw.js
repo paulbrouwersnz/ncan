@@ -38,11 +38,11 @@ self.addEventListener('push', function (event) {
   var got = {};
   try { got = event.data ? event.data.json() : {}; } catch (e) { got = {}; }
   var data = got.data || {};
-  var where = ChatUtil.address(ChatUtil.routeOf(data));
+  var where = ChatUtil.address(ChatUtil.routeOfNote(data));   // at the message itself
   event.waitUntil(chatClients().then(function (open) {
     open.forEach(function (c) { c.postMessage({ type: 'ncan-chat-push', data: data }); });
     var showing = open.some(function (c) {
-      return c.focused && c.visibilityState === 'visible' && new URL(c.url).hash === where;
+      return c.focused && c.visibilityState === 'visible' && ChatUtil.samePlace(new URL(c.url).hash, where);
     });
     if (showing) {
       // Safari (and so an iPhone's Home Screen app) ends a subscription whose pushes
