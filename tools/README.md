@@ -1074,9 +1074,10 @@ banner asking a team's managers to keep it going before its end date.
   Notifications and settings, or on the bar every other page offers someone signed
   in whose browser hasn't been asked: `assets/js/chat-push.js`) registers `/sw.js`
   and subscribes the browser to Web Push with the API's key; the API then tells
-  that browser whenever it would tell a phone, with the same words (which chat,
-  never what or who). The service worker shows them whichever page of the site is
-  open, or none, once however many tabs are open; clicking one opens that chat.
+  that browser whenever it would tell a phone, saying which chat, who wrote it and
+  the start of the message (only which chat, for anything about safeguarding);
+  clicking one opens the chat at that message. The service worker shows them whichever page of the site is
+  open, or none, once however many tabs are open.
   Every page a signed-in person opens keeps the browser saved with the API for
   them (at most every 6 hours, or when the subscription or key changed). Signing
   out on any page, or Turn off, stops them for that browser. iPhones and iPads

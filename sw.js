@@ -4,10 +4,11 @@
   but it does nothing else: it caches nothing, so every page still comes fresh
   from the site.
 
-  A notification (Web Push, sent by ncan-api's webpush.py) says where, never what
-  or who: "New message in Children's Interclub". Its data is the API's, which
-  chat-util.js turns into the chat's address. Clicking it opens (or brings
-  forward) the chat there. An open chat page is told too, so it fetches the new
+  A notification (Web Push, sent by ncan-api's webpush.py) says where, who and the
+  start of the message: "New message in Children's Interclub", "Sam Lee: Training
+  moved to 5pm" (only where, for anything about safeguarding). Its data is the API's, which
+  chat-util.js turns into the chat's address, at the message. Clicking it opens
+  (or brings forward) the chat there. An open chat page is told too, so it fetches the new
   message at once; when that page is in front and already showing that chat, no
   notification stays on screen (a silent one is closed at once, because Safari
   ends the subscription of a site whose pushes show nothing).
