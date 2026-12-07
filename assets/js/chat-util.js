@@ -447,6 +447,18 @@
 
   // the first emoji in some typed or pasted text, as one reaction (with its skin tone, joined
   // people, flag or keycap), or null when there's none
+  // the caption under a link's share image: the site's name and what the page is
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function cardLabel(url) {
+    var m = /^https?:\/\/([^/\s]+)\/(.*)$/.exec(url || '');
+    if (!m) { return { site: '', title: 'Open link' }; }
+    var site = m[1].toLowerCase().replace(/^(www|api)\./, '');
+    var plan = /^junior-athletics\/plan\/(\d{4})-(\d\d)-(\d\d)$/.exec(m[2]);
+    var title = /^r\//.test(m[2]) ? 'Meet recap' : /^s\//.test(m[2]) ? 'Shared result' :
+      plan ? 'Training plan, ' + Number(plan[3]) + ' ' + MONTHS[Number(plan[2]) - 1] : 'Open link';
+    return { site: site, title: title };
+  }
+
   function firstEmoji(text) {
     var s = String(text || '').trim();
     if (!s) { return null; }
@@ -471,7 +483,7 @@
     issueAbout: issueAbout,
     pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel,
     dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
-    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText,
+    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText, cardLabel: cardLabel,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }

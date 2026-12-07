@@ -5554,8 +5554,18 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-msg__role { color: var(--text-soft); }
 .chat-msg__text { margin: 0; white-space: pre-wrap; line-height: 1.45; }
 .chat-msg__cards { display: grid; gap: .4rem; }
-.chat-card-link { display: block; max-width: min(22rem, 100%); }
-.chat-card-link img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.chat-card-link { display: block; max-width: min(22rem, 100%); border-radius: 10px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; color: inherit; text-decoration: none; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.chat-card-link:hover, .chat-card-link:focus-visible { transform: translateY(-2px); box-shadow: var(--shadow); }
+.chat-card-link__pic { position: relative; display: block; }
+.chat-card-link img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; }
+.chat-card-link__mark { position: absolute; top: .45rem; right: .5rem; width: 1.35rem; height: 1.35rem; color: var(--green-600); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px rgba(255, 255, 255, .85)); pointer-events: none; }
+.chat-card-link__mark svg { display: block; width: 100%; height: 100%; }
+.chat-card-link__caption { display: flex; align-items: baseline; gap: .35rem; padding: .3rem .6rem; border-top: 1px solid var(--line); font-size: .8rem; line-height: 1.3; }
+.chat-card-link__site { opacity: .7; }
+.chat-card-link__site::after { content: ' ·'; }
+.chat-card-link__title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-card-link__go { color: var(--accent); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .chat-card-link { transition: none; } .chat-card-link:hover, .chat-card-link:focus-visible { transform: none; } }
 .chat-msg__text--removed { font-style: italic; color: var(--text-soft); }
 .chat-mention { color: var(--heading); }
 .chat-msg__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; margin: .2rem 0 0; font-size: .76rem; color: var(--text-soft); }

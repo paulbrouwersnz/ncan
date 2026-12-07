@@ -862,7 +862,8 @@
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/>',
     more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>',
     plus: '<path d="M12 5v14M5 12h14" stroke-width="2.2"/>',
-    chevron: '<path d="M6 9l6 6 6-6" stroke-width="2.2" stroke-linejoin="round"/>'
+    chevron: '<path d="M6 9l6 6 6-6" stroke-width="2.2" stroke-linejoin="round"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>'
   };
   function iconBtn(name, label, cls) {
     var b = btn('', 'chat-icon-btn' + (cls ? ' ' + cls : ''));
@@ -1071,7 +1072,20 @@
     img.addEventListener('error', function () {   // the card is a .png instead, or gone
       if (img.src.slice(-4) === '.jpg' && !/\/plan\//.test(url)) { img.src = url + '.png'; } else { a.replaceWith(link(url, url)); }
     });
-    a.appendChild(img);
+    var label = U.cardLabel(url);
+    var pic = el('span', 'chat-card-link__pic');
+    pic.appendChild(img);
+    var mark = el('span', 'chat-card-link__mark');
+    mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' + ICONS.link + '</svg>';
+    pic.appendChild(mark);
+    a.appendChild(pic);
+    var cap = el('span', 'chat-card-link__caption');
+    if (label.site) { cap.appendChild(el('span', 'chat-card-link__site', label.site)); }
+    cap.appendChild(el('span', 'chat-card-link__title', label.title));
+    cap.appendChild(el('span', 'chat-card-link__go', '↗'));
+    a.appendChild(cap);
+    img.alt = label.title;
+    a.setAttribute('aria-label', label.title + (label.site ? ' on ' + label.site : '') + ' (opens in a new tab)');
     return a;
   }
   function messageText(m) {
