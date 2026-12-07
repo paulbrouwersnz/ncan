@@ -1,5 +1,5 @@
 /*
-  install-app.js - "Install ncan.nz as an app", in the footer of every page.
+  install-app.js - "Install the My NCAN app", in the footer of every page.
 
   Chrome and Edge (Windows, Mac, ChromeOS, Android) offer to install a site that
   has a web app manifest (site.webmanifest: name, icons, start_url, "display":
