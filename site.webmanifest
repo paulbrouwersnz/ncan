@@ -4,7 +4,7 @@
   "description": "Athletics for all ages in North Canterbury: training, results and club calendar.",
   "start_url": "/",
   "scope": "/",
-  "display": "browser",
+  "display": "standalone",
   "lang": "en-NZ",
   "theme_color": "#0B3B2E",
   "background_color": "#FFFFFF",

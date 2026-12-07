@@ -17,7 +17,11 @@ function worker(windows) {
       matchAll: () => Promise.resolve(windows),
       openWindow: (u) => { opened.push(u); return Promise.resolve(); }
     },
-    registration: { showNotification: (title, o) => { shown.push({ title, ...o }); return Promise.resolve(); } }
+    registration: {
+      showNotification: (title, o) => { shown.push({ title, ...o, open: true }); return Promise.resolve(); },
+      getNotifications: (f) => Promise.resolve(shown.filter((n) => n.open && n.tag === f.tag)
+        .map((n) => ({ close() { n.open = false; } })))
+    }
   };
   windows.forEach((w) => { w.postMessage = (m) => posted.push(m); w.focus = () => Promise.resolve(); });
   const ctx = { self, clients: self.clients, URL, JSON, Promise, fetch: () => Promise.resolve() };
@@ -46,10 +50,19 @@ test('a push shows which chat, and tells an open chat page', async () => {
   assert.strictEqual(w.posted[0].type, 'ncan-chat-push');
 });
 
-test('no notification for the chat already in front', async () => {
+test('no notification stays for the chat already in front (a silent one, closed at once)', async () => {
   const w = worker([{ url: 'https://ncan.nz/chat/#/sub/9', focused: true, visibilityState: 'visible' }]);
   await fire(w, 'push', { data: { json: () => ({ title: 'x', data: { team: 4, subchat: 9 } }) } });
-  assert.strictEqual(w.shown.length, 0);
+  assert.strictEqual(w.shown.filter((n) => n.open).length, 0);
+  assert.strictEqual(w.shown.length, 1);
+  assert.strictEqual(w.shown[0].silent, true);
+});
+
+test('another page of the site in front: the notification shows', async () => {
+  const w = worker([{ url: 'https://ncan.nz/calendar/', focused: true, visibilityState: 'visible' }]);
+  await fire(w, 'push', { data: { json: () => ({ title: 'New message in Relay squad', data: { team: 4, subchat: 9 } }) } });
+  assert.strictEqual(w.shown.length, 1);
+  assert.strictEqual(w.shown[0].title, 'New message in Relay squad');
 });
 
 test('a click opens the chat, or brings an open chat page forward', async () => {

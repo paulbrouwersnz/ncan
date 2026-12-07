@@ -9,7 +9,13 @@
   chat-util.js turns into the chat's address. Clicking it opens (or brings
   forward) the chat there. An open chat page is told too, so it fetches the new
   message at once; when that page is in front and already showing that chat, no
-  notification is shown.
+  notification stays on screen (a silent one is closed at once, because Safari
+  ends the subscription of a site whose pushes show nothing).
+
+  It works the same whichever page of the site is open, or none, and shows one
+  notification however many tabs are open. On an iPhone or iPad (iOS 16.4 and
+  later) it works once ncan.nz is added to the Home Screen (site.webmanifest's
+  "display": "standalone" makes it an app there).
 */
 /* global self, clients, importScripts, ChatUtil */
 'use strict';
@@ -38,7 +44,15 @@ self.addEventListener('push', function (event) {
     var showing = open.some(function (c) {
       return c.focused && c.visibilityState === 'visible' && new URL(c.url).hash === where;
     });
-    if (showing) { return null; }
+    if (showing) {
+      // Safari (and so an iPhone's Home Screen app) ends a subscription whose pushes
+      // show nothing: show a silent one and close it at once
+      return self.registration.showNotification('New message', { tag: 'ncan-seen', silent: true }).then(function () {
+        return self.registration.getNotifications({ tag: 'ncan-seen' });
+      }).then(function (list) {
+        (list || []).forEach(function (n) { n.close(); });
+      }).catch(function () {});
+    }
     if (self.navigator && self.navigator.setAppBadge && !open.length) {
       self.navigator.setAppBadge().catch(function () {});
     }

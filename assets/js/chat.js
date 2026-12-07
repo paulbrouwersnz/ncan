@@ -25,7 +25,8 @@
     chat-events.js.
 
   Notifications: browser notifications through Web Push (sw.js, at the site's
-  root), turned on from this page; unread counts on each chat, in the tab's title
+  root), turned on from this page or from the bar every page offers (chat-push.js,
+  which also keeps them working from any page, and stops them at sign-out); unread counts on each chat, in the tab's title
   and on the installed app's icon; messages that mention you marked; and muting
   one chat (notifications on the website), or a whole team (phone and browser).
 
@@ -39,7 +40,6 @@
   var $ = function (id) { return document.getElementById(id); };
   var POLL_MS = 10000;          // the open chat, while the page is in front
   var LIST_MS = 60000;          // the list of chats
-  var KEY_HINT = 'ncan-chat-push-key';
 
   function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
   function btn(text, cls, onClick) {
@@ -359,63 +359,14 @@
   }
 
   /* Browser notifications ------------------------------------------------------ */
+  // NCANPush: chat-push.js, from the page's head (the same on every page)
   function pushSupported() {
-    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!(web && web.push_key);
+    return !!(window.NCANPush && NCANPush.supported(window) && web && web.push_key);
   }
 
-  function keyBytes(b64) {
-    var s = atob((b64 + '==='.slice((b64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
-    var out = new Uint8Array(s.length);
-    for (var i = 0; i < s.length; i++) { out[i] = s.charCodeAt(i); }
-    return out;
-  }
+  function subscribe() { return NCANPush.subscribe(web.push_key, window); }
 
-  function registration() {
-    return navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function () {
-      return navigator.serviceWorker.ready;
-    });
-  }
-
-  function saveSubscription(sub) {
-    return NCAN.send('/web-chat/push', { subscription: sub.toJSON() }).then(function (r) {
-      if (r.status !== 204) { throw new Error(errorText(r, 'The club’s service didn’t take this browser.')); }
-      try { localStorage.setItem(KEY_HINT, web.push_key); } catch (e) { /* storage blocked */ }
-      return sub;
-    });
-  }
-
-  // Subscribe this browser (permission already given), or renew a subscription made
-  // with an older key of the API's.
-  function subscribe() {
-    return registration().then(function (reg) {
-      return reg.pushManager.getSubscription().then(function (sub) {
-        var hint = null;
-        try { hint = localStorage.getItem(KEY_HINT); } catch (e) { /* storage blocked */ }
-        if (sub && hint && hint !== web.push_key) {
-          return sub.unsubscribe().then(function () { return null; });
-        }
-        return sub;
-      }).then(function (sub) {
-        return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(web.push_key) });
-      }).then(saveSubscription);
-    });
-  }
-
-  function unsubscribe(keepalive) {
-    if (!('serviceWorker' in navigator)) { return Promise.resolve(); }
-    return navigator.serviceWorker.getRegistration('/').then(function (reg) {
-      return reg && reg.pushManager.getSubscription();
-    }).then(function (sub) {
-      if (!sub) { return null; }
-      var endpoint = sub.endpoint;
-      return sub.unsubscribe().then(function () {
-        return fetch(NCAN.api + '/web-chat/push/remove', {
-          method: 'POST', credentials: 'include', keepalive: !!keepalive,
-          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: endpoint })
-        }).catch(function () {});
-      });
-    });
-  }
+  function unsubscribe(keepalive) { return NCANPush.forget(keepalive, window); }
 
   function notifyBox() {
     var box = el('div', 'chat-card chat-notify');
@@ -433,16 +384,14 @@
       if (!pushSupported()) {
         line.textContent = web && !web.push_key
           ? 'Browser notifications aren’t available from the club’s service just now.'
-          : 'This browser can’t show notifications from a website. On an iPhone or iPad, add ncan.nz to your Home Screen, or use the club’s app.';
+          : 'This browser can’t show notifications from a website. On an iPhone or iPad (iOS 16.4 or later), tap Share, then Add to Home Screen, open NCAN from your Home Screen, sign in there and turn them on. Or use the club’s app.';
         return;
       }
       if (Notification.permission === 'denied') {
         line.textContent = 'Notifications are blocked for ncan.nz in this browser’s settings. Allow them there, then come back.';
         return;
       }
-      navigator.serviceWorker.getRegistration('/').then(function (reg) {
-        return reg ? reg.pushManager.getSubscription() : null;
-      }).then(function (sub) {
+      NCANPush.current(window).then(function (sub) {
         acts.textContent = '';
         if (sub && Notification.permission === 'granted') {
           line.textContent = 'On for this browser. A notification says which chat has something new, never what it says or who wrote it. Nothing comes in your quiet hours (below), except urgent announcements and safeguarding concerns.';
@@ -2343,10 +2292,6 @@
         if (d.type === 'ncan-chat-open' && d.where) { location.hash = d.where; }
       });
     }
-    // signing out on this page: this browser's notifications stop too
-    $('account').addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('.account-line__out')) { unsubscribe(true); }
-    }, true);
   }
 
   function start() {
