@@ -1083,6 +1083,12 @@ banner asking a team's managers to keep it going before its end date.
   (iOS 16.4 and later) get them once ncan.nz is added to the Home Screen
   (`site.webmanifest` has `"display": "standalone"`, so it opens as an app) and
   signed in there: a Home Screen app has its own sign-in, apart from Safari's.
+- **Installing the site.** Chrome and Edge (Windows, Mac, ChromeOS, Android) can
+  install ncan.nz as an app from `site.webmanifest` (its own window, a Start menu
+  or Dock icon, shortcuts to Team chat, the calendar and My NCAN). The footer's
+  **Install ncan.nz as an app** shows only when the browser says it can
+  (`beforeinstallprompt`, `assets/js/install-app.js`); on an iPhone or iPad the
+  footer says how to add it to the Home Screen instead.
 - **Unread counts** on each chat, the total in the tab's title and on an installed
   app's icon; messages that mention you are marked. **Mute** at the top of a chat
   stops its browser notifications (mentions still come through); **Mute team** on
