@@ -1294,6 +1294,8 @@
     }
     var files = [], picked = [], everyone = false, people = null;
     var chips = el('ul', 'chat-chips');
+    var preview = el('div', 'chat-compose__preview');
+    preview.hidden = true;
     var offersBox = el('ul', 'chat-offers');
     offersBox.setAttribute('role', 'listbox');
     offersBox.id = 'chat-offers';
@@ -1447,6 +1449,7 @@
 
     form.appendChild(offersBox);
     form.appendChild(chips);
+    form.appendChild(preview);
     if (pollEdit) { form.appendChild(pollEdit); }
     form.appendChild(row);
     if (extras.childNodes.length) { form.appendChild(extras); }
@@ -1552,6 +1555,20 @@
       ta.focus();
     }
     ta.addEventListener('input', drawOffers);
+    // a recap's or training plan's link shows how it'll look before it's sent
+    var previewKey = '';
+    function drawPreview() {
+      var urls = (ta.value.match(/https?:\/\/\S+/g) || []).filter(function (u) { return CARD_LINK.test(u); });
+      var key = urls.join(' ');
+      if (key === previewKey) { return; }
+      previewKey = key;
+      preview.textContent = '';
+      preview.hidden = !urls.length;
+      if (!urls.length) { return; }
+      preview.appendChild(el('p', 'chat-compose__preview-note', urls.length > 1 ? 'These links show in the chat as their pictures:' : 'This link shows in the chat as its picture:'));
+      urls.forEach(function (u) { preview.appendChild(cardLink(u)); });
+    }
+    ta.addEventListener('input', drawPreview);
     ta.addEventListener('click', drawOffers);
     ta.addEventListener('blur', function () { setTimeout(function () { offersBox.hidden = true; }, 150); });
     ta.addEventListener('keydown', function (e) {
@@ -1607,6 +1624,7 @@
         }
         drawChips();
         drawOffers();
+        drawPreview();
         load(me, true).then(function () { me.scroller.scrollTop = me.scroller.scrollHeight; });
         ta.focus();
       }, function (err) { send.disabled = false; said(status, 'Not sent: ' + err.message, true); });
