@@ -836,7 +836,8 @@
   // icons for a message's buttons (24px, drawn with the text colour)
   var ICONS = {
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/>',
-    more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>'
+    more: '<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke-width="2.2"/>'
   };
   function iconBtn(name, label, cls) {
     var b = btn('', 'chat-icon-btn' + (cls ? ' ' + cls : ''));
@@ -1148,9 +1149,9 @@
     if (e.key === 'Escape' && openMenu) { var b = openMenu.button; closeMenu(); b.focus(); }
   });
 
-  function moreMenu(options) {
-    var wrap = el('span', 'chat-report');
-    var button = iconBtn('more', 'More options for this message', 'chat-report__btn');
+  function moreMenu(options, icon, label, cls) {
+    var wrap = el('span', 'chat-report' + (cls ? ' ' + cls : ''));
+    var button = iconBtn(icon || 'more', label || 'More options for this message', 'chat-report__btn');
     button.setAttribute('aria-haspopup', 'menu');
     var menu = el('ul', 'chat-report__menu');
     menu.setAttribute('role', 'menu');
@@ -1159,7 +1160,8 @@
       li.setAttribute('role', 'none');
       var b = btn('', 'chat-report__item' + (o.danger ? ' chat-report__item--danger' : ''), function () { closeMenu(); o.pick(); });
       b.setAttribute('role', 'menuitem');
-      b.appendChild(el('strong', null, o.text));
+      o.title = el('strong', null, o.text);
+      b.appendChild(o.title);
       b.appendChild(el('span', null, o.sub));
       li.appendChild(b);
       menu.appendChild(li);
@@ -1238,19 +1240,21 @@
     ta.setAttribute('aria-label', ta.placeholder);
     ta.setAttribute('aria-controls', 'chat-offers');
     ta.setAttribute('aria-autocomplete', 'list');
-    var attach = null, picker = null;
+    var picker = null;
     if (conv.upload) {
       picker = el('input');
       picker.type = 'file';
       picker.multiple = true;
       picker.accept = 'image/*,video/mp4,video/quicktime,video/webm,application/pdf';
       picker.hidden = true;
-      attach = btn('Attach', 'btn btn--ghost btn--sm chat-attach');
-      attach.setAttribute('aria-label', 'Attach a picture, PDF or video');
-      attach.addEventListener('click', function () { picker.click(); });
       row.appendChild(picker);
-      row.appendChild(attach);
     }
+    var addOptions = [];
+    if (picker) {
+      addOptions.push({ text: 'Picture, video or PDF', sub: 'Attach a file to the message', pick: function () { picker.click(); } });
+    }
+    var addSlot = el('span', 'chat-compose__add');
+    row.appendChild(addSlot);
     row.appendChild(ta);
     var send = el('button', 'btn btn--sm chat-send', 'Send');
     send.type = 'submit';
@@ -1298,16 +1302,19 @@
       pollEdit.hidden = true;
       several = el('input');
       several.type = 'checkbox';
-      var pollBtn = btn('Add a poll', 'chat-link-btn', function () {
-        pollOn = !pollOn;
-        pollEdit.hidden = !pollOn;
-        pollBtn.textContent = pollOn ? 'No poll' : 'Add a poll';
-        pollBtn.setAttribute('aria-expanded', pollOn ? 'true' : 'false');
-        if (pollOn) { drawPoll(); var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
-      });
-      pollBtn.setAttribute('aria-expanded', 'false');
-      extras.appendChild(pollBtn);
+      addOptions.push({ text: 'Poll', sub: 'Ask everyone to choose', pick: function () {
+        setPoll(!pollOn);
+        if (pollOn) { var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
+      } });
     }
+    var pollOption = pollEdit ? addOptions[addOptions.length - 1] : null;
+    function setPoll(on) {
+      pollOn = on;
+      pollEdit.hidden = !on;
+      if (on) { drawPoll(); }
+      pollOption.title.textContent = on ? 'No poll' : 'Poll';
+    }
+    if (addOptions.length) { addSlot.appendChild(moreMenu(addOptions, 'plus', 'Add a file or a poll', 'chat-add')); }
     function drawPoll() {
       pollEdit.textContent = '';
       pollEdit.appendChild(el('p', 'note', 'Write the question as the message, and the choices here.'));
@@ -1496,12 +1503,9 @@
         if (urgent) { urgent.checked = false; }
         if (comments) { comments.checked = true; }
         if (pollOn) {
-          pollOn = false;
           pollRows = ['', ''];
           several.checked = false;
-          pollEdit.hidden = true;
-          var pb = extras.querySelector('[aria-expanded]');
-          if (pb) { pb.textContent = 'Add a poll'; pb.setAttribute('aria-expanded', 'false'); }
+          setPoll(false);
         }
         drawChips();
         drawOffers();
