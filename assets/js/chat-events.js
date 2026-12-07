@@ -26,6 +26,7 @@
   root.ChatEvents = function (kit) {
     var U = kit.U, el = kit.el, btn = kit.btn, link = kit.link, avatar = kit.avatar, ask = kit.ask,
       tell = kit.tell, said = kit.said, errorText = kit.errorText, plural = kit.plural;
+    var seenBadge = kit.seenBadge, seenDialog = kit.seenDialog;
 
     /* Dialogs: a form, and choosing one of a list ------------------------------ */
     function dialog(title, text) {
@@ -320,7 +321,11 @@
       li.appendChild(main);
       if (ev.cancelled) { li.appendChild(el('span', 'chat-tag chat-tag--warn', 'Cancelled')); }
       else {
-        li.appendChild(el('span', 'chat-rows__sub', ev.going + ' going' + (ev.not_going ? ' · ' + ev.not_going + ' can’t' : '')));
+        var counts = li.appendChild(el('span', 'chat-rows__sub', ev.going + ' going' + (ev.not_going ? ' · ' + ev.not_going + ' can’t' : '')));
+        if (ev.seen && ev.seen.of) {       // managers: how many have opened (or answered) it
+          counts.appendChild(document.createTextNode(' · '));
+          counts.appendChild(seenBadge(ev.seen, function () { goEvent(teamId, ev); }));
+        }
         var waiting = (ev.mine || []).filter(function (m) { return !m.answer; }).length;
         if (waiting) { li.appendChild(el('span', 'chat-tag chat-tag--mention', 'Answer')); }
       }
@@ -371,6 +376,13 @@
             : 'From the club calendar: its time and place follow the calendar.'));
         }
         if (ev.notes) { info.appendChild(el('p', 'chat-event__notes', ev.notes)); }
+        if (ev.seen && ev.seen.of) {       // managers: who has opened or answered it
+          var sp = info.appendChild(el('p', 'chat-event__seen'));
+          sp.appendChild(seenBadge(ev.seen, function () {
+            seenDialog('Seen by ' + ev.seen.n + ' of ' + ev.seen.of, ev.seen.names || [], ev.seen.not_seen || []);
+          }));
+          sp.appendChild(el('span', null, ' opened or answered it'));
+        }
         if (ev.can_manage && !ev.cancelled) {
           var ma = el('p', 'chat-actions');
           ma.appendChild(btn(ev.from_calendar ? 'Change the notes' : 'Change', 'btn btn--ghost btn--sm', function () {
