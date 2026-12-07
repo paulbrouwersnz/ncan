@@ -419,10 +419,10 @@
   // website's own (for links that come back as paths)
   function commandText(kind, x, origin) {
     var full = function (u) { return u && u.charAt(0) === '/' ? (origin || '') + u : u || ''; };
-    if (kind === 'recap') { return x.title + ': ' + full(x.share_url || x.url); }
-    if (kind === 'share') { return (x.title || 'Shared results') + ': ' + full(x.url); }
-    if (kind === 'training') {
-      return 'Training plan for ' + longDate(x.date) + ': ' + full(x.share_url || '/junior-athletics/#/plan/' + x.date);
+    if (kind === 'recap') { return full(x.share_url || x.url); }     // the chat shows its share image
+    if (kind === 'share') { return full(x.url); }
+    if (kind === 'training') {    // its share link shows as the plan's card; without one, say which
+      return x.share_url ? full(x.share_url) : 'Training plan for ' + longDate(x.date) + ': ' + full('/junior-athletics/#/plan/' + x.date);
     }
     if (kind === 'remind') {
       return 'Reminder: please say whether you’re going to ' + x.title + (x.when ? ' (' + x.when + ')' : '') + '. ' +

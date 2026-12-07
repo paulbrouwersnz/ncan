@@ -239,9 +239,10 @@ test('the same chat, whichever message it is open at', () => {
 
 test('/recap, /share, /training and /remind write a line with its link', () => {
   const o = 'https://www.ncan.nz';
-  assert.strictEqual(U.commandText('recap', { title: 'Interclub 1', share_url: 'https://api.ncan.nz/r/7' }, o), 'Interclub 1: https://api.ncan.nz/r/7');
-  assert.strictEqual(U.commandText('share', { title: '100m, personal best', url: '/s/abc' }, o), '100m, personal best: https://www.ncan.nz/s/abc');
+  assert.strictEqual(U.commandText('recap', { title: 'Interclub 1', share_url: 'https://api.ncan.nz/r/7' }, o), 'https://api.ncan.nz/r/7');
+  assert.strictEqual(U.commandText('share', { title: '100m, personal best', url: '/s/abc' }, o), 'https://www.ncan.nz/s/abc');
   assert.strictEqual(U.commandText('training', { date: '2026-12-08' }, o), 'Training plan for Tuesday, 8 December 2026: https://www.ncan.nz/junior-athletics/#/plan/2026-12-08');
+  assert.strictEqual(U.commandText('training', { date: '2026-12-08', share_url: 'https://api.ncan.nz/junior-athletics/plan/2026-12-08' }, o), 'https://api.ncan.nz/junior-athletics/plan/2026-12-08');
   assert.strictEqual(U.commandText('remind', { title: 'Colgate Games', when: 'Sat 10 Jan', team: 4, id: 8 }, o),
     'Reminder: please say whether you’re going to Colgate Games (Sat 10 Jan). https://www.ncan.nz/chat/#/team/4/event/8');
 });
