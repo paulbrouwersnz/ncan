@@ -5904,11 +5904,22 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-problems li + li { margin-top: .3rem; }
 .cal-form__actions, .dialog-form__actions { position: sticky; bottom: calc(-1 * clamp(1.1rem, 3vw, 1.8rem)); margin: 0 calc(-1 * clamp(1.1rem, 3vw, 1.8rem)) calc(-1 * clamp(1.1rem, 3vw, 1.8rem));
   padding: .9rem clamp(1.1rem, 3vw, 1.8rem); background: var(--bg); border-top: 1px solid var(--line); }
+/* the event dialog scrolls itself (no padding of its own), so its buttons stick right at
+   its bottom edge; with the form's padding taken off as well, the last row was cut off */
+#cal-dialog .dialog-form__actions { bottom: 0; }
 /* the event form while it is sent: shaded by form-lock.js; it is taller than the
    dialog, so the spinner is on its status line (lock-quiet, lock-keep) */
 @media (max-width: 560px) {
-  .cal-form__actions .btn, .dialog-form__actions .btn { flex: 1 1 auto; }
+  /* on a phone the row of buttons stays small: it is stuck over the form, so big
+     buttons hid most of it (two short rows, not five full-width ones) */
+  .cal-form__actions, .dialog-form__actions { gap: .4rem; padding-top: .55rem; padding-bottom: .55rem; }
+  .cal-form__actions .btn, .dialog-form__actions .btn { flex: 1 1 auto; padding: .4rem .7rem; font-size: .84rem; border-width: 1.5px; }
+  .cal-form__actions .btn--danger-ghost, .dialog-form__actions .btn--danger-ghost { padding: .35rem .5rem; font-size: .78rem; }
   .cal-actions__gap { display: none; }
+  /* while typing (the keyboard is up) the buttons go back to the end of the form,
+     so the field being typed in has the room */
+  .cal-form:has(input:not([type=checkbox], [type=radio]):focus, textarea:focus) .cal-form__actions,
+  .dialog-form:has(input:not([type=checkbox], [type=radio]):focus, textarea:focus) .dialog-form__actions { position: static; }
 }
 
 /* =========================================================

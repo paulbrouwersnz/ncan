@@ -508,6 +508,39 @@
     update();
   }
 
+  // On a phone, when the keyboard comes up for a field low in the form, Safari can
+  // scroll the dialog back to its top, out of sight of the field. After a field is
+  // focused, and again when the keyboard has changed the visible part of the page,
+  // the field is put back in view if it isn't.
+  function keepFieldInView() {
+    var vv = window.visualViewport;
+    var timers = [];
+    function typing(n) {
+      return n && dialog.contains(n) && (n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' ||
+        (n.tagName === 'INPUT' && n.type !== 'checkbox' && n.type !== 'radio'));
+    }
+    function check() {
+      var field = document.activeElement;
+      if (!dialog.open || !typing(field)) { return; }
+      var box = dialog.getBoundingClientRect();
+      var top = Math.max(box.top, vv ? vv.offsetTop : 0);
+      var bottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight);
+      var acts = dialog.querySelector('.dialog-form__actions');
+      if (acts && getComputedStyle(acts).position === 'sticky') {
+        bottom = Math.min(bottom, acts.getBoundingClientRect().top);
+      }
+      var room = bottom - top, r = field.getBoundingClientRect();
+      if (room <= 0 || (r.top >= top && r.bottom <= bottom)) { return; }
+      dialog.scrollTop += r.height > room - 16 ? r.top - top - 8 : (r.top + r.height / 2) - (top + room / 2);
+    }
+    function soon() {
+      timers.forEach(clearTimeout);
+      timers = [60, 350, 700].map(function (ms) { return setTimeout(check, ms); });
+    }
+    dialog.addEventListener('focusin', soon);
+    if (vv) { vv.addEventListener('resize', soon); }
+  }
+
   function wireEvent() {
     var f = $('cal-form');
     f.addEventListener('input', function (ev) {
@@ -533,6 +566,7 @@
     $('ce-delete').addEventListener('click', function () { remove(true); });
     $('ce-duplicate').addEventListener('click', function () { duplicate(); });
     $('ce-skip-add').addEventListener('click', addSkip);
+    keepFieldInView();
     dialog.addEventListener('cancel', function (ev) {      // Escape
       ev.preventDefault();
       closeEvent();
