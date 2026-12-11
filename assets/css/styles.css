@@ -263,6 +263,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .btn--ghost-light:hover { --btn-bg: var(--white); --btn-fg: var(--green-800); border-color: var(--white); }
 
 .btn--sm { padding: .6rem 1.1rem; font-size: .9rem; }
+/* on a phone every button is the small one (still about 44px tall, a comfortable tap);
+   buttons made smaller still by their own section keep that */
+@media (max-width: 640px) {
+  .btn { padding: .6rem 1.1rem; font-size: .9rem; }
+}
 
 /* red, for deleting and removing: solid for the final "yes", outline for the button that
    starts it (or one that asks again, .is-confirming). The site's --danger, so dark mode too */
