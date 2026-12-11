@@ -5542,6 +5542,33 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-rows__sub { color: var(--text-soft); font-size: .88rem; flex: 1 1 10rem; }
 .chat-rows__more { font-size: .88rem; }
 .chat-rows .btn { margin-left: auto; }
+/* who's on a team: athletes beside their parents and guardians, each showing their
+   family when pointed at or tapped (team-people.js) */
+.team-people { display: grid; gap: 1rem; }
+.team-people__hint { margin: 0; }
+.team-people__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .5rem 1.75rem; align-items: start; }
+.team-people__col > .note { margin: 0 0 .5rem; }
+.team-people__staff { margin-top: 1.25rem; }
+.team-people--family .team-people__row {
+  cursor: pointer; margin-inline: -.6rem; padding-inline: .6rem; border-radius: 8px;
+  transition: opacity .15s ease, background-color .15s ease; -webkit-tap-highlight-color: transparent;
+}
+.team-people--family .team-people__row:focus:not(:focus-visible) { outline: none; }
+.team-people--family .team-people__row:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: -3px; }
+.team-people--showing .team-people__row { opacity: .4; }
+.team-people--showing .team-people__row--self,
+.team-people--showing .team-people__row--linked { opacity: 1; }
+.team-people__row--self { background: var(--surface-strong); }
+.team-people__row--linked { background: var(--surface-tint); box-shadow: inset 3px 0 0 var(--yellow-500); }
+.team-people__row--pinned { box-shadow: inset 3px 0 0 var(--accent); }
+.team-people__mark {
+  font-size: .78rem; font-weight: 700; color: var(--ink); background: var(--yellow-400);
+  border-radius: 999px; padding: .1rem .55rem; white-space: nowrap;
+}
+.team-people__mark[hidden], .team-people__links[hidden] { display: none; }
+.chat-rows .team-people__mark { margin-left: auto; }
+.chat-rows .btn + .team-people__mark { margin-left: 0; }
+.team-people__links { flex: 1 0 100%; margin: 0; font-size: .9rem; color: var(--text); }
 .chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .chat-said { margin: 0; font-size: .9rem; font-weight: 600; color: var(--heading); }
 .chat-said:empty { display: none; }

@@ -1790,40 +1790,30 @@
     body.appendChild(peopleBox);
     NCAN.get('/teams/' + t.id).then(function (d) {
       peopleBox.textContent = '';
-      if ((d.athletes || []).length) {
-        peopleBox.appendChild(el('h3', null, 'Athletes (' + d.athletes.length + ')'));
-        if (manage && !d.archived) {
-          peopleBox.appendChild(el('p', 'note', 'A message for an athlete goes to a family chat with their parents and guardians, who read and answer everything in it.'));
-        }
-        var aul = el('ul', 'chat-rows');
-        d.athletes.forEach(function (a) {
-          var li = el('li');
-          li.appendChild(avatar(a.name, a.photo, 36));
+      // athletes apart from their parents and guardians, each showing their family
+      // when pointed at or tapped (team-people.js)
+      peopleBox.appendChild(window.NCANTeamPeople.render(document, d, {
+        avatar: avatar,
+        note: manage && !d.archived ? 'A message for an athlete goes to a family chat with their parents and guardians, who read and answer everything in it.' : null,
+        athlete: function (li, a) {
           li.appendChild(a.slug ? link(a.name, '/athlete/#/' + a.slug) : el('span', null, a.name));
           if (manage && !d.archived) {
             li.appendChild(btn('Message family', 'btn btn--ghost btn--sm', function (b) { messageFamily(t, a, b); }));
           }
-          aul.appendChild(li);
+        }
+      }));
+      if ((d.people || []).length) {
+        peopleBox.appendChild(el('h3', 'team-people__staff', d.builtin ? 'People' : 'Managers and supporters'));
+        var pul = el('ul', 'chat-rows');
+        d.people.forEach(function (x) {
+          var li = el('li');
+          li.appendChild(avatar(x.name, x.photo, 32));
+          li.appendChild(el('span', null, x.name));
+          li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role));
+          pul.appendChild(li);
         });
-        peopleBox.appendChild(aul);
+        peopleBox.appendChild(pul);
       }
-      peopleBox.appendChild(el('h3', null, 'People'));
-      var pul = el('ul', 'chat-rows');
-      (d.people || []).forEach(function (x) {
-        var li = el('li');
-        li.appendChild(avatar(x.name, x.photo, 32));
-        li.appendChild(el('span', null, x.name));
-        li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role));
-        pul.appendChild(li);
-      });
-      (d.guardians || []).forEach(function (g) {
-        var li = el('li');
-        li.appendChild(avatar(g.name, g.photo, 32));
-        li.appendChild(el('span', null, g.name));
-        li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME.guardian + (g.of ? ' of ' + [].concat(g.of).join(', ') : '')));
-        pul.appendChild(li);
-      });
-      peopleBox.appendChild(pul);
       if (manage && !d.archived && d.results_to !== undefined) { body.appendChild(resultsCard(t, d)); }
       // someone with no name of their own shows as "Name not set yet": say so, with the fix
       if (who && !who.name && !who.acting) {
