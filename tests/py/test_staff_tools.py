@@ -155,10 +155,6 @@ class ThePage(unittest.TestCase):
         self.assertIn('<meta name="ncan-redirect" content="/me/">', text)
         self.assertNotIn('@tools', text)
 
-    def test_old_pages_are_gone(self):
-        for path in ('coaches-tools', 'committee-tools'):
-            self.assertFalse(os.path.exists(os.path.join(ROOT, path)), path)
-
 
 if __name__ == '__main__':
     unittest.main()

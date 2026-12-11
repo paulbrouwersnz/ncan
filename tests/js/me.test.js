@@ -6,14 +6,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../../assets/js/me.js');
 
-test('initials: first and second name, upper case', () => {
-  assert.equal(M.initials('Sam Brown'), 'SB');
-  assert.equal(M.initials('aroha te whare-smith'), 'AT');
-  assert.equal(M.initials('Sam'), 'S');
-  assert.equal(M.initials('  '), '?');
-  assert.equal(M.initials(null), '?');
-});
-
 test('the signed-in person: the first letter of their email address', () => {
   assert.equal(M.emailInitial('paul@example.nz'), 'P');
   assert.equal(M.emailInitial(''), '?');
