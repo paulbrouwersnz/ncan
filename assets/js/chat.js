@@ -2546,16 +2546,27 @@
       }
     });
     setInterval(function () { if (!document.hidden) { loadList().catch(function () {}); } }, LIST_MS);
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('message', function (e) {
-        var d = e.data || {};
-        if (d.type === 'ncan-chat-push') { refreshAll(); }
-        if (d.type === 'ncan-chat-open' && d.where) { location.hash = d.where; }
-      });
+    listening = true;
+    // a notification clicked while the page was still starting: open there
+    if (opening) { history.replaceState(null, '', opening); opening = null; }
+  }
+
+  // sw.js: a push came (fetch it now), or a notification was clicked (open its chat
+  // there, at its message). Listened for from the start, so a click while the page
+  // is still loading isn't lost.
+  var listening = false, opening = null;
+  function fromWorker(e) {
+    var d = e.data || {};
+    if (d.type === 'ncan-chat-push' && listening) { refreshAll(); }
+    if (d.type === 'ncan-chat-open' && typeof d.where === 'string' && /^#\//.test(d.where)) {
+      if (!listening) { opening = d.where; }
+      else if (location.hash === d.where) { show(); }      // already there: show it again, at the message
+      else { location.hash = d.where; }
     }
   }
 
   function start() {
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.addEventListener('message', fromWorker); }
     NCAN.me().then(function (me) {
       who = me;
       NCAN.account($('account'), me);

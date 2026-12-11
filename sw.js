@@ -2,7 +2,7 @@
   sw.js - the website's service worker, for the team chat's browser notifications
   (/chat/, assets/js/chat.js). It's at the site's root so it can open any page,
   but it does nothing else: it caches nothing, so every page still comes fresh
-  from the site.
+  from the site (but for NOTE, a note of where a click was going).
 
   A notification (Web Push, sent by ncan-api's webpush.py) says where, who and the
   start of the message: "New message in Children's Interclub", "Sam Lee: Training
@@ -12,6 +12,12 @@
   message at once; when that page is in front and already showing that chat, no
   notification stays on screen (a silent one is closed at once, because Safari
   ends the subscription of a site whose pushes show nothing).
+
+  A click opens the chat at that message: an open chat page (the one in front, if
+  any) is told where to go; otherwise a new window opens there. An iPhone's Home
+  Screen app opens at its start page whatever address it's given (WebKit bug
+  263687), so the click also leaves a note of where it was going (Cache Storage,
+  NOTE): chat-push.js, on every page, follows it there within a minute.
 
   It works the same whichever page of the site is open, or none, and shows one
   notification however many tabs are open. On an iPhone or iPad (iOS 16.4 and
@@ -68,16 +74,31 @@ self.addEventListener('push', function (event) {
   }));
 });
 
+// Where the last click was going, for a page to follow (chat-push.js) when the
+// browser opened the site somewhere else (an iPhone's Home Screen app)
+var NOTE = { cache: 'ncan-note', key: '/__ncan/note-open' };
+
+function leaveNote(where) {
+  if (!self.caches) { return Promise.resolve(); }
+  return self.caches.open(NOTE.cache).then(function (c) {
+    return c.put(NOTE.key, new Response(JSON.stringify({ where: where, at: Date.now() }),
+      { headers: { 'Content-Type': 'application/json' } }));
+  }).catch(function () {});
+}
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var where = (event.notification.data && event.notification.data.where) || '#/';
   var url = '/chat/' + where;
   event.waitUntil(chatClients().then(function (open) {
     if (open.length) {
-      open[0].postMessage({ type: 'ncan-chat-open', where: where });
-      return open[0].focus();
+      // the chat page in front, if one is: else the first
+      var page = open.filter(function (c) { return c.focused; })[0] ||
+        open.filter(function (c) { return c.visibilityState === 'visible'; })[0] || open[0];
+      page.postMessage({ type: 'ncan-chat-open', where: where });
+      return page.focus().catch(function () {});
     }
-    return self.clients.openWindow(url);
+    return leaveNote(where).then(function () { return self.clients.openWindow(url); });
   }));
 });
 

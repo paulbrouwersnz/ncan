@@ -18,6 +18,11 @@
   - signing out (ncan-account.js): forget() takes this browser's subscription
     off the API first, so the next person on this computer isn't told.
 
+  - a notification clicked: an iPhone's Home Screen app opens at its start page,
+    not at the chat it was given (WebKit bug 263687), so sw.js leaves a note of
+    where it was going; a page opened as an app (display-mode standalone) in the
+    next minute goes there (followNote). The chat page itself just drops it.
+
   The API is asked (GET /v1/web-chat: whether the chat is on for me, and the key)
   at most every 6 hours, and only on a device that has signed in (account-link.js's
   hint). The person's own settings still apply as it's sent (ncan-api's
@@ -222,7 +227,51 @@
     else if (doc.body) { doc.body.insertBefore(box, doc.body.firstChild); }
   }
 
+  // The note sw.js leaves when a notification is clicked: {where: '#/sub/7/m/41', at}
+  var NOTE = { cache: 'ncan-note', key: '/__ncan/note-open' };
+  var NOTE_MS = 60e3;
+
+  // what a page does with that note: 'go' there, 'drop' it, or null (leave it be)
+  function noteAction(s) {
+    var n = s.note;
+    if (!n) { return null; }
+    if (typeof n.where !== 'string' || !/^#\/[\w\/-]*$/.test(n.where)) { return 'drop'; }
+    var age = s.now - Number(n.at);
+    if (!(age >= 0 && age < NOTE_MS)) { return 'drop'; }
+    if (/^\/chat(\/|$)/.test(s.path || '')) { return 'drop'; }   // the chat was opened, or is told where
+    return s.standalone ? 'go' : null;      // a browser's tab: the new window it opened goes there itself
+  }
+
+  function standalone(win) {
+    return !!(win.navigator && win.navigator.standalone) ||
+      !!(win.matchMedia && win.matchMedia('(display-mode: standalone)').matches);
+  }
+
+  function followNote(win) {
+    var c = win.caches;
+    if (!c) { return Promise.resolve(null); }
+    return c.has(NOTE.cache).then(function (has) {
+      if (!has) { return null; }
+      return c.open(NOTE.cache).then(function (box) {
+        return box.match(NOTE.key).then(function (r) { return r ? r.json() : null; }).then(function (note) {
+          var todo = noteAction({ note: note, now: Date.now(), path: win.location.pathname, standalone: standalone(win) });
+          if (!todo) { return null; }
+          return box.delete(NOTE.key).then(function () {
+            if (todo === 'go') { win.location.assign('/chat/' + note.where); }
+            return todo;
+          });
+        });
+      });
+    }).catch(function () { return null; });
+  }
+
   function start(win) {
+    if (supported(win)) {
+      followNote(win);
+      win.document.addEventListener('visibilitychange', function () {
+        if (win.document.visibilityState === 'visible') { followNote(win); }
+      });
+    }
     if (!win.NCANApiBase || !supported(win)) { return; }
     if (read(win, 'ncan-signed-in') !== '1') { return; }     // account-link.js's hint
     var path = win.location.pathname;
@@ -247,5 +296,6 @@
 
   return { KEY_HINT: KEY_HINT, CHECK: CHECK, LATER: LATER, CHECK_MS: CHECK_MS, LATER_MS: LATER_MS,
     supported: supported, keyBytes: keyBytes, subscribe: subscribe, forget: forget, current: current,
-    plan: plan, offerText: offerText, start: start };
+    plan: plan, offerText: offerText, start: start, NOTE: NOTE, NOTE_MS: NOTE_MS, noteAction: noteAction,
+    followNote: followNote };
 }));
