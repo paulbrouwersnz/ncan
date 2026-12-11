@@ -136,7 +136,9 @@
           features = r[3];
           guestSubs = (r[0].subchats || []).filter(function (s) { return !mine[s.team.id]; });
           var c = r[1];
-          club = { unread: c ? c.messages.filter(function (m) { return m.id > (c.read_upto || 0) && !m.mine; }).length : 0 };
+          // the API's count (all of them); before it had one, this page's
+          club = { unread: !c ? 0 : typeof c.unread === 'number' ? c.unread
+            : c.messages.filter(function (m) { return m.id > (c.read_upto || 0) && !m.mine; }).length };
           concerns = r[2].concerns || [];
           renderList();
         });
@@ -583,6 +585,11 @@
              original: original, pins: pins };
     var me = open;
     older.addEventListener('click', function () { loadOlder(me); });
+    var reading = null;
+    scroller.addEventListener('scroll', function () {
+      clearTimeout(reading);
+      reading = setTimeout(function () { if (open === me) { markRead(me); } }, 400);
+    }, { passive: true });
     list.appendChild(el('li', 'chat-messages__empty', 'Loading…'));
     load(me, false).then(function () {
       if (open !== me) { return; }
@@ -690,13 +697,27 @@
     }, function () { me.older.disabled = false; });
   }
 
+  // Read up to the newest message that has been on screen, not the newest there is: a
+  // chat opened at an older message (from a notification) keeps the ones below it
+  // unread until they're scrolled to. Asked again as the chat scrolls.
+  function seenUpto(me) {
+    var bottom = me.scroller.getBoundingClientRect().bottom, upto = 0;
+    if (me.scroller.scrollHeight - me.scroller.scrollTop - me.scroller.clientHeight < 80) { return me.last; }
+    me.messages.forEach(function (m) {
+      var li = document.getElementById('m' + m.id);
+      if (li && m.id > upto && li.getBoundingClientRect().top < bottom - 20) { upto = m.id; }
+    });
+    return upto;
+  }
+
   function markRead(me) {
     if (!me.conv.read || !me.last || document.hidden) { return; }
-    if (me.readUpto === me.last) { return; }
-    me.readUpto = me.last;
-    NCAN.send(me.conv.read, { upto: me.last }).then(function () {
-      zero(me.route);             // the list's count for this chat goes to nought without asking the API again
-      renderList();
+    var upto = seenUpto(me);
+    if (!upto || upto <= (me.readUpto || 0)) { return; }
+    me.readUpto = upto;
+    NCAN.send(me.conv.read, { upto: upto }).then(function () {
+      if (upto >= me.last) { zero(me.route); renderList(); }    // nought without asking the API again
+      else { loadList().catch(function () {}); }                 // some still unread: the API counts them
     });
   }
 
