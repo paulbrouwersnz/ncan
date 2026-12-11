@@ -103,10 +103,25 @@
         <p class="eyebrow eyebrow--light">Signed in</p>
         <h1 id="page-heading">My NCAN</h1>
         <p class="lede">
-          Each athlete you&rsquo;re family for, with their results and progression page, their
-          membership, and any cards or charts shared publicly. Coaches, the committee and
-          administrators also find their club tools here.
+          Your team chats, and each athlete you&rsquo;re family for: their results, membership
+          and shared cards. Coaches, the committee and administrators also find their club tools here.
         </p>
+      </div>
+    </section>
+
+    <!-- Team chat, first: new messages and the latest in each chat, for those the
+         website's team chat is switched on for (me-chat.js) -->
+    <section class="section me-chat-sec" id="me-chat-box" aria-labelledby="me-chat-heading" hidden>
+      <div class="wrap">
+        <div class="me-chat">
+          <div class="me-chat__head">
+            <h2 class="me-section__head" id="me-chat-heading">Team chat</h2>
+            <span class="me-chat__total" id="me-chat-total" hidden></span>
+            <a class="btn btn--sm me-chat__open" href="/chat/">Open team chat</a>
+          </div>
+          <ul class="me-chat__list" id="me-chat-list" aria-live="polite"></ul>
+          <p class="me-chat__more" id="me-chat-more" hidden></p>
+        </div>
       </div>
     </section>
 
@@ -545,6 +560,8 @@
   <script src="/assets/js/avatar.js"></script>
   <script src="/assets/js/me.js"></script>
   <script src="/assets/js/chat-link.js"></script>
+  <script src="/assets/js/chat-util.js"></script>
+  <script src="/assets/js/me-chat.js"></script>
 
 </body>
 
