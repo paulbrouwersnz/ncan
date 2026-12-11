@@ -44,3 +44,17 @@ test('the API key becomes the bytes the browser wants', () => {
 test('the bar says what it does', () => {
   assert.match(P.offerText(), /notification on this device/);
 });
+
+test('a clicked notification\'s note: an app opened at another page goes to the chat, within a minute', () => {
+  const note = { where: '#/sub/9/m/12', at: now - 5000 };
+  const at = { note, now, path: '/', standalone: true };
+  assert.equal(P.noteAction(at), 'go');
+  assert.equal(P.noteAction({ ...at, path: '/me/' }), 'go');
+  assert.equal(P.noteAction({ ...at, path: '/chat/' }), 'drop');            // the chat was opened, or told
+  assert.equal(P.noteAction({ ...at, standalone: false }), null);           // a browser tab: its new window goes there
+  assert.equal(P.noteAction({ ...at, note: { ...note, at: now - 61000 } }), 'drop');
+  assert.equal(P.noteAction({ ...at, note: { ...note, at: now + 5000 } }), 'drop');
+  assert.equal(P.noteAction({ ...at, note: { ...note, where: 'https://evil.example/' } }), 'drop');
+  assert.equal(P.noteAction({ ...at, note: { ...note, where: '#/x" onload="' } }), 'drop');
+  assert.equal(P.noteAction({ ...at, note: null }), null);
+});

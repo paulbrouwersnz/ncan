@@ -6,12 +6,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function worker(windows) {
-  const handlers = {}, shown = [], opened = [], posted = [];
+  const handlers = {}, shown = [], opened = [], posted = [], notes = {};
   const self = {
     location: { hostname: 'ncan.nz' },
     addEventListener: (t, f) => { handlers[t] = f; },
     skipWaiting() {},
     navigator: {},
+    caches: { open: () => Promise.resolve({ put: (k, r) => r.text().then((t) => { notes[k] = JSON.parse(t); }) }) },
     clients: {
       claim: () => Promise.resolve(),
       matchAll: () => Promise.resolve(windows),
@@ -23,13 +24,13 @@ function worker(windows) {
         .map((n) => ({ close() { n.open = false; } })))
     }
   };
-  windows.forEach((w) => { w.postMessage = (m) => posted.push(m); w.focus = () => Promise.resolve(); });
-  const ctx = { self, clients: self.clients, URL, JSON, Promise, fetch: () => Promise.resolve() };
+  windows.forEach((w) => { w.postMessage = (m) => posted.push({ ...m, to: w.url }); w.focus = () => Promise.resolve(); });
+  const ctx = { self, clients: self.clients, URL, JSON, Promise, Response, Date, fetch: () => Promise.resolve() };
   ctx.importScripts = (p) => vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', p), 'utf8'), ctx);
   vm.createContext(ctx);
   ctx.this = ctx;
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../sw.js'), 'utf8'), ctx);
-  return { handlers, shown, opened, posted };
+  return { handlers, shown, opened, posted, notes };
 }
 
 function fire(w, type, ev) {
@@ -73,5 +74,23 @@ test('a click opens the chat, or brings an open chat page forward', async () => 
   const one = worker([{ url: 'https://ncan.nz/chat/', focused: false }]);
   await fire(one, 'notificationclick', { notification: note });
   assert.strictEqual(one.opened.length, 0);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(one.posted)), [{ type: 'ncan-chat-open', where: '#/team/4/chat' }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(one.posted)), [{ type: 'ncan-chat-open', where: '#/team/4/chat', to: 'https://ncan.nz/chat/' }]);
+});
+
+test('a click with no chat open leaves a note of where it was going (an iPhone app opens at its start page)', async () => {
+  const w = worker([{ url: 'https://ncan.nz/', focused: false }]);
+  await fire(w, 'notificationclick', { notification: { close() {}, data: { where: '#/sub/9/m/12' } } });
+  assert.deepStrictEqual([...w.opened], ['/chat/#/sub/9/m/12']);
+  const note = w.notes['/__ncan/note-open'];
+  assert.strictEqual(note.where, '#/sub/9/m/12');
+  assert.ok(Math.abs(Date.now() - note.at) < 5000);
+});
+
+test('with several chat pages open, the one in front is told', async () => {
+  const w = worker([{ url: 'https://ncan.nz/chat/#/club', focused: false, visibilityState: 'hidden' },
+    { url: 'https://ncan.nz/chat/#/team/4/chat', focused: true, visibilityState: 'visible' }]);
+  await fire(w, 'notificationclick', { notification: { close() {}, data: { where: '#/sub/9/m/12' } } });
+  assert.strictEqual(w.posted.length, 1);
+  assert.strictEqual(w.posted[0].to, 'https://ncan.nz/chat/#/team/4/chat');
+  assert.strictEqual(w.opened.length, 0);
 });
