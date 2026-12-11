@@ -903,6 +903,39 @@ ul { margin: 0; padding: 0; list-style: none; }
 #me-tools .card__body h4 { margin: 0; font-size: clamp(1.05rem, 1.3vw, 1.25rem); }
 .me-empty-staff { color: var(--text-soft); margin: 0; }
 .me-empty-staff[hidden] { display: none; }
+/* Team chat at the top of My NCAN (me-chat.js): new messages and the latest in each chat */
+.me-chat-sec { padding-block: clamp(1.75rem, 4vw, 2.75rem) 0; }
+.me-chat-sec[hidden] { display: none; }
+.me-chat-sec + .section { padding-top: clamp(2.25rem, 5vw, 3.5rem); }
+.me-chat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); padding: 1.1rem clamp(1rem, 2.5vw, 1.6rem) .9rem; }
+.me-chat__head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-bottom: .5rem; }
+.me-chat__head .me-section__head { margin: 0; }
+.me-chat__total { display: inline-block; padding: .1rem .7rem; border-radius: 999px; font-size: .82rem; font-weight: 700;
+  background: var(--yellow-500); color: var(--green-900); }
+.me-chat__total[hidden] { display: none; }
+.me-chat__open { margin-left: auto; }
+.me-chat__list { list-style: none; margin: 0; padding: 0; }
+.me-chat__item + .me-chat__item { border-top: 1px solid var(--line); }
+.me-chat__row { display: flex; align-items: center; gap: .85rem; padding: .75rem .5rem; margin: 0 -.5rem;
+  border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
+.me-chat__row:hover { background: var(--surface-tint); color: var(--text); }
+.me-chat__pic { flex: none; width: 40px; height: 40px; }
+.me-chat__main { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; }
+.me-chat__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; min-width: 0; }
+.me-chat__team { font-weight: 700; color: var(--heading); }
+.me-chat__what { font-size: .85rem; color: var(--text-soft); }
+.me-chat__preview { color: var(--text-soft); font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-chat__row--new .me-chat__preview { color: var(--text); font-weight: 600; }
+.me-chat__side { flex: none; display: grid; justify-items: end; gap: .25rem; }
+.me-chat__when { font-size: .8rem; color: var(--text-soft); white-space: nowrap; }
+.me-chat__none { padding: .6rem 0; color: var(--text-soft); }
+.me-chat__more { margin: .4rem 0 0; font-size: .92rem; }
+.me-chat__more[hidden] { display: none; }
+@media (max-width: 34rem) {
+  .me-chat__open { margin-left: 0; width: 100%; order: 3; }
+  .me-chat__preview { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
 /* "Waiting for you", above the tools for an admin (staff-counts.js) */
 .tools-waiting { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin: 0 0 1.8rem;
   padding: .75rem 1rem; border-radius: var(--radius-sm); background: var(--yellow-100); }

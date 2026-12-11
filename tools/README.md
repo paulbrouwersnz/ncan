@@ -1070,6 +1070,11 @@ banner asking a team's managers to keep it going before its end date.
   and athletes and families, each separately. Administrators only, to begin
   with. Everyone else gets "isn't switched on for you yet" at `/chat/`, and no
   Team chat link on My NCAN (`assets/js/chat-link.js`). The API keeps the setting.
+- **On My NCAN.** For those it's on for, a Team chat panel comes first on `/me/`,
+  above My athletes (`assets/js/me-chat.js`): how many messages are new (muted
+  chats left out), an Open team chat button, and their four most recent chats,
+  unread ones first, each with its team, which chat, the latest message and when,
+  linking straight to that chat. Tests: `tests/js/me-chat.test.js`.
 - **Notifications.** "Turn on notifications" (on the chat's first view and in
   Notifications and settings, or on the bar every other page offers someone signed
   in whose browser hasn't been asked: `assets/js/chat-push.js`) registers `/sw.js`
