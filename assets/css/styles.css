@@ -5944,6 +5944,25 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-ev__title { font-weight: 600; color: var(--heading); }
 .cal-ev__meta { color: var(--text-soft); font-size: .88rem; overflow-wrap: anywhere; }
 .cal-events__none { color: var(--text-soft); padding: .6rem 0; }
+/* each event's Share, Copy link and QR buttons, in its top right corner (admin-calendars.js) */
+.cal-ev-row { position: relative; }
+.cal-ev-row .cal-ev { padding-right: 7.6rem; }
+.cal-ev__acts { position: absolute; top: .55rem; right: .6rem; display: flex; gap: .3rem; }
+.cal-ev__act {
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--accent); cursor: pointer; opacity: .7;
+}
+.cal-ev__act svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cal-ev-row:hover .cal-ev__act, .cal-ev__act:hover, .cal-ev__act.is-done { opacity: 1; border-color: currentColor; }
+.cal-ev__act:hover, .cal-ev__act.is-done { background: var(--surface-tint); }
+.cal-ev__act:focus-visible { opacity: 1; outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+@media (hover: none) { .cal-ev__act { opacity: 1; } }
+/* a phone: the buttons sit in the bottom right corner, so the words get the width */
+@media (max-width: 640px) {
+  .cal-ev-row .cal-ev { padding-right: .9rem; padding-bottom: 2.9rem; }
+  .cal-ev__acts { top: auto; bottom: .5rem; }
+}
 .cal-tag {
   display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 999px;
   background: var(--surface-strong); color: var(--heading); font-size: .75rem; font-weight: 600; vertical-align: .1em;
