@@ -298,6 +298,19 @@ test('folded lines and escaped text are read back', () => {
   assert.equal(events[0].description, 'First line\nsecond line');
 });
 
+test('a description keeps its blank lines, indentation and spacing', () => {
+  const text = 'Bring:\n\n\n  - spikes,  water\n\t- a C:\\new folder; maybe';
+  const line = 'DESCRIPTION:' + D.icsEscape(text);
+  // folded as the API folds it, mid-indent, so the continuation starts with spaces
+  const cut = line.indexOf('- spikes') - 1;
+  const events = D.parseEvents(ics(...event(
+    'DTSTART;TZID=Pacific/Auckland:20261110T170000',
+    line.slice(0, cut),
+    ' ' + line.slice(cut)
+  )));
+  assert.equal(events[0].description, text);
+});
+
 test('clock times read as a person would say them', () => {
   assert.equal(D.clockTime(D.wallDate(2026, 0, 1, 0, 0)), '12am');
   assert.equal(D.clockTime(D.wallDate(2026, 0, 1, 12, 0)), '12pm');

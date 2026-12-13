@@ -126,10 +126,11 @@
   }
 
   function unescapeText(value) {
-    return value.replace(/\\n/gi, '\n')
-                .replace(/\\,/g, ',')
-                .replace(/\\;/g, ';')
-                .replace(/\\\\/g, '\\');
+    // one pass, so an escaped backslash followed by an n (\\n in the file) stays
+    // a backslash and an n, not a line break
+    return value.replace(/\\([\\;,nN])/g, function (m, c) {
+      return c === 'n' || c === 'N' ? '\n' : c;
+    });
   }
 
   function parseDate(value, params) {
