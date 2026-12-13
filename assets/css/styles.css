@@ -6825,3 +6825,24 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
   .agenda__actions { grid-column: 1; grid-row: 2; align-items: center; gap: .3rem; margin: .2rem 0 0; }
   .agenda__save { width: 1.8rem; height: 1.8rem; }
 }
+
+/* admin date boxes in dd/mm/yyyy (date-field.js): a text box, with the browser's own
+   date input laid unseen over the calendar icon, so a click or tap there opens its picker */
+.date-field { position: relative; display: inline-flex; align-items: center; vertical-align: middle; max-width: 100%; }
+.records-field .date-field, .field .date-field { display: flex; width: 100%; }
+.date-field .date-field__text { flex: 1 1 auto; width: 100%; min-width: 0; padding-right: 2.4rem; font-variant-numeric: tabular-nums; }
+.date-field__text { width: 9.5em; }
+.date-field__text[aria-invalid="true"] { border-color: var(--danger); }
+.date-field__pick {
+  position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+  width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--radius-sm);
+  color: var(--heading); pointer-events: none;
+}
+.date-field:hover .date-field__pick { background: var(--surface-tint); }
+.date-field.is-disabled .date-field__pick { opacity: .5; }
+.date-field .date-field__native, .records-field .date-field .date-field__native, .field .date-field .date-field__native {
+  position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0;
+  opacity: 0; cursor: pointer; pointer-events: auto; font-size: 16px; background: none;
+}
+.date-field .date-field__native::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; cursor: pointer; }
+.date-field.is-disabled .date-field__native { cursor: not-allowed; }
