@@ -6685,6 +6685,30 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .users-fold__meta { color: var(--text-soft); font-size: .9rem; }
 .users-fold > .champs-day__body { padding-top: .8rem; }
 
+/* A shared event, in a card above the agenda (calendar.js, showShared) */
+.cal-shared { background: var(--surface-tint); padding-block: 1.5rem 1.75rem; border-bottom: 1px solid var(--line); }
+.cal-shared__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; }
+.cal-shared__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.cal-shared__close {
+  padding: .2rem .4rem; background: none; border: 0; cursor: pointer;
+  font-family: var(--font-display); font-size: .82rem; font-weight: 700;
+  color: var(--link); text-decoration: underline;
+}
+.cal-shared__close:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+.cal-shared .agenda__item { box-shadow: var(--shadow); outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+.cal-shared .agenda__item:hover { transform: none; }
+.cal-shared__gone { margin: 0; color: var(--text-soft); }
+.cal-shared__acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.cal-shared__acts:empty { display: none; }
+
 /* The calendar chips' fold: only on a phone, where twelve chips filled a screen */
 .cal-filter__fold { display: none; }
 
@@ -6700,6 +6724,8 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
   .cal-page .page-head .btn-row .btn { padding: .55rem 1rem; font-size: .88rem; }
   .cal-page .section { padding-block: 2.5rem; }
   .cal-page #agenda { padding-top: 1.5rem; }
+  .cal-shared { padding-block: 1rem 1.1rem; }
+  .cal-shared__acts { margin-top: .8rem; }
 
   #agenda .section-head { margin-bottom: 1rem; }
   #agenda .section-head--split { gap: .6rem; }

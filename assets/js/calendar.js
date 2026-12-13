@@ -129,6 +129,93 @@
     '</svg>';
 
 
+  /* A shared event -----------------------------------------------------------
+     A link to one event opens with it in a card above the agenda ("Shared with
+     you"), found among every event loaded, so a calendar this device switched off,
+     a search left on, or a month not opened yet doesn't hide it. Below the card:
+     Add to my calendar, Share, and See it in the full calendar (when the agenda
+     shows it). A day with no matching name shows that day's events; an event no
+     longer on the calendar says so. Close goes back to the plain page. */
+  function sharedMatches(t) {
+    var want = '#/' + t.day + (t.name ? '/' + t.name : '');
+    var named = allItems.filter(function (item) {
+      return ADDR.eventAddress(isoDate(item.start), item.summary || 'Club event') === want;
+    });
+    if (named.length) { return named; }
+    // renamed since, or a link to a whole day: that day's events, multi-day ones too
+    return allItems.filter(function (item) {
+      var span = D.daySpan(item);
+      return span[0] <= t.day && span[1] >= t.day;
+    });
+  }
+  function hideShared() {
+    var box = document.getElementById('calendar-shared');
+    if (box) { box.hidden = true; }
+  }
+  // true when the card shows the event
+  function showShared() {
+    var box = document.getElementById('calendar-shared');
+    var t = ADDR && ADDR.parseEvent(location.hash);
+    if (!box || !t) { hideShared(); return false; }
+    var list = document.getElementById('calendar-shared-list');
+    var gone = document.getElementById('calendar-shared-gone');
+    var acts = document.getElementById('calendar-shared-acts');
+    var heading = document.getElementById('calendar-shared-heading');
+    list.textContent = '';
+    acts.textContent = '';
+    var hits = sharedMatches(t);
+    var p = t.day.split('-').map(Number);
+    var dayDate = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    var dayWords = DAY_NAMES[dayDate.getUTCDay()] + ' ' + p[2] + ' ' + MONTH_NAMES[p[1] - 1] + ' ' + p[0];
+    if (!hits.length) {
+      heading.textContent = 'Shared with you';
+      gone.textContent = 'That event isn\u2019t on the club calendar any more: it may have been ' +
+        'moved or cancelled. Here\u2019s everything else that\u2019s on.';
+      gone.hidden = false;
+      box.hidden = false;
+      return false;
+    }
+    gone.hidden = true;
+    heading.textContent = hits.length > 1 ? 'Shared with you: ' + dayWords : 'Shared with you';
+    hits.forEach(function (item) { list.appendChild(buildRow(item, true)); });
+
+    if (hits.length === 1) {
+      var item = hits[0];
+      var add = el('button', 'btn btn--accent btn--sm', 'Add to my calendar');
+      add.type = 'button';
+      add.addEventListener('click', function () { saveEvent(item); });
+      acts.appendChild(add);
+      var share = el('button', 'btn btn--ghost btn--sm', SHARING ? 'Share' : 'Copy link');
+      share.type = 'button';
+      share.addEventListener('click', function () {
+        NCANUI.share({ url: shareLink(location.hash), title: item.summary || 'Club event' }, share).catch(function () {});
+      });
+      acts.appendChild(share);
+    }
+    // to its place in the agenda, when the agenda shows it (its calendar on here)
+    var inAgenda = Array.prototype.some.call(root.querySelectorAll('.agenda__item.is-target'), function () { return true; });
+    var see = el('a', 'btn btn--ghost btn--sm', inAgenda ? 'See it in the full calendar \u2193' : 'Full calendar \u2193');
+    see.href = '#agenda';
+    see.addEventListener('click', function (e) {
+      e.preventDefault();
+      var row = root.querySelector('.agenda__item.is-target');
+      var to = row || document.getElementById('agenda');
+      if (to.scrollIntoView) { to.scrollIntoView({ block: row ? 'center' : 'start' }); }
+    });
+    acts.appendChild(see);
+    box.hidden = false;
+    return true;
+  }
+  (function () {
+    var close = document.getElementById('calendar-shared-close');
+    if (!close) { return; }
+    close.addEventListener('click', function () {
+      hideShared();
+      Array.prototype.forEach.call(root.querySelectorAll('.agenda__item.is-target'), function (r) { r.classList.remove('is-target'); });
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* the card is closed anyway */ }
+    });
+  }());
+
   /* Staff (coaches and up) get an Edit button on each event, a link to it in the
      calendar editor: /admin/calendars/#/<calendar>/<event id>, where the event id is
      the .ics UID (the API's events keep it). Only asked of the API when this device
@@ -1143,12 +1230,21 @@
       if (linked) { writeFilters(); }       // tidied: a calendar no longer here is dropped
       listCalendars(calendars);
       // a link to one event: shown and marked (and again on Back or Forward)
-      markTarget(true);
+      // a link to one event: it in a card at the top, and marked in the agenda below
+      // (scrolled to there only when the card can't show it)
+      markTarget(false);
+      if (!showShared()) { markTarget(true); }
       // signed-in staff: draw it again with an Edit button on each event
-      checkStaff(function () { refresh(); markTarget(false); });
+      checkStaff(function () { refresh(); markTarget(false); showShared(); });
       window.addEventListener('hashchange', function () {
         if (!ADDR) { return; }
-        if (ADDR.parseEvent(location.hash)) { refresh(); markTarget(true); return; }   // its month opened if need be
+        if (ADDR.parseEvent(location.hash)) {             // its month opened if need be
+          refresh();
+          markTarget(false);
+          if (showShared()) { window.scrollTo(0, 0); } else { markTarget(true); }
+          return;
+        }
+        hideShared();
         if (/^#[^/]/.test(location.hash)) { return; }      // an in-page anchor
         if (filtersFromAddress()) { writeFilters(); }
         else {                                               // back to the plain page

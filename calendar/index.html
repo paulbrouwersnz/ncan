@@ -109,6 +109,22 @@
     </div>
   </section>
 
+  <!-- ================= A shared event =================
+       Opened from a link to one event (/calendar/#/2026-12-19/relays, or the API's
+       sharing page that sends people here): that event first, whatever calendars
+       this device hides, with the full agenda below. Filled by calendar.js. -->
+  <section class="cal-shared" id="calendar-shared" aria-labelledby="calendar-shared-heading" hidden>
+    <div class="wrap">
+      <div class="cal-shared__head">
+        <h2 class="cal-shared__heading" id="calendar-shared-heading">Shared with you</h2>
+        <button type="button" class="cal-shared__close" id="calendar-shared-close">Close</button>
+      </div>
+      <ol class="agenda__list" id="calendar-shared-list"></ol>
+      <p class="cal-shared__gone" id="calendar-shared-gone" hidden></p>
+      <div class="cal-shared__acts" id="calendar-shared-acts"></div>
+    </div>
+  </section>
+
   <!-- ================= Agenda ================= -->
   <section class="section" id="agenda" aria-labelledby="agenda-heading">
     <div class="wrap">
