@@ -87,7 +87,7 @@
   </div>
 </header>
 <!-- /@partial:header -->
-<main id="main">
+<main id="main" class="cal-page">
   <span id="top"></span>
 
   <!-- ================= Page head ================= -->
@@ -142,7 +142,14 @@
            loaded. Stays empty, and hidden, when only one calendar is in play. -->
       <div class="cal-filter" id="calendar-filter" hidden>
         <p class="cal-filter__label" id="calendar-filter-label">Show calendars</p>
-        <div class="cal-filter__chips" role="group" aria-labelledby="calendar-filter-label"></div>
+        <!-- on a phone the chips fold away behind this (styles.css); a wider screen shows them all -->
+        <button type="button" class="cal-filter__fold" id="calendar-filter-fold"
+                aria-expanded="false" aria-controls="calendar-filter-chips">
+          <span class="cal-filter__fold-label">Calendars</span>
+          <span class="cal-filter__fold-count"></span>
+          <span class="agenda-past__chev" aria-hidden="true"></span>
+        </button>
+        <div class="cal-filter__chips" id="calendar-filter-chips" role="group" aria-labelledby="calendar-filter-label"></div>
       </div>
 
       <!-- The agenda is built by the script below from the .ics named in data-ics.
@@ -444,6 +451,7 @@
 
 <script src="/assets/js/calendar-dates.js"></script>
 <script src="/assets/js/filter-address.js"></script>
+<script src="/assets/js/ncan-account.js"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/link-qr.js"></script>
 <script src="/assets/js/calendar.js"></script>

@@ -99,6 +99,12 @@ left alone.
   `#` address. A **short athlete address**, `ncan.nz/sam-brown` (or
   `/sam-brown/pbs`), goes to `/athlete/#/sam-brown` once the API says there's an
   athlete by that name; anything else stays "Page not found" (`moved.test.js`).
+- **Share on phones**: on a phone, a tablet or the installed My NCAN app (no address
+  bar to copy from), the calendar's link buttons open the device's share sheet;
+  a computer copies the link as before (`NCANUI.share` in `assets/js/ui.js`).
+- **Calendar Edit buttons**: signed-in coaches, committee and administrators get an
+  Edit button on each event of `/calendar/`, linking to it in the editor
+  (`/admin/calendars/#/<calendar>/<event id>`, the id being the event's .ics UID).
 - **QR codes**: a QR button beside Copy link (calendar, athlete, records, results
   sources, recaps, the gallery viewer) shows the link as a QR code
   (`assets/js/link-qr.js`).

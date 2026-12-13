@@ -59,6 +59,7 @@
   var isoDate = D.isoDate;
   var buildIcs = D.buildIcs;
   var fileNameFor = D.fileNameFor;
+  var isOver = D.isOver;
 
   /* --------------------------------------------------------------- rendering */
 
@@ -121,6 +122,50 @@
     return location.origin + location.pathname + address;
   }
   function copyText(words, button) { return NCANUI.copy(words, button, !button); }   // ui.js
+  // a phone or the installed app: the device's share sheet; a computer: copy (ui.js)
+  var SHARING = !!(window.NCANUI && NCANUI.canShare && NCANUI.canShare());
+  var SHARE_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/>' +
+    '<path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>' +
+    '</svg>';
+
+
+  /* Staff (coaches and up) get an Edit button on each event, a link to it in the
+     calendar editor: /admin/calendars/#/<calendar>/<event id>, where the event id is
+     the .ics UID (the API's events keep it). Only asked of the API when this device
+     has signed in before (the hint ncan-account.js keeps), so most visitors cost it
+     nothing; the editor itself still checks who is signed in. */
+  var EDIT_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>' +
+    '</svg>';
+  var staff = false;
+  function editHref(item) {
+    var first = item.sources && item.sources[0];
+    var slug = first && first.file ? first.file.replace(/\.ics$/, '') : '';
+    if (!slug || !/^[a-z0-9][a-z0-9-]*$/.test(slug) || !item.uid) { return null; }
+    return '/admin/calendars/#/' + slug + '/' + encodeURIComponent(item.uid);
+  }
+  function editLink(item) {
+    if (!staff) { return null; }
+    var href = editHref(item);
+    if (!href) { return null; }
+    var a = el('a', 'agenda__save agenda__edit');
+    a.href = href;
+    a.title = 'Edit this event';
+    a.setAttribute('aria-label', 'Edit \u201c' + (item.summary || 'Club event') + '\u201d in the calendar editor');
+    a.innerHTML = EDIT_ICON;
+    return a;
+  }
+  function checkStaff(then) {
+    var hinted = false;
+    try { hinted = localStorage.getItem('ncan-signed-in') === '1'; } catch (e) { /* blocked */ }
+    if (!hinted || !window.NCAN || !NCAN.me) { return; }
+    NCAN.me().then(function (who) {
+      if (NCAN.atLeast(who, 'coach')) { staff = true; then(); }
+    }).catch(function () { /* not signed in, or the API is away: no Edit buttons */ });
+  }
 
 
   /* The calendars shown and the search, in the address: /calendar/#/search/relays,
@@ -152,8 +197,9 @@
   function inPeriod(item) {
     var r = periodRange(period);
     if (!r) { return true; }
-    var d = isoDate(item.start);
-    return d >= r[0] && d < r[1];
+    // any day of it in the period: a weekend meeting that began on Sunday is in next week too
+    var span = D.daySpan(item);
+    return span[0] < r[1] && span[1] >= r[0];
   }
   var repaintChips = function () {};
   function calSlug(name) { return ADDR.slug(String(name).replace(/['\u2019]/g, '')); }
@@ -260,8 +306,9 @@
       return;
     }
 
-    var past = items.filter(function (i) { return i.start < startOfToday; });
-    var upcoming = items.filter(function (i) { return i.start >= startOfToday; });
+    // a multi-day event stays with the upcoming ones until its last day is over
+    var past = items.filter(function (i) { return isOver(i, startOfToday); });
+    var upcoming = items.filter(function (i) { return !isOver(i, startOfToday); });
     var totals = countByMonth(items);
 
     // anything past the horizon is folded away too, so the agenda opens on the
@@ -379,14 +426,17 @@
         var mPart = isoDate(month.first).slice(0, 7);
         var mBtn = el('button', 'heading-link agenda__month-link');
         mBtn.type = 'button';
-        mBtn.title = 'Copy a link to this month';
-        mBtn.setAttribute('aria-label', 'Copy a link to ' + MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear());
-        mBtn.innerHTML = LINK_ICON;
+        var mName = MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear();
+        mBtn.title = SHARING ? 'Share this month' : 'Copy a link to this month';
+        mBtn.setAttribute('aria-label', (SHARING ? 'Share ' : 'Copy a link to ') + mName);
+        mBtn.innerHTML = SHARING ? SHARE_ICON : LINK_ICON;
         mBtn.addEventListener('click', function () {
           period = mPart;
           writeFilters();
           refresh();
-          copyText(shareLink(location.hash)).catch(function () {});
+          var url = shareLink(location.hash);
+          if (SHARING) { NCANUI.share({ url: url, title: 'NCAN club calendar: ' + mName }).catch(function () {}); }
+          else { copyText(url).catch(function () {}); }
         });
         heading.appendChild(mBtn);
       }
@@ -427,7 +477,14 @@
       var facts = [];
       if (item.allDay) {
         var days = Math.round(item.duration / DAY_MS);
-        facts.push(days > 1 ? days + ' days' : 'All day');
+        if (days > 1) {
+          // the last day too, so an event that began days ago still reads as on
+          var last = new Date(item.start.getTime() + item.duration - DAY_MS);
+          facts.push(days + ' days, to ' + DAY_NAMES[last.getUTCDay()].slice(0, 3) + ' ' +
+                     last.getUTCDate() + ' ' + MONTH_NAMES[last.getUTCMonth()].slice(0, 3));
+        } else {
+          facts.push('All day');
+        }
       } else {
         var finish = new Date(item.start.getTime() + item.duration);
         facts.push(clockTime(item.start) +
@@ -464,28 +521,33 @@
 
       row.appendChild(body);
 
+      // the row's buttons, in one group: beside the event on a wide screen, in a
+      // line under it on a phone (so the words get the card's full width)
+      var acts = el('div', 'agenda__actions');
+      row.appendChild(acts);
+
       if (ADDR) {
         var address = ADDR.eventAddress(isoDate(item.start), item.summary || 'Club event');
         row.dataset.address = address;
         row.dataset.day = isoDate(item.start);
         var copy = el('button', 'agenda__save agenda__copy');
         copy.type = 'button';
-        var said = 'Copy a link to \u201c' + (item.summary || 'Club event') + '\u201d';
-        copy.title = 'Copy a link to this event';
-        copy.setAttribute('aria-label', said);
-        copy.innerHTML = LINK_ICON;
+        var name = item.summary || 'Club event';
+        copy.title = SHARING ? 'Share this event' : 'Copy a link to this event';
+        copy.setAttribute('aria-label', (SHARING ? 'Share \u201c' : 'Copy a link to \u201c') + name + '\u201d');
+        copy.innerHTML = SHARING ? SHARE_ICON : LINK_ICON;
         copy.addEventListener('click', function () {
           var url = shareLink(address);
           ADDR.write(address);
           markTarget(false);
-          copyText(url, copy);
+          NCANUI.share({ url: url, title: name }, copy).catch(function () {});
         });
         // and a QR code of it, for a poster or a newsletter (link-qr.js)
         var qrBtn = window.NCANLinkQR && NCANLinkQR.button(function () {
           return location.origin + location.pathname + address;
         }, item.summary || 'Club event', 'agenda__save agenda__qr');
-        row.appendChild(copy);
-        if (qrBtn) { row.appendChild(qrBtn); row.classList.add('has-qr'); }
+        acts.appendChild(copy);
+        if (qrBtn) { acts.appendChild(qrBtn); }
       }
 
       var save = el('button', 'agenda__save');
@@ -495,7 +557,11 @@
         'Download “' + (item.summary || 'Club event') + '” as a calendar file');
       save.innerHTML = SAVE_ICON;
       save.addEventListener('click', function () { saveEvent(item); });
-      row.appendChild(save);
+      acts.insertBefore(save, acts.firstChild);
+
+      // staff: straight to this event in the calendar editor
+      var edit = editLink(item);
+      if (edit) { acts.appendChild(edit); }
 
       return row;
   }
@@ -682,7 +748,7 @@
   function updateMeta(items) {
     var meta = document.getElementById('agenda-meta');
     if (!meta) { return; }
-    var ahead = items.filter(function (i) { return i.start >= todayStart; }).length;
+    var ahead = items.filter(function (i) { return !isOver(i, todayStart); }).length;
     var on = calendarCount - Object.keys(hiddenNames).filter(function (n) {
       return hiddenNames[n];
     }).length;
@@ -772,6 +838,17 @@
     var chips = box.querySelector('.cal-filter__chips');
     chips.innerHTML = '';
     var painters = [];
+    // the phone's fold: says how many are on, and opens the chips
+    var fold = document.getElementById('calendar-filter-fold');
+    var foldCount = fold && fold.querySelector('.cal-filter__fold-count');
+    if (fold && !fold.ncanWired) {
+      fold.ncanWired = true;
+      fold.addEventListener('click', function () {
+        var open = fold.getAttribute('aria-expanded') !== 'true';
+        fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+        box.classList.toggle('is-open', open);
+      });
+    }
 
     calendars.forEach(function (cal) {
       var counted = allItems.filter(function (item) {
@@ -837,6 +914,10 @@
       var hidden = hiddenCount();
       showAll.disabled = hidden === 0;
       hideAll.disabled = hidden === calendars.length;
+      if (foldCount) {
+        foldCount.textContent = hidden ? (calendars.length - hidden) + ' of ' + calendars.length + ' shown'
+                                       : 'all ' + calendars.length + ' shown';
+      }
     }
     paintBulk();
     repaintChips = function () { painters.forEach(function (repaint) { repaint(); }); paintBulk(); };
@@ -906,7 +987,7 @@
 
         parseEvents(entry.text).forEach(function (ev) {
           occurrences(ev, windowEnd).forEach(function (o) {
-            if (o.start < windowStart || o.start > windowEnd) { return; }
+            if (o.start > windowEnd || isOver(o, windowStart)) { return; }
 
             var key = sameEventKey(ev.summary, o.start);
             var already = byKey[key];
@@ -914,7 +995,7 @@
               // one card, badged with every calendar that carries it
               var listed = already.sources.some(function (src) { return src.name === name; });
               if (!listed) {
-                already.sources.push({ name: name, colour: entry.cal.colour });
+                already.sources.push({ name: name, colour: entry.cal.colour, file: entry.cal.file });
               }
               // a thinner copy should not lose detail the other one had
               if (!already.location && ev.location) { already.location = ev.location; }
@@ -932,7 +1013,7 @@
               description: ev.description,
               url: ev.url,
               uid: ev.uid,
-              sources: [{ name: name, colour: entry.cal.colour }]
+              sources: [{ name: name, colour: entry.cal.colour, file: entry.cal.file }]
             };
             byKey[key] = item;
             items.push(item);
@@ -962,6 +1043,8 @@
       listCalendars(calendars);
       // a link to one event: shown and marked (and again on Back or Forward)
       markTarget(true);
+      // signed-in staff: draw it again with an Edit button on each event
+      checkStaff(function () { refresh(); markTarget(false); });
       window.addEventListener('hashchange', function () {
         if (!ADDR) { return; }
         if (ADDR.parseEvent(location.hash)) { markTarget(true); return; }

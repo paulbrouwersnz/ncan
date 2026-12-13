@@ -18,6 +18,11 @@
                                  max, required. Resolves true (or the words typed)
                                  for OK, null for Cancel or Escape.
     tell(title, text)         -> a dialog with one Close button, in place of alert()
+    canShare()                -> true where share() opens the device's share sheet:
+                                 a phone, a tablet or the installed app.
+    share({url, title, text}, button) -> the share sheet there; elsewhere (or if
+                                 sharing fails) copy(url, button). Resolves
+                                 'shared', 'copied' or false.
 
     dialog(opts)              -> the same dialog, built but not shown, for a page
                                  that needs more in it than ask() gives (opts:
@@ -171,5 +176,32 @@
     });
   }
 
-  return { el: el, plural: plural, ordinal: ordinal, dialog: dialog, ask: ask, tell: tell, copy: copy };
+  /* share ---------------------------------------------------------------------
+     A phone, a tablet or the installed My NCAN app (which has no address bar to
+     copy from) gets the device's own share sheet: Messages, WhatsApp, Messenger,
+     email, or Copy. A computer with a mouse copies the link, as before, since its
+     share sheet (where it has one) is a detour from what people expect there. */
+  function canShare(win) {
+    win = win || root;
+    var nav = win && win.navigator;
+    if (!nav || typeof nav.share !== 'function') { return false; }
+    var mq = function (q) { try { return !!(win.matchMedia && win.matchMedia(q).matches); } catch (e) { return false; } };
+    return !!nav.standalone || mq('(display-mode: standalone)') || mq('(display-mode: minimal-ui)') ||
+      mq('(pointer: coarse)') || /Mobi|Android|iPad|iPhone/i.test(nav.userAgent || '');
+  }
+  // data: {url, title, text}. Resolves 'shared', 'copied', or false (closed, or not copied).
+  function share(data, button) {
+    if (!canShare()) { return copy(data.url, button).then(function (ok) { return ok ? 'copied' : false; }); }
+    var what = { url: data.url };
+    if (data.title) { what.title = data.title; }
+    if (data.text) { what.text = data.text; }
+    return root.navigator.share(what).then(function () { return 'shared'; }, function (err) {
+      // closed without sharing: nothing to do. Anything else (no permission): copy instead
+      if (err && err.name === 'AbortError') { return false; }
+      return copy(data.url, button).then(function (ok) { return ok ? 'copied' : false; });
+    });
+  }
+
+  return { el: el, plural: plural, ordinal: ordinal, dialog: dialog, ask: ask, tell: tell, copy: copy,
+           canShare: canShare, share: share };
 }));
