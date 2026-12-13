@@ -4001,7 +4001,8 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   margin: .45rem 0 0;
   font-size: .92rem;
   color: var(--text-soft);
-  white-space: pre-line;      /* DESCRIPTION may carry real line breaks */
+  white-space: pre-wrap;      /* DESCRIPTION keeps its line breaks, blank lines and indentation */
+  overflow-wrap: break-word;
 }
 
 /* ---------- Footer ---------- */
