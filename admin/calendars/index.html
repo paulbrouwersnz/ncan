@@ -119,6 +119,9 @@
         <div class="cal-ed">
           <nav class="cal-ed__cals" aria-label="Calendars">
             <ul class="cal-list" id="cal-list"></ul>
+            <p class="mem-help cal-order-help" id="cal-order-help" hidden>To reorder, drag a calendar by its
+              colour dot (on a phone, press and hold it first), or Tab to the dot and use the up and down arrow keys.</p>
+            <p class="access-status" id="cal-order-status" role="status"></p>
           </nav>
           <div class="cal-ed__main" id="cal-main">
             <div class="cal-ed__head">
@@ -158,8 +161,6 @@
                   <input type="color" id="cc-colour"></p>
                 <p class="field"><label for="cc-kind">Kind</label>
                   <select id="cc-kind"><option value="events">Events</option><option value="training">Training</option></select></p>
-                <p class="field cal-order"><label for="cc-order">Order</label>
-                  <input type="number" id="cc-order" min="0" max="9999" step="1"></p>
               </div>
               <p class="ath-check"><input type="checkbox" id="cc-public"><label for="cc-public">Public: on the calendar page and open to subscribe (untick for staff only)</label></p>
               <p class="field"><label for="cc-description">Description</label>

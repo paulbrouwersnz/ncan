@@ -5905,6 +5905,29 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-list__meta { grid-column: 2; color: var(--text-soft); font-size: .85rem; }
 .cal-dot { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; flex: none; align-self: center; }
 .cal-list__item .cal-dot { grid-row: 1 / span 2; align-self: start; margin-top: .3rem; }
+/* reordering, for administrators: the colour dot is a handle (admin-calendars.js, Reordering) */
+.cal-list__row { position: relative; }
+.cal-list--move .cal-list__item .cal-dot { visibility: hidden; }
+.cal-grip {
+  position: absolute; left: 0; top: 0; width: 2.5rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius-sm);
+  background: none; cursor: grab; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+}
+.cal-grip::before {        /* the calendar's dot; on hover, focus or a drag it turns into a grip of six dots */
+  content: ""; position: absolute; left: calc(1.075rem - .375rem + 1px); top: calc(.85rem + 1px);
+  width: .75rem; height: .75rem; border-radius: 50%; background: var(--dot);
+}
+.cal-grip:hover::before, .cal-grip:focus-visible::before, .is-dragging .cal-grip::before {
+  left: calc(1.075rem - .275rem + 1px); top: calc(.85rem - .07rem + 1px); width: .55rem; height: .9rem; border-radius: 0;
+  background: radial-gradient(circle, var(--dot) 1.9px, transparent 2.3px) 0 0 / .275rem .3rem;
+}
+.cal-grip:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+.is-sorting, .is-sorting * { cursor: grabbing !important; }
+.cal-list__row.is-dragging { z-index: 2; }
+.cal-list__row.is-dragging .cal-list__item {
+  background: var(--surface); border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+.cal-list.is-saving { opacity: .7; }
+.cal-order-help { margin: .6rem 0 0; font-size: .85rem; }
 .cal-ed__name { margin: 0; font-size: clamp(1.3rem, 2.6vw, 1.6rem); color: var(--heading); }
 .cal-ed__about { margin: .3rem 0 0; color: var(--text-soft); font-size: .92rem; max-width: 50rem; }
 .cal-ed__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; margin: 1.2rem 0 .6rem; }

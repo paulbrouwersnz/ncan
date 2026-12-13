@@ -15,6 +15,8 @@
     POST /v1/admin/calendars                      make a calendar
     POST /v1/admin/calendars/<slug>[/delete]      change or delete one
     POST /v1/admin/calendars/settings             how many years of past events feeds keep
+    POST /v1/admin/calendars/order                the calendars' order: dragged by the colour
+                                                  dot, or the dot's arrow keys (see Reordering)
   Each change sends `since`, the version this page loaded: the API refuses (409)
   only if that event changed since, so two people editing different events don't
   clash. After every change the page loads the latest again.
@@ -115,9 +117,16 @@
   /* The calendars ------------------------------------------------------------------ */
   function renderCals() {
     var ul = $('cal-list');
+    var mover = !!may.calendars && cals.length > 1;
+    // a calendar's handle that has the keyboard keeps it when the list is drawn again
+    var a = document.activeElement;
+    var held = a && a.classList.contains('cal-grip') && ul.contains(a) ? a.parentNode.getAttribute('data-slug') : null;
     ul.textContent = '';
-    cals.forEach(function (c) {
-      var li = el('li');
+    ul.classList.toggle('cal-list--move', mover);
+    $('cal-order-help').hidden = !mover;
+    cals.forEach(function (c, i) {
+      var li = el('li', 'cal-list__row');
+      li.setAttribute('data-slug', c.slug);
       var b = el('button', 'cal-list__item');
       b.type = 'button';
       if (c.slug === slug) { b.setAttribute('aria-current', 'true'); }
@@ -132,9 +141,150 @@
       b.appendChild(meta);
       b.addEventListener('click', function () { choose(c.slug); });
       li.appendChild(b);
+      if (mover) { li.appendChild(grip(c, i, li)); }
       ul.appendChild(li);
     });
+    var again = held && ul.querySelector('[data-slug="' + held + '"] .cal-grip');
+    if (again) { again.focus(); }
   }
+  function choose(s) {
+    if (s === slug) { return; }
+    say('cal-list-status', 'Loading…', true);
+    loadCal(s).then(function () { say('cal-list-status', ''); setHash(); },
+      function (err) { say('cal-list-status', err.message || 'That calendar could not be loaded.'); });
+  }
+
+  /* Reordering (administrators) ------------------------------------------------------
+     Each calendar's colour dot is a handle laid over the dot in its button: drag it
+     with a mouse; on a touch screen press and hold it (HOLD_MS) and then drag, so a
+     tap still opens the calendar; or Tab to it and use the up and down arrow keys.
+     The new order is saved once the dragging (or the key presses) stop, as one
+     version, so Versions can undo it. */
+  var HOLD_MS = 350;
+  var orderTimer = null;
+  var ordering = false;      // an order is being saved
+
+  function grip(c, i, li) {
+    var g = el('button', 'cal-grip');
+    g.type = 'button';
+    g.setAttribute('aria-label', 'Move ' + c.name + ', ' + (i + 1) + ' of ' + cals.length +
+      '. Use the up and down arrow keys');
+    g.style.setProperty('--dot', c.colour || '#888');
+    g.addEventListener('keydown', function (ev) {
+      var by = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0;
+      if (!by) { return; }
+      ev.preventDefault();
+      var at = indexOf(c.slug), to = at + by;
+      if (ordering || to < 0 || to >= cals.length) { return; }
+      cals.splice(to, 0, cals.splice(at, 1)[0]);
+      renderCals();
+      saveOrderSoon(c, 700);
+    });
+    g.addEventListener('click', function () { if (!g.dragged) { choose(c.slug); } g.dragged = false; });
+    g.addEventListener('pointerdown', function (ev) { startDrag(ev, c, li, g); });
+    g.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });   // a long press on a phone
+    return g;
+  }
+  function indexOf(s) {
+    for (var i = 0; i < cals.length; i++) { if (cals[i].slug === s) { return i; } }
+    return -1;
+  }
+
+  function startDrag(ev, c, li, g) {
+    if (ordering || (ev.pointerType === 'mouse' && ev.button !== 0)) { return; }
+    var ul = $('cal-list');
+    var touch = ev.pointerType !== 'mouse';
+    var y0 = ev.clientY, x0 = ev.clientX;
+    var top0 = li.offsetTop;
+    var live = false, done = false, timer = null;
+    var before = cals.map(function (x) { return x.slug; });
+    g.dragged = false;
+    try { g.setPointerCapture(ev.pointerId); } catch (e) { /* an old browser: the drag still works over the handle */ }
+
+    function begin() {
+      if (live || done) { return; }
+      live = true;
+      g.dragged = true;
+      li.classList.add('is-dragging');
+      ul.classList.add('is-sorting');
+      if (touch && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* not on every phone */ } }
+    }
+    function move(e) {
+      var dy = e.clientY - y0;
+      if (!live) {
+        if (touch) {                      // moved before the hold: a scroll or a slip, not a drag
+          if (Math.abs(dy) > 8 || Math.abs(e.clientX - x0) > 8) { end(null, true); }
+          return;
+        }
+        if (Math.abs(dy) < 4) { return; }
+        begin();
+      }
+      e.preventDefault();
+      // past a neighbour's middle: the neighbour moves to the other side (the dragged row
+      // itself stays put in the page, so it keeps the pointer)
+      var y = top0 + dy + li.offsetHeight / 2;
+      var prev = li.previousElementSibling, next = li.nextElementSibling;
+      if (prev && y < prev.offsetTop + prev.offsetHeight / 2) { ul.insertBefore(prev, li.nextSibling); }
+      else if (next && y > next.offsetTop + next.offsetHeight / 2) { ul.insertBefore(next, li); }
+      li.style.transform = 'translateY(' + (top0 + dy - li.offsetTop) + 'px)';
+    }
+    function end(e, cancel) {
+      if (done) { return; }
+      done = true;
+      clearTimeout(timer);
+      g.removeEventListener('pointermove', move);
+      g.removeEventListener('pointerup', up);
+      g.removeEventListener('pointercancel', lost);
+      document.removeEventListener('keydown', esc, true);
+      li.style.transform = '';
+      li.classList.remove('is-dragging');
+      ul.classList.remove('is-sorting');
+      if (!live) { return; }
+      var now = Array.prototype.map.call(ul.children, function (x) { return x.getAttribute('data-slug'); });
+      if (cancel || now.join() === before.join()) { renderCals(); return; }
+      cals = now.map(calOf);
+      renderCals();
+      saveOrderSoon(c, 0);
+    }
+    function up(e) { end(e, false); }
+    function lost(e) { end(e, true); }
+    function esc(e) { if (e.key === 'Escape' && live) { e.preventDefault(); end(null, true); } }
+
+    if (touch) { timer = setTimeout(begin, HOLD_MS); }
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', up);
+    g.addEventListener('pointercancel', lost);
+    document.addEventListener('keydown', esc, true);
+  }
+
+  function saveOrderSoon(c, wait) {
+    clearTimeout(orderTimer);
+    say('cal-order-status', '');
+    orderTimer = setTimeout(function () { saveOrder(c); }, wait);
+  }
+  function saveOrder(c) {
+    ordering = true;
+    var where = c.name + ' is now ' + (indexOf(c.slug) + 1) + ' of ' + cals.length + '.';
+    say('cal-order-status', 'Saving the order…', true);
+    $('cal-list').classList.add('is-saving');
+    NCAN.send('/admin/calendars/order', { order: cals.map(function (x) { return x.slug; }), since: version })
+      .then(function (r) {
+        if (r.status === 200) { return { ok: true, words: 'Order saved. ' + where }; }
+        return { ok: false, words: r.status === 409 || !(r.body && r.body.problems) ? why(r) : r.body.problems.join(' ') };
+      }, function (err) {
+        return { ok: false, words: err.message || 'The club’s results service could not be reached.' };
+      })
+      .then(function (out) {
+        // either way, the list as the API now has it (back as it was, if the save failed)
+        return loadList().then(function () { return out; }, function () { return out; });
+      })
+      .then(function (out) {
+        ordering = false;
+        $('cal-list').classList.remove('is-saving');
+        say('cal-order-status', out.words + (out.ok ? '' : ' The order was not changed.'));
+      });
+  }
+
   function choose(s) {
     if (s === slug) { return; }
     say('cal-list-status', 'Loading…', true);
@@ -580,7 +730,6 @@
     $('cc-name').value = cal.name || '';
     $('cc-colour').value = cal.colour || '#888888';
     $('cc-kind').value = cal.kind || 'events';
-    $('cc-order').value = cal.order || 0;
     $('cc-public').checked = !!cal.public;
     $('cc-description').value = cal.description || '';
     $('cc-slug').textContent = 'Subscription address: https://ncan.nz/assets/calendar/' + slug +
@@ -602,7 +751,7 @@
       ev.preventDefault();
       var change = {};
       var now = { name: $('cc-name').value.trim(), colour: $('cc-colour').value, kind: $('cc-kind').value,
-                  order: Number($('cc-order').value) || 0, public: $('cc-public').checked,
+                  public: $('cc-public').checked,
                   description: $('cc-description').value.trim() };
       Object.keys(now).forEach(function (k) { if (now[k] !== (cal[k] === undefined ? '' : cal[k])) { change[k] = now[k]; } });
       if (!Object.keys(change).length) { say('cc-status', 'Nothing has changed.'); return; }
