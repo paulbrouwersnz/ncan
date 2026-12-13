@@ -6469,6 +6469,22 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 .hr-apply__words { margin: 0; flex: 1 1 18rem; }
 .hr-apply__words.is-busy::before { margin-right: .5rem; }
 .hr-apply__go { margin: 0; }
+/* what an upload added, with Apply now and Undo beside it */
+.hr-done { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1rem; padding: .8rem 1rem;
+  background: var(--surface-tint); border: 1px solid var(--line); border-left: 4px solid var(--yellow-500);
+  border-radius: var(--radius-sm); }
+.hr-done__words { margin: 0; flex: 1 1 20rem; }
+.hr-done__undo { flex-basis: 100%; }
+.hr-done__undo:empty { display: none; }
+/* the bar at the bottom of the screen while changes wait for Apply now */
+.hr-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--green-900); color: var(--white);
+  border-top: 3px solid var(--yellow-500);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .15); padding-bottom: env(safe-area-inset-bottom); }
+.hr-dock[hidden] { display: none; }
+.hr-dock__in { display: flex; align-items: center; gap: .6rem 1rem; padding-top: .7rem; padding-bottom: .7rem; }
+.hr-dock__words { margin: 0; flex: 1; }
+.hr-dock__words.is-busy::before { margin-right: .5rem; --link: var(--yellow-500); }   /* the spinner, on the dark bar */
+body.has-hr-dock { padding-bottom: 4.5rem; }
 .hr-up-form textarea { width: 100%; font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
   font-size: .85rem; }
 .hr-up-paste { flex-basis: 100%; }
