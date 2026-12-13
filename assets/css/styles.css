@@ -3799,6 +3799,38 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   .agenda-past__chev { transition: none; }
 }
 
+/* Months beyond next, and the months already held, one at a time: a button
+   naming the month it shows and its count (calendar.js, render) */
+.agenda-step {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  width: fit-content;
+  margin: 1.25rem 0 0;
+  padding: .7rem 1.25rem;
+  background: transparent;
+  color: var(--heading);
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: .92rem;
+  cursor: pointer;
+  transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+.agenda-step:hover { background: var(--solid); color: var(--white); border-color: var(--solid); }
+.agenda-step:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 3px; }
+.agenda-step[hidden] { display: none; }
+.agenda-step__meta { font-family: var(--font-sans); font-weight: 500; opacity: .75; }
+.agenda-held { margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
+.agenda-held > .agenda-step { margin-top: 0; }
+.agenda-held .agenda__item { background: var(--surface-tint); }
+.agenda-held .agenda__day,
+.agenda-held .agenda__title { color: var(--text-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .agenda-step { transition: none; }
+}
+
 
 /* which calendar this event came from - only shown when more than one loads */
 .agenda__source {
@@ -6699,6 +6731,9 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
   .agenda-past > summary { width: 100%; padding: .55rem .9rem; font-size: .85rem; gap: .5rem; border-width: 1px; border-radius: var(--radius-sm); }
   .agenda-past__meta { margin-left: auto; text-align: right; }
   .agenda-past__body { margin-top: .75rem; }
+  .agenda-step { width: 100%; padding: .55rem .9rem; font-size: .85rem; gap: .5rem; border-width: 1px; border-radius: var(--radius-sm); margin-top: 1rem; }
+  .agenda-step__meta { margin-left: auto; text-align: right; }
+  .agenda-held { margin-bottom: 1rem; }
 
   .agenda__month { flex-wrap: nowrap; gap: .4rem; margin: 1.4rem 0 .6rem; padding-bottom: .35rem; font-size: 1.05rem; }
   .agenda__month-count { order: 1; margin-left: auto; font-size: .64rem; letter-spacing: .06em; text-align: right; }

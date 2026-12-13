@@ -34,8 +34,6 @@
   if (DIR.charAt(DIR.length - 1) !== '/') { DIR += '/'; }
   var MONTHS_AHEAD = parseInt(root.getAttribute('data-months'), 10) || 12;
   var MONTHS_BACK = parseInt(root.getAttribute('data-months-past'), 10) || 0;
-  // events beyond this many months are folded away, as the past ones are
-  var MONTHS_NEAR = parseInt(root.getAttribute('data-months-near'), 10) || 0;
 
   // the calendars edited on /admin/calendars/; on this computer, the API run
   // locally (as in ncan-account.js)
@@ -309,39 +307,62 @@
     // a multi-day event stays with the upcoming ones until its last day is over
     var past = items.filter(function (i) { return isOver(i, startOfToday); });
     var upcoming = items.filter(function (i) { return !isOver(i, startOfToday); });
+
     var totals = countByMonth(items);
 
-    // anything past the horizon is folded away too, so the agenda opens on the
-    // months a reader can actually plan around
-    var horizon = MONTHS_NEAR ? addMonths(startOfToday, MONTHS_NEAR) : null;
-    var near = upcoming;
-    var far = [];
-    if (horizon) {
-      near = upcoming.filter(function (i) { return i.start < horizon; });
-      far = upcoming.filter(function (i) { return i.start >= horizon; });
-    }
+    // A search or a stretch of dates counts matches wherever they fall: the
+    // upcoming ones are all shown, and the ones already held fold into one block.
+    var searching = !!searchText || !!period;
+    if (searching) { renderAll(past, upcoming, showSource, totals); return; }
 
+    /* Otherwise the agenda opens on this month and next. Beyond them, one button
+       names the next month that has events and how many ("Show February 2027 ·
+       14 events"); pressed, it shows that month and moves on to the next month
+       with any, so empty months are skipped. The past is the mirror: a button
+       above the agenda names the latest month with events already held, and steps
+       back a month at a time. How far someone has stepped is kept while they
+       change the calendars shown. */
+    var cut = monthStart(addMonths(startOfToday, 2));      // the first day after next month
+    var near = upcoming.filter(function (i) { return i.start < cut; });
+    var aheadMonths = byMonth(upcoming.filter(function (i) { return i.start >= cut; }));
+    var backMonths = byMonth(past).reverse();               // latest first
     // what the open agenda shows - the yardstick for a split month's label
     var shownCounts = countByMonth(near);
+    // a link to one event in a month not yet open: open the months up to it
+    var target = ADDR && ADDR.parseEvent(location.hash);
+    if (target) {
+      var want = target.day.slice(0, 7);
+      var reach = function (months) {
+        for (var i = 0; i < months.length; i++) {
+          if (isoDate(months[i].first).slice(0, 7) === want) { return i + 1; }
+        }
+        return 0;
+      };
+      monthsAhead = Math.max(monthsAhead, reach(aheadMonths));
+      monthsBack = Math.max(monthsBack, reach(backMonths));
+    }
 
-    // A search counts matches wherever they fall, so a hit folded away in
-    // "already held" or "further ahead" would be reported but not shown.
-    // While searching, those sections open and say how many they hold.
-    var searching = !!searchText || !!period;
-
-    // Events that have already happened are folded away, oldest first inside,
-    // so the list still reads as one timeline running into today.
-    if (past.length) {
-      var earlier = disclosure(
-        searching ? 'Matches already held' : 'Show events already held',
-        searching ? plural(past.length) + ' already held'
-                  : plural(past.length) + ' in the last ' + MONTHS_BACK + ' months');
-      appendMonths(earlier.body, past, showSource, totals, shownCounts, 'past');
-      // Only fall back to the past when the search turns up nothing ahead:
-      // what someone searches for is almost always still to come, and
-      // opening both buries the upcoming matches under months of history.
-      if (searching && !upcoming.length) { earlier.box.open = true; }
-      root.appendChild(earlier.box);
+    if (backMonths.length) {
+      var held = el('div', 'agenda-held');
+      var heldMonths = el('div', 'agenda-held__months');
+      var backBtn = stepButton();
+      held.appendChild(backBtn);
+      held.appendChild(heldMonths);
+      var shownBack = 0;
+      var stepBack = function () {
+        var m = backMonths[shownBack++];
+        var box = el('div', 'agenda-held__month');
+        appendMonths(box, m.items, showSource, totals, shownCounts, 'past');
+        heldMonths.insertBefore(box, heldMonths.firstChild);   // older above newer
+        paintStep(backBtn, backMonths[shownBack], 'already held');
+      };
+      paintStep(backBtn, backMonths[0], 'already held');
+      backBtn.addEventListener('click', function () {
+        stepBack();
+        monthsBack = shownBack;
+      });
+      while (shownBack < Math.min(monthsBack, backMonths.length)) { stepBack(); }
+      root.appendChild(held);
     }
 
     if (!upcoming.length) {
@@ -350,18 +371,86 @@
       return;
     }
 
-    appendMonths(root, near, showSource, totals, shownCounts, 'shown');
-
-    if (far.length) {
-      var later = disclosure(
-        searching ? 'Matches further ahead' : 'Show events further ahead',
-        searching ? plural(far.length) + ' further ahead'
-                  : plural(far.length) + ' more than ' + MONTHS_NEAR + ' months away');
-      appendMonths(later.body, far, showSource, totals, shownCounts, 'later');
-      later.box.className = 'agenda-past agenda-later';
-      if (searching) { later.box.open = true; }
-      root.appendChild(later.box);
+    if (near.length) {
+      appendMonths(root, near, showSource, totals, shownCounts, 'shown');
+    } else {
+      root.appendChild(el('p', 'agenda__state', 'Nothing on this month or next.'));
     }
+
+    if (aheadMonths.length) {
+      var later = el('div', 'agenda-ahead');
+      var aheadBtn = stepButton();
+      root.appendChild(later);
+      root.appendChild(aheadBtn);
+      var shownAhead = 0;
+      var stepAhead = function () {
+        var m = aheadMonths[shownAhead++];
+        appendMonths(later, m.items, showSource, totals, shownCounts, 'shown');
+        paintStep(aheadBtn, aheadMonths[shownAhead], 'ahead');
+      };
+      paintStep(aheadBtn, aheadMonths[0], 'ahead');
+      aheadBtn.addEventListener('click', function () {
+        stepAhead();
+        monthsAhead = shownAhead;
+      });
+      while (shownAhead < Math.min(monthsAhead, aheadMonths.length)) { stepAhead(); }
+    }
+  }
+
+  // how many months beyond next, and back into the past, this visit has opened
+  var monthsAhead = 0;
+  var monthsBack = 0;
+
+  function monthStart(d) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+
+  // items grouped by the month they start in, in date order: [{first, items}]
+  function byMonth(items) {
+    var out = [], key = null;
+    items.forEach(function (item) {
+      var k = monthKey(item.start);
+      if (k !== key) { out.push({ first: item.start, items: [] }); key = k; }
+      out[out.length - 1].items.push(item);
+    });
+    return out;
+  }
+
+  function stepButton() {
+    var b = el('button', 'agenda-step');
+    b.type = 'button';
+    b.appendChild(el('span', 'agenda-step__label'));
+    b.appendChild(el('span', 'agenda-step__meta'));
+    var chev = el('span', 'agenda-past__chev');
+    chev.setAttribute('aria-hidden', 'true');
+    b.appendChild(chev);
+    return b;
+  }
+  // the button names the month it will show, or goes once there is none left
+  function paintStep(b, month, kind) {
+    if (!month) { b.hidden = true; return; }
+    var name = MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear();
+    var n = month.items.length;
+    b.firstChild.textContent = 'Show ' + name;
+    b.childNodes[1].textContent = kind === 'ahead' ? plural(n)
+      : n + ' event' + (n === 1 ? '' : 's') + ' already held';
+    b.setAttribute('aria-label', 'Show ' + name + ', ' + b.childNodes[1].textContent);
+  }
+
+  // a search or a stretch of dates: every upcoming match, and the held ones folded
+  function renderAll(past, upcoming, showSource, totals) {
+    var shownCounts = countByMonth(upcoming);
+    if (past.length) {
+      var earlier = disclosure('Matches already held', plural(past.length) + ' already held');
+      appendMonths(earlier.body, past, showSource, totals, shownCounts, 'past');
+      // Only fall back to the past when the search turns up nothing ahead:
+      // what someone searches for is almost always still to come.
+      if (!upcoming.length) { earlier.box.open = true; }
+      root.appendChild(earlier.box);
+    }
+    if (!upcoming.length) {
+      root.appendChild(el('p', 'agenda__state', 'Nothing further on the calendar just yet.'));
+      return;
+    }
+    appendMonths(root, upcoming, showSource, totals, shownCounts, 'shown');
   }
 
   function sameEventKey(summary, start) {
@@ -1047,7 +1136,7 @@
       checkStaff(function () { refresh(); markTarget(false); });
       window.addEventListener('hashchange', function () {
         if (!ADDR) { return; }
-        if (ADDR.parseEvent(location.hash)) { markTarget(true); return; }
+        if (ADDR.parseEvent(location.hash)) { refresh(); markTarget(true); return; }   // its month opened if need be
         if (/^#[^/]/.test(location.hash)) { return; }      // an in-page anchor
         if (filtersFromAddress()) { writeFilters(); }
         else {                                               // back to the plain page
