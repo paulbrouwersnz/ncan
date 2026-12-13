@@ -328,13 +328,77 @@
       if (others.length) { meta.push('Also in ' + others.join(', ')); }
       if (meta.length) { b.appendChild(el('span', 'cal-ev__meta', meta.join(' · '))); }
       b.addEventListener('click', function () { openEvent(e); });
+      li.className = 'cal-ev-row';
       li.appendChild(b);
+      li.appendChild(eventLinks(e));
       ul.appendChild(li);
     });
     if (!shown.length) {
       var none = { upcoming: 'No upcoming events', past: 'No past events', all: 'No events yet' }[which];
       ul.appendChild(el('li', 'cal-events__none', q.trim() ? 'Nothing matches “' + q.trim() + '”.' : none + '.'));
     }
+  }
+
+  /* An event's links: Share (where the browser has a share sheet), Copy link and a
+     QR code, as on the calendar page. An event in a public calendar links to it there
+     (/calendar/#/<its next date>/<name>, or the API's sharing page when that's on,
+     which gives Facebook and WhatsApp a preview card); a staff-only or cancelled one,
+     which the calendar page doesn't show, links to it here in the editor. */
+  var SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/>' +
+    '<path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
+  var LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+  var shareBase = null;      // https://api.ncan.nz/calendar/ while the API's sharing pages are on
+  fetch(NCANApiBase.API + '/calendars', { cache: 'no-cache' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      var base = d && d.share_base;
+      if (typeof base === 'string' && /^https?:\/\/[^\s"'<>]+\/calendar\/$/.test(base)) { shareBase = base; }
+    })
+    .catch(function () { /* the calendar page's own links, then */ });
+
+  function eventUrls(e) {
+    var pub = e.status !== 'CANCELLED' && (e.calendars || []).some(function (s) {
+      var c = calOf(s);
+      return c && c.public !== false;
+    });
+    var ADDR = window.NCANFilterAddress;
+    if (pub && ADDR) {
+      var address = ADDR.eventAddress(C.linkDay(e, today()), e.title || 'Club event');
+      var page = location.origin + '/calendar/' + address;
+      return { page: page, share: shareBase ? shareBase + address.slice(2) : page, public: true };
+    }
+    var editor = location.origin + '/admin/calendars/#/' + slug + '/' + encodeURIComponent(e.id);
+    return { page: editor, share: editor, public: false };
+  }
+  function eventLinks(e) {
+    var acts = el('div', 'cal-ev__acts');
+    var name = e.title || 'Club event';
+    var where = function () { return eventUrls(e).public ? '' : ' (in the editor: staff only)'; };
+    function act(cls, icon, title, label, click) {
+      var b = el('button', 'cal-ev__act ' + cls);
+      b.type = 'button';
+      b.title = title + where();
+      b.setAttribute('aria-label', label + where());
+      b.innerHTML = icon;
+      b.addEventListener('click', function () { click(b); });
+      acts.appendChild(b);
+      return b;
+    }
+    // wherever the browser has a share sheet (phones, the installed app, and most
+    // computers now): Copy link sits beside it, so it needn't stand in for copying
+    if (typeof navigator.share === 'function') {
+      act('cal-ev__share', SHARE_ICON, 'Share this event', 'Share \u201c' + name + '\u201d', function () {
+        navigator.share({ url: eventUrls(e).share, title: name }).catch(function () { /* closed */ });
+      });
+    }
+    act('cal-ev__copy', LINK_ICON, 'Copy a link to this event', 'Copy a link to \u201c' + name + '\u201d', function (b) {
+      NCANUI.copy(eventUrls(e).share, b);
+    });
+    var qr = window.NCANLinkQR && NCANLinkQR.button(function () { return eventUrls(e).page; }, name, 'cal-ev__act cal-ev__qr');
+    if (qr) { acts.appendChild(qr); }
+    return acts;
   }
 
   /* One event ---------------------------------------------------------------------- */

@@ -200,3 +200,22 @@ test('sameAsCopied: an unchanged copy of an event still to come is caught, any c
   const past = C.fromEvent({ ...timed, start: '2026-11-07T13:30', end: '2026-11-07T16:30' });
   assert.strictEqual(C.sameAsCopied(C.duplicate(past, '2026-11-22'), past), false);
 });
+
+test('linkDay names the next date of an event, or its last once over', () => {
+  const one = { start: '2026-12-19T09:00', repeat: null };
+  assert.strictEqual(C.linkDay(one, '2026-12-13'), '2026-12-19');
+  assert.strictEqual(C.linkDay(one, '2027-01-01'), '2026-12-19');
+  // weekly on Mondays and Wednesdays from Mon 7 Dec; the 14th cancelled
+  const weekly = { start: '2026-12-07T16:30', repeat: { freq: 'weekly', days: ['MO', 'WE'] }, skip: ['2026-12-14T16:30'] };
+  assert.strictEqual(C.linkDay(weekly, '2026-12-13'), '2026-12-16');
+  assert.strictEqual(C.linkDay(weekly, '2026-12-16'), '2026-12-16');
+  // fortnightly Tuesdays from Tue 1 Dec: 1, 15, 29
+  const fort = { start: '2026-12-01T18:00', repeat: { freq: 'fortnightly', days: ['TU'] } };
+  assert.strictEqual(C.linkDay(fort, '2026-12-02'), '2026-12-15');
+  assert.strictEqual(C.linkDay(fort, '2026-12-16'), '2026-12-29');
+  // ended by until, and by count: the last date
+  assert.strictEqual(C.linkDay({ start: '2026-10-06', repeat: { freq: 'weekly', days: ['TU'], until: '2026-10-27' } }, '2026-12-13'), '2026-10-27');
+  assert.strictEqual(C.linkDay({ start: '2026-10-06', repeat: { freq: 'weekly', days: ['TU'], count: 3 } }, '2026-12-13'), '2026-10-20');
+  // monthly on the 31st skips the shorter months
+  assert.strictEqual(C.linkDay({ start: '2026-10-31', repeat: { freq: 'monthly' } }, '2026-11-01'), '2026-12-31');
+});

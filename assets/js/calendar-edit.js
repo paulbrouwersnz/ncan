@@ -269,6 +269,58 @@
   }
 
   // a new calendar's slug: the subscription address, so it never changes once made
+  /* The day an event's link names on the calendar page (/calendar/#/<day>/<name>):
+     its next date from today on, or for one that's over, its last date. A series
+     steps as the API's occurrences() does (ncan/calendars.py): monthly on the start's
+     day of the month (skipping months without it); weekly or fortnightly from the
+     start's week, on its days; less its cancelled dates, up to its until or count. */
+  function linkDay(e, today) {
+    var first = (e.start || '').slice(0, 10);
+    var rep = e.repeat;
+    if (!rep || !realDate(first)) { return first; }
+    var skip = {};
+    (e.skip || []).forEach(function (d) { skip[String(d).slice(0, 10)] = true; });
+    var until = rep.until ? rep.until.slice(0, 10) : null;
+    var count = rep.count || 0;
+    var n = 0, last = null, MAX = 2000;
+    function take(d) {            // false once the series has ended
+      if (until && d > until) { return false; }
+      n += 1;
+      if (count && n > count) { return false; }
+      if (!skip[d]) { last = d; if (d >= today) { return 'found'; } }
+      return true;
+    }
+    var r, p = parts(first);
+    if (rep.freq === 'monthly') {
+      for (var m = 0; m < MAX; m++) {
+        var x = new Date(Date.UTC(p[0], p[1] - 1 + m, p[2]));
+        if (x.getUTCDate() !== p[2]) { continue; }                 // no 31st this month
+        var dm = x.toISOString().slice(0, 10);
+        r = take(dm);
+        if (r === 'found') { return dm; }
+        if (!r) { break; }
+      }
+      return last || first;
+    }
+    var step = rep.freq === 'fortnightly' ? 14 : 7;
+    var days = (rep.days || []).map(function (c) { return DAYS.indexOf(c); })
+      .filter(function (i) { return i >= 0; }).sort();
+    var startDay = (weekday(first) + 6) % 7;                      // Monday 0
+    if (!days.length) { days = [startDay]; }
+    var week = addDays(first, -startDay);
+    for (var w = 0; w < MAX; w++, week = addDays(week, step)) {
+      if (until && week > until) { break; }
+      for (var i = 0; i < days.length; i++) {
+        var d = addDays(week, days[i]);
+        if (d < first) { continue; }
+        r = take(d);
+        if (r === 'found') { return d; }
+        if (!r) { return last || first; }
+      }
+    }
+    return last || first;
+  }
+
   function slugProblem(slug) {
     if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(slug || '')) {
       return 'Use lower-case letters, numbers and dashes, such as events-masters.';
@@ -280,7 +332,7 @@
   var api = { DAYS: DAYS, DAY_NAMES: DAY_NAMES, LIMITS: LIMITS, blank: blank, fromEvent: fromEvent,
               toEvent: toEvent, same: same, duplicate: duplicate, sameAsCopied: sameAsCopied, check: check, whenText: whenText, repeatText: repeatText,
               dayText: dayText, timeText: timeText, lastDate: lastDate, upcoming: upcoming, pick: pick,
-              addDays: addDays, dayCode: dayCode, realDate: realDate, slugProblem: slugProblem };
+              addDays: addDays, dayCode: dayCode, realDate: realDate, slugProblem: slugProblem, linkDay: linkDay };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
   else { root.CalendarEdit = api; }
 })(this);
