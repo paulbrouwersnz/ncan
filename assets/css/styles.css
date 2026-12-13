@@ -1405,7 +1405,7 @@ table.schedule.champs-table { min-width: 0; }
 .ath-check[hidden] { display: none; }   /* e.g. no early-season results to show */
 /* the table's checkboxes on a line of their own under its dropdowns */
 .ath-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
-.ath-check input { width: 1.15rem; height: 1.15rem; accent-color: var(--link); }
+.ath-check input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--link); }   /* flex: none so a long, wrapping label can't squash the box */
 .ath-check label { text-transform: none; letter-spacing: 0; font-size: .95rem; color: inherit; font-family: inherit; font-weight: 600; }
 .ath-stats { margin-block: clamp(1rem, 2.4vw, 1.6rem); }
 .ath-stats .stat dt { font-size: clamp(1.7rem, 2.6vw, 2.3rem); }
