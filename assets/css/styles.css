@@ -3731,7 +3731,7 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   --cal-colour: var(--accent);
   position: relative;
   display: grid;
-  grid-template-columns: 3.6rem minmax(0, 1fr);
+  grid-template-columns: 3.6rem minmax(0, 1fr) auto;   /* date, event, its buttons */
   gap: 1rem;
   align-items: start;
   padding: 1rem 1.2rem;
@@ -3798,6 +3798,39 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 @media (prefers-reduced-motion: reduce) {
   .agenda-past__chev { transition: none; }
 }
+
+/* Months beyond next, and the months already held, one at a time: a button
+   naming the month it shows and its count (calendar.js, render) */
+.agenda-step {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  width: fit-content;
+  margin: 1.25rem 0 0;
+  padding: .7rem 1.25rem;
+  background: transparent;
+  color: var(--heading);
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: .92rem;
+  cursor: pointer;
+  transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+.agenda-step:hover { background: var(--solid); color: var(--white); border-color: var(--solid); }
+.agenda-step:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 3px; }
+.agenda-step[hidden] { display: none; }
+.agenda-step__meta { font-family: var(--font-sans); font-weight: 500; opacity: .75; }
+.agenda-held { margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
+.agenda-held > .agenda-step { margin-top: 0; }
+.agenda-held .agenda__item { background: var(--surface-tint); }
+.agenda-held .agenda__day,
+.agenda-held .agenda__title { color: var(--text-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .agenda-step { transition: none; }
+}
+
 
 /* which calendar this event came from - only shown when more than one loads */
 .agenda__source {
@@ -3867,13 +3900,12 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   color: var(--heading);
 }
 
-.agenda__body { min-width: 0; padding-right: 2.4rem; }
+.agenda__body { min-width: 0; }
 
-/* download this one event - sits in the card's top right corner */
+/* the event's buttons (download, share or copy a link, QR code, and Edit for
+   staff): a column down the card's right edge; on a phone, a line under the event */
+.agenda__actions { display: flex; flex-direction: column; gap: .35rem; margin: -.3rem -.5rem 0 0; }
 .agenda__save {
-  position: absolute;
-  top: .7rem;
-  right: .7rem;
   display: grid;
   place-items: center;
   width: 2rem;
@@ -3913,10 +3945,7 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   .agenda__save { transition: none; }
 }
 .agenda__title { margin: 0 0 .2rem; font-size: 1.05rem; }
-/* Copy a link to this event: under the download button; the event a link opened is marked */
-.agenda__copy { top: 2.85rem; }
-.agenda__qr { top: 5rem; }
-.agenda__item.has-qr { min-height: 7.6rem; }
+/* Share or copy a link to this event; the event a link opened is marked */
 .agenda__copy.is-done { opacity: 1; border-color: currentColor; background: var(--surface-tint); }
 .agenda__item.is-target { outline: 3px solid var(--yellow-500); outline-offset: 3px; border-radius: .6rem; }
 
@@ -3973,11 +4002,6 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   font-size: .92rem;
   color: var(--text-soft);
   white-space: pre-line;      /* DESCRIPTION may carry real line breaks */
-}
-
-@media (max-width: 420px) {
-  .agenda__item { grid-template-columns: 2.9rem minmax(0, 1fr); gap: .75rem; padding: .9rem 1rem; }
-  .agenda__day { font-size: 1.45rem; }
 }
 
 /* ---------- Footer ---------- */
@@ -6660,3 +6684,101 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .users-fold__head { margin: 0; font-size: 1.1rem; color: var(--heading); }
 .users-fold__meta { color: var(--text-soft); font-size: .9rem; }
 .users-fold > .champs-day__body { padding-top: .8rem; }
+
+/* A shared event, in a card above the agenda (calendar.js, showShared) */
+.cal-shared { background: var(--surface-tint); padding-block: 1.5rem 1.75rem; border-bottom: 1px solid var(--line); }
+.cal-shared__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; }
+.cal-shared__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.cal-shared__close {
+  padding: .2rem .4rem; background: none; border: 0; cursor: pointer;
+  font-family: var(--font-display); font-size: .82rem; font-weight: 700;
+  color: var(--link); text-decoration: underline;
+}
+.cal-shared__close:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+.cal-shared .agenda__item { box-shadow: var(--shadow); outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+.cal-shared .agenda__item:hover { transform: none; }
+.cal-shared__gone { margin: 0; color: var(--text-soft); }
+.cal-shared__acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.cal-shared__acts:empty { display: none; }
+
+/* The calendar chips' fold: only on a phone, where twelve chips filled a screen */
+.cal-filter__fold { display: none; }
+
+/* The calendar page on a phone: less air, so the agenda starts on the first
+   screen and each event takes about half the height it did */
+@media (max-width: 640px) {
+  .cal-page .page-head { padding-block: 1.25rem 1.5rem; }
+  .cal-page .page-head .breadcrumb { margin-bottom: .6rem; }
+  .cal-page .page-head .eyebrow { display: none; }
+  .cal-page .page-head h1 { font-size: 1.9rem; margin-bottom: .3em; }
+  .cal-page .page-head .lede { font-size: 1rem; line-height: 1.5; }
+  .cal-page .page-head .btn-row { margin-top: 1rem; gap: .5rem; }
+  .cal-page .page-head .btn-row .btn { padding: .55rem 1rem; font-size: .88rem; }
+  .cal-page .section { padding-block: 2.5rem; }
+  .cal-page #agenda { padding-top: 1.5rem; }
+  .cal-shared { padding-block: 1rem 1.1rem; }
+  .cal-shared__acts { margin-top: .8rem; }
+
+  #agenda .section-head { margin-bottom: 1rem; }
+  #agenda .section-head--split { gap: .6rem; }
+  #agenda .section-head .eyebrow { display: none; }
+  #agenda .section-head .lede { font-size: .95rem; margin: 0; }
+  #agenda .section-head__aside { justify-self: start; }
+  #agenda .section-head__aside .btn { padding: .4rem .9rem; font-size: .82rem; }
+
+  .cal-search { margin-bottom: .6rem; }
+  .cal-search__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .cal-filter { margin-bottom: 1rem; }
+  .cal-filter__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cal-filter__fold {
+    display: flex; align-items: center; gap: .5rem; width: 100%;
+    padding: .55rem .9rem; background: var(--surface); color: var(--heading);
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    font-family: var(--font-display); font-size: .88rem; font-weight: 700; cursor: pointer;
+  }
+  .cal-filter__fold-count { margin-left: auto; font-family: var(--font-sans); font-weight: 500; opacity: .75; }
+  .cal-filter__fold:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: 2px; }
+  .cal-filter__fold[aria-expanded="true"] .agenda-past__chev { transform: translateY(10%) rotate(-135deg); }
+  .cal-filter:not(.is-open) .cal-filter__chips { display: none; }
+  .cal-filter__chips { gap: .35rem; margin-top: .6rem; }
+  .cal-filter__chip { padding: .3rem .7rem; font-size: .8rem; gap: .4rem; border-width: 1.5px; text-align: left; }
+
+  .agenda-past { margin-bottom: 1rem; }
+  .agenda-later { margin-top: 1rem; }
+  .agenda-past > summary { width: 100%; padding: .55rem .9rem; font-size: .85rem; gap: .5rem; border-width: 1px; border-radius: var(--radius-sm); }
+  .agenda-past__meta { margin-left: auto; text-align: right; }
+  .agenda-past__body { margin-top: .75rem; }
+  .agenda-step { width: 100%; padding: .55rem .9rem; font-size: .85rem; gap: .5rem; border-width: 1px; border-radius: var(--radius-sm); margin-top: 1rem; }
+  .agenda-step__meta { margin-left: auto; text-align: right; }
+  .agenda-held { margin-bottom: 1rem; }
+
+  .agenda__month { flex-wrap: nowrap; gap: .4rem; margin: 1.4rem 0 .6rem; padding-bottom: .35rem; font-size: 1.05rem; }
+  .agenda__month-count { order: 1; margin-left: auto; font-size: .64rem; letter-spacing: .06em; text-align: right; }
+  .agenda__month .heading-link { margin-left: 0; width: 1.4rem; height: 1.4rem; }
+
+  .agenda__list { gap: .5rem; }
+  .agenda__item { grid-template-columns: 2.4rem minmax(0, 1fr); gap: .35rem .7rem; padding: .7rem .8rem .6rem; }
+  .agenda__item:hover { transform: none; }
+  .agenda__weekday { font-size: .62rem; letter-spacing: .06em; }
+  .agenda__day { font-size: 1.35rem; }
+  .agenda__title { font-size: 1rem; line-height: 1.3; }
+  .agenda__meta { font-size: .85rem; margin: 0; }
+  .agenda__source { margin-top: .3rem; padding: .05rem .45rem; font-size: .6rem; letter-spacing: .04em; }
+  .agenda__note { font-size: .88rem; line-height: 1.45; margin: .35rem 0 0; }
+  /* the buttons: a column under the date, beside the event's words, which are
+     nearly always taller, so the buttons take no height of their own */
+  .agenda__item { grid-template-rows: auto 1fr; }
+  .agenda__when { grid-column: 1; grid-row: 1; }
+  .agenda__body { grid-column: 2; grid-row: 1 / span 2; }
+  .agenda__actions { grid-column: 1; grid-row: 2; align-items: center; gap: .3rem; margin: .2rem 0 0; }
+  .agenda__save { width: 1.8rem; height: 1.8rem; }
+}

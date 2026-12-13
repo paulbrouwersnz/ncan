@@ -341,3 +341,29 @@ test('fromApiList: nothing usable falls back to the published files (null)', () 
   assert.equal(D.fromApiList({ calendars: [] }, 'x'), null);
   assert.equal(D.fromApiList({ calendars: [{ slug: 'a', file: 'a.ics', name: 'A', public: false }] }, 'x'), null);
 });
+
+test('isOver keeps a multi-day event current until its last day is done', () => {
+  const day = (y, m, d, h = 0, mi = 0) => D.wallDate(y, m - 1, d, h, mi);
+  const today = day(2026, 12, 13);
+  // all day Sat 12 to Mon 14 (ends at the start of Tue 15, as in .ics files)
+  const weekend = { start: day(2026, 12, 12), duration: 3 * D.DAY_MS };
+  assert.equal(D.isOver(weekend, today), false);
+  assert.equal(D.isOver(weekend, day(2026, 12, 14)), false);
+  assert.equal(D.isOver(weekend, day(2026, 12, 15)), true);
+  // a one-day event yesterday is over; one today is not
+  assert.equal(D.isOver({ start: day(2026, 12, 12), duration: D.DAY_MS }, today), true);
+  assert.equal(D.isOver({ start: day(2026, 12, 13), duration: D.DAY_MS }, today), false);
+  // timed: yesterday evening is over, an overnight one running into today is not
+  assert.equal(D.isOver({ start: day(2026, 12, 12, 18), duration: 3600000 }, today), true);
+  assert.equal(D.isOver({ start: day(2026, 12, 12, 22), duration: 4 * 3600000 }, today), false);
+  // no duration at all
+  assert.equal(D.isOver({ start: day(2026, 12, 12, 9) }, today), true);
+});
+
+test('daySpan names the first and last days an event touches', () => {
+  const day = (y, m, d, h = 0) => D.wallDate(y, m - 1, d, h);
+  assert.deepEqual(D.daySpan({ start: day(2026, 12, 12), duration: 3 * D.DAY_MS }), ['2026-12-12', '2026-12-14']);
+  assert.deepEqual(D.daySpan({ start: day(2026, 12, 12), duration: D.DAY_MS }), ['2026-12-12', '2026-12-12']);
+  assert.deepEqual(D.daySpan({ start: day(2026, 12, 12, 18), duration: 3600000 }), ['2026-12-12', '2026-12-12']);
+  assert.deepEqual(D.daySpan({ start: day(2026, 12, 12, 18), duration: 0 }), ['2026-12-12', '2026-12-12']);
+});

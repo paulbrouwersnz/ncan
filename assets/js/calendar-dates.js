@@ -68,6 +68,24 @@
     return wallDate(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate());
   }
 
+  /* Whether an event (or one occurrence: {start, duration}) is over by `day`, the
+     start of a day as a wall date (nzToday). A multi-day event stays current until
+     its last day is done: a weekend meeting that began yesterday is still on, not
+     already held. An all-day event's duration runs to the start of the day after its
+     last, as in .ics files, so it is over exactly when that day comes. */
+  function isOver(item, day) {
+    var start = item.start.getTime();
+    if (start >= day.getTime()) { return false; }
+    return start + (item.duration || 0) <= day.getTime();
+  }
+
+  // the days an event touches, as ['YYYY-MM-DD' first, 'YYYY-MM-DD' last]
+  function daySpan(item) {
+    var first = isoDate(item.start);
+    var d = item.duration || 0;
+    return [first, d > 0 ? isoDate(new Date(item.start.getTime() + d - 1)) : first];
+  }
+
   // true when the visitor's own clock already reads New Zealand time, so the
   // "NZ time" label would only be noise. zone and offset default to the
   // browser's; offset is Date#getTimezoneOffset (minutes behind UTC).
@@ -430,7 +448,9 @@
     icsFold: icsFold,
     buildIcs: buildIcs,
     fileNameFor: fileNameFor,
-    fromApiList: fromApiList
+    fromApiList: fromApiList,
+    isOver: isOver,
+    daySpan: daySpan
   };
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = CalendarDates; }

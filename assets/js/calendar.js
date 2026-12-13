@@ -34,8 +34,6 @@
   if (DIR.charAt(DIR.length - 1) !== '/') { DIR += '/'; }
   var MONTHS_AHEAD = parseInt(root.getAttribute('data-months'), 10) || 12;
   var MONTHS_BACK = parseInt(root.getAttribute('data-months-past'), 10) || 0;
-  // events beyond this many months are folded away, as the past ones are
-  var MONTHS_NEAR = parseInt(root.getAttribute('data-months-near'), 10) || 0;
 
   // the calendars edited on /admin/calendars/; on this computer, the API run
   // locally (as in ncan-account.js)
@@ -59,6 +57,7 @@
   var isoDate = D.isoDate;
   var buildIcs = D.buildIcs;
   var fileNameFor = D.fileNameFor;
+  var isOver = D.isOver;
 
   /* --------------------------------------------------------------- rendering */
 
@@ -121,6 +120,137 @@
     return location.origin + location.pathname + address;
   }
   function copyText(words, button) { return NCANUI.copy(words, button, !button); }   // ui.js
+  // a phone or the installed app: the device's share sheet; a computer: copy (ui.js)
+  var SHARING = !!(window.NCANUI && NCANUI.canShare && NCANUI.canShare());
+  var SHARE_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/>' +
+    '<path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>' +
+    '</svg>';
+
+
+  /* A shared event -----------------------------------------------------------
+     A link to one event opens with it in a card above the agenda ("Shared with
+     you"), found among every event loaded, so a calendar this device switched off,
+     a search left on, or a month not opened yet doesn't hide it. Below the card:
+     Add to my calendar, Share, and See it in the full calendar (when the agenda
+     shows it). A day with no matching name shows that day's events; an event no
+     longer on the calendar says so. Close goes back to the plain page. */
+  function sharedMatches(t) {
+    var want = '#/' + t.day + (t.name ? '/' + t.name : '');
+    var named = allItems.filter(function (item) {
+      return ADDR.eventAddress(isoDate(item.start), item.summary || 'Club event') === want;
+    });
+    if (named.length) { return named; }
+    // renamed since, or a link to a whole day: that day's events, multi-day ones too
+    return allItems.filter(function (item) {
+      var span = D.daySpan(item);
+      return span[0] <= t.day && span[1] >= t.day;
+    });
+  }
+  function hideShared() {
+    var box = document.getElementById('calendar-shared');
+    if (box) { box.hidden = true; }
+  }
+  // true when the card shows the event
+  function showShared() {
+    var box = document.getElementById('calendar-shared');
+    var t = ADDR && ADDR.parseEvent(location.hash);
+    if (!box || !t) { hideShared(); return false; }
+    var list = document.getElementById('calendar-shared-list');
+    var gone = document.getElementById('calendar-shared-gone');
+    var acts = document.getElementById('calendar-shared-acts');
+    var heading = document.getElementById('calendar-shared-heading');
+    list.textContent = '';
+    acts.textContent = '';
+    var hits = sharedMatches(t);
+    var p = t.day.split('-').map(Number);
+    var dayDate = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    var dayWords = DAY_NAMES[dayDate.getUTCDay()] + ' ' + p[2] + ' ' + MONTH_NAMES[p[1] - 1] + ' ' + p[0];
+    if (!hits.length) {
+      heading.textContent = 'Shared with you';
+      gone.textContent = 'That event isn\u2019t on the club calendar any more: it may have been ' +
+        'moved or cancelled. Here\u2019s everything else that\u2019s on.';
+      gone.hidden = false;
+      box.hidden = false;
+      return false;
+    }
+    gone.hidden = true;
+    heading.textContent = hits.length > 1 ? 'Shared with you: ' + dayWords : 'Shared with you';
+    hits.forEach(function (item) { list.appendChild(buildRow(item, true)); });
+
+    if (hits.length === 1) {
+      var item = hits[0];
+      var add = el('button', 'btn btn--accent btn--sm', 'Add to my calendar');
+      add.type = 'button';
+      add.addEventListener('click', function () { saveEvent(item); });
+      acts.appendChild(add);
+      var share = el('button', 'btn btn--ghost btn--sm', SHARING ? 'Share' : 'Copy link');
+      share.type = 'button';
+      share.addEventListener('click', function () {
+        NCANUI.share({ url: shareLink(location.hash), title: item.summary || 'Club event' }, share).catch(function () {});
+      });
+      acts.appendChild(share);
+    }
+    // to its place in the agenda, when the agenda shows it (its calendar on here)
+    var inAgenda = Array.prototype.some.call(root.querySelectorAll('.agenda__item.is-target'), function () { return true; });
+    var see = el('a', 'btn btn--ghost btn--sm', inAgenda ? 'See it in the full calendar \u2193' : 'Full calendar \u2193');
+    see.href = '#agenda';
+    see.addEventListener('click', function (e) {
+      e.preventDefault();
+      var row = root.querySelector('.agenda__item.is-target');
+      var to = row || document.getElementById('agenda');
+      if (to.scrollIntoView) { to.scrollIntoView({ block: row ? 'center' : 'start' }); }
+    });
+    acts.appendChild(see);
+    box.hidden = false;
+    return true;
+  }
+  (function () {
+    var close = document.getElementById('calendar-shared-close');
+    if (!close) { return; }
+    close.addEventListener('click', function () {
+      hideShared();
+      Array.prototype.forEach.call(root.querySelectorAll('.agenda__item.is-target'), function (r) { r.classList.remove('is-target'); });
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* the card is closed anyway */ }
+    });
+  }());
+
+  /* Staff (coaches and up) get an Edit button on each event, a link to it in the
+     calendar editor: /admin/calendars/#/<calendar>/<event id>, where the event id is
+     the .ics UID (the API's events keep it). Only asked of the API when this device
+     has signed in before (the hint ncan-account.js keeps), so most visitors cost it
+     nothing; the editor itself still checks who is signed in. */
+  var EDIT_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>' +
+    '</svg>';
+  var staff = false;
+  function editHref(item) {
+    var first = item.sources && item.sources[0];
+    var slug = first && first.file ? first.file.replace(/\.ics$/, '') : '';
+    if (!slug || !/^[a-z0-9][a-z0-9-]*$/.test(slug) || !item.uid) { return null; }
+    return '/admin/calendars/#/' + slug + '/' + encodeURIComponent(item.uid);
+  }
+  function editLink(item) {
+    if (!staff) { return null; }
+    var href = editHref(item);
+    if (!href) { return null; }
+    var a = el('a', 'agenda__save agenda__edit');
+    a.href = href;
+    a.title = 'Edit this event';
+    a.setAttribute('aria-label', 'Edit \u201c' + (item.summary || 'Club event') + '\u201d in the calendar editor');
+    a.innerHTML = EDIT_ICON;
+    return a;
+  }
+  function checkStaff(then) {
+    var hinted = false;
+    try { hinted = localStorage.getItem('ncan-signed-in') === '1'; } catch (e) { /* blocked */ }
+    if (!hinted || !window.NCAN || !NCAN.me) { return; }
+    NCAN.me().then(function (who) {
+      if (NCAN.atLeast(who, 'coach')) { staff = true; then(); }
+    }).catch(function () { /* not signed in, or the API is away: no Edit buttons */ });
+  }
 
 
   /* The calendars shown and the search, in the address: /calendar/#/search/relays,
@@ -152,8 +282,9 @@
   function inPeriod(item) {
     var r = periodRange(period);
     if (!r) { return true; }
-    var d = isoDate(item.start);
-    return d >= r[0] && d < r[1];
+    // any day of it in the period: a weekend meeting that began on Sunday is in next week too
+    var span = D.daySpan(item);
+    return span[0] < r[1] && span[1] >= r[0];
   }
   var repaintChips = function () {};
   function calSlug(name) { return ADDR.slug(String(name).replace(/['\u2019]/g, '')); }
@@ -260,41 +391,77 @@
       return;
     }
 
-    var past = items.filter(function (i) { return i.start < startOfToday; });
-    var upcoming = items.filter(function (i) { return i.start >= startOfToday; });
+    // a multi-day event stays with the upcoming ones until its last day is over
+    var past = items.filter(function (i) { return isOver(i, startOfToday); });
+    var upcoming = items.filter(function (i) { return !isOver(i, startOfToday); });
+
     var totals = countByMonth(items);
 
-    // anything past the horizon is folded away too, so the agenda opens on the
-    // months a reader can actually plan around
-    var horizon = MONTHS_NEAR ? addMonths(startOfToday, MONTHS_NEAR) : null;
-    var near = upcoming;
-    var far = [];
-    if (horizon) {
-      near = upcoming.filter(function (i) { return i.start < horizon; });
-      far = upcoming.filter(function (i) { return i.start >= horizon; });
-    }
+    // A search or a stretch of dates counts matches wherever they fall: the
+    // upcoming ones are all shown, and the ones already held fold into one block.
+    var searching = !!searchText || !!period;
+    if (searching) { renderAll(past, upcoming, showSource, totals); return; }
 
+    /* Otherwise the agenda opens on this month and next. Beyond them, one button
+       names the next month that has events and how many ("Show February 2027 ·
+       14 events"); pressed, it shows that month and moves on to the next month
+       with any, so empty months are skipped. The past is the mirror: a button
+       above the agenda names the latest month with events already held, and steps
+       back a month at a time. How far someone has stepped is kept while they
+       change the calendars shown. */
+    var cut = monthStart(addMonths(startOfToday, 2));      // the first day after next month
+    var near = upcoming.filter(function (i) { return i.start < cut; });
+    var aheadMonths = byMonth(upcoming.filter(function (i) { return i.start >= cut; }));
+    var backMonths = byMonth(past).reverse();               // latest first
     // what the open agenda shows - the yardstick for a split month's label
     var shownCounts = countByMonth(near);
+    // a link to one event in a month not yet open: open the months up to it
+    var target = ADDR && ADDR.parseEvent(location.hash);
+    if (target) {
+      var want = target.day.slice(0, 7);
+      var reach = function (months) {
+        for (var i = 0; i < months.length; i++) {
+          if (isoDate(months[i].first).slice(0, 7) === want) { return i + 1; }
+        }
+        return 0;
+      };
+      monthsAhead = Math.max(monthsAhead, reach(aheadMonths));
+      monthsBack = Math.max(monthsBack, reach(backMonths));
+    }
 
-    // A search counts matches wherever they fall, so a hit folded away in
-    // "already held" or "further ahead" would be reported but not shown.
-    // While searching, those sections open and say how many they hold.
-    var searching = !!searchText || !!period;
-
-    // Events that have already happened are folded away, oldest first inside,
-    // so the list still reads as one timeline running into today.
-    if (past.length) {
-      var earlier = disclosure(
-        searching ? 'Matches already held' : 'Show events already held',
-        searching ? plural(past.length) + ' already held'
-                  : plural(past.length) + ' in the last ' + MONTHS_BACK + ' months');
-      appendMonths(earlier.body, past, showSource, totals, shownCounts, 'past');
-      // Only fall back to the past when the search turns up nothing ahead:
-      // what someone searches for is almost always still to come, and
-      // opening both buries the upcoming matches under months of history.
-      if (searching && !upcoming.length) { earlier.box.open = true; }
-      root.appendChild(earlier.box);
+    if (backMonths.length) {
+      var held = el('div', 'agenda-held');
+      var heldMonths = el('div', 'agenda-held__months');
+      var backBtn = stepButton();
+      held.appendChild(backBtn);
+      held.appendChild(heldMonths);
+      var shownBack = 0;
+      var stepBack = function () {
+        var m = backMonths[shownBack++];
+        var box = el('div', 'agenda-held__month');
+        appendMonths(box, m.items, showSource, totals, shownCounts, 'past');
+        heldMonths.insertBefore(box, heldMonths.firstChild);   // older above newer
+        paintStep(backBtn, backMonths[shownBack], 'already held');
+      };
+      paintStep(backBtn, backMonths[0], 'already held');
+      backBtn.addEventListener('click', function () {
+        // the earlier month opens above where the reader is: keep what they were
+        // looking at (the month opened last, or the agenda) still on screen, so they
+        // scroll up into it themselves rather than being taken to its top
+        var anchor = heldMonths.firstChild || held.nextSibling;
+        var before = anchor ? anchor.getBoundingClientRect().top : 0;
+        // done by hand, the same in every browser: Chrome's own scroll anchoring
+        // would otherwise move it twice, and Safari's may not move it at all
+        var page = document.documentElement;
+        page.style.overflowAnchor = 'none';
+        stepBack();
+        monthsBack = shownBack;
+        // instant: the page scrolls smoothly (styles.css), which would show the jump
+        if (anchor) { window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' }); }
+        setTimeout(function () { page.style.overflowAnchor = ''; }, 0);
+      });
+      while (shownBack < Math.min(monthsBack, backMonths.length)) { stepBack(); }
+      root.appendChild(held);
     }
 
     if (!upcoming.length) {
@@ -303,18 +470,86 @@
       return;
     }
 
-    appendMonths(root, near, showSource, totals, shownCounts, 'shown');
-
-    if (far.length) {
-      var later = disclosure(
-        searching ? 'Matches further ahead' : 'Show events further ahead',
-        searching ? plural(far.length) + ' further ahead'
-                  : plural(far.length) + ' more than ' + MONTHS_NEAR + ' months away');
-      appendMonths(later.body, far, showSource, totals, shownCounts, 'later');
-      later.box.className = 'agenda-past agenda-later';
-      if (searching) { later.box.open = true; }
-      root.appendChild(later.box);
+    if (near.length) {
+      appendMonths(root, near, showSource, totals, shownCounts, 'shown');
+    } else {
+      root.appendChild(el('p', 'agenda__state', 'Nothing on this month or next.'));
     }
+
+    if (aheadMonths.length) {
+      var later = el('div', 'agenda-ahead');
+      var aheadBtn = stepButton();
+      root.appendChild(later);
+      root.appendChild(aheadBtn);
+      var shownAhead = 0;
+      var stepAhead = function () {
+        var m = aheadMonths[shownAhead++];
+        appendMonths(later, m.items, showSource, totals, shownCounts, 'shown');
+        paintStep(aheadBtn, aheadMonths[shownAhead], 'ahead');
+      };
+      paintStep(aheadBtn, aheadMonths[0], 'ahead');
+      aheadBtn.addEventListener('click', function () {
+        stepAhead();
+        monthsAhead = shownAhead;
+      });
+      while (shownAhead < Math.min(monthsAhead, aheadMonths.length)) { stepAhead(); }
+    }
+  }
+
+  // how many months beyond next, and back into the past, this visit has opened
+  var monthsAhead = 0;
+  var monthsBack = 0;
+
+  function monthStart(d) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+
+  // items grouped by the month they start in, in date order: [{first, items}]
+  function byMonth(items) {
+    var out = [], key = null;
+    items.forEach(function (item) {
+      var k = monthKey(item.start);
+      if (k !== key) { out.push({ first: item.start, items: [] }); key = k; }
+      out[out.length - 1].items.push(item);
+    });
+    return out;
+  }
+
+  function stepButton() {
+    var b = el('button', 'agenda-step');
+    b.type = 'button';
+    b.appendChild(el('span', 'agenda-step__label'));
+    b.appendChild(el('span', 'agenda-step__meta'));
+    var chev = el('span', 'agenda-past__chev');
+    chev.setAttribute('aria-hidden', 'true');
+    b.appendChild(chev);
+    return b;
+  }
+  // the button names the month it will show, or goes once there is none left
+  function paintStep(b, month, kind) {
+    if (!month) { b.hidden = true; return; }
+    var name = MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear();
+    var n = month.items.length;
+    b.firstChild.textContent = 'Show ' + name;
+    b.childNodes[1].textContent = kind === 'ahead' ? plural(n)
+      : n + ' event' + (n === 1 ? '' : 's') + ' already held';
+    b.setAttribute('aria-label', 'Show ' + name + ', ' + b.childNodes[1].textContent);
+  }
+
+  // a search or a stretch of dates: every upcoming match, and the held ones folded
+  function renderAll(past, upcoming, showSource, totals) {
+    var shownCounts = countByMonth(upcoming);
+    if (past.length) {
+      var earlier = disclosure('Matches already held', plural(past.length) + ' already held');
+      appendMonths(earlier.body, past, showSource, totals, shownCounts, 'past');
+      // Only fall back to the past when the search turns up nothing ahead:
+      // what someone searches for is almost always still to come.
+      if (!upcoming.length) { earlier.box.open = true; }
+      root.appendChild(earlier.box);
+    }
+    if (!upcoming.length) {
+      root.appendChild(el('p', 'agenda__state', 'Nothing further on the calendar just yet.'));
+      return;
+    }
+    appendMonths(root, upcoming, showSource, totals, shownCounts, 'shown');
   }
 
   function sameEventKey(summary, start) {
@@ -379,14 +614,17 @@
         var mPart = isoDate(month.first).slice(0, 7);
         var mBtn = el('button', 'heading-link agenda__month-link');
         mBtn.type = 'button';
-        mBtn.title = 'Copy a link to this month';
-        mBtn.setAttribute('aria-label', 'Copy a link to ' + MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear());
-        mBtn.innerHTML = LINK_ICON;
+        var mName = MONTH_NAMES[month.first.getUTCMonth()] + ' ' + month.first.getUTCFullYear();
+        mBtn.title = SHARING ? 'Share this month' : 'Copy a link to this month';
+        mBtn.setAttribute('aria-label', (SHARING ? 'Share ' : 'Copy a link to ') + mName);
+        mBtn.innerHTML = SHARING ? SHARE_ICON : LINK_ICON;
         mBtn.addEventListener('click', function () {
           period = mPart;
           writeFilters();
           refresh();
-          copyText(shareLink(location.hash)).catch(function () {});
+          var url = shareLink(location.hash);
+          if (SHARING) { NCANUI.share({ url: url, title: 'NCAN club calendar: ' + mName }).catch(function () {}); }
+          else { copyText(url).catch(function () {}); }
         });
         heading.appendChild(mBtn);
       }
@@ -427,7 +665,14 @@
       var facts = [];
       if (item.allDay) {
         var days = Math.round(item.duration / DAY_MS);
-        facts.push(days > 1 ? days + ' days' : 'All day');
+        if (days > 1) {
+          // the last day too, so an event that began days ago still reads as on
+          var last = new Date(item.start.getTime() + item.duration - DAY_MS);
+          facts.push(days + ' days, to ' + DAY_NAMES[last.getUTCDay()].slice(0, 3) + ' ' +
+                     last.getUTCDate() + ' ' + MONTH_NAMES[last.getUTCMonth()].slice(0, 3));
+        } else {
+          facts.push('All day');
+        }
       } else {
         var finish = new Date(item.start.getTime() + item.duration);
         facts.push(clockTime(item.start) +
@@ -464,28 +709,33 @@
 
       row.appendChild(body);
 
+      // the row's buttons, in one group: beside the event on a wide screen, in a
+      // line under it on a phone (so the words get the card's full width)
+      var acts = el('div', 'agenda__actions');
+      row.appendChild(acts);
+
       if (ADDR) {
         var address = ADDR.eventAddress(isoDate(item.start), item.summary || 'Club event');
         row.dataset.address = address;
         row.dataset.day = isoDate(item.start);
         var copy = el('button', 'agenda__save agenda__copy');
         copy.type = 'button';
-        var said = 'Copy a link to \u201c' + (item.summary || 'Club event') + '\u201d';
-        copy.title = 'Copy a link to this event';
-        copy.setAttribute('aria-label', said);
-        copy.innerHTML = LINK_ICON;
+        var name = item.summary || 'Club event';
+        copy.title = SHARING ? 'Share this event' : 'Copy a link to this event';
+        copy.setAttribute('aria-label', (SHARING ? 'Share \u201c' : 'Copy a link to \u201c') + name + '\u201d');
+        copy.innerHTML = SHARING ? SHARE_ICON : LINK_ICON;
         copy.addEventListener('click', function () {
           var url = shareLink(address);
           ADDR.write(address);
           markTarget(false);
-          copyText(url, copy);
+          NCANUI.share({ url: url, title: name }, copy).catch(function () {});
         });
         // and a QR code of it, for a poster or a newsletter (link-qr.js)
         var qrBtn = window.NCANLinkQR && NCANLinkQR.button(function () {
           return location.origin + location.pathname + address;
         }, item.summary || 'Club event', 'agenda__save agenda__qr');
-        row.appendChild(copy);
-        if (qrBtn) { row.appendChild(qrBtn); row.classList.add('has-qr'); }
+        acts.appendChild(copy);
+        if (qrBtn) { acts.appendChild(qrBtn); }
       }
 
       var save = el('button', 'agenda__save');
@@ -495,7 +745,11 @@
         'Download “' + (item.summary || 'Club event') + '” as a calendar file');
       save.innerHTML = SAVE_ICON;
       save.addEventListener('click', function () { saveEvent(item); });
-      row.appendChild(save);
+      acts.insertBefore(save, acts.firstChild);
+
+      // staff: straight to this event in the calendar editor
+      var edit = editLink(item);
+      if (edit) { acts.appendChild(edit); }
 
       return row;
   }
@@ -682,7 +936,7 @@
   function updateMeta(items) {
     var meta = document.getElementById('agenda-meta');
     if (!meta) { return; }
-    var ahead = items.filter(function (i) { return i.start >= todayStart; }).length;
+    var ahead = items.filter(function (i) { return !isOver(i, todayStart); }).length;
     var on = calendarCount - Object.keys(hiddenNames).filter(function (n) {
       return hiddenNames[n];
     }).length;
@@ -772,6 +1026,17 @@
     var chips = box.querySelector('.cal-filter__chips');
     chips.innerHTML = '';
     var painters = [];
+    // the phone's fold: says how many are on, and opens the chips
+    var fold = document.getElementById('calendar-filter-fold');
+    var foldCount = fold && fold.querySelector('.cal-filter__fold-count');
+    if (fold && !fold.ncanWired) {
+      fold.ncanWired = true;
+      fold.addEventListener('click', function () {
+        var open = fold.getAttribute('aria-expanded') !== 'true';
+        fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+        box.classList.toggle('is-open', open);
+      });
+    }
 
     calendars.forEach(function (cal) {
       var counted = allItems.filter(function (item) {
@@ -837,6 +1102,10 @@
       var hidden = hiddenCount();
       showAll.disabled = hidden === 0;
       hideAll.disabled = hidden === calendars.length;
+      if (foldCount) {
+        foldCount.textContent = hidden ? (calendars.length - hidden) + ' of ' + calendars.length + ' shown'
+                                       : 'all ' + calendars.length + ' shown';
+      }
     }
     paintBulk();
     repaintChips = function () { painters.forEach(function (repaint) { repaint(); }); paintBulk(); };
@@ -906,7 +1175,7 @@
 
         parseEvents(entry.text).forEach(function (ev) {
           occurrences(ev, windowEnd).forEach(function (o) {
-            if (o.start < windowStart || o.start > windowEnd) { return; }
+            if (o.start > windowEnd || isOver(o, windowStart)) { return; }
 
             var key = sameEventKey(ev.summary, o.start);
             var already = byKey[key];
@@ -914,7 +1183,7 @@
               // one card, badged with every calendar that carries it
               var listed = already.sources.some(function (src) { return src.name === name; });
               if (!listed) {
-                already.sources.push({ name: name, colour: entry.cal.colour });
+                already.sources.push({ name: name, colour: entry.cal.colour, file: entry.cal.file });
               }
               // a thinner copy should not lose detail the other one had
               if (!already.location && ev.location) { already.location = ev.location; }
@@ -932,7 +1201,7 @@
               description: ev.description,
               url: ev.url,
               uid: ev.uid,
-              sources: [{ name: name, colour: entry.cal.colour }]
+              sources: [{ name: name, colour: entry.cal.colour, file: entry.cal.file }]
             };
             byKey[key] = item;
             items.push(item);
@@ -961,10 +1230,21 @@
       if (linked) { writeFilters(); }       // tidied: a calendar no longer here is dropped
       listCalendars(calendars);
       // a link to one event: shown and marked (and again on Back or Forward)
-      markTarget(true);
+      // a link to one event: it in a card at the top, and marked in the agenda below
+      // (scrolled to there only when the card can't show it)
+      markTarget(false);
+      if (!showShared()) { markTarget(true); }
+      // signed-in staff: draw it again with an Edit button on each event
+      checkStaff(function () { refresh(); markTarget(false); showShared(); });
       window.addEventListener('hashchange', function () {
         if (!ADDR) { return; }
-        if (ADDR.parseEvent(location.hash)) { markTarget(true); return; }
+        if (ADDR.parseEvent(location.hash)) {             // its month opened if need be
+          refresh();
+          markTarget(false);
+          if (showShared()) { window.scrollTo(0, 0); } else { markTarget(true); }
+          return;
+        }
+        hideShared();
         if (/^#[^/]/.test(location.hash)) { return; }      // an in-page anchor
         if (filtersFromAddress()) { writeFilters(); }
         else {                                               // back to the plain page
