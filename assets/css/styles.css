@@ -5968,7 +5968,13 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-dialog, .dialog {
   width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0;
   border: 0; border-radius: var(--radius); background: var(--bg); color: var(--text); box-shadow: var(--shadow-lg);
-  overflow-x: hidden;
+  overflow: hidden; overflow: clip;   /* clip: focus can't scroll it out from under the form */
+}
+/* the form inside scrolls, not the dialog: a scrollbar on the dialog itself was drawn over
+   its rounded edge and squared off the right-hand corners. Clipped by the dialog, the inner
+   scrollbar keeps them round. */
+.cal-dialog > .cal-form, .cal-dialog > .dialog-form, .dialog > .cal-form, .dialog > .dialog-form {
+  max-height: calc(100dvh - 2rem); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
 }
 .cal-dialog::backdrop, .dialog::backdrop { background: rgba(6, 28, 22, .55); }
 /* too many changes (ncan-account.js): in the middle of the page, so it isn’t missed */
@@ -6017,9 +6023,6 @@ table.schedule.manage-mem { min-width: 640px; }
 .cal-problems li + li { margin-top: .3rem; }
 .cal-form__actions, .dialog-form__actions { position: sticky; bottom: calc(-1 * clamp(1.1rem, 3vw, 1.8rem)); margin: 0 calc(-1 * clamp(1.1rem, 3vw, 1.8rem)) calc(-1 * clamp(1.1rem, 3vw, 1.8rem));
   padding: .9rem clamp(1.1rem, 3vw, 1.8rem); background: var(--bg); border-top: 1px solid var(--line); }
-/* the event dialog scrolls itself (no padding of its own), so its buttons stick right at
-   its bottom edge; with the form's padding taken off as well, the last row was cut off */
-#cal-dialog .dialog-form__actions { bottom: 0; }
 /* the event form while it is sent: shaded by form-lock.js; it is taller than the
    dialog, so the spinner is on its status line (lock-quiet, lock-keep) */
 @media (max-width: 560px) {
@@ -6396,9 +6399,6 @@ th[aria-sort="descending"] .hr-sort::after { content: " \25BC"; font-size: .7em;
 #hr-change-out .hr-change { padding: .8rem 1rem; }
 #hr-change-out .hr-history > .hr-change:last-child { border-bottom: 0; }
 #hr-change-out > p { margin: 0; padding: .8rem 1rem; }
-/* the result dialog scrolls inside its rounded edge, so the corners stay round */
-.hr-dialog { overflow: hidden; }
-.hr-dialog > .cal-form, .hr-dialog > .dialog-form { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
 .hr-tab__n { margin-left: .45rem; vertical-align: .1em; }
 .hr-tab__n:empty { display: none; }
 .hr-per { width: 6.5rem; }

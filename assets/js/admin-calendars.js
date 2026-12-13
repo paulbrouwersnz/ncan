@@ -681,7 +681,8 @@
       }
       var room = bottom - top, r = field.getBoundingClientRect();
       if (room <= 0 || (r.top >= top && r.bottom <= bottom)) { return; }
-      dialog.scrollTop += r.height > room - 16 ? r.top - top - 8 : (r.top + r.height / 2) - (top + room / 2);
+      var scroller = dialog.querySelector('.dialog-form') || dialog;
+      scroller.scrollTop += r.height > room - 16 ? r.top - top - 8 : (r.top + r.height / 2) - (top + room / 2);
     }
     function soon() {
       timers.forEach(clearTimeout);
