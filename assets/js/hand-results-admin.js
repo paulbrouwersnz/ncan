@@ -542,6 +542,7 @@
     loadResults();
     loadMeetings();
     if (changesLoaded) { loadChanges(); }
+    applyState();            // the bar at the bottom: how many changes Apply now would bring on
   }
 
   /* One result: its fields, problems and history; an administrator edits it ------ */
@@ -1407,14 +1408,40 @@
         $('hr-up-form').reset();
         $('hr-up-type').dispatchEvent(new Event('change'));   // unlock Where it was run again
         out.textContent = '';
-        $('hr-up-summary').textContent = 'Added ' + plural(got.results, 'result') + ', as one change: undo it under ' +
-          'Changes if that was a mistake. Press Apply now to bring them onto the athlete pages.';
+        $('hr-up-summary').textContent = '';
+        out.appendChild(addedBox(got));
         refreshAll();
-        applyState();
       });
     }, { prompt: 'Why (kept in the change log), for example “Colgate Games 2023, from the published results”',
          tick: rep.warnings ? 'I’ve looked at the warnings: add them anyway' : null });
     out.appendChild(ask);
+  }
+
+  // What an upload added, with Apply now and Undo right there (so nobody has to find the bar at the top).
+  function addedBox(got) {
+    var box = el('div', 'hr-done');
+    var p = el('p', 'hr-done__words');
+    p.appendChild(el('strong', null, 'Added ' + plural(got.results, 'result') + '.'));
+    p.appendChild(document.createTextNode(' They’re saved, but not on the athlete pages yet. Applying takes about a minute.'));
+    box.appendChild(p);
+    var go = button('Apply now', applyNow, 'btn btn--accent btn--sm js-apply-done');
+    box.appendChild(go);
+    var more = el('div', 'hr-done__undo');
+    var undo = button('Undo', function () {
+      undo.hidden = true;
+      var ask = askWhy('Undo the upload', function (why) {
+        return send('/hand-results/undo', { log: got.log, why: why }).then(function () {
+          box.textContent = '';
+          box.appendChild(el('p', 'hr-done__words', 'Undone: the ' + plural(got.results, 'result') + ' are no longer saved.'));
+          refreshAll();
+        });
+      }, { cancel: function () { more.textContent = ''; undo.hidden = false; } });
+      more.appendChild(ask);
+      ask.focusFirst();
+    });
+    box.appendChild(undo);
+    box.appendChild(more);
+    return box;
   }
 
   /* Apply now: a collect, so the changes reach the athlete pages ------------------ */
@@ -1432,8 +1459,34 @@
     if (c.finished) { return 'Athlete pages last updated ' + prettyWhen(c.finished) + '. Changes since then show after Apply now.'; }
     return 'Changes show on the athlete pages after Apply now.';
   }
+  var applyLast = null;
+  // The bar at the bottom of the screen: while changes wait for Apply now, or while it runs.
+  function dockWords(st, running) {
+    if (running) { return 'Bringing the changes onto the athlete pages. This takes about a minute.'; }
+    var w = st && st.waiting;
+    var n = w ? (w.results || w.changes || 0) : 0;
+    if (!n) { return ''; }
+    return w.results ? plural(w.results, 'changed result') + (w.results === 1 ? ' isn’t' : ' aren’t') + ' on the athlete pages yet.'
+      : plural(w.changes, 'change') + (w.changes === 1 ? ' isn’t' : ' aren’t') + ' on the athlete pages yet.';
+  }
+  function drawDock(st, running) {
+    var words = dockWords(st, running);
+    $('hr-dock').hidden = !words;
+    document.body.classList.toggle('has-hr-dock', !!words);
+    $('hr-dock-words').textContent = words;
+    $('hr-dock-words').classList.toggle('is-busy', running);
+    $('hr-dock-go').disabled = running;
+    $('hr-dock-go').textContent = running ? 'Applying…' : 'Apply now';
+  }
   function drawApply(st) {
+    applyLast = st;
     var running = !!(st && st.running);
+    drawDock(st, running);
+    var applied = !running && st && st.waiting && !st.waiting.changes;
+    Array.prototype.forEach.call(document.querySelectorAll('.js-apply-done'), function (b) {
+      b.disabled = running || !!applied;
+      b.textContent = running ? 'Applying…' : applied ? 'On the athlete pages' : 'Apply now';
+    });
     $('hr-apply').hidden = false;
     $('hr-apply-words').textContent = applyWords(st);
     $('hr-apply-words').classList.toggle('is-busy', running);
@@ -1448,10 +1501,12 @@
   }
   function applyNow() {
     $('hr-apply-go').disabled = true;
+    $('hr-dock-go').disabled = true;
     send('/hand-results/apply', {}).then(drawApply, function (e) {
       if (e && e.status === 409 && e.body && e.body.collect) { drawApply(e.body); return; }
       $('hr-apply-words').textContent = (e && e.message) || 'Sorry, that could not be started.';
       $('hr-apply-go').disabled = false;
+      $('hr-dock-go').disabled = false;
     });
   }
 
@@ -1503,6 +1558,7 @@
       $('hr-tab-upload').hidden = false;
       setUpUpload();
       $('hr-apply-go').addEventListener('click', applyNow);
+      $('hr-dock-go').addEventListener('click', applyNow);
       applyState();
     }
     setUpTabs();
