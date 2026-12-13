@@ -358,8 +358,20 @@
       };
       paintStep(backBtn, backMonths[0], 'already held');
       backBtn.addEventListener('click', function () {
+        // the earlier month opens above where the reader is: keep what they were
+        // looking at (the month opened last, or the agenda) still on screen, so they
+        // scroll up into it themselves rather than being taken to its top
+        var anchor = heldMonths.firstChild || held.nextSibling;
+        var before = anchor ? anchor.getBoundingClientRect().top : 0;
+        // done by hand, the same in every browser: Chrome's own scroll anchoring
+        // would otherwise move it twice, and Safari's may not move it at all
+        var page = document.documentElement;
+        page.style.overflowAnchor = 'none';
         stepBack();
         monthsBack = shownBack;
+        // instant: the page scrolls smoothly (styles.css), which would show the jump
+        if (anchor) { window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' }); }
+        setTimeout(function () { page.style.overflowAnchor = ''; }, 0);
       });
       while (shownBack < Math.min(monthsBack, backMonths.length)) { stepBack(); }
       root.appendChild(held);
