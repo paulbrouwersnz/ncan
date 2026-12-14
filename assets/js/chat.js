@@ -629,20 +629,33 @@
     return b;
   }
 
+  // Asked again every POLL_MS: the newest page, so reactions, votes, pins, removals and
+  // comment counts on the latest messages show without a reload, as well as new messages.
+  // A full page of only new ones may have more before it: those come with ?after=.
   function load(me, newer) {
-    var q = newer && me.last ? '?after=' + me.last : '';
-    return NCAN.get(me.conv.messages + q).then(function (doc) {
+    var path = me.conv.messages;
+    return NCAN.get(path).then(function (doc) {
+      var got = doc.messages || [];
+      if (!newer || !me.last || got.length < 50 || got[0].id <= me.last) { return doc; }
+      return NCAN.get(path + '?after=' + me.last).then(function (more) {
+        return Object.assign({}, doc, { messages: more.messages || [] });
+      });
+    }).then(function (doc) {
       if (open !== me) { return; }
       var got = doc.messages || [];
       me.page = doc;
+      var fresh = got;
       if (!newer) {
         me.messages = got;
         me.done = got.length < 50;
       } else {
-        me.messages = me.messages.concat(got.filter(function (m) { return m.id > me.last; }));
+        fresh = got.filter(function (m) { return m.id > me.last; });
+        var changedPins = changed(me, got.filter(function (m) { return m.id <= me.last; }));
+        me.messages = me.messages.concat(fresh);
+        if (changedPins) { drawPins(me); }
       }
       var atEnd = me.scroller.scrollHeight - me.scroller.scrollTop - me.scroller.clientHeight < 80;
-      if (!newer || got.length) { drawMessages(me); }
+      if (!newer || fresh.length) { drawMessages(me); }
       if (me.messages.length) {
         me.last = me.messages[me.messages.length - 1].id;
         me.first = me.messages[0].id;
@@ -842,6 +855,20 @@
   }
 
   // a message the API sent back changed (a reaction, a vote, a pin): put it in place
+  // messages already on screen, as the API has them now: those that differ are drawn again
+  // (one at a time, so the scroll and anything typed stay put). True when a pin came or went.
+  function changed(me, got) {
+    var by = {}, pins = false;
+    me.messages.forEach(function (m) { by[m.id] = m; });
+    got.forEach(function (m) {
+      var was = by[m.id];
+      if (!was || JSON.stringify(was) === JSON.stringify(m)) { return; }
+      if (!!was.pinned !== !!m.pinned || (was.pinned && m.removed && !was.removed)) { pins = true; }
+      replaceMessage(me, m);
+    });
+    return pins;
+  }
+
   function replaceMessage(me, m) {
     if (!m || !m.id || open !== me) { return; }
     for (var i = 0; i < me.messages.length; i++) {
