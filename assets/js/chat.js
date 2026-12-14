@@ -38,7 +38,7 @@
 
   var U = window.ChatUtil;
   var $ = function (id) { return document.getElementById(id); };
-  var POLL_MS = 10000;          // the open chat, while the page is in front
+  var POLL_MS = 10000;          // the open chat, while the page is in front, when the API can't wait (below)
   var LIST_MS = 60000;          // the list of chats
 
   function el(tag, cls, text) { return NCANUI.el(tag, cls, text); }   // ui.js
@@ -78,6 +78,7 @@
   var route = { kind: 'home' };
   var open = null;              // the open conversation: {route, conv, messages, page, last, first, done}
   var pollTimer = null;
+  var waiting = null;           // the open chat's request that waits for a change: its AbortController
   var features = { jobs: false, blocks: false };   // whether the API has volunteer rosters and training blocks yet
 
   function teamById(id) {
@@ -314,8 +315,9 @@
   }
 
   function stopPolling() {
-    clearInterval(pollTimer);
+    clearTimeout(pollTimer);
     pollTimer = null;
+    if (waiting) { waiting.abort(); waiting = null; }
   }
 
   function show() {
@@ -603,10 +605,7 @@
       reading = setTimeout(function () { if (open === me) { markRead(me); } }, 400);
     }, { passive: true });
     list.appendChild(el('li', 'chat-messages__empty', 'Loading…'));
-    load(me, false).then(function () {
-      if (open !== me) { return; }
-      pollTimer = setInterval(function () { if (!document.hidden) { load(me, true); } }, POLL_MS);
-    });
+    load(me, false).then(function () { watch(me); });
     focusHead();
   }
 
@@ -629,12 +628,40 @@
     return b;
   }
 
-  // Asked again every POLL_MS: the newest page, so reactions, votes, pins, removals and
+  // Live: the newest page is asked for again with ?wait=<its live mark>, and the API
+  // answers the moment anything in this chat changes (or after 25 seconds with nothing),
+  // then it's asked again. An API without it (no live mark), or one that can't be
+  // reached: every POLL_MS instead. Not while the page is in the background.
+  function watch(me) {
+    if (open !== me) { return; }
+    if (document.hidden) { pollTimer = setTimeout(function () { watch(me); }, 2000); return; }
+    var mark = me.page && me.page.live;
+    load(me, true, mark).then(function (ok) {
+      if (open !== me) { return; }
+      pollTimer = setTimeout(function () { watch(me); }, ok && mark ? 250 : POLL_MS);
+    });
+  }
+
+  // the newest page, waiting for a change first when there's a mark: a request of
+  // its own, so it's stopped when the chat is left (a browser keeps few open at once)
+  function newest(path, mark) {
+    if (!mark || !window.AbortController) { return NCAN.get(path); }
+    if (waiting) { waiting.abort(); }
+    var ctl = waiting = new AbortController();
+    return fetch(NCANApiBase.API + path + (path.indexOf('?') < 0 ? '?' : '&') + 'wait=' + encodeURIComponent(mark),
+                 { credentials: 'include', cache: 'no-store', signal: ctl.signal }).then(function (res) {
+      if (waiting === ctl) { waiting = null; }
+      if (!res.ok) { var e = new Error('The messages couldn’t be loaded.'); e.status = res.status; throw e; }
+      return res.json();
+    });
+  }
+
+  // Asked again each time (above): the newest page, so reactions, votes, pins, removals and
   // comment counts on the latest messages show without a reload, as well as new messages.
   // A full page of only new ones may have more before it: those come with ?after=.
-  function load(me, newer) {
+  function load(me, newer, mark) {
     var path = me.conv.messages;
-    return NCAN.get(path).then(function (doc) {
+    return newest(path, newer ? mark : null).then(function (doc) {
       var got = doc.messages || [];
       if (!newer || !me.last || got.length < 50 || got[0].id <= me.last) { return doc; }
       return NCAN.get(path + '?after=' + me.last).then(function (more) {
@@ -666,13 +693,15 @@
       drawNotice(me);
       if (!newer) { drawOriginal(me, doc.announcement); drawPins(me); }
       markRead(me);
+      return true;
     }, function (err) {
-      if (open !== me) { return; }
+      if (open !== me) { return false; }
       if (!newer) {
         me.list.textContent = '';
         me.list.appendChild(el('li', 'chat-messages__empty',
           err.status === 404 ? 'This chat isn’t there any more, or isn’t one you’re in.' : (err.message || 'The messages couldn’t be loaded.')));
       }
+      return false;
     });
   }
 
