@@ -356,8 +356,11 @@
     paneHead(p, 'Your chats', 'The same teams, announcements and chats as the club’s app.');
     var body = el('div', 'chat-pane__body chat-home');
     body.appendChild(el('p', null, 'Pick a chat from the list. New messages show a count beside each chat, and messages that mention you are marked.'));
-    body.appendChild(notifyBox());
-    body.appendChild(quietBox());
+    var more = el('p', null, 'Browser notifications, quiet hours and muted chats are in ');
+    more.appendChild(link('Notifications and settings', U.address({ kind: 'settings' })));
+    more.appendChild(document.createTextNode('.'));
+    body.appendChild(more);
+    body.appendChild(notifyBox({ onlyWhenOff: true }));
     p.appendChild(body);
   }
 
@@ -371,8 +374,12 @@
 
   function unsubscribe(keepalive) { return NCANPush.forget(keepalive, window); }
 
-  function notifyBox() {
+  // onlyWhenOff (the home pane): left out while they're already on for this browser, as
+  // Notifications and settings has them; once shown it stays, so turning them on there is seen
+  function notifyBox(opts) {
+    opts = opts || {};
     var box = el('div', 'chat-card chat-notify');
+    if (opts.onlyWhenOff) { box.hidden = true; }
     box.appendChild(el('h3', null, 'Browser notifications'));
     var line = el('p');
     var status = el('p', 'chat-said');
@@ -385,24 +392,29 @@
     function draw() {
       acts.textContent = '';
       if (!pushSupported()) {
+        box.hidden = false;
         line.textContent = web && !web.push_key
           ? 'Browser notifications aren’t available from the club’s service just now.'
           : 'This browser can’t show notifications from a website. On an iPhone or iPad (iOS 16.4 or later), open ncan.nz in Safari, tap Share, then Add to Home Screen, open NCAN from your Home Screen, sign in there and turn them on. Or use the club’s app.';
         return;
       }
       if (Notification.permission === 'denied') {
+        box.hidden = false;
         line.textContent = 'Notifications are blocked for ncan.nz in this browser’s settings. Allow them there, then come back.';
         return;
       }
       NCANPush.current(window).then(function (sub) {
         acts.textContent = '';
         if (sub && Notification.permission === 'granted') {
-          line.textContent = 'On for this browser. A notification says which chat, who wrote it and the start of the message (only which chat, for anything about safeguarding). Nothing comes in your quiet hours (below), except urgent announcements and safeguarding concerns.';
+          if (box.hidden) { return; }
+          line.textContent = 'On for this browser. A notification says which chat, who wrote it and the start of the message (only which chat, for anything about safeguarding). Nothing comes in your quiet hours (' +
+            (opts.onlyWhenOff ? 'in Notifications and settings' : 'below') + '), except urgent announcements and safeguarding concerns.';
           acts.appendChild(btn('Turn off on this browser', null, function (b) {
             b.disabled = true;
             unsubscribe().then(draw, function (e) { said(status, e.message, true); b.disabled = false; });
           }));
         } else {
+          box.hidden = false;
           line.textContent = 'Get a notification on this computer or phone when there’s something new in your chats, even when this page is closed. It shows which chat, who wrote it and the start of the message, except for anything about safeguarding.';
           acts.appendChild(btn('Turn on notifications', 'btn btn--sm', function (b) {
             b.disabled = true;
@@ -2438,6 +2450,7 @@
     var body = el('div', 'chat-pane__body');
     p.appendChild(body);
     body.appendChild(notifyBox());
+    body.appendChild(quietBox());
 
     var mutes = el('div', 'chat-card');
     mutes.appendChild(el('h3', null, 'Muted'));

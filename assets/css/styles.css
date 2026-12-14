@@ -5523,7 +5523,10 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-item__name { grid-column: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-item__sub { grid-column: 1; grid-row: 2; margin-top: .15rem; font-size: .8rem; color: var(--text-soft); }
 .chat-item__muted { grid-column: 2; grid-row: 1; font-size: .72rem; color: var(--text-soft); }
-.chat-item .chat-badge { grid-column: 3; grid-row: 1 / span 2; }
+.chat-item .chat-badge { grid-column: 3; grid-row: 1; }
+/* with a second line, the count sits between the two; without one, beside the name (spanning an
+   empty second row would add height under the name and push the count down) */
+.chat-item .chat-item__sub ~ .chat-badge { grid-row: 1 / span 2; }
 .chat-badge {
   display: inline-block; min-width: 1.6rem; padding: .05rem .45rem; border-radius: 999px; text-align: center;
   background: var(--yellow-500); color: var(--green-900); font-weight: 700; font-size: .8rem; line-height: 1.5;
@@ -5795,7 +5798,6 @@ table.schedule.manage-mem { min-width: 640px; }
   .chat-item { padding: .38rem .6rem; margin-block: 0; line-height: 1.25; }
   .chat-item__name { font-size: .95rem; }
   .chat-item__sub { margin-top: .05rem; font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chat-item .chat-badge { grid-row: 1 / span 2; }
   .chat-pane__head, .chat-pane__body { padding: .75rem .9rem; }
   .chat-pane__body { gap: .75rem; }
   .chat-card { padding: .85rem .95rem; }
