@@ -5720,14 +5720,15 @@ table.schedule.manage-mem { min-width: 640px; }
 .chat-foot { border-top: 1px solid var(--line); padding: .7rem 1.1rem .8rem; position: relative; }
 .chat-foot:empty { display: none; }
 .chat-why-not { margin: 0; color: var(--text-soft); font-size: .92rem; }
-.chat-compose { display: grid; gap: .5rem; }
+.chat-compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .chat-compose__family { margin: 0; font-size: .85rem; font-weight: 600; color: var(--warn); }
 .chat-compose__row { display: flex; align-items: flex-end; gap: .5rem; }
 .chat-compose__text, .chat-form__text {
   flex: 1 1 auto; min-width: 0; font: inherit; padding: .6rem .75rem; border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm); background: var(--surface); color: var(--text); resize: vertical;
 }
-.chat-compose__text { min-height: 2.9rem; max-height: 12rem; }
+.chat-compose__text { flex: 1 1 0; width: 0; min-height: 2.9rem; max-height: 12rem; }
+.chat-send { flex: none; }
 .chat-compose__add:empty { display: none; }
 .chat-add .chat-icon-btn { width: 2.6rem; height: 2.6rem; margin: 0 0 .15rem; background: var(--solid); color: var(--white); }
 .chat-add .chat-icon-btn:hover, .chat-add .chat-icon-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--solid) 85%, #000); color: var(--white); }
@@ -5802,6 +5803,14 @@ table.schedule.manage-mem { min-width: 640px; }
   .chat-card h3 { margin-bottom: .45rem; font-size: 1.05rem; }
   .chat-rows li { padding-block: .45rem; }
   .chat-scroll, .chat-foot { padding-inline: .9rem; }
+  /* the message box on a phone: +, the box and Send all one height (2.5rem), the box growing with what's typed */
+  .chat-foot { padding-block: .6rem .7rem; }
+  .chat-compose__row { gap: .4rem; }
+  .chat-compose__text { field-sizing: content; min-height: 2.5rem; max-height: 8rem; padding: .45rem .7rem; line-height: 1.45; resize: none; }
+  .chat-add .chat-icon-btn { width: 2.5rem; height: 2.5rem; margin: 0; }
+  .chat-add .chat-icon-btn svg { width: 1.2rem; height: 1.2rem; }
+  .chat-send { height: 2.5rem; padding: 0 .95rem; font-size: .88rem; }
+  .chat-compose__extras { gap: .35rem 1.2rem; font-size: .84rem; }
   .chat-banner, .chat-notice, .chat-pins, .chat-next-event { margin-inline: .9rem; }
   .chat-pane__head { gap: .3rem .75rem; }
   .chat-pane__titles { flex-basis: 8rem; }
