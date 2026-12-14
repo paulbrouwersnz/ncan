@@ -5729,6 +5729,7 @@ table.schedule.manage-mem { min-width: 640px; }
 }
 .chat-compose__text { flex: 1 1 0; width: 0; min-height: 2.9rem; max-height: 12rem; }
 .chat-send { flex: none; }
+.chat-send__icon { display: none; }
 .chat-compose__add:empty { display: none; }
 .chat-add .chat-icon-btn { width: 2.6rem; height: 2.6rem; margin: 0 0 .15rem; background: var(--solid); color: var(--white); }
 .chat-add .chat-icon-btn:hover, .chat-add .chat-icon-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--solid) 85%, #000); color: var(--white); }
@@ -5814,7 +5815,9 @@ table.schedule.manage-mem { min-width: 640px; }
   .chat-add .chat-report__menu { left: auto; right: 0; }
   .chat-add .chat-icon-btn { width: 2.5rem; height: 2.5rem; margin: 0; }
   .chat-add .chat-icon-btn svg { width: 1.2rem; height: 1.2rem; }
-  .chat-send { height: 2.5rem; padding: 0 .95rem; font-size: .88rem; }
+  .chat-send { position: relative; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; justify-self: center; }
+  .chat-send__icon { display: block; width: 1.2rem; height: 1.2rem; margin-left: -.1rem; }
+  .chat-send__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .chat-compose__extras { gap: .35rem 1.2rem; font-size: .84rem; }
   .chat-banner, .chat-notice, .chat-pins, .chat-next-event { margin-inline: .9rem; }
   .chat-pane__head { gap: .3rem .75rem; }
