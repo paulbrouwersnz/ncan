@@ -1386,7 +1386,12 @@
     var addSlot = el('span', 'chat-compose__add');
     row.appendChild(addSlot);
     row.appendChild(ta);
-    var send = el('button', 'btn btn--sm chat-send', 'Send');
+    // Send: the word on a wide screen, a paper plane on a phone (styles.css shows one or the other)
+    var send = el('button', 'btn btn--sm chat-send');
+    send.innerHTML = '<svg class="chat-send__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/></svg>' +
+      '<span class="chat-send__word">Send</span>';
+    send.title = 'Send';
     send.type = 'submit';
     row.appendChild(send);
     var extras = el('p', 'chat-compose__extras');
