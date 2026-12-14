@@ -1398,7 +1398,7 @@
     var addSlot = el('span', 'chat-compose__add');
     row.appendChild(addSlot);
     row.appendChild(ta);
-    // Send: the word on a wide screen, a paper plane on a phone (styles.css shows one or the other)
+    // Send: a paper plane, with the word kept for screen readers (styles.css hides it)
     var send = el('button', 'btn btn--sm chat-send');
     send.innerHTML = '<svg class="chat-send__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/></svg>' +
