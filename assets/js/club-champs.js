@@ -798,12 +798,18 @@
   function certificate(p, progress) {
     var cert = text('section', 'champs-cert' + (p.rank <= 3 ? ' champs-cert--' + p.rank : ''));
     var frame = text('div', 'champs-cert__frame');
+    // the club's logo and name, top left, as in the site's header
+    var brand = text('div', 'champs-cert__brand');
     var logo = document.createElement('img');
     logo.src = '/assets/img/logo.svg';
-    logo.alt = 'North Canterbury Athletic Club';
+    logo.alt = '';
     logo.className = 'champs-cert__logo';
-    frame.appendChild(logo);
-    frame.appendChild(text('p', 'champs-cert__club', 'North Canterbury Athletic Club'));
+    brand.appendChild(logo);
+    var club = text('p', 'champs-cert__club', 'North Canterbury');
+    club.appendChild(document.createElement('br'));
+    club.appendChild(document.createTextNode('Athletic Club'));
+    brand.appendChild(club);
+    frame.appendChild(brand);
     if (p.rank <= 3) { frame.appendChild(text('span', 'champs-cert__seal', ordinal(p.rank))); }
 
     var award;
@@ -1048,7 +1054,7 @@
           'From ' + Object.keys(tables).length + ' table' + (Object.keys(tables).length === 1 ? '' : 's') +
           ', in grade order, girls then boys.'));
       }
-      if (!progress.over) {
+      if (!progress.over && chosen.some(function (p) { return p.rank === 1; })) {
         summary.appendChild(text('p', 'champs-cert-dialog__note',
           'The season isn’t over, so leaders print as “First place”, not “Club Champion”.'));
       }
