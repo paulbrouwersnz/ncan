@@ -4800,10 +4800,40 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .champs-cert--1 .champs-cert__seal { background: #ffc629; color: #3d2e00; }
 .champs-cert--2 .champs-cert__seal { background: #d3d9de; color: #2c3a44; }
 .champs-cert--3 .champs-cert__seal { background: #e3b28a; color: #4a2a10; }
-.champs-cert-dialog__choices { margin: 0 0 1rem; padding: 0; border: 0; display: grid; gap: .5rem; }
+.ui-dialog.champs-cert-dialog { max-width: 1040px; width: calc(100vw - 2rem); }
+.champs-cert-dialog__body {
+  display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 1.25rem 1.75rem;
+  align-items: start; margin-bottom: 1rem;
+}
+@media (max-width: 760px) { .champs-cert-dialog__body { grid-template-columns: 1fr; } }
+.champs-cert-dialog__opts .field { margin: 0 0 .9rem; }
+.champs-cert-dialog__opts select { width: 100%; }
+.champs-cert-dialog__choices { margin: 0 0 1rem; padding: 0; border: 0; display: grid; gap: .45rem; }
+.champs-cert-dialog__choices legend { margin-bottom: .4rem; font-weight: 700; font-size: .9rem; }
 .champs-cert-dialog__choice { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
-.champs-cert-dialog__pick { margin: 0 0 0 1.6rem; }
-.champs-cert-dialog__pick select { width: 100%; }
+.champs-cert-dialog__count { color: var(--text-soft); }
+.champs-cert-dialog__pick { margin: 0 0 0 1.6rem !important; }
+.champs-cert-dialog__hint { margin: 0; font-size: .85rem; color: var(--text-soft); }
+.champs-cert-dialog__view { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
+.champs-cert-dialog__nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.champs-cert-dialog__nav[hidden] { display: none; }
+.champs-cert-dialog__where { font-size: .9rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.champs-cert-dialog__summary { padding: .75rem 1rem; border-radius: 12px; background: var(--surface-tint); }
+.champs-cert-dialog__summary p { margin: 0; }
+.champs-cert-dialog__summary p + p { margin-top: .4rem; }
+.champs-cert-dialog__total { font-weight: 700; color: var(--heading); }
+.champs-cert-dialog__tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.champs-cert-dialog__note { font-size: .85rem; color: var(--text-soft); }
+/* the certificate at its printed size (277 by 189 mm), scaled to fit; always light */
+.champs-cert-preview {
+  position: relative; aspect-ratio: 277 / 189; overflow: hidden; border-radius: 6px;
+  background: #fff; color: #14261f; box-shadow: 0 6px 18px rgba(6, 28, 22, .18), 0 0 0 1px var(--line);
+}
+.champs-cert-preview .champs-cert {
+  position: absolute; top: 0; left: 0; width: 277mm; background: #fff;
+  transform-origin: 0 0; transform: scale(var(--cert-scale, .3));
+}
+.champs-cert-preview__none { display: grid; place-items: center; height: 100%; margin: 0; color: #4b6157; }
 
 /* ================= Admin page: the club members list ================= */
 .roll { margin-top: clamp(2rem, 4vw, 3rem); }

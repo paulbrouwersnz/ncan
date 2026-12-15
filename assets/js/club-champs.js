@@ -869,53 +869,99 @@
     printNow();
   }
 
+  /* The certificate builder: options on the left (who, grade, girls or
+     boys, starting from the page's filters), and on the right a preview of
+     each certificate, to step through, with a summary of what will print. */
   function chooseCertificates() {
-    var f = currentFilters();
-    var people = certificatePeople(f);
-    if (!people.length) {
-      NCANUI.tell('No one to print', 'No athletes are in the standings shown. Change the filters and try again.');
-      return;
+    var progress = seasonProgress();
+    var box = NCANUI.dialog({ title: 'Print certificates', cls: 'champs-cert-dialog' });
+    var body = text('div', 'champs-cert-dialog__body');
+    var opts = text('div', 'champs-cert-dialog__opts');
+    var view = text('div', 'champs-cert-dialog__view');
+    body.appendChild(opts);
+    body.appendChild(view);
+    box.form.insertBefore(body, box.acts);
+
+    function field(label, control) {
+      var p = text('p', 'field');
+      var lab = text('label', null, label);
+      control.id = 'cert-' + label.toLowerCase().replace(/[^a-z]+/g, '-');
+      lab.htmlFor = control.id;
+      p.appendChild(lab);
+      p.appendChild(control);
+      opts.appendChild(p);
+      return control;
     }
-    var box = NCANUI.dialog({
-      title: 'Print certificates',
-      text: 'One A4 landscape page each, with full names. ' +
-            (isFiltered(f) ? 'Only the athletes in the standings shown, as filtered above.'
-                           : 'Narrow it to a grade, or girls or boys, with the filters above.'),
-      cls: 'champs-cert-dialog'
-    });
-    var choices = [
-      ['leaders', 'The leader of each table', people.filter(function (p) { return p.rank === 1; })],
-      ['top', 'The top three of each table', people.filter(function (p) { return p.rank <= 3; })],
-      ['all', 'Everyone in the standings shown', people],
-      ['one', 'One athlete', null]
-    ];
+
+    // who
     var set = text('fieldset', 'champs-cert-dialog__choices');
-    set.appendChild(text('legend', 'visually-hidden', 'Who gets a certificate'));
-    var pick = document.createElement('select');
-    pick.setAttribute('aria-label', 'Athlete');
-    people.forEach(function (p, i) {
-      var o = text('option', null, p.athlete + ' · ' + title(p.gender) + ' grade ' + p.grade + ' · ' + ordinal(p.rank));
-      o.value = String(i);
-      pick.appendChild(o);
-    });
-    choices.forEach(function (c, i) {
+    set.appendChild(text('legend', null, 'Who'));
+    var WHO = [['leaders', 'The leader of each table'], ['top', 'The top three of each table'],
+               ['all', 'Everyone in the standings'], ['one', 'One athlete']];
+    var counts = {};
+    WHO.forEach(function (w, i) {
       var lab = text('label', 'champs-cert-dialog__choice');
       var radio = document.createElement('input');
       radio.type = 'radio';
       radio.name = 'cert-who';
-      radio.value = c[0];
+      radio.value = w[0];
       radio.checked = i === 0;
       lab.appendChild(radio);
-      lab.appendChild(document.createTextNode(' ' + c[1] + (c[2] ? ' (' + c[2].length + ')' : '')));
+      lab.appendChild(document.createTextNode(' ' + w[1]));
+      counts[w[0]] = lab.appendChild(text('span', 'champs-cert-dialog__count'));
       set.appendChild(lab);
-      if (c[0] === 'one') {
-        pick.addEventListener('focus', function () { radio.checked = true; });
-        var field = text('p', 'field champs-cert-dialog__pick');
-        field.appendChild(pick);
-        set.appendChild(field);
-      }
     });
-    box.form.insertBefore(set, box.acts);
+    opts.appendChild(set);
+    var pickWrap = text('p', 'field champs-cert-dialog__pick');
+    var pick = document.createElement('select');
+    pick.setAttribute('aria-label', 'Athlete');
+    pickWrap.appendChild(pick);
+    set.appendChild(pickWrap);
+
+    // narrow by grade and girls or boys, starting from the page's filters
+    var grade = document.createElement('select');
+    [['', 'All grades'], ['7-9', 'Grades 7–9'], ['10-14', 'Grades 10–14']].forEach(function (g) {
+      var o = text('option', null, g[1]);
+      o.value = g[0];
+      grade.appendChild(o);
+    });
+    for (var g = 7; g <= 14; g++) {
+      var o = text('option', null, 'Grade ' + g);
+      o.value = String(g);
+      grade.appendChild(o);
+    }
+    grade.value = gradeSel.value;
+    field('Grade', grade);
+    var gender = document.createElement('select');
+    [['', 'Girls and boys'], ['girls', 'Girls'], ['boys', 'Boys']].forEach(function (x) {
+      var o = text('option', null, x[1]);
+      o.value = x[0];
+      gender.appendChild(o);
+    });
+    gender.value = genderSel.value;
+    field('Girls or boys', gender);
+    opts.appendChild(text('p', 'champs-cert-dialog__hint',
+      'One A4 landscape page each, with the athlete’s full name, overall place, points and ' +
+      'events, and lines for the coach and team manager to sign.'));
+
+    // preview and summary
+    var stage = text('div', 'champs-cert-preview');
+    stage.setAttribute('aria-label', 'Preview');
+    view.appendChild(stage);
+    var nav = text('div', 'champs-cert-dialog__nav');
+    var prev = text('button', 'btn btn--ghost btn--sm', '‹ Previous');
+    prev.type = 'button';
+    var where = text('span', 'champs-cert-dialog__where');
+    where.setAttribute('aria-live', 'polite');
+    var next = text('button', 'btn btn--ghost btn--sm', 'Next ›');
+    next.type = 'button';
+    nav.appendChild(prev);
+    nav.appendChild(where);
+    nav.appendChild(next);
+    view.appendChild(nav);
+    var summary = text('div', 'champs-cert-dialog__summary');
+    view.appendChild(summary);
+
     var no = text('button', 'btn btn--ghost btn--sm', 'Cancel');
     no.type = 'button';
     no.addEventListener('click', function () { box.dialog.close(); });
@@ -923,19 +969,116 @@
     var yes = text('button', 'btn btn--sm', 'Print');
     yes.type = 'submit';
     box.acts.appendChild(yes);
-    var chosen = null;
+
+    var people = [], chosen = [], at = 0;
+
+    function who() { return box.form.querySelector('input[name="cert-who"]:checked').value; }
+
+    function filters() {
+      var gv = grade.value, isGroup = gv.indexOf('-') !== -1;
+      return { grade: gv && !isGroup ? parseInt(gv, 10) : null, group: isGroup ? gv : null,
+               gender: gender.value, event: '', eventPart: '', needle: '' };
+    }
+
+    function fit() {
+      var cert = stage.firstChild;
+      if (cert && cert.offsetWidth) {
+        stage.style.setProperty('--cert-scale', stage.clientWidth / cert.offsetWidth);
+      }
+    }
+
+    function showOne() {
+      stage.textContent = '';
+      prev.disabled = at <= 0;
+      next.disabled = at >= chosen.length - 1;
+      nav.hidden = chosen.length < 2;
+      if (!chosen.length) {
+        stage.appendChild(text('p', 'champs-cert-preview__none', 'No one to print for that choice.'));
+        where.textContent = '';
+        return;
+      }
+      stage.appendChild(certificate(chosen[at], progress));
+      where.textContent = (at + 1) + ' of ' + chosen.length;
+      fit();
+    }
+
+    function refresh(keepPick) {
+      people = certificatePeople(filters());
+      var groups = {
+        leaders: people.filter(function (p) { return p.rank === 1; }),
+        top: people.filter(function (p) { return p.rank <= 3; }),
+        all: people
+      };
+      Object.keys(groups).forEach(function (k) { counts[k].textContent = ' (' + groups[k].length + ')'; });
+      counts.one.textContent = '';
+
+      var was = keepPick ? pick.value : '';
+      pick.textContent = '';
+      people.forEach(function (p, i) {
+        var o = text('option', null, p.athlete + ' · ' + title(p.gender) + ' ' + p.grade + ' · ' + ordinal(p.rank));
+        o.value = String(i);
+        pick.appendChild(o);
+      });
+      if (was && +was < people.length) { pick.value = was; }
+      pickWrap.hidden = who() !== 'one';
+
+      chosen = who() === 'one' ? (people.length ? [people[+pick.value || 0]] : []) : groups[who()];
+      at = 0;
+
+      // the summary: how many, and how they split by place
+      summary.textContent = '';
+      var n = chosen.length;
+      summary.appendChild(text('p', 'champs-cert-dialog__total',
+        n ? n + ' certificate' + (n === 1 ? '' : 's') + ' · ' + n + ' A4 landscape page' + (n === 1 ? '' : 's')
+          : 'Nothing to print'));
+      var split = {};
+      chosen.forEach(function (p) {
+        var key = p.rank <= 3 ? ordinal(p.rank) + ' place' : 'Achievement';
+        split[key] = (split[key] || 0) + 1;
+      });
+      var tags = text('p', 'champs-cert-dialog__tags');
+      Object.keys(split).forEach(function (k) {
+        tags.appendChild(text('span', 'champs-tag', split[k] + ' × ' + k));
+      });
+      if (tags.childNodes.length) { summary.appendChild(tags); }
+      var tables = {};
+      chosen.forEach(function (p) { tables[p.gender + p.grade] = true; });
+      if (n > 1) {
+        summary.appendChild(text('p', 'champs-cert-dialog__note',
+          'From ' + Object.keys(tables).length + ' table' + (Object.keys(tables).length === 1 ? '' : 's') +
+          ', in grade order, girls then boys.'));
+      }
+      if (!progress.over) {
+        summary.appendChild(text('p', 'champs-cert-dialog__note',
+          'The season isn’t over, so leaders print as “First place”, not “Club Champion”.'));
+      }
+      yes.disabled = !n;
+      yes.textContent = n > 1 ? 'Print ' + n : 'Print';
+      showOne();
+    }
+
+    set.addEventListener('change', function () { refresh(true); });
+    pick.addEventListener('change', function () { refresh(true); });
+    grade.addEventListener('change', function () { refresh(false); });
+    gender.addEventListener('change', function () { refresh(false); });
+    prev.addEventListener('click', function () { if (at > 0) { at--; showOne(); } });
+    next.addEventListener('click', function () { if (at < chosen.length - 1) { at++; showOne(); } });
+    window.addEventListener('resize', fit);
+
+    var go = false;
     box.form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var which = box.form.querySelector('input[name="cert-who"]:checked').value;
-      chosen = which === 'one' ? [people[+pick.value]]
-             : choices.filter(function (c) { return c[0] === which; })[0][2];
+      if (!chosen.length) { return; }
+      go = true;
       box.dialog.close();
     });
     // print once the dialog has gone, so it isn't in the printout
     box.dialog.addEventListener('close', function () {
-      if (chosen && chosen.length) { setTimeout(function () { printCertificates(chosen); }, 0); }
+      window.removeEventListener('resize', fit);
+      if (go) { var list = chosen.slice(); setTimeout(function () { printCertificates(list); }, 0); }
     });
     box.show(yes);
+    refresh(false);
   }
 
   certBtn.addEventListener('click', function () { if (data) { chooseCertificates(); } });
