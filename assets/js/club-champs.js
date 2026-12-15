@@ -587,6 +587,7 @@
     logo.className = 'champs-print__logo';
     head.appendChild(logo);
     var words = text('div', 'champs-print__words');
+    words.appendChild(text('p', 'champs-print__club', 'North Canterbury Athletic Club'));
     words.appendChild(text('h1', 'champs-print__title', 'Children’s Club Championships'));
     words.appendChild(text('p', 'champs-print__date', what));
     if (more) { words.appendChild(text('p', 'champs-print__more', more)); }
@@ -611,10 +612,35 @@
     sheet.appendChild(foot);
   }
 
+  // Prints once the sheet's pictures (the logo, uploaded signatures) have
+  // loaded: printing straight away leaves an empty box where the logo goes.
+  // Gives up waiting after a few seconds, so a picture that never loads
+  // doesn't stop the print.
   function printNow() {
     document.body.classList.add('champs-printing');
-    window.print();
+    var sheet = document.getElementById('champs-print');
+    var imgs = sheet ? Array.prototype.slice.call(sheet.querySelectorAll('img')) : [];
+    var ready = imgs.map(function (img) {
+      if (img.complete && img.naturalWidth) {
+        return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+      }
+      return new Promise(function (resolve) {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
+    });
+    var waited = false;
+    var go = function () {
+      if (waited) { return; }
+      waited = true;
+      // one more frame, so the pictures are laid out before the print dialog snapshots the page
+      requestAnimationFrame(function () { setTimeout(function () { window.print(); }, 50); });
+    };
+    Promise.all(ready).then(go);
+    setTimeout(go, 4000);
   }
+  // the logo, fetched with the page, so it's ready by the time anyone prints
+  (new Image()).src = '/assets/img/logo.svg';
 
   /* Winners sheet: every winner (1st, ties included) of each championship
      event that Saturday, by grade and then event, whatever the filters show. */
