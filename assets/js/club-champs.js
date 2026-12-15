@@ -616,7 +616,28 @@
   // loaded: printing straight away leaves an empty box where the logo goes.
   // Gives up waiting after a few seconds, so a picture that never loads
   // doesn't stop the print.
+  // The paper for what's being printed: A4 landscape for certificates, A4
+  // portrait otherwise. Set as the page's own @page rule while printing (a
+  // named page in the stylesheet isn't followed by every browser's print
+  // dialog: Chrome kept the certificates portrait, shrunk to fit).
+  function setPaper(landscape) {
+    var el = document.getElementById('champs-paper');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'champs-paper';
+      document.head.appendChild(el);
+    }
+    el.textContent = landscape ? '@page { size: A4 landscape; margin: 10mm; }'
+                               : '@page { size: A4 portrait; margin: 14mm; }';
+  }
+  window.addEventListener('afterprint', function () {
+    var el = document.getElementById('champs-paper');
+    if (el) { el.remove(); }
+  });
+
   function printNow() {
+    var sheet0 = document.getElementById('champs-print');
+    setPaper(!!sheet0 && sheet0.classList.contains('champs-print--certificates'));
     document.body.classList.add('champs-printing');
     var sheet = document.getElementById('champs-print');
     var imgs = sheet ? Array.prototype.slice.call(sheet.querySelectorAll('img')) : [];
