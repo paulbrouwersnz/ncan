@@ -139,6 +139,8 @@
         // the public page names athletes "S Brown"; 'who' keeps two of them apart
         who: raw.who ? String(raw.who) : '',
         mark: raw.mark ? String(raw.mark).trim() : '',
+        // m/s, for the events that measure it (sprints, hurdles, long and triple jump)
+        wind: typeof raw.wind === 'number' && isFinite(raw.wind) ? raw.wind : null,
         source: raw.source ? String(raw.source).trim() : ''
       };
       var label = 'Result ' + (i + 1) + (r.athlete ? ' (' + r.athlete + ')' : '');
@@ -585,6 +587,7 @@
     logo.className = 'champs-print__logo';
     head.appendChild(logo);
     var words = text('div', 'champs-print__words');
+    words.appendChild(text('p', 'champs-print__club', 'North Canterbury Athletic Club'));
     words.appendChild(text('h1', 'champs-print__title', 'Children’s Club Championships'));
     words.appendChild(text('p', 'champs-print__date', what));
     if (more) { words.appendChild(text('p', 'champs-print__more', more)); }
@@ -609,10 +612,35 @@
     sheet.appendChild(foot);
   }
 
+  // Prints once the sheet's pictures (the logo, uploaded signatures) have
+  // loaded: printing straight away leaves an empty box where the logo goes.
+  // Gives up waiting after a few seconds, so a picture that never loads
+  // doesn't stop the print.
   function printNow() {
     document.body.classList.add('champs-printing');
-    window.print();
+    var sheet = document.getElementById('champs-print');
+    var imgs = sheet ? Array.prototype.slice.call(sheet.querySelectorAll('img')) : [];
+    var ready = imgs.map(function (img) {
+      if (img.complete && img.naturalWidth) {
+        return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+      }
+      return new Promise(function (resolve) {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
+    });
+    var waited = false;
+    var go = function () {
+      if (waited) { return; }
+      waited = true;
+      // one more frame, so the pictures are laid out before the print dialog snapshots the page
+      requestAnimationFrame(function () { setTimeout(function () { window.print(); }, 50); });
+    };
+    Promise.all(ready).then(go);
+    setTimeout(go, 4000);
   }
+  // the logo, fetched with the page, so it's ready by the time anyone prints
+  (new Image()).src = '/assets/img/logo.svg';
 
   /* Winners sheet: every winner (1st, ties included) of each championship
      event that Saturday, by grade and then event, whatever the filters show. */
@@ -892,6 +920,12 @@
     return cert;
   }
 
+  // "+1.2", "−0.4", "0.0"; nothing measured: a dash
+  function windText(w) {
+    if (w === null || w === undefined) { return '–'; }
+    return (w > 0 ? '+' : w < 0 ? '−' : '') + Math.abs(w).toFixed(1);
+  }
+
   // The back of a certificate: every championship result in detail, for
   // printing double-sided.
   function certificateBack(p) {
@@ -911,10 +945,13 @@
     head.appendChild(logo);
     frame.appendChild(head);
 
+    // a Wind column only when one of the athlete's events measured it
+    var windy = p.events.some(function (r) { return r.wind !== null && r.wind !== undefined; });
     var table = text('table', 'champs-cert__results');
     var thead = document.createElement('thead');
     var hr = document.createElement('tr');
-    [['Saturday', null], ['Event', null], ['Place', 'num'], ['Result', 'num'], ['Points', 'num']].forEach(function (c) {
+    [['Saturday', null], ['Event', null], ['Place', 'num'], ['Result', 'num']]
+      .concat(windy ? [['Wind', 'num']] : []).concat([['Points', 'num']]).forEach(function (c) {
       var th = text('th', c[1], c[0]);
       th.setAttribute('scope', 'col');
       hr.appendChild(th);
@@ -932,6 +969,9 @@
       tr.appendChild(ev);
       tr.appendChild(text('td', 'num', r.place ? ordinal(r.place) : '–'));
       tr.appendChild(text('td', 'num', r.mark || '–'));
+      if (windy) {
+        tr.appendChild(text('td', 'num champs-cert__results-wind', windText(r.wind)));
+      }
       tr.appendChild(text('td', 'num champs-cert__results-pts', r.points));
       tbody.appendChild(tr);
     });
@@ -940,7 +980,7 @@
     var fr = document.createElement('tr');
     var total = text('th', null, 'Total · overall ' + (p.tied ? 'equal ' : '') + ordinal(p.rank) + ' in the grade');
     total.setAttribute('scope', 'row');
-    total.colSpan = 4;
+    total.colSpan = windy ? 5 : 4;
     fr.appendChild(total);
     fr.appendChild(text('td', 'num champs-cert__results-pts', p.points));
     tfoot.appendChild(fr);
@@ -954,6 +994,10 @@
     var notes = text('div');
     notes.appendChild(text('p', null, 'Places count North Canterbury athletes only, within the grade, so a place here ' +
                                       'is not the place in the whole race.'));
+    if (windy) {
+      notes.appendChild(text('p', null, 'Wind in metres per second: + is a following wind. Over +2.0 is ' +
+                                        'wind-assisted, so the mark can’t be a record.'));
+    }
     notes.appendChild(text('p', null, 'Points for each place: ' + scale + '.'));
     var seasonId = (controls('season')[0] || {}).value || '';
     var url = 'https://ncan.nz/club-champs/' + (seasonId ? '#/season/' + encodeURIComponent(seasonId) : '');

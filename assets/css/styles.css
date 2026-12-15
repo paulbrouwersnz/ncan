@@ -4634,6 +4634,10 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 }
 .champs-print__head { display: flex; align-items: center; gap: 6mm; margin-bottom: 6mm; }
 .champs-print__logo { width: 36mm; height: auto; }
+.champs-print__club {
+  margin: 0 0 1mm; font-family: var(--font-display); font-size: 12pt; font-weight: 800;
+  letter-spacing: .02em; color: #12684d;
+}
 .champs-print__title { margin: 0; font-size: 20pt; color: #0b3b2e; }
 .champs-print__date { margin: 1mm 0 0; font-size: 12pt; font-weight: 700; }
 .champs-print__more { margin: 1mm 0 0; font-size: 10pt; color: #4b6157; }
@@ -4674,6 +4678,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
   width: 30mm; padding: 1.5mm 2.5mm; border-radius: 2mm; background: #fff;
 }
 .champs-print--standings .champs-print__title { color: #fff; font-size: 22pt; }
+.champs-print--standings .champs-print__club { color: #fff; }
 .champs-print--standings .champs-print__date { color: #ffc629; font-size: 13pt; }
 .champs-print--standings .champs-print__more { color: rgba(255, 255, 255, .85); }
 .champs-print__filter {
@@ -4837,6 +4842,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .champs-cert__results tbody th { font-weight: 700; color: #14261f; }
 .champs-cert__results .num { text-align: right; font-variant-numeric: tabular-nums; }
 .champs-cert__results-pts { font-weight: 800 !important; color: #0b3b2e; }
+.champs-cert__results-wind { color: #4b6157; }
 .champs-cert__results tfoot th, .champs-cert__results tfoot td {
   border-top: .5mm solid #0b3b2e; border-bottom: 0; font-size: 12pt; font-weight: 800; color: #0b3b2e;
 }
