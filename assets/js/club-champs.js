@@ -50,6 +50,8 @@
     return Array.prototype.slice.call(document.querySelectorAll('[data-filter="' + kind + '"]'));
   }
   var resultsStatus = document.getElementById('results-status');
+  var printStandingsBtn = document.getElementById('standings-print');
+  var certBtn = document.getElementById('standings-certificates');
 
   var data = null;
   var results = [];
@@ -289,11 +291,35 @@
     return wrap;
   }
 
+  // The standings the filters show: [{grade, tables: [{gender, rows}]}], each
+  // grade with girls then boys. Filtered after ranking, so a search never
+  // changes anyone's place. The page and the printed sheet both use this.
+  function standingsShown(f) {
+    var blocks = [];
+    for (var grade = 7; grade <= 14; grade++) {
+      if (f.grade !== null && grade !== f.grade) { continue; }
+      if (f.group && groupOf(grade) !== f.group) { continue; }
+      var tables = [];
+      ['girls', 'boys'].forEach(function (gender) {
+        if (f.gender && gender !== f.gender) { return; }
+        var rows = standingsFor(gender, grade).filter(function (row) {
+          if (!row.events.some(function (r) { return eventMatches(r.event, f); })) {
+            return false;
+          }
+          return !f.needle || row.athlete.toLowerCase().indexOf(f.needle) !== -1;
+        });
+        if (rows.length) { tables.push({ gender: gender, rows: rows }); }
+      });
+      if (tables.length) { blocks.push({ grade: grade, tables: tables }); }
+    }
+    return blocks;
+  }
+
   function renderStandings() {
     var f = currentFilters();
-    var gradeWanted = f.grade;
-    var genderWanted = f.gender;
     standingsOut.textContent = '';
+    printStandingsBtn.disabled = true;
+    certBtn.disabled = true;
 
     if (!results.length) {
       status.textContent = 'No results have been entered yet. Points will appear here once ' +
@@ -302,30 +328,19 @@
     }
 
     var shown = 0;
-    for (var grade = 7; grade <= 14; grade++) {
-      if (gradeWanted !== null && grade !== gradeWanted) { continue; }
-      if (f.group && groupOf(grade) !== f.group) { continue; }
+    standingsShown(f).forEach(function (b) {
       var block = text('div', 'records-grade');
       var grid = text('div', 'champs-grid');
-      ['girls', 'boys'].forEach(function (gender) {
-        if (genderWanted && gender !== genderWanted) { return; }
-        // filtered after ranking, so a search never changes anyone's place
-        var rows = standingsFor(gender, grade).filter(function (row) {
-          if (!row.events.some(function (r) { return eventMatches(r.event, f); })) {
-            return false;
-          }
-          return !f.needle || row.athlete.toLowerCase().indexOf(f.needle) !== -1;
-        });
-        if (!rows.length) { return; }
-        grid.appendChild(standingsTable(gender, grade, rows));
-        shown += rows.length;
+      b.tables.forEach(function (t) {
+        grid.appendChild(standingsTable(t.gender, b.grade, t.rows));
+        shown += t.rows.length;
       });
-      if (grid.childNodes.length) {
-        block.appendChild(text('h3', 'records-grade__head', 'Grade ' + grade));
-        block.appendChild(grid);
-        standingsOut.appendChild(block);
-      }
-    }
+      block.appendChild(text('h3', 'records-grade__head', 'Grade ' + b.grade));
+      block.appendChild(grid);
+      standingsOut.appendChild(block);
+    });
+    printStandingsBtn.disabled = !shown;
+    certBtn.disabled = !shown;
     status.textContent = shown
       ? shown + ' athlete' + (shown === 1 ? '' : 's') + ' on the board.'
       : (isFiltered(f) ? 'No athletes match those filters.' : 'No points yet for that selection.');
@@ -545,11 +560,62 @@
     });
   }
 
-  /* Winners sheet, to print ---------------------------------------------- */
+  /* Sheets to print -----------------------------------------------------
+     Built on demand into #champs-print and printed on their own: the page's
+     print styles hide everything else while body has .champs-printing. */
 
-  // Every winner (1st, ties included) of each championship event that Saturday,
-  // by grade and then event, whatever the filters show. Printed on its own: the
-  // page's print styles hide everything else while body has .champs-printing.
+  function printSheet(kind) {
+    var sheet = document.getElementById('champs-print');
+    if (!sheet) {
+      sheet = text('div');
+      sheet.id = 'champs-print';
+      document.body.appendChild(sheet);
+    }
+    sheet.className = 'champs-print' + (kind ? ' champs-print--' + kind : '');
+    sheet.textContent = '';
+    return sheet;
+  }
+
+  // the club's logo and the championships' name, then what this sheet is
+  function printHead(sheet, what, more) {
+    var head = text('div', 'champs-print__head');
+    var logo = document.createElement('img');
+    logo.src = '/assets/img/logo.svg';
+    logo.alt = 'North Canterbury Athletic Club';
+    logo.className = 'champs-print__logo';
+    head.appendChild(logo);
+    var words = text('div', 'champs-print__words');
+    words.appendChild(text('h1', 'champs-print__title', 'Children’s Club Championships'));
+    words.appendChild(text('p', 'champs-print__date', what));
+    if (more) { words.appendChild(text('p', 'champs-print__more', more)); }
+    head.appendChild(words);
+    sheet.appendChild(head);
+  }
+
+  // back to this season's page: the address in words and as a QR code to scan
+  function printFoot(sheet, notes) {
+    var seasonId = (controls('season')[0] || {}).value || '';
+    var url = 'https://ncan.nz/club-champs/' + (seasonId ? '#/season/' + encodeURIComponent(seasonId) : '');
+    var foot = text('div', 'champs-print__foot');
+    var words = text('div', 'champs-print__foot-words');
+    words.appendChild(text('p', 'champs-print__foot-lead',
+      'Every result and the standings' + (data && data.season ? ' for ' + data.season : '') + ':'));
+    words.appendChild(text('p', 'champs-print__url', url.replace(/^https:\/\//, '')));
+    notes.forEach(function (n) { words.appendChild(text('p', null, n)); });
+    foot.appendChild(words);
+    if (window.NCANQR) {
+      try { foot.appendChild(NCANQR.svg(url, { size: '28mm' })); } catch (e) { /* the address in words is enough */ }
+    }
+    sheet.appendChild(foot);
+  }
+
+  function printNow() {
+    document.body.classList.add('champs-printing');
+    window.print();
+  }
+
+  /* Winners sheet: every winner (1st, ties included) of each championship
+     event that Saturday, by grade and then event, whatever the filters show. */
   function printWinners(date) {
     var rows = results.filter(function (r) { return r.date === date && r.place === 1; });
     rows.sort(function (a, b) {
@@ -557,25 +623,8 @@
              eventRank(a.event) - eventRank(b.event) || a.event.localeCompare(b.event) ||
              a.athlete.localeCompare(b.athlete);
     });
-    var sheet = document.getElementById('champs-print');
-    if (!sheet) {
-      sheet = text('div', 'champs-print');
-      sheet.id = 'champs-print';
-      document.body.appendChild(sheet);
-    }
-    sheet.textContent = '';
-    var head = text('div', 'champs-print__head');
-    var logo = document.createElement('img');
-    logo.src = '/assets/img/logo.svg';
-    logo.alt = 'North Canterbury Athletic Club';
-    logo.className = 'champs-print__logo';
-    head.appendChild(logo);
-    var words = text('div');
-    words.appendChild(text('h1', 'champs-print__title', 'Children’s Club Championships'));
-    words.appendChild(text('p', 'champs-print__date',
-      'Event winners · ' + longDate(date) + ' ' + date.slice(0, 4)));
-    head.appendChild(words);
-    sheet.appendChild(head);
+    var sheet = printSheet('winners');
+    printHead(sheet, 'Event winners · ' + longDate(date) + ' ' + date.slice(0, 4));
 
     if (!rows.length) {
       sheet.appendChild(text('p', null, 'No winners have been entered for this day yet.'));
@@ -612,24 +661,292 @@
       table.appendChild(tbody);
       sheet.appendChild(table);
     }
-    // back to this season's page: the address in words and as a QR code to scan
-    var seasonId = (controls('season')[0] || {}).value || '';
-    var url = 'https://ncan.nz/club-champs/' + (seasonId ? '#/season/' + encodeURIComponent(seasonId) : '');
-    var foot = text('div', 'champs-print__foot');
-    var words2 = text('div', 'champs-print__foot-words');
-    words2.appendChild(text('p', 'champs-print__foot-lead',
-      'Every result and the standings' + (data && data.season ? ' for ' + data.season : '') + ':'));
-    words2.appendChild(text('p', 'champs-print__url', url.replace(/^https:\/\//, '')));
-    words2.appendChild(text('p', null, 'Placings count North Canterbury athletes only, within each grade.'));
-    foot.appendChild(words2);
-    if (window.NCANQR) {
-      try { foot.appendChild(NCANQR.svg(url, { size: '28mm' })); } catch (e) { /* the address in words is enough */ }
-    }
-    sheet.appendChild(foot);
-
-    document.body.classList.add('champs-printing');
-    window.print();
+    printFoot(sheet, ['Placings count North Canterbury athletes only, within each grade.']);
+    printNow();
   }
+
+  /* Standings sheet: the standings the filters show, grade by grade with
+     girls and boys side by side, for the noticeboard or prize-giving. Each
+     athlete's events and points are listed under their name, so a family can
+     check the sum. The top three in each table get a gold, silver or bronze
+     place. */
+  function printStandings() {
+    var f = currentFilters();
+    var blocks = standingsShown(f);
+    var sheet = printSheet('standings');
+
+    // how far through the season: "After 4 of 10 Saturdays, to Saturday 21 November"
+    var done = data.meetings.filter(function (m) {
+      return results.some(function (r) { return r.date === m.date; });
+    });
+    var progress = done.length
+      ? 'After ' + done.length + ' of ' + data.meetings.length + ' Saturday' +
+        (data.meetings.length === 1 ? '' : 's') + ', to ' + longDate(done[done.length - 1].date) +
+        ' ' + done[done.length - 1].date.slice(0, 4)
+      : '';
+    printHead(sheet, 'Standings' + (data.season ? ' · ' + data.season + ' season' : ''), progress);
+
+    // a filtered print says what it holds
+    if (isFiltered(f)) {
+      var parts = [];
+      if (f.group) { parts.push('Grades ' + f.group.replace('-', '–')); }
+      if (f.grade !== null) { parts.push('Grade ' + f.grade); }
+      if (f.gender) { parts.push(title(f.gender)); }
+      if (f.event || f.eventPart) {
+        parts.push('athletes with points in ' + (f.event || '“' + document.getElementById('filter-event').value.trim() + '”'));
+      }
+      if (f.needle) { parts.push('names with “' + textInput.value.trim() + '”'); }
+      sheet.appendChild(text('p', 'champs-print__filter', 'Showing ' + parts.join(' · ')));
+    }
+
+    if (!blocks.length) {
+      sheet.appendChild(text('p', null, 'No points yet for that selection.'));
+    }
+    blocks.forEach(function (b) {
+      var grade = text('section', 'champs-print__grade');
+      grade.appendChild(text('h2', 'champs-print__grade-head', 'Grade ' + b.grade));
+      var grid = text('div', 'champs-print__cols' + (b.tables.length === 1 ? ' champs-print__cols--one' : ''));
+      b.tables.forEach(function (t) {
+        var table = text('table', 'champs-print__standings');
+        table.appendChild(text('caption', null, title(t.gender)));
+        var thead = document.createElement('thead');
+        var hr = document.createElement('tr');
+        [['Place', 'champs-print__place'], ['Athlete and events', null], ['Points', 'champs-print__pts']].forEach(function (c) {
+          var th = text('th', c[1], c[0]);
+          th.setAttribute('scope', 'col');
+          hr.appendChild(th);
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = document.createElement('tbody');
+        t.rows.forEach(function (row) {
+          var tr = text('tr', row.rank <= 3 ? 'champs-print__top champs-print__top--' + row.rank : null);
+          var place = text('td', 'champs-print__place');
+          place.appendChild(text('span', 'champs-print__medal', row.rank));
+          tr.appendChild(place);
+          var who = text('th', 'champs-print__athlete');
+          who.setAttribute('scope', 'row');
+          who.appendChild(text('span', 'champs-print__name', row.athlete));
+          var evs = text('span', 'champs-print__events');
+          row.events.slice().sort(function (x, y) {
+            return x.date.localeCompare(y.date) || eventRank(x.event) - eventRank(y.event);
+          }).forEach(function (r, i) {
+            if (i) { evs.appendChild(document.createTextNode(' · ')); }
+            var one = text('span', 'champs-print__event', r.event + ' ');
+            one.appendChild(text('b', null, r.points));
+            evs.appendChild(one);
+          });
+          who.appendChild(evs);
+          tr.appendChild(who);
+          tr.appendChild(text('td', 'champs-print__pts', row.points));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        grid.appendChild(table);
+      });
+      grade.appendChild(grid);
+      sheet.appendChild(grade);
+    });
+
+    var scale = data.points.map(function (p, i) {
+      return ordinal(i + 1) + (i === data.points.length - 1 ? '+' : '') + ' ' + p;
+    }).join(' · ');
+    printFoot(sheet, [
+      'Points for each place among North Canterbury athletes in a grade: ' + scale + '.',
+      'Equal points share a place. The overall club champions are celebrated at prize-giving.'
+    ]);
+    printNow();
+  }
+  printStandingsBtn.addEventListener('click', function () { if (data) { printStandings(); } });
+
+  /* Certificates ----------------------------------------------------------
+     For coaches, the committee and club administrators, signed in (who also
+     see full names): one A4 landscape certificate per athlete, for one
+     athlete, the leaders or the top three of each table, or everyone in the
+     standings the filters show. Grade and girls or boys narrow it, as on the
+     page. Until the last Saturday is done a leader is "1st place, after 4 of
+     10 Saturdays"; after it, "Club Champion". */
+
+
+  function seasonProgress() {
+    var done = data.meetings.filter(function (m) {
+      return results.some(function (r) { return r.date === m.date; });
+    });
+    var last = data.meetings.length ? data.meetings[data.meetings.length - 1].date : '';
+    return { done: done.length, of: data.meetings.length,
+             over: !!last && done.length === data.meetings.length && last < todayIso() };
+  }
+
+  // every athlete the filters show, as [{athlete, gender, grade, rank, points, events, tied}]
+  function certificatePeople(f) {
+    var people = [];
+    standingsShown(f).forEach(function (b) {
+      b.tables.forEach(function (t) {
+        var all = standingsFor(t.gender, b.grade);
+        t.rows.forEach(function (row) {
+          var tied = all.filter(function (x) { return x.rank === row.rank; }).length > 1;
+          people.push({ athlete: row.athlete, gender: t.gender, grade: b.grade, rank: row.rank,
+                        points: row.points, events: row.events, tied: tied });
+        });
+      });
+    });
+    return people;
+  }
+
+  var PLACE_WORDS = ['', 'First', 'Second', 'Third'];
+
+  function certificate(p, progress) {
+    var cert = text('section', 'champs-cert' + (p.rank <= 3 ? ' champs-cert--' + p.rank : ''));
+    var frame = text('div', 'champs-cert__frame');
+    var logo = document.createElement('img');
+    logo.src = '/assets/img/logo.svg';
+    logo.alt = 'North Canterbury Athletic Club';
+    logo.className = 'champs-cert__logo';
+    frame.appendChild(logo);
+    frame.appendChild(text('p', 'champs-cert__club', 'North Canterbury Athletic Club'));
+    if (p.rank <= 3) { frame.appendChild(text('span', 'champs-cert__seal', ordinal(p.rank))); }
+
+    var award;
+    if (p.rank === 1 && progress.over) {
+      award = p.tied ? 'Joint Club Champion' : 'Club Champion';
+    } else if (p.rank <= 3) {
+      award = (p.tied ? 'Equal ' + PLACE_WORDS[p.rank].toLowerCase() : PLACE_WORDS[p.rank]) + ' place';
+    } else {
+      award = 'Certificate of Achievement';
+    }
+    frame.appendChild(text('h2', 'champs-cert__award', award));
+    frame.appendChild(text('p', 'champs-cert__what',
+      'Children’s Club Championships' + (data.season ? ' ' + data.season : '')));
+    frame.appendChild(text('p', 'champs-cert__to', 'presented to'));
+    frame.appendChild(text('p', 'champs-cert__name', p.athlete));
+    frame.appendChild(text('p', 'champs-cert__grade', title(p.gender) + ' · Grade ' + p.grade));
+
+    // overall place, points and events, side by side
+    var facts = text('div', 'champs-cert__facts');
+    [['Overall place', (p.tied ? '=' : '') + ordinal(p.rank)],
+     ['Points', p.points],
+     ['Events', p.events.length]].forEach(function (f) {
+      var box = text('div', 'champs-cert__fact');
+      box.appendChild(text('span', 'champs-cert__fact-value', f[1]));
+      box.appendChild(text('span', 'champs-cert__fact-label', f[0]));
+      facts.appendChild(box);
+    });
+    frame.appendChild(facts);
+    if (!progress.over && progress.done) {
+      frame.appendChild(text('p', 'champs-cert__when',
+        'After ' + progress.done + ' of ' + progress.of + ' championship Saturdays'));
+    }
+
+    // each event: its place among North Canterbury athletes and its points
+    var evs = text('p', 'champs-cert__events');
+    p.events.slice().sort(function (x, y) {
+      return x.date.localeCompare(y.date) || eventRank(x.event) - eventRank(y.event);
+    }).forEach(function (r, i) {
+      if (i) { evs.appendChild(document.createTextNode(' · ')); }
+      var one = text('span', 'champs-cert__event',
+        r.event + (r.place ? ' ' + ordinal(r.place) : '') + ' ');
+      one.appendChild(text('b', null, r.points + ' pt' + (r.points === 1 ? '' : 's')));
+      evs.appendChild(one);
+    });
+    frame.appendChild(evs);
+
+    var sign = text('div', 'champs-cert__sign');
+    // for the coach and, or, the team manager to sign
+    ['Coach', 'Team manager', 'Date'].forEach(function (label) {
+      var line = text('div', 'champs-cert__line');
+      line.appendChild(text('span', null, label));
+      sign.appendChild(line);
+    });
+    frame.appendChild(sign);
+    cert.appendChild(frame);
+    return cert;
+  }
+
+  function printCertificates(people) {
+    var sheet = printSheet('certificates');
+    var progress = seasonProgress();
+    people.forEach(function (p) { sheet.appendChild(certificate(p, progress)); });
+    printNow();
+  }
+
+  function chooseCertificates() {
+    var f = currentFilters();
+    var people = certificatePeople(f);
+    if (!people.length) {
+      NCANUI.tell('No one to print', 'No athletes are in the standings shown. Change the filters and try again.');
+      return;
+    }
+    var box = NCANUI.dialog({
+      title: 'Print certificates',
+      text: 'One A4 landscape page each, with full names. ' +
+            (isFiltered(f) ? 'Only the athletes in the standings shown, as filtered above.'
+                           : 'Narrow it to a grade, or girls or boys, with the filters above.'),
+      cls: 'champs-cert-dialog'
+    });
+    var choices = [
+      ['leaders', 'The leader of each table', people.filter(function (p) { return p.rank === 1; })],
+      ['top', 'The top three of each table', people.filter(function (p) { return p.rank <= 3; })],
+      ['all', 'Everyone in the standings shown', people],
+      ['one', 'One athlete', null]
+    ];
+    var set = text('fieldset', 'champs-cert-dialog__choices');
+    set.appendChild(text('legend', 'visually-hidden', 'Who gets a certificate'));
+    var pick = document.createElement('select');
+    pick.setAttribute('aria-label', 'Athlete');
+    people.forEach(function (p, i) {
+      var o = text('option', null, p.athlete + ' · ' + title(p.gender) + ' grade ' + p.grade + ' · ' + ordinal(p.rank));
+      o.value = String(i);
+      pick.appendChild(o);
+    });
+    choices.forEach(function (c, i) {
+      var lab = text('label', 'champs-cert-dialog__choice');
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'cert-who';
+      radio.value = c[0];
+      radio.checked = i === 0;
+      lab.appendChild(radio);
+      lab.appendChild(document.createTextNode(' ' + c[1] + (c[2] ? ' (' + c[2].length + ')' : '')));
+      set.appendChild(lab);
+      if (c[0] === 'one') {
+        pick.addEventListener('focus', function () { radio.checked = true; });
+        var field = text('p', 'field champs-cert-dialog__pick');
+        field.appendChild(pick);
+        set.appendChild(field);
+      }
+    });
+    box.form.insertBefore(set, box.acts);
+    var no = text('button', 'btn btn--ghost btn--sm', 'Cancel');
+    no.type = 'button';
+    no.addEventListener('click', function () { box.dialog.close(); });
+    box.acts.appendChild(no);
+    var yes = text('button', 'btn btn--sm', 'Print');
+    yes.type = 'submit';
+    box.acts.appendChild(yes);
+    var chosen = null;
+    box.form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var which = box.form.querySelector('input[name="cert-who"]:checked').value;
+      chosen = which === 'one' ? [people[+pick.value]]
+             : choices.filter(function (c) { return c[0] === which; })[0][2];
+      box.dialog.close();
+    });
+    // print once the dialog has gone, so it isn't in the printout
+    box.dialog.addEventListener('close', function () {
+      if (chosen && chosen.length) { setTimeout(function () { printCertificates(chosen); }, 0); }
+    });
+    box.show(yes);
+  }
+
+  certBtn.addEventListener('click', function () { if (data) { chooseCertificates(); } });
+
+  if (window.NCAN && NCAN.me) {
+    NCAN.me().then(function (who) {
+      var staff = !!who && NCAN.atLeast(who, 'coach');
+      certBtn.hidden = !staff;
+    }, function () { /* not signed in: no certificates */ });
+  }
+
   window.addEventListener('afterprint', function () { document.body.classList.remove('champs-printing'); });
 
   /* Points explainer ---------------------------------------------------- */
