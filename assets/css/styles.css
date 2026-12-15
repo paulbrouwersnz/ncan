@@ -4812,6 +4812,41 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 @media (max-width: 760px) { .champs-cert-dialog__body { grid-template-columns: 1fr; } }
 .champs-cert-dialog__opts .field { margin: 0 0 .9rem; }
 .champs-cert-dialog__opts select { width: 100%; }
+.champs-cert--back .champs-cert__frame {
+  justify-content: flex-start; align-items: stretch; padding: 10mm 14mm 8mm; text-align: left; background: #fff;
+}
+.champs-cert__back-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8mm;
+  padding-bottom: 4mm; border-bottom: .6mm solid #ffc629;
+}
+.champs-cert__back-name { margin: 0; font-family: var(--font-display); font-size: 22pt; font-weight: 800; color: #0b3b2e; }
+.champs-cert__back-sub { margin: 1mm 0 0; font-size: 11pt; color: #4b6157; }
+.champs-cert__back-logo { height: 16mm; width: auto; }
+.champs-cert__results { width: 100%; margin-top: 5mm; border-collapse: collapse; font-size: 11pt; }
+.champs-cert__results th, .champs-cert__results td {
+  padding: 2mm 3mm; text-align: left; border-bottom: .25mm solid #dfe8e3; font-weight: 400;
+}
+.champs-cert__results thead th {
+  padding-top: 1.6mm; padding-bottom: 1.6mm; background: #e7f1ed; color: #0b3b2e;
+  font-size: 8pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-bottom: 0;
+}
+.champs-cert__results tbody th { font-weight: 700; color: #14261f; }
+.champs-cert__results .num { text-align: right; font-variant-numeric: tabular-nums; }
+.champs-cert__results-pts { font-weight: 800 !important; color: #0b3b2e; }
+.champs-cert__results tfoot th, .champs-cert__results tfoot td {
+  border-top: .5mm solid #0b3b2e; border-bottom: 0; font-size: 12pt; font-weight: 800; color: #0b3b2e;
+}
+.champs-cert__back-foot {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8mm;
+  margin-top: auto; padding-top: 4mm; font-size: 8.5pt; color: #4b6157;
+}
+.champs-cert__back-foot p { margin: 0 0 1mm; }
+.champs-cert__back-url { font-size: 10pt; font-weight: 700; color: #0b3b2e; }
+.champs-cert__back-foot svg { flex: none; }
+.champs-cert-dialog__back { margin: 0 0 .9rem; }
+.champs-cert-dialog__sides { display: flex; gap: .4rem; }
+.champs-cert-dialog__sides[hidden] { display: none; }
+.champs-cert-dialog__sides [aria-pressed="true"] { background: var(--solid); color: #fff; border-color: var(--solid); }
 .champs-cert-dialog__choices { margin: 0 0 1rem; padding: 0; border: 0; display: grid; gap: .45rem; }
 .champs-cert-dialog__choices legend { margin-bottom: .4rem; font-weight: 700; font-size: .9rem; }
 .champs-cert-dialog__choice { display: flex; align-items: center; gap: .5rem; cursor: pointer; }

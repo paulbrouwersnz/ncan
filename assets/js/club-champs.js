@@ -868,10 +868,88 @@
     return cert;
   }
 
-  function printCertificates(people) {
+  // The back of a certificate: every championship result in detail, for
+  // printing double-sided.
+  function certificateBack(p) {
+    var cert = text('section', 'champs-cert champs-cert--back');
+    var frame = text('div', 'champs-cert__frame');
+    var head = text('div', 'champs-cert__back-head');
+    var words = text('div');
+    words.appendChild(text('p', 'champs-cert__back-name', p.athlete));
+    words.appendChild(text('p', 'champs-cert__back-sub',
+      title(p.gender) + ' · Grade ' + p.grade + ' · Children’s Club Championships' +
+      (data.season ? ' ' + data.season : '')));
+    head.appendChild(words);
+    var logo = document.createElement('img');
+    logo.src = '/assets/img/logo.svg';
+    logo.alt = '';
+    logo.className = 'champs-cert__back-logo';
+    head.appendChild(logo);
+    frame.appendChild(head);
+
+    var table = text('table', 'champs-cert__results');
+    var thead = document.createElement('thead');
+    var hr = document.createElement('tr');
+    [['Saturday', null], ['Event', null], ['Place', 'num'], ['Result', 'num'], ['Points', 'num']].forEach(function (c) {
+      var th = text('th', c[1], c[0]);
+      th.setAttribute('scope', 'col');
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = document.createElement('tbody');
+    p.events.slice().sort(function (x, y) {
+      return x.date.localeCompare(y.date) || eventRank(x.event) - eventRank(y.event);
+    }).forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.appendChild(text('td', null, longDate(r.date) + ' ' + r.date.slice(0, 4)));
+      var ev = text('th', null, r.event);
+      ev.setAttribute('scope', 'row');
+      tr.appendChild(ev);
+      tr.appendChild(text('td', 'num', r.place ? ordinal(r.place) : '–'));
+      tr.appendChild(text('td', 'num', r.mark || '–'));
+      tr.appendChild(text('td', 'num champs-cert__results-pts', r.points));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    var tfoot = document.createElement('tfoot');
+    var fr = document.createElement('tr');
+    var total = text('th', null, 'Total · overall ' + (p.tied ? 'equal ' : '') + ordinal(p.rank) + ' in the grade');
+    total.setAttribute('scope', 'row');
+    total.colSpan = 4;
+    fr.appendChild(total);
+    fr.appendChild(text('td', 'num champs-cert__results-pts', p.points));
+    tfoot.appendChild(fr);
+    table.appendChild(tfoot);
+    frame.appendChild(table);
+
+    var scale = data.points.map(function (pt, i) {
+      return ordinal(i + 1) + (i === data.points.length - 1 ? '+' : '') + ' ' + pt;
+    }).join(' · ');
+    var foot = text('div', 'champs-cert__back-foot');
+    var notes = text('div');
+    notes.appendChild(text('p', null, 'Places count North Canterbury athletes only, within the grade, so a place here ' +
+                                      'is not the place in the whole race.'));
+    notes.appendChild(text('p', null, 'Points for each place: ' + scale + '.'));
+    var seasonId = (controls('season')[0] || {}).value || '';
+    var url = 'https://ncan.nz/club-champs/' + (seasonId ? '#/season/' + encodeURIComponent(seasonId) : '');
+    notes.appendChild(text('p', 'champs-cert__back-url', url.replace(/^https:\/\//, '')));
+    foot.appendChild(notes);
+    if (window.NCANQR) {
+      try { foot.appendChild(NCANQR.svg(url, { size: '22mm' })); } catch (e) { /* the address in words is enough */ }
+    }
+    frame.appendChild(foot);
+    cert.appendChild(frame);
+    return cert;
+  }
+
+  function printCertificates(people, back) {
     var sheet = printSheet('certificates');
     var progress = seasonProgress();
-    people.forEach(function (p) { sheet.appendChild(certificate(p, progress)); });
+    people.forEach(function (p) {
+      sheet.appendChild(certificate(p, progress));
+      if (back) { sheet.appendChild(certificateBack(p)); }
+    });
     printNow();
   }
 
@@ -946,11 +1024,29 @@
     });
     gender.value = genderSel.value;
     field('Girls or boys', gender);
+    var backLab = text('label', 'champs-cert-dialog__choice champs-cert-dialog__back');
+    var backBox = document.createElement('input');
+    backBox.type = 'checkbox';
+    backBox.checked = true;
+    backLab.appendChild(backBox);
+    backLab.appendChild(document.createTextNode(' Results on the back (print double-sided)'));
+    opts.appendChild(backLab);
     opts.appendChild(text('p', 'champs-cert-dialog__hint',
       'One A4 landscape page each, with the athlete’s full name, overall place, points and ' +
       'events, and lines for the coach and team manager to sign.'));
 
     // preview and summary
+    // front or back of the certificate shown
+    var sides = text('div', 'champs-cert-dialog__sides');
+    var side = 'front';
+    var sideBtns = ['front', 'back'].map(function (k) {
+      var b = text('button', 'btn btn--ghost btn--sm', k === 'front' ? 'Front' : 'Back');
+      b.type = 'button';
+      b.addEventListener('click', function () { side = k; showOne(); });
+      sides.appendChild(b);
+      return b;
+    });
+    view.appendChild(sides);
     var stage = text('div', 'champs-cert-preview');
     stage.setAttribute('aria-label', 'Preview');
     view.appendChild(stage);
@@ -1003,7 +1099,12 @@
         where.textContent = '';
         return;
       }
-      stage.appendChild(certificate(chosen[at], progress));
+      if (!backBox.checked) { side = 'front'; }
+      sides.hidden = !backBox.checked;
+      sideBtns.forEach(function (b, i) {
+        b.setAttribute('aria-pressed', String((i === 0) === (side === 'front')));
+      });
+      stage.appendChild(side === 'back' ? certificateBack(chosen[at]) : certificate(chosen[at], progress));
       where.textContent = (at + 1) + ' of ' + chosen.length;
       fit();
     }
@@ -1035,8 +1136,13 @@
       summary.textContent = '';
       var n = chosen.length;
       summary.appendChild(text('p', 'champs-cert-dialog__total',
-        n ? n + ' certificate' + (n === 1 ? '' : 's') + ' · ' + n + ' A4 landscape page' + (n === 1 ? '' : 's')
+        n ? n + ' certificate' + (n === 1 ? '' : 's') + ' · ' + (backBox.checked ? 2 * n : n) +
+            ' A4 landscape page' + (n === 1 && !backBox.checked ? '' : 's')
           : 'Nothing to print'));
+      if (n && backBox.checked) {
+        summary.appendChild(text('p', 'champs-cert-dialog__note',
+          'Each certificate is followed by its results: print double-sided, flipping on the long edge.'));
+      }
       var split = {};
       chosen.forEach(function (p) {
         var key = p.rank <= 3 ? ordinal(p.rank) + ' place' : 'Achievement';
@@ -1067,6 +1173,7 @@
     pick.addEventListener('change', function () { refresh(true); });
     grade.addEventListener('change', function () { refresh(false); });
     gender.addEventListener('change', function () { refresh(false); });
+    backBox.addEventListener('change', function () { refresh(true); });
     prev.addEventListener('click', function () { if (at > 0) { at--; showOne(); } });
     next.addEventListener('click', function () { if (at < chosen.length - 1) { at++; showOne(); } });
     window.addEventListener('resize', fit);
@@ -1081,7 +1188,7 @@
     // print once the dialog has gone, so it isn't in the printout
     box.dialog.addEventListener('close', function () {
       window.removeEventListener('resize', fit);
-      if (go) { var list = chosen.slice(); setTimeout(function () { printCertificates(list); }, 0); }
+      if (go) { var list = chosen.slice(); var back = backBox.checked; setTimeout(function () { printCertificates(list, back); }, 0); }
     });
     box.show(yes);
     refresh(false);
