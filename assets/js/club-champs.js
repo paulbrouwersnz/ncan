@@ -795,8 +795,8 @@
 
   var PLACE_WORDS = ['', 'First', 'Second', 'Third'];
 
-  // signing: {coach: {show, name, img}, manager: {...}, date: {show, value}};
-  // left out, the coach, team manager and date lines are all shown, blank
+  // signing: {signers: [{title, name, img}], date: {show, value}}; left out,
+  // blank lines for the coach, the team manager and the date
   function certificate(p, progress, signing) {
     var cert = text('section', 'champs-cert' + (p.rank <= 3 ? ' champs-cert--' + p.rank : ''));
     var frame = text('div', 'champs-cert__frame');
@@ -859,12 +859,10 @@
     frame.appendChild(evs);
 
     var sign = text('div', 'champs-cert__sign');
-    var how = signing || { coach: { show: true }, manager: { show: true }, date: { show: true } };
-    // for the coach and, or, the team manager to sign: a line, or their uploaded
-    // signature on it, with their name if given; then the date, blank or filled in
-    [['coach', 'Coach'], ['manager', 'Team manager']].forEach(function (k) {
-      var o = how[k[0]] || {};
-      if (!o.show) { return; }
+    var how = signing || { signers: [{ title: 'Coach' }, { title: 'Team manager' }], date: { show: true } };
+    // up to two signatures, each a line, or the uploaded signature on it, with
+    // its title (and name, if given) underneath; then the date, blank or filled in
+    how.signers.forEach(function (o) {
       var line = text('div', 'champs-cert__line');
       var mark = text('div', 'champs-cert__mark');
       if (o.img) {
@@ -874,7 +872,8 @@
         mark.appendChild(im);
       }
       line.appendChild(mark);
-      line.appendChild(text('span', null, o.name ? o.name + ', ' + k[1].toLowerCase() : k[1]));
+      var label = o.name && o.title ? o.name + ', ' + o.title : (o.name || o.title || '');
+      line.appendChild(text('span', null, label || '\u00a0'));
       sign.appendChild(line);
     });
     if (how.date && how.date.show) {
@@ -1057,51 +1056,72 @@
     backLab.appendChild(document.createTextNode(' Results on the back (print double-sided)'));
     opts.appendChild(backLab);
 
-    // signatures: show or hide the coach's and team manager's, each with a
-    // name and an uploaded signature image if wanted, and the date
+    // signatures: up to two, each with its own title (Coach, Team manager or
+    // Club president suggested, or anything typed), an optional name and an
+    // optional signature image; then the date
     var signSet = text('fieldset', 'champs-cert-dialog__sign');
     signSet.appendChild(text('legend', null, 'Signatures'));
-    var signers = {};
-    [['coach', 'Coach'], ['manager', 'Team manager']].forEach(function (k) {
-      var o = { show: true, name: '', img: '' };
-      signers[k[0]] = o;
-      var row = text('div', 'champs-cert-dialog__signer');
-      var lab = text('label', 'champs-cert-dialog__choice');
-      var box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = true;
-      lab.appendChild(box);
-      lab.appendChild(document.createTextNode(' ' + k[1]));
-      row.appendChild(lab);
-      var more = text('div', 'field champs-cert-dialog__signer-more');
+    var titles = document.createElement('datalist');
+    titles.id = 'cert-sign-titles';
+    ['Coach', 'Team manager', 'Club president'].forEach(function (t) {
+      var o = document.createElement('option');
+      o.value = t;
+      titles.appendChild(o);
+    });
+    signSet.appendChild(titles);
+    var signList = text('div', 'champs-cert-dialog__signers');
+    signSet.appendChild(signList);
+    var addSigner = text('button', 'btn btn--ghost btn--sm champs-cert-dialog__add', '+ Add a signature');
+    addSigner.type = 'button';
+    signSet.appendChild(addSigner);
+    var signers = [];
+    var MAX_SIGNERS = 2;
+
+    function signerRow(startTitle) {
+      var o = { title: startTitle, name: '', img: '' };
+      signers.push(o);
+      var row = text('div', 'field champs-cert-dialog__signer-more champs-cert-dialog__signer-box');
+      var top = text('div', 'champs-cert-dialog__signer-top');
+      var title = document.createElement('input');
+      title.type = 'text';
+      title.value = startTitle;
+      title.placeholder = 'Title, e.g. Coach';
+      title.setAttribute('aria-label', 'Signature title');
+      title.setAttribute('list', titles.id);
+      title.maxLength = 40;
+      top.appendChild(title);
+      var drop = text('button', 'btn btn--ghost btn--sm', 'Remove');
+      drop.type = 'button';
+      drop.title = 'Take this signature off the certificates';
+      top.appendChild(drop);
+      row.appendChild(top);
       var name = document.createElement('input');
       name.type = 'text';
-      name.placeholder = k[1] + '’s name (optional)';
-      name.setAttribute('aria-label', k[1] + '’s name');
+      name.placeholder = 'Name (optional)';
+      name.setAttribute('aria-label', 'Name under the signature');
       name.maxLength = 60;
-      more.appendChild(name);
+      row.appendChild(name);
       var file = document.createElement('input');
       file.type = 'file';
       file.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
       file.hidden = true;
       var up = text('button', 'btn btn--ghost btn--sm', 'Upload signature');
       up.type = 'button';
-      var clear = text('button', 'btn btn--ghost btn--sm', 'Remove');
+      var clear = text('button', 'btn btn--ghost btn--sm', 'Clear');
       clear.type = 'button';
       clear.hidden = true;
       var thumb = text('img', 'champs-cert-dialog__sig');
-      thumb.alt = k[1] + '’s signature';
+      thumb.alt = 'Signature';
       thumb.hidden = true;
       var btns = text('div', 'champs-cert-dialog__sig-row');
       btns.appendChild(up);
       btns.appendChild(thumb);
       btns.appendChild(clear);
       btns.appendChild(file);
-      more.appendChild(btns);
-      row.appendChild(more);
-      signSet.appendChild(row);
+      row.appendChild(btns);
+      signList.appendChild(row);
 
-      box.addEventListener('change', function () { o.show = box.checked; more.hidden = !box.checked; showOne(); });
+      title.addEventListener('input', function () { o.title = title.value.trim(); showOne(); });
       name.addEventListener('input', function () { o.name = name.value.trim(); showOne(); });
       up.addEventListener('click', function () { file.click(); });
       // kept in this page only, as a data: address, never sent anywhere
@@ -1133,7 +1153,27 @@
         up.textContent = 'Upload signature';
         showOne();
       });
+      drop.addEventListener('click', function () {
+        signers.splice(signers.indexOf(o), 1);
+        row.remove();
+        addSigner.hidden = signers.length >= MAX_SIGNERS;
+        addSigner.focus();
+        showOne();
+      });
+      addSigner.hidden = signers.length >= MAX_SIGNERS;
+      return title;
+    }
+    signerRow('Coach');
+    signerRow('Team manager');
+    addSigner.addEventListener('click', function () {
+      if (signers.length >= MAX_SIGNERS) { return; }
+      // suggest a title not already used
+      var used = signers.map(function (x) { return x.title; });
+      var next = ['Coach', 'Team manager', 'Club president'].filter(function (t) { return used.indexOf(t) === -1; })[0] || '';
+      signerRow(next).focus();
+      showOne();
     });
+
     var dateRow = text('div', 'champs-cert-dialog__signer');
     var dateLab = text('label', 'champs-cert-dialog__choice');
     var dateBox = document.createElement('input');
@@ -1156,7 +1196,7 @@
     opts.appendChild(signSet);
 
     function signing() {
-      return { coach: signers.coach, manager: signers.manager,
+      return { signers: signers.map(function (x) { return { title: x.title, name: x.name, img: x.img }; }),
                date: { show: dateBox.checked, value: dateIn.value } };
     }
     opts.appendChild(text('p', 'champs-cert-dialog__hint',

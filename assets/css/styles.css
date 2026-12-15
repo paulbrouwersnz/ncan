@@ -4854,6 +4854,14 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .champs-cert-dialog__signer-more[hidden] { display: none; }
 .champs-cert-dialog__signer-more input[type="text"],
 .champs-cert-dialog__signer-more input[type="date"] { width: 100%; }
+.champs-cert-dialog__signers { display: grid; gap: .6rem; }
+.champs-cert-dialog__opts .champs-cert-dialog__signer-box {
+  margin: 0; padding: .6rem; border-radius: 10px; box-shadow: 0 0 0 1px var(--line);
+}
+.champs-cert-dialog__signer-top { display: flex; gap: .4rem; align-items: center; }
+.champs-cert-dialog__signer-top input { flex: 1; }
+.champs-cert-dialog__add { justify-self: start; }
+.champs-cert-dialog__add[hidden], .champs-cert-dialog__sig[hidden] { display: none; }
 .champs-cert-dialog__sig-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .champs-cert-dialog__sig { height: 2.2rem; max-width: 8rem; object-fit: contain; padding: .15rem .3rem;
   border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
