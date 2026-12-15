@@ -4789,12 +4789,16 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .champs-cert__events { margin: 4mm 0 0; max-width: 220mm; font-size: 10pt; line-height: 1.5; color: #4b6157; }
 .champs-cert__events b { color: #12684d; }
 .champs-cert__event { white-space: nowrap; }
-.champs-cert__sign { display: flex; gap: 14mm; margin-top: auto; padding-top: 6mm; }
+.champs-cert__sign { display: flex; justify-content: center; gap: 14mm; margin-top: auto; padding-top: 4mm; }
 .champs-cert__line {
-  width: 62mm; padding-top: 1.5mm; border-top: .3mm solid #14261f;
-  font-size: 9pt; color: #4b6157; text-align: left;
+  width: 62mm; border-top: 0; font-size: 9pt; color: #4b6157; text-align: left;
 }
-.champs-cert__line:last-child { width: 40mm; }
+.champs-cert__line > span { display: block; padding-top: 1.5mm; border-top: .3mm solid #14261f; }
+.champs-cert__line--date { width: 44mm; }
+/* the space above each line: an uploaded signature or the date sits on it */
+.champs-cert__mark { display: flex; align-items: flex-end; height: 14mm; padding: 0 1mm .6mm; }
+.champs-cert__mark img { max-height: 14mm; max-width: 100%; object-fit: contain; object-position: left bottom; }
+.champs-cert__date { font-size: 12pt; color: #14261f; }
 .champs-cert__seal {
   position: absolute; top: 10mm; right: 12mm;
   display: grid; place-items: center; width: 26mm; height: 26mm; border-radius: 50%;
@@ -4844,6 +4848,15 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .champs-cert__back-url { font-size: 10pt; font-weight: 700; color: #0b3b2e; }
 .champs-cert__back-foot svg { flex: none; }
 .champs-cert-dialog__back { margin: 0 0 .9rem; }
+.champs-cert-dialog__sign { margin: 0 0 .9rem; padding: 0; border: 0; display: grid; gap: .7rem; }
+.champs-cert-dialog__sign legend { margin-bottom: .4rem; font-weight: 700; font-size: .9rem; }
+.champs-cert-dialog__opts .champs-cert-dialog__signer-more { display: grid; gap: .4rem; margin: .4rem 0 0 1.6rem; }
+.champs-cert-dialog__signer-more[hidden] { display: none; }
+.champs-cert-dialog__signer-more input[type="text"],
+.champs-cert-dialog__signer-more input[type="date"] { width: 100%; }
+.champs-cert-dialog__sig-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.champs-cert-dialog__sig { height: 2.2rem; max-width: 8rem; object-fit: contain; padding: .15rem .3rem;
+  border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .champs-cert-dialog__sides { display: flex; gap: .4rem; }
 .champs-cert-dialog__sides[hidden] { display: none; }
 .champs-cert-dialog__sides [aria-pressed="true"] { background: var(--solid); color: #fff; border-color: var(--solid); }

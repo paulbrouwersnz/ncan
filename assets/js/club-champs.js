@@ -795,7 +795,9 @@
 
   var PLACE_WORDS = ['', 'First', 'Second', 'Third'];
 
-  function certificate(p, progress) {
+  // signing: {coach: {show, name, img}, manager: {...}, date: {show, value}};
+  // left out, the coach, team manager and date lines are all shown, blank
+  function certificate(p, progress, signing) {
     var cert = text('section', 'champs-cert' + (p.rank <= 3 ? ' champs-cert--' + p.rank : ''));
     var frame = text('div', 'champs-cert__frame');
     // the club's logo and name, top left, as in the site's header
@@ -857,12 +859,35 @@
     frame.appendChild(evs);
 
     var sign = text('div', 'champs-cert__sign');
-    // for the coach and, or, the team manager to sign
-    ['Coach', 'Team manager', 'Date'].forEach(function (label) {
+    var how = signing || { coach: { show: true }, manager: { show: true }, date: { show: true } };
+    // for the coach and, or, the team manager to sign: a line, or their uploaded
+    // signature on it, with their name if given; then the date, blank or filled in
+    [['coach', 'Coach'], ['manager', 'Team manager']].forEach(function (k) {
+      var o = how[k[0]] || {};
+      if (!o.show) { return; }
       var line = text('div', 'champs-cert__line');
-      line.appendChild(text('span', null, label));
+      var mark = text('div', 'champs-cert__mark');
+      if (o.img) {
+        var im = document.createElement('img');
+        im.src = o.img;
+        im.alt = 'Signature';
+        mark.appendChild(im);
+      }
+      line.appendChild(mark);
+      line.appendChild(text('span', null, o.name ? o.name + ', ' + k[1].toLowerCase() : k[1]));
       sign.appendChild(line);
     });
+    if (how.date && how.date.show) {
+      var line = text('div', 'champs-cert__line champs-cert__line--date');
+      var mark = text('div', 'champs-cert__mark');
+      if (how.date.value) {
+        var d = parseDate(how.date.value);
+        mark.appendChild(text('span', 'champs-cert__date', d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear()));
+      }
+      line.appendChild(mark);
+      line.appendChild(text('span', null, 'Date'));
+      sign.appendChild(line);
+    }
     frame.appendChild(sign);
     cert.appendChild(frame);
     return cert;
@@ -943,11 +968,11 @@
     return cert;
   }
 
-  function printCertificates(people, back) {
+  function printCertificates(people, back, signing) {
     var sheet = printSheet('certificates');
     var progress = seasonProgress();
     people.forEach(function (p) {
-      sheet.appendChild(certificate(p, progress));
+      sheet.appendChild(certificate(p, progress, signing));
       if (back) { sheet.appendChild(certificateBack(p)); }
     });
     printNow();
@@ -1031,9 +1056,111 @@
     backLab.appendChild(backBox);
     backLab.appendChild(document.createTextNode(' Results on the back (print double-sided)'));
     opts.appendChild(backLab);
+
+    // signatures: show or hide the coach's and team manager's, each with a
+    // name and an uploaded signature image if wanted, and the date
+    var signSet = text('fieldset', 'champs-cert-dialog__sign');
+    signSet.appendChild(text('legend', null, 'Signatures'));
+    var signers = {};
+    [['coach', 'Coach'], ['manager', 'Team manager']].forEach(function (k) {
+      var o = { show: true, name: '', img: '' };
+      signers[k[0]] = o;
+      var row = text('div', 'champs-cert-dialog__signer');
+      var lab = text('label', 'champs-cert-dialog__choice');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(' ' + k[1]));
+      row.appendChild(lab);
+      var more = text('div', 'field champs-cert-dialog__signer-more');
+      var name = document.createElement('input');
+      name.type = 'text';
+      name.placeholder = k[1] + '’s name (optional)';
+      name.setAttribute('aria-label', k[1] + '’s name');
+      name.maxLength = 60;
+      more.appendChild(name);
+      var file = document.createElement('input');
+      file.type = 'file';
+      file.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+      file.hidden = true;
+      var up = text('button', 'btn btn--ghost btn--sm', 'Upload signature');
+      up.type = 'button';
+      var clear = text('button', 'btn btn--ghost btn--sm', 'Remove');
+      clear.type = 'button';
+      clear.hidden = true;
+      var thumb = text('img', 'champs-cert-dialog__sig');
+      thumb.alt = k[1] + '’s signature';
+      thumb.hidden = true;
+      var btns = text('div', 'champs-cert-dialog__sig-row');
+      btns.appendChild(up);
+      btns.appendChild(thumb);
+      btns.appendChild(clear);
+      btns.appendChild(file);
+      more.appendChild(btns);
+      row.appendChild(more);
+      signSet.appendChild(row);
+
+      box.addEventListener('change', function () { o.show = box.checked; more.hidden = !box.checked; showOne(); });
+      name.addEventListener('input', function () { o.name = name.value.trim(); showOne(); });
+      up.addEventListener('click', function () { file.click(); });
+      // kept in this page only, as a data: address, never sent anywhere
+      file.addEventListener('change', function () {
+        var f = file.files && file.files[0];
+        if (!f) { return; }
+        if (f.size > 2 * 1024 * 1024) {
+          NCANUI.tell('That image is too big', 'Use a signature image under 2 MB: a photo or scan cropped to the signature.');
+          file.value = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          o.img = String(reader.result);
+          thumb.src = o.img;
+          thumb.hidden = false;
+          clear.hidden = false;
+          up.textContent = 'Change';
+          showOne();
+        };
+        reader.readAsDataURL(f);
+      });
+      clear.addEventListener('click', function () {
+        o.img = '';
+        file.value = '';
+        thumb.hidden = true;
+        thumb.removeAttribute('src');
+        clear.hidden = true;
+        up.textContent = 'Upload signature';
+        showOne();
+      });
+    });
+    var dateRow = text('div', 'champs-cert-dialog__signer');
+    var dateLab = text('label', 'champs-cert-dialog__choice');
+    var dateBox = document.createElement('input');
+    dateBox.type = 'checkbox';
+    dateBox.checked = true;
+    dateLab.appendChild(dateBox);
+    dateLab.appendChild(document.createTextNode(' Date'));
+    dateRow.appendChild(dateLab);
+    var dateMore = text('div', 'field champs-cert-dialog__signer-more');
+    var dateIn = document.createElement('input');
+    dateIn.type = 'date';
+    dateIn.setAttribute('aria-label', 'Date to print (leave empty for a blank line)');
+    dateMore.appendChild(dateIn);
+    dateMore.appendChild(text('span', 'champs-cert-dialog__hint', 'Leave empty for a blank line to write on.'));
+    dateRow.appendChild(dateMore);
+    signSet.appendChild(dateRow);
+    dateBox.addEventListener('change', function () { dateMore.hidden = !dateBox.checked; showOne(); });
+    dateIn.addEventListener('input', function () { showOne(); });
+    dateIn.addEventListener('change', function () { showOne(); });
+    opts.appendChild(signSet);
+
+    function signing() {
+      return { coach: signers.coach, manager: signers.manager,
+               date: { show: dateBox.checked, value: dateIn.value } };
+    }
     opts.appendChild(text('p', 'champs-cert-dialog__hint',
-      'One A4 landscape page each, with the athlete’s full name, overall place, points and ' +
-      'events, and lines for the coach and team manager to sign.'));
+      'One A4 landscape page each, with the athlete’s full name, overall place, points and events.'));
 
     // preview and summary
     // front or back of the certificate shown
@@ -1104,7 +1231,7 @@
       sideBtns.forEach(function (b, i) {
         b.setAttribute('aria-pressed', String((i === 0) === (side === 'front')));
       });
-      stage.appendChild(side === 'back' ? certificateBack(chosen[at]) : certificate(chosen[at], progress));
+      stage.appendChild(side === 'back' ? certificateBack(chosen[at]) : certificate(chosen[at], progress, signing()));
       where.textContent = (at + 1) + ' of ' + chosen.length;
       fit();
     }
@@ -1188,7 +1315,7 @@
     // print once the dialog has gone, so it isn't in the printout
     box.dialog.addEventListener('close', function () {
       window.removeEventListener('resize', fit);
-      if (go) { var list = chosen.slice(); var back = backBox.checked; setTimeout(function () { printCertificates(list, back); }, 0); }
+      if (go) { var list = chosen.slice(); var back = backBox.checked, how = signing(); setTimeout(function () { printCertificates(list, back, how); }, 0); }
     });
     box.show(yes);
     refresh(false);
