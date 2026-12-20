@@ -2698,7 +2698,10 @@
         when.setAttribute('scope', 'row');
         tr.appendChild(when);
         var leg = r.relay;
-        var race = leg ? 'Relay, leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '') +
+        // a track relay (4x100m, sprint medley): the team's time and place, in the race's grade
+        var trackLeg = !!(leg && r.oos === 'Track');
+        var race = trackLeg ? r.event + ', leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '')
+                 : leg ? 'Relay, leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '') +
                          (/\d+m$/.test(r.event) ? ' (' + inKm(r.event.match(/(\d+m)$/)[1]) + ')' : '')
                        : inKm(r.event.replace(/^(Cross country|Road) /, ''));
         var cells = [
@@ -2707,7 +2710,8 @@
           ['Place', r.place ? ordinal(r.place) + (r.of ? ' of ' + r.of : '') + (leg ? ' (team)' : '') : '–', 'champs-num'],
           ['Grade', r.oos_grade || '–', 'champs-num'],
           ['Meeting', r.meeting, null],
-          ['Representing', r.unattached ? 'Unattached' : r.club ? 'North Canterbury' : r.team, null]
+          ['Representing', (r.unattached ? 'Unattached' : r.club ? 'North Canterbury' : r.team) +
+            (leg && leg.team_name ? ' (' + leg.team_name + ')' : ''), null]
         ];
         cells.forEach(function (c) {
           var td = text('td', c[2], c[1]);
@@ -2723,12 +2727,14 @@
               // the time and its share icon never split across lines
               var keep = text('span', 'ath-nowrap');
               keep.appendChild(a);
-              keep.appendChild(oosCardButton(r, leg ? r.oos + ' relay' + (/\d+m$/.test(r.event) ? ' ' + inKm(r.event.match(/(\d+m)$/)[1]) : '') : r.oos + ' ' + race));
+              keep.appendChild(oosCardButton(r, trackLeg ? r.event : leg ? r.oos + ' relay' + (/\d+m$/.test(r.event) ? ' ' + inKm(r.event.match(/(\d+m)$/)[1]) : '') : r.oos + ' ' + race));
               td.appendChild(keep);
             } else { td.appendChild(a); }
             var hp = handPencil(r);
             if (hp) { td.appendChild(hp); }
-            if (leg && leg.team_mark) { td.appendChild(text('span', 'ath-combined', 'Team ' + leg.team_mark)); }
+            // a track relay's time is the team's: said once, under it
+            if (trackLeg) { td.appendChild(text('span', 'ath-combined', 'Team time')); }
+            else if (leg && leg.team_mark) { td.appendChild(text('span', 'ath-combined', 'Team ' + leg.team_mark)); }
           }
           tr.appendChild(td);
         });
