@@ -232,6 +232,16 @@
         </div>
       </section>
 
+      <!-- New record events suggested from the results: the committee only (assets/js/record-events-admin.js) -->
+      <section class="section" id="rec-new-events" aria-labelledby="rec-new-events-heading" hidden>
+        <div class="wrap">
+          <h2 id="rec-new-events-heading">New record events</h2>
+          <p class="mem-help">Events a club athlete or club relay team has a wind-legal result in that the record book doesn&rsquo;t list for that grade, with the best result and how often it&rsquo;s been run. <strong>Add to the book</strong> lists the event for that grade, and its best result is proposed as the first record after the next collect, for the usual ratification. <strong>Decline</strong> keeps it on the declined list with your reason: it isn&rsquo;t suggested again, but its results keep being collected, and any committee member can <strong>Reopen</strong> it later.</p>
+          <p class="access-status" id="rec-new-events-status" role="status"></p>
+          <div id="rec-new-events-out"></div>
+        </div>
+      </section>
+
       <section class="section section--tint" id="rec-claims" aria-labelledby="rec-claim-heading">
         <div class="wrap">
           <h2 id="rec-claim-heading">Claim a record</h2>
@@ -460,6 +470,7 @@
   <script src="/assets/js/dates.js"></script>
   <script src="/assets/js/records-admin.js"></script>
   <script>NCANRecordsAdmin.start(window);</script>
+  <script src="/assets/js/record-events-admin.js"></script>
 
 </body>
 

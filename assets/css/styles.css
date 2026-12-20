@@ -7149,3 +7149,13 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .relay-others__row .relay-edit { flex-basis: 100%; }
 .relay-claim { display: flex; flex-wrap: wrap; gap: .4rem; flex-basis: 100%; }
 .relay-claim input { min-width: 16rem; }
+
+/* New record events (admin/records; assets/js/record-events-admin.js) */
+.rec-new-events { list-style: none; margin: .5rem 0 1rem; padding: 0; }
+.rec-new-event { padding: .7rem 0; border-top: 1px solid var(--line); }
+.rec-new-event__title, .rec-new-event__line { margin: 0 0 .25rem; }
+.rec-new-event__line { color: var(--text-soft); font-size: .92rem; }
+.rec-new-event__btns { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
+.rec-new-event__btns input[type="text"] { min-width: 16rem; }
+.rec-new-event__btns [hidden] { display: none !important; }
+.rec-new-events__declined summary { cursor: pointer; font-weight: 600; }
