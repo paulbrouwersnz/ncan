@@ -119,7 +119,9 @@
 
   function stats(counts) {
     var dl = el('dl', 'stats__grid recap-stats');
-    [[counts.athletes, 'Athlete', 'Athletes'], [counts.pbs, 'PB', 'PBs'], [counts.medals, 'Podium', 'Podiums']].forEach(function (x) {
+    var shown = [[counts.athletes, 'Athlete', 'Athletes'], [counts.pbs, 'PB', 'PBs'], [counts.medals, 'Podium', 'Podiums']];
+    if (counts.teams) { shown.push([counts.teams, 'Relay team', 'Relay teams']); }   // only when there are any
+    shown.forEach(function (x) {
       var n = x[0] || 0, div = el('div', 'stat');
       div.appendChild(el('dt', null, String(n)));
       div.appendChild(el('dd', null, n === 1 ? x[1] : x[2]));
@@ -1177,7 +1179,7 @@
       }
       select('theme', 'Theme', Looks.THEMES, Looks.GROUPS);
       select('layout', 'Layout', Looks.LAYOUTS);
-      select('feature', 'Count to feature', Looks.featuresFor(outside));
+      select('feature', 'Count to feature', Looks.featuresFor(outside, (data.counts || {}).teams));
       select('font', 'Font', Looks.FONTS);
       select('pattern', 'Pattern', Looks.PATTERNS);
       select('sticker', 'Sticker', Looks.stickersFor(outside));

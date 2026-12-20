@@ -313,3 +313,20 @@ test('a wind-assisted result better than the club record: its own chip, saying i
   assert.equal(R.chipWords('windrecord', { record: { state: 'wind', equals: true } }), 'Equalled club record · wind-assisted, not eligible');
   assert.equal(R.cardTone(['windrecord']), 'green');
 });
+
+test('every club relay team can be picked as a highlight, after the standouts', () => {
+  const none = {};
+  const got = R.suggest([
+    { key: 'team:a', team_result: true, medal: 3 },
+    { key: 'x', athlete: 'Amy', pb: 'none' },
+    { key: 'team:b', team_result: true },
+    { key: 'y', athlete: 'Ben', pb: 'new' },
+  ], none);
+  assert.deepStrictEqual(got.map(s => s.key), ['team:a', 'y', 'team:b']);
+  assert.deepStrictEqual(got[2].reasons, []);
+});
+
+test('the card can feature the relay teams', () => {
+  const f = R.cardFacts({ recap: { title: 'AC Track' }, meeting: {}, counts: { athletes: 20, teams: 5 } });
+  assert.deepStrictEqual(f.all.teams, { id: 'teams', n: 5, words: 'Relay teams' });
+});

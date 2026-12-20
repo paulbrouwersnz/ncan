@@ -1727,11 +1727,13 @@
     { id: 'dots', name: 'Scoreboard lights', weight: 800, dots: true }
   ];
   var FEATURES = [{ id: 'pbs', name: 'PBs' }, { id: 'athletes', name: 'Athletes' }, { id: 'podiums', name: 'Podiums' },
-                  { id: 'km', name: 'Kilometres raced' }, { id: 'wins', name: 'Race wins' }, { id: 'top10', name: 'Top 10s' }];
+                  { id: 'km', name: 'Kilometres raced' }, { id: 'wins', name: 'Race wins' }, { id: 'top10', name: 'Top 10s' },
+                  { id: 'teams', name: 'Relay teams' }];
   // the counts a meeting can feature: out of the stadium there are no PBs, and the
-  // kilometres raced, race wins and top 10s instead
-  function featuresFor(out) {
+  // kilometres raced, race wins and top 10s instead; relay teams when it had any
+  function featuresFor(out, teams) {
     var ids = out ? ['athletes', 'km', 'podiums', 'wins', 'top10'] : ['pbs', 'athletes', 'podiums'];
+    if (teams) { ids = ids.concat('teams'); }
     return FEATURES.filter(function (f) { return ids.indexOf(f.id) >= 0; }).map(function (f) {
       return out && f.id === 'athletes' ? { id: f.id, name: 'Runners' } : f;
     });
