@@ -75,3 +75,22 @@ test('a meeting’s line counts the teams and what needs a look', () => {
   assert.strictEqual(R.meetingLine(m), '3 club teams · 1 other team with a club runner · 2 with runners unknown · 2 to check');
   assert.strictEqual(R.meetingLine({ unknown: 0, teams: [{ ours: true, flags: [] }] }), '1 club team');
 });
+
+test('off the track a runner shows their winter grade, never flagged', () => {
+  const road = { kind: 'Road', season: '2026/27', date: '2026-08-01', grade: null };
+  assert.strictEqual(R.oosGrade(2015, '2026/27'), 'U12');     // 11 on 31 December
+  assert.strictEqual(R.oosGrade(2018, '2026/27'), 'U10');
+  assert.strictEqual(R.oosGrade(2008, '2026/27'), 'U20');     // 18
+  assert.strictEqual(R.oosGrade(2000, '2026/27', '2026-08-01'), 'Senior');
+  assert.strictEqual(R.oosGrade(1984, '2026/27', '2026-08-01'), 'M40');
+  assert.deepStrictEqual(R.runnerGrade(2015, road), { pill: 'U12', words: 'U12', warn: false });
+  const track = { kind: 'track', season: '2026/27', grade: 11 };
+  assert.deepStrictEqual(R.runnerGrade(2015, track), { pill: 'Gr 11', words: 'Grade 11', warn: false });
+  assert.strictEqual(R.runnerGrade(2016, track).warn, true);
+});
+
+test('the closed section says what is inside', () => {
+  const m = [{ teams: [{ ours: true, flags: [{ code: 'other_grade' }] }, { ours: true, flags: [] }], unknown: 1 },
+             { teams: [{ ours: true, flags: [{ code: 'runners_unknown' }] }], unknown: 0 }];
+  assert.strictEqual(R.foldWords(m), '2 meetings · 3 club teams · 1 with runners unknown · 1 to check');
+});

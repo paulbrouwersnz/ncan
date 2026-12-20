@@ -43,6 +43,33 @@
     return parseInt(season.slice(0, 4), 10) - born;
   }
 
+  /* a runner's cross country and road grade (DATA.md, "Cross country, road and trail"):
+     juniors in two-year grades by age on 31 December of the season's first year (under 10:
+     U10; 10-11: U12 ... 18-19: U20), seniors 20-34, Masters in five-year grades (M35, M40 ...)
+     by age on the day, here from the birth year alone */
+  function oosGrade(born, season, date) {
+    if (!born || !season) { return null; }
+    var age = parseInt(season.slice(0, 4), 10) - born;
+    if (age < 10) { return 'U10'; }
+    if (age <= 19) { return 'U' + (age + 2 - age % 2); }
+    var onDay = date ? parseInt(date.slice(0, 4), 10) - born : age;
+    return onDay >= 35 ? 'M' + (Math.floor(onDay / 5) * 5) : 'Senior';
+  }
+
+  /* the grade shown beside a runner: {words, warn}. On the track the school grade, flagged
+     when it isn't the race's; off the track the winter grade, never flagged (divisions
+     there aren't grades) */
+  function runnerGrade(born, t) {
+    if (t.kind !== 'track') {
+      var o = oosGrade(born, t.season, t.date);
+      return o ? { pill: o, words: o, warn: false } : null;
+    }
+    var g = gradeIn(born, t.season);
+    if (!g) { return null; }
+    var off = !!(t.grade && g !== t.grade);
+    return { pill: 'Gr ' + g, words: 'Grade ' + g + (off ? ': the team stays Grade ' + t.grade : ''), warn: off };
+  }
+
   // what a member is called in the runner box, unique for the datalist
   function memberLabel(m) {
     return (m.page_name || m.name) + ', born ' + m.born;
@@ -108,8 +135,27 @@
     return bits.join(' · ');
   }
 
+  // the closed section's summary: "4 meetings · 12 club teams · 3 to check"
+  function foldWords(meetings) {
+    var teams = 0, check = 0, unknown = 0;
+    meetings.forEach(function (m) {
+      teams += m.teams.filter(function (t) { return t.ours; }).length;
+      unknown += m.unknown || 0;
+      check += m.teams.filter(function (t) {
+        return (t.flags || []).some(function (f) { return f.code !== 'runners_unknown'; });
+      }).length;
+    });
+    var bits = [meetings.length + ' meeting' + (meetings.length === 1 ? '' : 's'),
+                teams + ' club team' + (teams === 1 ? '' : 's')];
+    if (unknown) { bits.push(unknown + ' with runners unknown'); }
+    if (check) { bits.push(check + ' to check'); }
+    return bits.join(' · ');
+  }
+
   var helpers = {
-    ordinal: ordinal, eventTitle: eventTitle, result: result, gradeIn: gradeIn,
+    foldWords: foldWords,
+    ordinal: ordinal, eventTitle: eventTitle, result: result, gradeIn: gradeIn, oosGrade: oosGrade,
+    runnerGrade: runnerGrade, meetingLine: meetingLine,
     memberLabel: memberLabel, membersFor: membersFor, findMember: findMember,
     legCount: legCount, legsBody: legsBody, meetingLine: meetingLine
   };
@@ -187,8 +233,8 @@
       }
       var m = byPage[leg.athlete] || null;
       var born = m ? m.born : (leg.member ? leg.member[1] : null);
-      var g = gradeIn(born, t.season);
-      if (g) { who.appendChild(pill('Gr ' + g, t.grade && g !== t.grade ? 'warn' : 'quiet')); }
+      var g = runnerGrade(born, t);
+      if (g) { who.appendChild(pill(g.pill, g.warn ? 'warn' : 'quiet')); }
       if (leg.guest) { who.appendChild(pill('guest', 'quiet')); }
       li.appendChild(who);
       li.appendChild(el('span', 'relay-legs__split', leg.split || ''));
@@ -245,10 +291,9 @@
       function check() {
         if (otherBox.checked) { said.textContent = ''; return; }
         var m = findMember(name.value, members) || findMember(name.value, state.members);
-        var g = m && gradeIn(m.born, t.season);
-        said.textContent = !name.value ? '' : !m ? 'Not a member: choose from the list' :
-          'Grade ' + g + (t.grade && g !== t.grade ? ': the team stays Grade ' + t.grade : '');
-        said.className = 'relay-edit__grade' + (!m || (t.grade && g !== t.grade) ? ' is-warn' : '');
+        var g = m && runnerGrade(m.born, t);
+        said.textContent = !name.value ? '' : !m ? 'Not a member: choose from the list' : g ? g.words : '';
+        said.className = 'relay-edit__grade' + (!m || (g && g.warn) ? ' is-warn' : '');
       }
       otherBox.addEventListener('change', function () {
         club.hidden = !otherBox.checked;
@@ -466,14 +511,16 @@
     var key = m.meeting + '|' + m.date;
     var sec = blocks[key];
     sec.textContent = '';
+    var sum = el('summary', 'relay-meeting__sum');
+    sec.appendChild(sum);
     var h = el('h3', 'relay-meeting__title');
     var a = el('a', null, m.meeting);
     a.href = m.link;
     a.rel = 'noopener';
     h.appendChild(a);
     h.appendChild(document.createTextNode(' · ' + shortDate(m.date)));
-    sec.appendChild(h);
-    sec.appendChild(el('p', 'relay-meeting__line', meetingLine(m)));
+    sum.appendChild(h);
+    sum.appendChild(el('p', 'relay-meeting__line', meetingLine(m)));
     m.teams.slice().sort(function (x, y) {
       return eventTitle(x).localeCompare(eventTitle(y)) || (x.team_name || '').localeCompare(y.team_name || '');
     }).forEach(function (t) { sec.appendChild(teamCard(t, m)); });
@@ -490,12 +537,14 @@
       state.lists = {};
       blocks = {};
       state.meetings.forEach(function (m) {
-        var sec = el('section', 'relay-meeting');
+        var sec = el('details', 'relay-meeting');     // closed until opened
         blocks[m.meeting + '|' + m.date] = sec;
         out.appendChild(sec);
         draw(m);
       });
       section.hidden = !state.meetings.length;
+      var fold = document.getElementById('relays-fold-n');
+      if (fold) { fold.textContent = foldWords(state.meetings); }
       return state.meetings.length;
     });
   }

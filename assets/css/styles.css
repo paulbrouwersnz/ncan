@@ -7116,9 +7116,19 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 }
 
 /* Relays to check (results sources; assets/js/relays-check.js) */
-.relay-meeting { margin: 0 0 2rem; }
-.relay-meeting__title { margin: 0 0 .25rem; font-size: 1.15rem; }
-.relay-meeting__line { margin: 0 0 1rem; color: var(--text-soft); font-size: .92rem; }
+.relays-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; cursor: pointer;
+  padding: .7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-weight: 600; }
+.relays-fold[open] > summary { margin-bottom: 1.25rem; }
+.relays-fold__n { color: var(--text-soft); font-weight: 400; font-size: .92rem; }
+.relays-fold__close, .relays-fold[open] .relays-fold__open { display: none; }
+.relays-fold[open] .relays-fold__close { display: inline; }
+.relay-meeting { margin: 0 0 1rem; }
+.relay-meeting[open] { margin-bottom: 2rem; }
+.relay-meeting__sum { cursor: pointer; list-style-position: outside; margin-left: 1.1rem; }
+.relay-meeting__sum::marker { color: var(--text-soft); }
+.relay-meeting[open] > .relay-meeting__sum { margin-bottom: 1rem; }
+.relay-meeting__title { display: inline; margin: 0; font-size: 1.15rem; }
+.relay-meeting__line { margin: .15rem 0 0; color: var(--text-soft); font-size: .92rem; }
 .relay-team { margin: 0 0 .9rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .relay-team__top { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .relay-team__ev { font-weight: 700; }

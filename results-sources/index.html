@@ -205,11 +205,16 @@
             Each relay team of ours is shown as the club&rsquo;s team result as soon as it&rsquo;s collected,
             even when AthleticLIVE doesn&rsquo;t list the runners. Add them here, from the team sheet or
             what the coaches know, so each leg reaches the runner&rsquo;s page. Off-track relays can have any
-            number of legs, and a runner can run more than one. A team takes the race&rsquo;s grade:
-            a runner from another grade is flagged for the committee, not moved.
+            number of legs, and a runner can run more than one. On the track a team takes the race&rsquo;s grade:
+            a runner from another grade is flagged for the committee, not moved. Off the track each runner
+            shows their winter grade (U12, U14 &hellip; Senior, M35), and the race keeps its own division.
           </p>
         </div>
-        <div id="relays-out"></div>
+        <details class="relays-fold" id="relays-fold">
+          <summary><span class="relays-fold__open">Show the relays</span><span class="relays-fold__close">Hide the relays</span>
+            <span class="relays-fold__n" id="relays-fold-n"></span></summary>
+          <div id="relays-out"></div>
+        </details>
         <p class="records-note">Runners can be added or changed at any time, by any coach, committee member or administrator.
           Each change is kept and can be undone.</p>
       </div>
