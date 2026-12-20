@@ -6760,6 +6760,11 @@ body.has-hr-dock { padding-bottom: 4.5rem; }
 .hr-up-probs { margin: 0; padding: 0; list-style: none; }
 .hr-up-probs li + li { margin-top: .25rem; }
 .hr-up-rows td { vertical-align: top; }
+.hr-relay { margin: 1rem 0 1.5rem; }
+.hr-rl-legs { flex-basis: 100%; display: grid; gap: .4rem; }
+.hr-rl-leg { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.hr-rl-leg .field { margin: 0; }
+.hr-rl-form [hidden] { display: none !important; }
 .ath-hand-edit { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
   border-radius: 50%; color: var(--text-soft); }
 .ath-hand-edit svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
