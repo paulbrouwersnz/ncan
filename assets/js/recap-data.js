@@ -339,7 +339,7 @@
     style = nameStyle(style).id;
     var out = [], seen = {};
     (results || []).forEach(function (r) {
-      if (!r) { return; }
+      if (!r || r.team_result) { return; }      // a relay team: its runners are named by the same style
       var name = String(r.athlete || '').trim(), shown = String(r.public_name || r.athlete || '').trim();
       var k = name + '|' + shown;
       if (!name || seen[k]) { return; }

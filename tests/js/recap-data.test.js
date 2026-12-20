@@ -182,6 +182,8 @@ test('names check: each athlete once, and who was left out', () => {
   ]);
   assert.deepEqual(firsts.map((x) => [x.shown, x.longer]), [['Alex', false], ['Sam B', true], ['Sam T', true]]);
   assert.equal(R.namesCheck([res({ athlete: 'Jo Smith', public_name: 'Jo Smith' })], 'full')[0].longer, false);
+  // a relay team's result names its runners by the same style: not listed again
+  assert.deepEqual(R.namesCheck([res({ athlete: 'NCAN B: Liam Parker, Kai Ruru', public_name: 'NCAN B: Liam, Kai', team_result: true })]), []);
   assert.equal(R.nameStyle().id, 'first');
   assert.equal(R.nameStyle('initial').words, 'an initial and surname');
   assert.deepEqual(R.NAME_STYLES.map((x) => x.id), ['first', 'initial', 'full']);
