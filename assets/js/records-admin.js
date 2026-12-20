@@ -48,12 +48,15 @@
       'was assumed until someone adds evidence of it.'],
     own_record: ['Their own record', 'info', 'This equals a record the same athlete already holds, perhaps in less ' +
       'wind. Ratified, it replaces their earlier performance rather than listing them twice.'],
-    other_grade: ['Another grade’s race', 'look', 'They ran in another grade’s race. Check which grade the record ' +
-      'belongs to before ratifying.'],
+    other_grade: ['Another grade’s race', 'look', 'They ran in another grade’s race (for a relay: a runner is ' +
+      'from another grade than the race’s; the record is the race’s grade, as the official results give it). ' +
+      'Check which grade the record belongs to before ratifying.'],
     changed: ['Result changed', 'look', 'Its result has changed since it was proposed (a correction, or the meeting ' +
       'read again). Check the official result before ratifying.'],
     implausible: ['Check the result', 'look', 'This beats the record by so much that it’s more likely a misread ' +
-      'result than a record. Check the official result before ratifying.']
+      'result than a record. Check the official result before ratifying.'],
+    runners_incomplete: ['Runners missing', 'look', 'Fewer than four of this relay team’s runners are known. Add ' +
+      'the rest on Relays to check (results sources page) before ratifying.']
   };
   var STATES = { proposed: 'Waiting for the committee', awaiting: 'Waiting for a second committee member',
     ratified: 'Ratified', declined: 'Declined', withdrawn: 'Withdrawn', ineligible: 'Not eligible: wind-assisted' };
@@ -274,7 +277,7 @@
 
   // [[label, kind, explanation]] for a proposal's flags, those needing a look first
   function flagLabels(flags) {
-    var order = ['other_grade', 'changed', 'implausible', 'wind_aided', 'weight_unproven', 'own_record'];
+    var order = ['other_grade', 'runners_incomplete', 'changed', 'implausible', 'wind_aided', 'weight_unproven', 'own_record'];
     return order.filter(function (f) { return (flags || []).indexOf(f) !== -1; }).map(function (f) {
       var x = FLAGS[f];
       return [x[0], x[1], x[2], f];
