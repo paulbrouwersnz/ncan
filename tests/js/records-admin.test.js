@@ -317,3 +317,30 @@ test('a record whose collected result has gone or changed: named, with what to d
     'not 9.80. Edit the record if the new mark is right, or leave it if the results are wrong.');
   assert.match(A.changedText(gone, undefined, true), /^Record r0034: .*no longer in the record book/);
 });
+
+test('wind-assisted proposals waiting are hidden unless asked for', () => {
+  const list = [
+    { id: 1, state: 'proposed', wind: 1.2 },
+    { id: 2, state: 'proposed', wind: 2.4 },
+    { id: 3, state: 'awaiting', wind: null, flags: ['wind_aided'] },
+    { id: 4, state: 'declined', wind: 3.1 },
+    { id: 5, state: 'awaiting', wind: '2.0' },
+    { id: 6, state: 'proposed' }
+  ];
+  assert.equal(A.windyProposal(list[1]), true);
+  assert.equal(A.windyProposal(list[2]), true);
+  assert.equal(A.windyProposal(list[4]), false);                      // exactly +2.0 is legal
+  assert.deepEqual(A.proposalsShown(list, false).map((p) => p.id), [1, 4, 5, 6]);
+  assert.deepEqual(A.proposalsShown(list, true).map((p) => p.id), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(A.proposalsShown(null, false), []);
+});
+
+test('wind-assisted results the server closed as not eligible are hidden too, and have their own timeline kind', () => {
+  const list = [{ id: 1, state: 'ineligible', wind: 2.4, grade: 9, gender: 'girls', event: '60m', date: '2024-11-16' },
+    { id: 2, state: 'withdrawn', wind: 2.6, grade: 9, gender: 'girls', event: '60m', date: '2024-11-17' }];
+  assert.equal(A.windyHidden(list[0]), true);
+  assert.equal(A.windyHidden(list[1]), false);
+  assert.deepEqual(A.proposalsShown(list, false).map((p) => p.id), [2]);
+  const t = A.timelineOf([], list, { grade: 9, gender: 'girls', event: '60m' });
+  assert.deepEqual(t.map((x) => x.kind), ['withdrawn', 'ineligible']);
+});

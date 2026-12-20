@@ -208,6 +208,9 @@
   }
   // proposed and waiting for the committee (only when the committee shows proposals to everyone)
   function isProposedRecord(r) { return !!(r && r.record && r.record.state === 'proposed'); }
+  // better than (or equal to) the club record but wind-assisted (over +2.0 m/s), so not eligible:
+  // only wind-legal results qualify (the club committee, December 2026). Shown to the same people.
+  function isWindRecord(r) { return !!(r && r.record && r.record.state === 'wind'); }
 
   /* Highlights ------------------------------------------------------------------ */
 
@@ -217,6 +220,7 @@
   function reasons(r, keys) {
     var out = [];
     if (isClubRecord(r, keys)) { out.push('record'); } else if (isProposedRecord(r)) { out.push('proposed'); }
+    else if (isWindRecord(r)) { out.push('windrecord'); }
     if (r.medal >= 1 && r.medal <= 3) { out.push('medal'); }
     if (r.out && r.place >= 4 && r.place <= 10) { out.push('top10'); }
     if (r.pb === 'new') { out.push('pb'); }
@@ -228,6 +232,9 @@
   function chipWords(reason, r) {
     if (reason === 'record') { return setRecord(r) && setRecord(r).joint ? 'Joint club record' : 'Club record'; }
     if (reason === 'proposed') { return 'Record proposed'; }
+    if (reason === 'windrecord') {
+      return (r && r.record && r.record.equals ? 'Equalled' : 'Beat') + ' club record \u00b7 wind-assisted, not eligible';
+    }
     if (reason === 'medal') { return ordinal(r.medal); }
     if (reason === 'top10') { return 'Top 10'; }
     if (reason === 'pb') { return 'PB'; }
@@ -235,7 +242,7 @@
     if (reason === 'faster') { return 'Faster than last year'; }
     return '';
   }
-  var RANK = { record: 0, proposed: 1, medal: 2, top10: 3, pb: 4, first: 5, faster: 6 };
+  var RANK = { record: 0, proposed: 1, windrecord: 2, medal: 3, top10: 4, pb: 5, first: 6, faster: 7 };
 
   /* The results worth a highlight, best first: club records, then medals (gold
      first), then new PBs, then first times; otherwise in the API's order.

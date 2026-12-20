@@ -977,6 +977,9 @@ also declines (with a reason), corrects a record (its mark, wind, date, location
 city) or its holders' first names and surnames, renames a place across all its records
 (one spelling each, under Places), chooses how holders are named on `/records/`, and undoes the last
 change. "Records to ratify" shows in What's waiting for the committee and admins.
+Only wind-legal results are eligible for records (the committee's decision, December 2026), so
+wind-assisted proposals waiting (over +2.0 m/s, or flagged wind-aided) are hidden from the table, its counts
+and each event's timeline unless "Show wind-assisted proposals" is ticked; declined and withdrawn ones stay.
 On `/records/`, a ratified wind-aided mark says "wind-aided, over the +2.0 limit." under it, and a throw ratified
 without its weight says the usual weight was assumed. Tests:
 `tests/js/records-admin.test.js`.

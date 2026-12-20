@@ -1685,6 +1685,7 @@ button.ath-chart__dir:focus-visible { outline: 2px solid var(--accent); outline-
 .ath-records__chip--current { background: var(--green-600); color: var(--white); }
 .ath-records__chip--former { background: #e4ebe7; color: #29463a; }
 .ath-records__chip--proposed { background: #f2c230; color: #3a2c00; }
+.ath-records__chip--wind { background: #e7e9ec; color: #2f3640; }
 /* phones: event and mark on one line, then where it was set, then its status */
 @media (max-width: 34rem) {
   .ath-records { padding: 1rem; }
@@ -1708,6 +1709,8 @@ button.ath-chart__dir:focus-visible { outline: 2px solid var(--accent); outline-
 .champs-tag.ath-record--current { background: var(--green-600); color: var(--white); }
 .champs-tag.ath-record--former { background: transparent; color: var(--link); box-shadow: inset 0 0 0 1px currentColor; }
 .champs-tag.ath-record--proposed { background: var(--yellow-100); color: #5c4400; }
+/* better than the record but wind-assisted: not eligible, so outlined in grey, not yellow */
+.champs-tag.ath-record--wind { background: transparent; color: var(--text-soft); box-shadow: inset 0 0 0 1px currentColor; }
 .ath-elsewhere[hidden] { display: none; }
 /* Seasons */
 .ath-chart.is-more { display: none; }
@@ -5465,7 +5468,7 @@ table.schedule tbody tr.rec-book-table__edit > td { border-top: 0; padding-top: 
 .rec-tl__item--current { --tl: var(--accent); --tl-bg: var(--surface-tint); --tl-text: var(--accent); }
 .rec-tl__item--previous { --tl: var(--accent); --tl-text: var(--accent); }
 .rec-tl__item--declined { --tl: var(--danger); --tl-bg: color-mix(in srgb, var(--danger) 7%, var(--surface)); --tl-text: var(--danger); }
-.rec-tl__item--withdrawn { --tl: var(--line-strong); }
+.rec-tl__item--withdrawn, .rec-tl__item--ineligible { --tl: var(--line-strong); }
 .rec-tl__item--current { border-width: 2px 2px 2px 6px; border-color: var(--accent); }
 .rec-tl__item--current p.rec-tl__what { font-weight: 800; color: var(--accent); }
 /* the strongest of two or more proposals waiting: a yellow star, and a heavier yellow edge */
@@ -6358,6 +6361,8 @@ table.schedule.manage-mem { min-width: 640px; }
 .recap-chip--record { background: var(--yellow-500); color: var(--green-900); }
 /* proposed, waiting for the committee: the record's yellow as an outline */
 .recap-chip--proposed { background: transparent; color: var(--heading); box-shadow: inset 0 0 0 1.5px var(--yellow-500); }
+/* better than the record but wind-assisted, so not eligible: a grey outline */
+.recap-chip--windrecord { background: transparent; color: var(--text-soft); box-shadow: inset 0 0 0 1px currentColor; }
 .recap-chip--medal1 { background: #F2C230; color: #3D2C00; }
 .recap-chip--medal2 { background: #C9D0D6; color: #26303A; }
 .recap-chip--medal3 { background: #C58A4B; color: #2E1C08; }

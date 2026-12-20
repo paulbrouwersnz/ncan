@@ -41,8 +41,8 @@
   var FLAGS = {
     wind_aided: ['Wind-aided', 'warn', 'A following wind over 2.0 metres a second helps a sprinter or jumper ' +
       'enough to make the result unfair to compare, so World Athletics and Athletics NZ don’t accept such results as ' +
-      'records in the 200m and shorter, the hurdles, long jump and triple jump. The committee can still ratify it; ' +
-      'the records page then shows it as wind-aided.'],
+      'records in the 200m and shorter, the hurdles, long jump and triple jump. The club committee agreed in December ' +
+      '2026 that only wind-legal results qualify for club records, so it can’t be ratified: decline it.'],
     weight_unproven: ['Weight not established', 'warn', 'The results don’t say which implement was thrown, so this ' +
       'is compared with the record for the usual weight for the grade. Ratified, the records page says the weight ' +
       'was assumed until someone adds evidence of it.'],
@@ -56,7 +56,7 @@
       'result than a record. Check the official result before ratifying.']
   };
   var STATES = { proposed: 'Waiting for the committee', awaiting: 'Waiting for a second committee member',
-    ratified: 'Ratified', declined: 'Declined', withdrawn: 'Withdrawn' };
+    ratified: 'Ratified', declined: 'Declined', withdrawn: 'Withdrawn', ineligible: 'Not eligible: wind-assisted' };
 
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
@@ -140,6 +140,21 @@
     if (r.wind === null || r.wind === undefined || r.wind === '' || isNaN(Number(r.wind))) { return false; }
     return Number(r.wind) > 2.0;
   }
+  // a wind-assisted proposal: over +2.0 m/s, or flagged wind-aided when it was proposed
+  function windyProposal(p) {
+    return windAssisted(p) || ((p || {}).flags || []).indexOf('wind_aided') !== -1;
+  }
+  // a wind-assisted result kept out of the proposals: one the server closed as not eligible
+  // ('ineligible'), or one still waiting from before the rule
+  function windyHidden(p) {
+    return p.state === 'ineligible' || ((p.state === 'proposed' || p.state === 'awaiting') && windyProposal(p));
+  }
+  // the proposals to show: only wind-legal results are eligible for records (the committee's
+  // decision of December 2026), so wind-assisted ones are left out unless asked for.
+  // Those declined or withdrawn stay, as history.
+  function proposalsShown(list, showWindy) {
+    return (list || []).filter(function (p) { return showWindy || !windyHidden(p); });
+  }
   // missing a wind reading: an event the wind counts in (the event list's 'wind') with no wind recorded
   function windMissing(events, r) {
     r = r || {};
@@ -160,12 +175,12 @@
   // the records in the book (the current one, and those it replaced) and the proposals that
   // weren't ratified (open, declined or withdrawn: a ratified one is a record in the book),
   // newest first
-  var TIMELINE_KINDS = ['previous', 'current', 'proposal', 'declined', 'withdrawn'];
+  var TIMELINE_KINDS = ['previous', 'current', 'proposal', 'declined', 'withdrawn', 'ineligible'];
   function timelineOf(book, proposals, r) {
     var same = function (x) { return x.grade === r.grade && x.gender === r.gender && x.event === r.event; };
     var out = (book || []).filter(same).map(function (x) { return { kind: x.until ? 'previous' : 'current', item: x }; });
     (proposals || []).filter(function (p) { return same(p) && p.state !== 'ratified' && p.state !== 'matched'; }).forEach(function (p) {
-      out.push({ kind: p.state === 'declined' || p.state === 'withdrawn' ? p.state : 'proposal', item: p });
+      out.push({ kind: p.state === 'declined' || p.state === 'withdrawn' || p.state === 'ineligible' ? p.state : 'proposal', item: p });
     });
     return out.sort(function (a, b) {
       return String(b.item.date).localeCompare(String(a.item.date)) ||
@@ -719,7 +734,6 @@
         }
         var confirm = el('div', 'rec-confirm');
         flags.forEach(function (f) {
-          if (f[3] === 'wind_aided') { confirm.appendChild(tick('wind_aided', 'We accept a wind-aided result.')); }
           if (f[3] === 'weight_unproven') { confirm.appendChild(tick('weight_unproven', 'We accept it without evidence of the weight thrown.')); }
         });
         if ((p.needs_a_look || []).length) { confirm.appendChild(tick('anyway', 'We’ve looked at what needed a look.')); }
@@ -729,6 +743,9 @@
           return b;
         }
         if (checks.length) { box.insertBefore(confirm, row); }
+        // wind-assisted: never eligible (the committee, December 2026), so only Decline
+        var windyP = flags.some(function (f) { return f[3] === 'wind_aided'; });
+        if (windyP) { step = null; }
         // Add a note first, then Ratify (or Second it)
         if (step === 'ratify' || step === 'second') {
           row.appendChild(button(step === 'ratify' ? 'Ratify' : 'Second it', 'btn btn--sm', function () {
@@ -751,7 +768,7 @@
         aloneRow.appendChild(button('Ratify it', 'btn btn--sm', function () {
           send('/records/claims/' + p.id + '/ratify', body({ meeting_date: when.value }), said, after);
         }));
-        row.appendChild(button('Ratify at a committee meeting', null, function () { aloneRow.hidden = !aloneRow.hidden; }));
+        if (!windyP) { row.appendChild(button('Ratify at a committee meeting', null, function () { aloneRow.hidden = !aloneRow.hidden; })); }
         var whyRow = el('div', 'share-row__why');
         whyRow.hidden = true;
         var why = input('why-' + p.id, 'text', { maxlength: '300' });
@@ -792,9 +809,15 @@
     // the proposals waiting for the committee, counted by grade, gender and event
     var isOpen = function (p) { return p.state === 'proposed' || p.state === 'awaiting'; };
     var keyOf = function (x) { return x.grade + '|' + x.gender + '|' + x.event; };
+    // the proposals shown: wind-assisted ones waiting only with their box ticked
+    function shownProposals() {
+      var box = $('rec-book-windyprop');
+      return proposalsShown(data.proposals, !!(box && box.checked));
+    }
+    function windyWaiting() { return (data.proposals || []).filter(windyHidden); }
     function waitingBy() {
       var n = {};
-      (data.proposals || []).filter(isOpen).forEach(function (p) { n[keyOf(p)] = (n[keyOf(p)] || 0) + 1; });
+      shownProposals().filter(isOpen).forEach(function (p) { n[keyOf(p)] = (n[keyOf(p)] || 0) + 1; });
       return n;
     }
     // "N waiting": shows only the events with proposals waiting, or everything again
@@ -1055,6 +1078,11 @@
         p.appendChild(doc.createTextNode(' Proposals come from the results collected since ' + prettyDate(data.results_start) +
           '; anything older, and relays, are claimed below.'));
       }
+      var windy = $('rec-book-windyprop').checked ? 0 : windyWaiting().length;
+      if (windy) {
+        p.appendChild(doc.createTextNode(' ' + plural(windy, 'wind-assisted result is', 'wind-assisted results are') +
+          ' hidden, since only wind-legal results are eligible for records.'));
+      }
       bar.appendChild(p);
       if (open) {
         bar.appendChild(button(only ? 'Show the whole record book' : 'Show only these ' + plural(events, 'event', 'events'),
@@ -1113,6 +1141,7 @@
       var q = $('rec-book-find').value.trim().toLowerCase();
       var waiting = waitingBy();
       // each filter box shows how many it would show, and is hidden (and unticked) when that's none
+      filterCount('rec-book-windyprop', windyWaiting().length);
       filterCount('rec-book-waiting', Object.keys(waiting).length);
       filterCount('rec-book-windy', book.filter(windAssisted).length);
       filterCount('rec-book-nowind', book.filter(function (r) { return windMissing(data.events, r); }).length);
@@ -1122,14 +1151,14 @@
       var have = {};
       book.forEach(function (r) { have[keyOf(r)] = true; });
       var rows = book.slice();
-      (data.proposals || []).filter(isOpen).forEach(function (p) {
+      shownProposals().filter(isOpen).forEach(function (p) {
         if (have[keyOf(p)]) { return; }
         have[keyOf(p)] = true;
         rows.push({ grade: p.grade, gender: p.gender, event: p.event, holders: [], mark: '', none: true });
       });
       var events = Object.keys(waiting).length, open = 0;
       Object.keys(waiting).forEach(function (k) { open += waiting[k]; });
-      var mine = committee() ? (data.proposals || []).filter(function (p) {
+      var mine = committee() ? shownProposals().filter(function (p) {
         var st = isOpen(p) && nextStep(p, who.email); return st === 'ratify' || st === 'second';
       }).length : 0;
       drawWaitingBar(open, events, mine, onlyWaiting);
@@ -1419,7 +1448,7 @@
 
     // History: a dialog with the record's timeline, by the date of each meeting
     var TL_WORDS = { proposal: 'Proposed', current: 'Current record', previous: 'Earlier record',
-      declined: 'Declined', withdrawn: 'Withdrawn' };
+      declined: 'Declined', withdrawn: 'Withdrawn', ineligible: 'Not eligible: wind-assisted' };
     var tlDialog = null;
     function timelineDialog() {
       if (tlDialog) { return tlDialog; }
@@ -1451,7 +1480,16 @@
       var body = d.querySelector('.rec-tl-body');
       var keep = body.scrollTop;
       body.textContent = '';
-      var items = timelineOf(whole, data.proposals || [], r);
+      var items = timelineOf(whole, shownProposals(), r);
+      var hid = $('rec-book-windyprop').checked ? 0 : windyWaiting().filter(function (p) { return keyOf(p) === keyOf(r); }).length;
+      if (hid) {
+        var hp = el('p', 'mem-help rec-tl-hidden', plural(hid, 'wind-assisted result is', 'wind-assisted results are') +
+          ' hidden here: only wind-legal results are eligible for records. ');
+        hp.appendChild(button(hid === 1 ? 'Show it' : 'Show them', 'btn btn--ghost btn--sm', function () {
+          $('rec-book-windyprop').checked = true; drawBook(); timeline(r, from);
+        }));
+        body.appendChild(hp);
+      }
       markStrongest(items, data && data.events, r.event);
       // after ratifying, declining or a note: the page reloads and the timeline redraws
       var again = function () { load().then(function () { if (d.open) { timeline(r, from); } }); };
@@ -1501,6 +1539,9 @@
         li.appendChild(el('p', 'rec-tl__meta', said.join(' ')));
         if (x.state === 'declined' && x.declined) {
           notes.push({ at: x.declined.at, when: day(x.declined.at), who: x.declined.by || '', text: 'Declined: ' + (x.declined.why || '') });
+        }
+        if (x.state === 'ineligible' && x.ineligible) {
+          notes.push({ at: x.ineligible.at, when: day(x.ineligible.at), who: '', text: x.ineligible.why || '' });
         }
         if (x.state === 'withdrawn' && x.withdrawn) {
           notes.push({ at: x.withdrawn.at, when: day(x.withdrawn.at), who: '', text: 'Withdrawn: ' + (x.withdrawn.why || '') });
@@ -2476,6 +2517,7 @@
       $('rec-book-admin').hidden = !canEdit();
       $('rec-book-find').addEventListener('input', function () { bookPage = 0; drawBook(); });
       $('rec-book-waiting').addEventListener('change', function () { showWaiting($('rec-book-waiting').checked); });
+      $('rec-book-windyprop').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-windy').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-nowind').addEventListener('change', function () { bookPage = 0; drawBook(); });
       $('rec-book-noev').addEventListener('change', function () { bookPage = 0; drawBook(); });
@@ -2656,7 +2698,7 @@
     return true;
   }
 
-  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, slashDates: slashDates, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText, changedText: changedText,
+  return { FLAGS: FLAGS, plural: plural, windText: windText, windAssisted: windAssisted, windMissing: windMissing, windyProposal: windyProposal, windyHidden: windyHidden, proposalsShown: proposalsShown, ratifiedText: ratifiedText, timelineOf: timelineOf, markStrongest: markStrongest, notesOf: notesOf, prettyDate: prettyDate, slashDates: slashDates, changeText: changeText, versionNote: versionNote, undoneBy: undoneBy, holderName: holderName, linkNote: linkNote, linkSummary: linkSummary, comparedText: comparedText, changedText: changedText,
     flagLabels: flagLabels, eventsFor: eventsFor, sortProposals: sortProposals, groupsOf: groupsOf, seasonOf: seasonOf, seasonsOf: seasonsOf, compareEvents: compareEvents, windWords: windWords, sameAsRecord: sameAsRecord, meetingPlace: meetingPlace, replaceNote: replaceNote, replaceChanges: replaceChanges, meetingChoices: meetingChoices, placeChoices: placeChoices, cityChoices: cityChoices, isRelay: isRelay, claimBody: claimBody, nextStep: nextStep,
     start: start };
 }));
