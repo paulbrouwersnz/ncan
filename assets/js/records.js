@@ -104,7 +104,8 @@
     perf.setAttribute('data-label', 'Result');
     // ratified knowing the wind was over +2.0
     if (record.wind_aided) {
-      perf.appendChild(text('span', 'records-perf__note', 'wind-aided, over the +2.0 limit.'));
+      perf.appendChild(text('span', 'records-perf__note', 'wind-aided, over the +2.0 limit. Ratified before the club ' +
+        'committee agreed that all new club records must be wind-legal.'));
     }
     if (record.weight_assumed) {
       perf.appendChild(text('span', 'records-perf__note', 'weight assumed: the usual ' + weightText(record.weight_assumed) +
@@ -393,7 +394,9 @@
       }
       if (all.some(function (r) { return r.wind_aided; })) {
         updated.textContent += ' Wind-aided: a following wind over 2.0 metres a second helps too much for the result ' +
-          'to be generally accepted as a record; the club committee chose to ratify it.';
+          'to be generally accepted as a record. The club committee ratified these before it agreed, in December 2026, ' +
+          'that all new club records must be wind-legal; they stay in the book, as going back through every record ' +
+          'to find the best wind-legal mark isn\u2019t possible with the results we have.';
       }
 
       [gradeSel, genderSel].forEach(function (el) {

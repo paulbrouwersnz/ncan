@@ -126,7 +126,7 @@
               <ul>
                 <li><strong>Find a record</strong> searches by event, grade, athlete or date (19/02/2011, 19 February 2011 or 2011-02-19). Click a column heading to sort by it.</li>
                 <li>Events with proposals waiting are shaded, with a yellow count on their <strong>History</strong> button. The yellow bar above the table says how many are waiting; <strong>Put them at the top</strong> brings them up first, and <strong>Only events with proposals waiting</strong> shows just those.</li>
-                <li>Only wind-legal results are eligible for records, so wind-assisted proposals (over +2.0 m/s, or flagged wind-aided) are hidden from the table, the counts and each event&rsquo;s timeline. Tick <strong>Show wind-assisted proposals</strong> to see them; declined or withdrawn ones stay in the history.</li>
+                <li>Only wind-legal results are eligible for records (the committee, December 2026). A collected result that beats the record in a following wind over +2.0 m/s is marked <strong>Not eligible: wind-assisted</strong> rather than proposed, and a claim or ratification with such a wind is refused. These are hidden from the table, the counts and each event&rsquo;s timeline; tick <strong>Show wind-assisted results</strong> to see them. The athlete&rsquo;s page and the results say the result was better than the record but doesn&rsquo;t qualify, to the same people who see proposed records. Records ratified wind-aided before the rule stay in the book, marked wind-aided.</li>
                 <li>A <strong>Tie</strong> beside a result means two or more athletes hold that record jointly. Tied records sit together, joined by a green bar.</li>
               </ul>
 
@@ -160,7 +160,7 @@
             <p class="field field--grow"><label for="rec-book-find">Find a record</label><input type="search" id="rec-book-find" placeholder="event, grade, athlete or date"></p>
             <p class="field"><label for="rec-book-per">Records per page</label><input type="number" id="rec-book-per" min="1" max="1000" step="5" value="25" inputmode="numeric"></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-waiting"> Only events with proposals waiting<span id="rec-book-waiting-n"></span></label></p>
-            <p class="rec-show__all"><label><input type="checkbox" id="rec-book-windyprop"> Show wind-assisted proposals (over +2.0 m/s)<span id="rec-book-windyprop-n"></span></label></p>
+            <p class="rec-show__all"><label><input type="checkbox" id="rec-book-windyprop"> Show wind-assisted results (over +2.0 m/s)<span id="rec-book-windyprop-n"></span></label></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-windy"> Only wind-assisted records (over +2.0 m/s)<span id="rec-book-windy-n"></span></label></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-nowind"> Only records missing a wind reading<span id="rec-book-nowind-n"></span></label></p>
             <p class="rec-show__all"><label><input type="checkbox" id="rec-book-noev"> Only records with no evidence link<span id="rec-book-noev-n"></span></label></p>

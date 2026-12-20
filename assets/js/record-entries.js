@@ -1,6 +1,7 @@
 /*
   An athlete's club records, as their page shows them: the words for each entry
-  ("Club record, set 3 times, since Nov 2024", "Club record 2019–2024", "Record proposed")
+  ("Club record, set 3 times, since Nov 2024", "Club record 2019–2024", "Record proposed", and a
+  wind-assisted result better than the record: "Better than the club record, but wind-assisted …")
   and the chip for each result that set one. The entries come from the API
   (club_record_entries on GET /v1/athletes/<address>, ncan/record_links.py).
   Kept apart from the page so the Node tests can check it (tests/js/record-entries.test.js).
@@ -42,8 +43,21 @@
     return MONTHS[a.m - 1] + '–' + MONTHS[b.m - 1] + ' ' + a.y;
   }
 
+  /* Why a wind-assisted result that beat the record isn't one, and, when the record it beat was
+     itself wind-assisted, that the rule is new (the record stays). */
+  var NOT_ELIGIBLE = 'Wind-assisted (over +2.0 m/s), so it doesn\u2019t qualify for a club record';
+  var RULE = 'The current record is wind-assisted too: it was ratified before the club committee agreed ' +
+    'that all new club records must be wind-legal.';
+  function windWords(e) {
+    return NOT_ELIGIBLE + '.' + (e.record_wind_aided ? ' ' + RULE : '');
+  }
+
   /* An entry's status line. */
   function label(e) {
+    if (e.state === 'wind') {
+      return (e.equals ? 'Equalled the club record' : e.first ? 'The best in this event' : 'Better than the club record') +
+        ', but ' + NOT_ELIGIBLE.charAt(0).toLowerCase() + NOT_ELIGIBLE.slice(1);
+    }
     if (e.state === 'proposed') {
       return e.equals ? 'Record proposed: equals the club record'
         : e.first ? 'Record proposed: the first in this event' : 'Record proposed';
@@ -68,18 +82,21 @@
       (e.marks || []).forEach(function (m) {
         var r = m.result;
         if (!r || !r.source) { return; }
-        var c = e.state === 'proposed'
+        var c = e.state === 'wind'
+          ? { state: 'wind', text: (e.equals ? 'Equalled' : 'Beat') + ' club record \u00b7 wind-assisted, not eligible' }
+          : e.state === 'proposed'
           ? { state: 'proposed', text: 'Record proposed' }
           : !m.until ? { state: 'current', text: 'Club record' }
           : { state: 'former', text: 'Club record ' + span(m.date, m.until) };
-        c.joint = !!e.joint && c.state !== 'proposed';
+        c.joint = !!e.joint && c.state !== 'proposed' && c.state !== 'wind';
         c.event = e.event;
-        c.title = title(e) + (c.joint ? ', a joint record' : '');
+        c.title = c.state === 'wind' ? label(e) + '. ' + title(e) + '.' + (e.record_wind_aided ? ' ' + RULE : '')
+          : title(e) + (c.joint ? ', a joint record' : '');
         out[key(r.date, r.event, r.source)] = c;
       });
     });
     return out;
   }
 
-  return { span: span, label: label, title: title, key: key, chips: chips };
+  return { span: span, label: label, title: title, key: key, chips: chips, windWords: windWords, RULE: RULE };
 }));

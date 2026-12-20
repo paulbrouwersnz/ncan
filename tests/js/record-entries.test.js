@@ -50,3 +50,19 @@ test('the results that set a record get a chip; one from before the results begi
   });
   assert.deepEqual(R.chips(undefined), {});
 });
+
+test('a wind-assisted result better than the record says it does not qualify', () => {
+  const e = { state: 'wind', grade: 9, gender: 'girls', event: '60m', record_wind_aided: false,
+    marks: [{ date: '2024-11-16', result: { date: '2024-11-16', event: '60m', source: 'https://x/9' } }] };
+  assert.match(R.label(e), /^Better than the club record, but wind-assisted \(over \+2\.0 m\/s\), so it doesn’t qualify/);
+  assert.match(R.label(Object.assign({}, e, { equals: true })), /^Equalled the club record/);
+  const c = R.chips([e])[R.key('2024-11-16', '60m', 'https://x/9')];
+  assert.equal(c.state, 'wind');
+  assert.equal(c.text, 'Beat club record · wind-assisted, not eligible');
+  assert.equal(c.joint, false);
+  assert.doesNotMatch(c.title, /ratified before/);
+  // the record it beat was itself wind-assisted: the rule is new
+  const old = Object.assign({}, e, { record_wind_aided: true });
+  assert.match(R.chips([old])[R.key('2024-11-16', '60m', 'https://x/9')].title, /all new club records must be wind-legal/);
+  assert.match(R.windWords(old), /all new club records must be wind-legal/);
+});

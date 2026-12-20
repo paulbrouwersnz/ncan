@@ -2093,7 +2093,7 @@
   function setRecordOf(r) {
     if (!r || !window.NCANRecordEntries) { return null; }
     var c = recordChips[NCANRecordEntries.key(r.date, r.event, r.source)];
-    return c && c.state !== 'proposed' ? c : null;
+    return c && c.state !== 'proposed' && c.state !== 'wind' ? c : null;
   }
   function seasonCardInput(season) {
     var track = (athlete.results || []).filter(function (r) { return seasonKey(r) === season; });
@@ -3399,7 +3399,8 @@
     box.appendChild(text('p', 'ath-records__meta', [
       count('current') ? count('current') + ' held now' : '',
       count('former') ? count('former') + ' held before' : '',
-      count('proposed') ? count('proposed') + ' proposed' : ''].filter(Boolean).join(' \u00b7 ')));
+      count('proposed') ? count('proposed') + ' proposed' : '',
+      count('wind') ? count('wind') + ' wind-assisted, not eligible' : ''].filter(Boolean).join(' \u00b7 ')));
     var table = text('table', 'ath-records__table');
     var head = text('tr');
     ['Event', 'Result', 'Wind', 'Set', 'Status'].forEach(function (h) {
@@ -3410,7 +3411,7 @@
     var thead = text('thead');
     thead.appendChild(head);
     table.appendChild(thead);
-    var CHIP = { current: 'Club record', former: 'Former record', proposed: 'Proposed' };
+    var CHIP = { current: 'Club record', former: 'Former record', proposed: 'Proposed', wind: 'Not eligible' };
     var hasWind = function (m) { return m.wind !== null && m.wind !== undefined && m.wind !== '' && !isNaN(Number(m.wind)); };
     // wind-assisted: a following wind over +2.0 m/s, or ratified (or flagged) as wind-aided
     var windy = function (m) { return !!m.wind_aided || (hasWind(m) && Number(m.wind) > 2.0); };
@@ -3450,7 +3451,7 @@
       return td;
     };
     // newest first, by the date of each entry's best mark; on the same date a record before a proposal
-    var STATE_ORDER = { current: 0, former: 1, proposed: 2 };
+    var STATE_ORDER = { current: 0, former: 1, proposed: 2, wind: 3 };
     var dateOf = function (e) { return (e.marks[0] && e.marks[0].date) || ''; };
     entries = entries.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) {
       return dateOf(b.e) < dateOf(a.e) ? -1 : dateOf(b.e) > dateOf(a.e) ? 1
@@ -3471,7 +3472,8 @@
       var st = text('td', 'ath-records__status');
       st.appendChild(text('span', 'ath-records__chip ath-records__chip--' + e.state, CHIP[e.state] || ''));
       // the status line without its opening words: "since Nov 2024", "set 3 times, 2019-2024"
-      var said = R.label(e).replace(/^Club record,? ?/, '').replace(/^Record proposed:? ?/, '');
+      var said = e.state === 'wind' ? R.windWords(e)
+        : R.label(e).replace(/^Club record,? ?/, '').replace(/^Record proposed:? ?/, '');
       if (said) { st.appendChild(text('span', 'ath-records__sub', said.charAt(0).toUpperCase() + said.slice(1))); }
       tr.appendChild(st);
       group.appendChild(tr);

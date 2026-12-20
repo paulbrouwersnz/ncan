@@ -303,3 +303,11 @@ test('the Highlights heading: renamed, or "Highlights"', () => {
   assert.equal(R.hlTitle(null), 'Highlights');
   assert.equal(R.HL_TITLE_MAX, 60);
 });
+
+test('a wind-assisted result better than the club record: its own chip, saying it is not eligible', () => {
+  const r = { record: { state: 'wind', equals: false } };
+  assert.deepEqual(R.reasons(r, {}), ['windrecord']);
+  assert.equal(R.chipWords('windrecord', r), 'Beat club record · wind-assisted, not eligible');
+  assert.equal(R.chipWords('windrecord', { record: { state: 'wind', equals: true } }), 'Equalled club record · wind-assisted, not eligible');
+  assert.equal(R.cardTone(['windrecord']), 'green');
+});

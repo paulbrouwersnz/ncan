@@ -334,3 +334,13 @@ test('wind-assisted proposals waiting are hidden unless asked for', () => {
   assert.deepEqual(A.proposalsShown(list, true).map((p) => p.id), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(A.proposalsShown(null, false), []);
 });
+
+test('wind-assisted results the server closed as not eligible are hidden too, and have their own timeline kind', () => {
+  const list = [{ id: 1, state: 'ineligible', wind: 2.4, grade: 9, gender: 'girls', event: '60m', date: '2024-11-16' },
+    { id: 2, state: 'withdrawn', wind: 2.6, grade: 9, gender: 'girls', event: '60m', date: '2024-11-17' }];
+  assert.equal(A.windyHidden(list[0]), true);
+  assert.equal(A.windyHidden(list[1]), false);
+  assert.deepEqual(A.proposalsShown(list, false).map((p) => p.id), [2]);
+  const t = A.timelineOf([], list, { grade: 9, gender: 'girls', event: '60m' });
+  assert.deepEqual(t.map((x) => x.kind), ['withdrawn', 'ineligible']);
+});
