@@ -243,11 +243,14 @@
                 <li><code>oos</code> (or <code>cross country road or trail</code>): Where it was run, for one row: <code>Cross country</code>, <code>Road</code> or <code>Trail</code>, or blank for the track. Usually from the form.</li>
               </ul>
 
-              <h3>Cross country, road and trail relays</h3>
+              <h3>Relays</h3>
+              <p>Each runner in a relay team is one row. <strong>Type in a relay team</strong> (below the form) writes the rows for you.</p>
               <ul>
                 <li><code>leg</code> and <code>legs</code>: which leg the athlete ran and how many legs there were, whole numbers, <code>leg</code> no more than <code>legs</code>. Example: leg <code>2</code> of <code>4</code>.</li>
-                <li><code>team mark</code>: the whole team&rsquo;s time. Example: <code>32:15</code>.</li>
-                <li>Relay legs are only for a cross country, road or trail result. Track relays aren&rsquo;t uploaded.</li>
+                <li><code>team time</code> (or <code>team mark</code>): the whole team&rsquo;s time. Example: <code>32:15</code>.</li>
+                <li><code>team name</code>: the team as the results name it. Example: <code>NCAN A</code>. The rows with the same event, team name, team time and place are one team.</li>
+                <li><strong>On the track</strong>, the event is the relay (<code>4x100m Relay</code>, <code>4x400m Relay</code>), the result is the team&rsquo;s time, and there are four legs. The <code>grade</code> is the race&rsquo;s grade, as the results give it.</li>
+                <li><strong>Cross country, road and trail</strong>: the event is the leg&rsquo;s distance (<code>2000m</code>) and the result is the runner&rsquo;s split. When the results come as two files, one with the teams and one with each runner&rsquo;s leg, type in the legs only, with the team&rsquo;s time and place beside each: that is the whole team, so the team file adds nothing.</li>
               </ul>
 
               <h3>An example</h3>
@@ -286,6 +289,34 @@ Jo Example,High Jump,1.70m,women,Senior Women,1,5</pre>
             <p class="hr-acts"><button type="button" class="btn btn--sm" id="hr-up-check">Check</button>
               <button type="button" class="btn btn--ghost btn--sm" id="hr-up-clear">Clear</button></p>
           </form>
+          <details class="planner-help hr-relay" id="hr-relay">
+            <summary>Type in a relay team</summary>
+            <p class="mem-help" id="hr-rl-kind"></p>
+            <p class="mem-help">Fill in the meeting above first. Each runner becomes a row in the box above; a runner left blank is skipped, and the others keep their legs.</p>
+            <form class="hr-filters hr-rl-form" id="hr-rl-form" novalidate autocomplete="off" onsubmit="return false">
+              <p class="field" id="hr-rl-event-f"><label for="hr-rl-event">Event</label>
+                <input type="text" id="hr-rl-event" placeholder="4x100m Relay"></p>
+              <p class="field" id="hr-rl-dist-f" hidden><label for="hr-rl-dist">Each leg</label>
+                <input type="text" id="hr-rl-dist" placeholder="2000m"></p>
+              <p class="field" id="hr-rl-n-f" hidden><label for="hr-rl-n">Legs</label>
+                <input type="number" id="hr-rl-n" min="2" max="10" value="4"></p>
+              <p class="field"><label for="hr-rl-name">Team name</label>
+                <input type="text" id="hr-rl-name" placeholder="NCAN A"></p>
+              <p class="field"><label for="hr-rl-gender">Gender</label>
+                <select id="hr-rl-gender"><option value="">Choose</option><option>girls</option><option>boys</option><option>women</option><option>men</option></select></p>
+              <p class="field"><label for="hr-rl-grade">Grade</label>
+                <input type="number" id="hr-rl-grade" min="7" max="14" placeholder="9"></p>
+              <p class="field"><label for="hr-rl-time">Team time</label>
+                <input type="text" id="hr-rl-time" placeholder="58.20"></p>
+              <p class="field"><label for="hr-rl-place">Place</label>
+                <input type="number" id="hr-rl-place" min="1"></p>
+              <p class="field"><label for="hr-rl-of">Of</label>
+                <input type="number" id="hr-rl-of" min="1"></p>
+              <div class="hr-rl-legs" id="hr-rl-legs"></div>
+              <p class="hr-acts"><button type="button" class="btn btn--sm" id="hr-rl-add">Add to the rows</button></p>
+              <p class="mem-help" id="hr-rl-say" role="status"></p>
+            </form>
+          </details>
           <p class="hr-summary" id="hr-up-summary" role="status"></p>
           <div id="hr-up-out"></div>
         </div>
@@ -461,6 +492,7 @@ Jo Example,High Jump,1.70m,women,Senior Women,1,5</pre>
   <script src="/assets/js/dates.js"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/hand-results-admin.js"></script>
+  <script src="/assets/js/relay-entry.js"></script>
 
 </body>
 
