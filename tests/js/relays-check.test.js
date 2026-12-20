@@ -72,7 +72,7 @@ test('a meeting’s line counts the teams and what needs a look', () => {
       { ours: false, flags: [{ code: 'composite' }] },
     ],
   };
-  assert.strictEqual(R.meetingLine(m), '3 club teams · 1 other team with a club runner · 2 with runners unknown · 2 to check');
+  assert.strictEqual(R.meetingLine(m), '3 club teams · 1 other team with a club runner · 2 with runners unknown · 1 to check');   // a composite team is only noted
   assert.strictEqual(R.meetingLine({ unknown: 0, teams: [{ ours: true, flags: [] }] }), '1 club team');
 });
 
@@ -93,4 +93,9 @@ test('the closed section says what is inside', () => {
   const m = [{ teams: [{ ours: true, flags: [{ code: 'other_grade' }] }, { ours: true, flags: [] }], unknown: 1 },
              { teams: [{ ours: true, flags: [{ code: 'runners_unknown' }] }], unknown: 0 }];
   assert.strictEqual(R.foldWords(m), '2 meetings · 3 club teams · 1 with runners unknown · 1 to check');
+});
+
+test('only flags that need a look count as to check', () => {
+  assert.strictEqual(R.toCheck({ flags: [{ code: 'composite' }, { code: 'guest' }, { code: 'runners_unknown' }] }), false);
+  assert.strictEqual(R.toCheck({ flags: [{ code: 'composite' }, { code: 'few_runners' }] }), true);
 });
