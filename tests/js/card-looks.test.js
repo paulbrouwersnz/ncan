@@ -160,6 +160,7 @@ test('a sticker never covers the words or the crest, in any layout', () => {
 test('out of the stadium: no PBs; kilometres, race wins and top 10s to feature, and its own stamps', () => {
   assert.deepEqual(L.featuresFor(true).map((f) => f.id), ['athletes', 'podiums', 'km', 'wins', 'top10']);
   assert.deepEqual(L.featuresFor(false).map((f) => f.id), ['pbs', 'athletes', 'podiums']);
+  assert.deepEqual(L.featuresFor(false, 4).map((f) => f.id), ['pbs', 'athletes', 'podiums', 'teams']);   // a meeting with relay teams
   assert.ok(!L.stickersFor(true).some((s) => s.id === 'pb'));
   assert.ok(L.stickersFor(true).some((s) => s.id === 'finisher'));
   assert.ok(!L.stickersFor(false).some((s) => s.id === 'top10'));

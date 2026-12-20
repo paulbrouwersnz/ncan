@@ -252,10 +252,11 @@
     (results || []).forEach(function (r, i) {
       if (!r || !r.key) { return; }
       var why = reasons(r, keys);
-      if (why.length) { out.push({ key: r.key, result: r, reasons: why, i: i }); }
+      // every club relay team can be picked, standing out or not (a team is one result)
+      if (why.length || r.team_result) { out.push({ key: r.key, result: r, reasons: why, i: i }); }
     });
     out.sort(function (a, b) {
-      var ra = RANK[a.reasons[0]], rb = RANK[b.reasons[0]];
+      var ra = a.reasons.length ? RANK[a.reasons[0]] : 99, rb = b.reasons.length ? RANK[b.reasons[0]] : 99;
       if (ra !== rb) { return ra - rb; }
       if (a.reasons[0] === 'medal' && a.result.medal !== b.result.medal) { return a.result.medal - b.result.medal; }
       return a.i - b.i;
@@ -471,7 +472,8 @@
       podiums: one('podiums', c.medals, 'Podium', 'Podiums'),
       km: { id: 'km', n: kms >= 10 ? Math.round(kms) : kms, words: 'Kilometres' },
       wins: one('wins', c.wins, 'Race win', 'Race wins'),
-      top10: one('top10', c.top10, 'Top 10', 'Top 10s')
+      top10: one('top10', c.top10, 'Top 10', 'Top 10s'),
+      teams: one('teams', c.teams, 'Relay team', 'Relay teams')
     };
     return {
       title: recap.title || meeting.name || 'Meeting results',
