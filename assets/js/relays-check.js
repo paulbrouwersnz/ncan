@@ -122,6 +122,14 @@
   }
 
   // "5 club teams · 3 with runners unknown · 1 to check"
+  /* Flags that only say how things stand, not that something needs checking: runners
+     unknown (counted on their own), a club runner in another club's or a school's team, and a
+     runner from another club in ours (each shown as a quiet pill) */
+  var NOTED = { runners_unknown: 1, composite: 1, guest: 1 };
+  function toCheck(t) {
+    return (t.flags || []).some(function (f) { return !NOTED[f.code]; });
+  }
+
   function meetingLine(m) {
     var ours = m.teams.filter(function (t) { return t.ours; }).length;
     var bits = [ours + ' club team' + (ours === 1 ? '' : 's')];
@@ -129,7 +137,7 @@
     if (others) { bits.push(others + ' other team' + (others === 1 ? '' : 's') + ' with a club runner'); }
     if (m.unknown) { bits.push(m.unknown + ' with runners unknown'); }
     var check = m.teams.filter(function (t) {
-      return t.flags.some(function (f) { return f.code !== 'runners_unknown'; });
+      return toCheck(t);
     }).length;
     if (check) { bits.push(check + ' to check'); }
     return bits.join(' · ');
@@ -142,7 +150,7 @@
       teams += m.teams.filter(function (t) { return t.ours; }).length;
       unknown += m.unknown || 0;
       check += m.teams.filter(function (t) {
-        return (t.flags || []).some(function (f) { return f.code !== 'runners_unknown'; });
+        return toCheck(t);
       }).length;
     });
     var bits = [meetings.length + ' meeting' + (meetings.length === 1 ? '' : 's'),
@@ -153,7 +161,7 @@
   }
 
   var helpers = {
-    foldWords: foldWords,
+    foldWords: foldWords, toCheck: toCheck,
     ordinal: ordinal, eventTitle: eventTitle, result: result, gradeIn: gradeIn, oosGrade: oosGrade,
     runnerGrade: runnerGrade, meetingLine: meetingLine,
     memberLabel: memberLabel, membersFor: membersFor, findMember: findMember,
