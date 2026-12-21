@@ -966,7 +966,8 @@
   }
   /* Draws a mark with its decimal point at x and every digit in a cell of the same width
      (canvas has no tabular figures), so times in a column line up digit for digit.
-     o: { size, weight, family, colour, max (the widest the whole mark may be) } */
+     o: { size, weight, family, colour, max (the widest the whole mark may be), dry (measure
+     only) }. Returns the mark's left and right edges, [left, right]. */
   function figures(c, mark, x, y, o) {
     var parts = markParts(mark), size = o.size || 16, cell, widths;
     var measure = function () {
@@ -981,10 +982,12 @@
     while (o.max && total() > o.max && size > 10) { size -= 1; measure(); }
     c.fillStyle = o.colour; c.textAlign = 'center';
     var at = x, ws = widths(parts[0]);
-    for (var i = parts[0].length - 1; i >= 0; i--) { at -= ws[i]; c.fillText(parts[0][i], at + ws[i] / 2, y); }
+    for (var i = parts[0].length - 1; i >= 0; i--) { at -= ws[i]; if (!o.dry) { c.fillText(parts[0][i], at + ws[i] / 2, y); } }
+    var left = at;
     at = x; ws = widths(parts[1]);
-    for (var j = 0; j < parts[1].length; j++) { c.fillText(parts[1][j], at + ws[j] / 2, y); at += ws[j]; }
+    for (var j = 0; j < parts[1].length; j++) { if (!o.dry) { c.fillText(parts[1][j], at + ws[j] / 2, y); } at += ws[j]; }
     c.restore();
+    return [left, at];
   }
   function wrap(c, words, maxW) {
     var lines = [], line = '';
@@ -1338,22 +1341,40 @@
       if (f.events.length) {
         head('TRACK & FIELD', 'SB season best · PB personal best');
         // EVENT | ST | SB | PB | WINS | TOP 3
-        var cols = [X0 + 14, X0 + 262, X0 + 352, X0 + 466, X0 + 562, X0 + 630];
+        // SB gets the widest column: a new PB pill holds an hour-plus mark (1:01:10.4) and its star
+        var cols = [X0 + 14, X0 + 220, X0 + 340, X0 + 496, X0 + 576, X0 + 638];
         c.fillStyle = C.ink; c.fillRect(X0, y, IW, 30);
         ['EVENT', 'ST', 'SB', 'PB', 'WINS', 'TOP 3'].forEach(function (h, i) {
           text(h, cols[i], y + 20, { size: 12, weight: 800, colour: C.goldSoft, align: i ? 'center' : 'left', spacing: 1.5 });
         });
         y += 30;
+        // Every new-PB pill is the same size, its star in one column: measure the visible new
+        // PBs first, then use the widest left and right ends for all of them
+        var pill = null;
+        f.events.slice(0, eventRows).forEach(function (e) {
+          if (!(e.newPbs > 0 && e.sb)) { return; }
+          var ends = figures(c, e.sb.mark, cols[2] + 6, 0, { weight: 800, family: S, max: 96, dry: true });
+          pill = pill ? [Math.min(pill[0], ends[0]), Math.max(pill[1], ends[1])] : ends;
+        });
+        if (pill) {
+          setFont(c, 800, 16, S);
+          var starX = pill[1] + 5, starW = c.measureText('\u2605').width;
+          pill = { l: Math.min(cols[2] - 52, pill[0] - 10), r: Math.max(cols[2] + 52, starX + starW + 8), star: starX };
+        }
         f.events.slice(0, eventRows).forEach(function (e, i) {
           c.fillStyle = i % 2 ? C.paper : C.cream; c.fillRect(X0, y, IW, ROW);
           var yy = y + 22, newPb = e.newPbs > 0 && e.sb;
-          text(e.event, cols[0], yy, { weight: 700, align: 'left', max: 232 });
+          text(e.event, cols[0], yy, { weight: 700, align: 'left', max: 190 });
           text(e.starts || 0, cols[1], yy, {});
-          if (newPb) { c.fillStyle = C.gold; rounded(c, cols[2] - 52, y + 4, 104, ROW - 8, 6); c.fill(); }
-          // SB and PB line up on the decimal point, digit for digit
-          figures(c, e.sb ? e.sb.mark : '–', cols[2] + 6, yy, { weight: newPb ? 800 : 600, family: S, colour: C.ink, max: newPb ? 78 : 96 });
-          if (newPb) { text('★', cols[2] + 50, yy, { weight: 800, align: 'right' }); }
-          figures(c, e.pb ? e.pb.mark : '–', cols[3] + 6, yy, { family: S, colour: C.ink, max: 88 });
+          // SB and PB line up on the decimal point, digit for digit; a new PB sits in a gold pill
+          // with its star in the shared star column (after the furthest-reaching mark or unit)
+          var sbo = { weight: newPb ? 800 : 600, family: S, colour: C.ink, max: 96 };
+          if (newPb) {
+            c.fillStyle = C.gold; rounded(c, pill.l, y + 4, pill.r - pill.l, ROW - 8, 6); c.fill();
+            text('\u2605', pill.star, yy, { weight: 800, align: 'left' });
+          }
+          figures(c, e.sb ? e.sb.mark : '–', cols[2] + 6, yy, sbo);
+          figures(c, e.pb ? e.pb.mark : '–', cols[3] + 6, yy, { family: S, colour: C.ink, max: 96 });
           text(e.wins || 0, cols[4], yy, {});
           text(e.podiums || 0, cols[5], yy, {});
           y += ROW;
