@@ -3655,7 +3655,46 @@
     NCAN.signIn($('ath-signin'));
   }
 
-  NCAN.me().then(function (who) { NCAN.account($('account'), who); }, function () { /* shown below */ });
+  var whoNow = NCAN.me();
+  whoNow.then(function (who) { NCAN.account($('account'), who); }, function () { /* shown below */ });
+
+  // The heading's place in My NCAN (app-nav.js): the breadcrumb's parent (My NCAN for
+  // the athlete's family, Athletes for staff), the family's other athletes to switch
+  // to (keeping the tab and what it shows), and this athlete kept for the header's Results
+  function placeInMyNcan() {
+    // app-nav.js is loaded deferred: it's there by the time the page has been read
+    if (!window.NCANAppNav && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', placeInMyNcan);
+      return;
+    }
+    var nav = window.NCANAppNav;
+    if (!nav) { return; }
+    whoNow.then(function (who) {
+      if (!who) { return; }
+      var parent = nav.crumbParent(who, current);
+      $('crumb-parent').textContent = parent.text;
+      $('crumb-parent').href = parent.href;
+      nav.remember(window, who, current);
+      var others = nav.siblings(who, current);
+      var box = $('ath-switch');
+      box.textContent = '';
+      box.hidden = !others.length;
+      others.forEach(function (a) {
+        var link = text('a', 'ath-switch__one', a.first);
+        link.href = '/athlete/#/' + a.slug;
+        link.title = a.name;
+        if (a.current) { link.setAttribute('aria-current', 'page'); }
+        // the same tab (and Track and field's view), not this athlete's filters or event
+        else {
+          link.addEventListener('click', function () {
+            if (!tabNow || tabNow === 'overview') { return; }
+            link.href = '/athlete/' + ADDRESS.build({ id: a.slug, tab: tabNow, view: tabNow === 'track' ? viewNow : '' });
+          });
+        }
+        box.appendChild(link);
+      });
+    }, function () { /* signed out: the page says so */ });
+  }
 
   // The address: /athlete/#/sam-brown, or /athlete/#/sam-brown/out-of-stadia for a section.
   // (An old link, athlete.html?a=sam-brown#out-of-stadia, is turned into this before it
@@ -3765,6 +3804,7 @@
         meeting_places: json.meeting_places || {} };
       cardTracks(json.track_colours);
       document.dispatchEvent(new CustomEvent('ncan:athlete', { detail: NCAN.athlete }));
+      placeInMyNcan();
       loadSeasonShares();   // the Seasons tab's shared cards, for the people who may share
       // Page settings (who can see the page, its photo, shared links; admins' tools), for
       // the people who may change any of them: the athlete's contacts, admins, coaches

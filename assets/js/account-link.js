@@ -28,6 +28,9 @@
   a press: a family's shared email often has a child's name on it. Not on Your
   profile itself (its own name box asks), nor while acting as another role.
 
+  My NCAN's own pages (/me/, /athlete/, /my/, /chat/) get their own header
+  instead of the public menu (app-nav.js): set up here, as the sign-in is known.
+
   On /sign-in/ itself the link is left alone.
 
   Kept testable in Node (tests/js/account-link.test.js): the words of the banner,
@@ -205,11 +208,15 @@
     var hinted = false;
     try { hinted = win.localStorage.getItem('ncan-signed-in') === '1'; } catch (e) { /* blocked */ }
     if (!hinted) { return; }
+    // My NCAN's own pages: its header (app-nav.js) straight away, put back if signed out
+    var appNav = win.NCANAppNav || null;
+    if (appNav) { appNav.early(win); }
 
     var api = win.NCANApiBase.base(win.location.hostname);
     win.fetch(api + '/auth/me', { credentials: 'include', cache: 'no-store' }).then(function (res) {
       if (res.status === 401) {
         try { win.localStorage.removeItem('ncan-signed-in'); } catch (e) { /* blocked */ }
+        if (appNav) { appNav.undo(win); }
         return;
       }
       if (!res.ok) { return; }
@@ -218,6 +225,13 @@
       });
       return res.json().then(function (who) {
         if (who && who.acting) { banner(doc, api, who); }
+        if (appNav && appNav.isAppPage(win.location.pathname)) {
+          appNav.show(win, who);
+          // Team chat only for the people it's on for
+          win.fetch(api + '/web-chat', { credentials: 'include', cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (c) { appNav.show(win, who, !!(c && c.on)); }, function () { /* left as it is */ });
+        }
         var snoozed = 0;
         try { snoozed = Number(win.localStorage.getItem(SNOOZE_KEY)) || 0; } catch (e) { /* blocked */ }
         if (askName(who, win.location.pathname, snoozed, Date.now())) { nameDialog(win, api, !snoozed); }
