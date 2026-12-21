@@ -3087,6 +3087,50 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 .page-head--athlete .btn-row { margin-top: 0; gap: .5rem; }
 .page-head--athlete .account-line { margin-top: .75rem; }
 .site-header--app ~ main .page-head--athlete .account-line { display: none; }
+
+/* My NCAN's bar along the bottom of a phone (app-nav.js): Home, Results, Chat,
+   Calendar and Me, each an icon over a word. Wider screens have them in the
+   header instead. On a phone the header keeps the logo and "Club site", since
+   the Menu button would only repeat the bar. */
+.app-bar { display: none; }
+@media (max-width: 40em) {
+  .app-bar {
+    display: block;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, .08);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .app-bar ul { display: flex; margin: 0; padding: 0; list-style: none; }
+  .app-bar li { flex: 1 1 0; min-width: 0; }
+  .app-bar li[hidden] { display: none; }
+  .app-bar a {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
+    min-height: 3.5rem; padding: .4rem .15rem .35rem;
+    font-family: var(--font-display); font-weight: 600; font-size: .72rem; line-height: 1.1;
+    color: var(--text-soft); text-decoration: none;
+  }
+  .app-bar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-bar svg {
+    width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .app-bar a[aria-current="page"] { color: var(--heading); font-weight: 800; }
+  .app-bar a[aria-current="page"]::before {
+    content: ""; position: absolute; top: 0; left: 25%; right: 25%;
+    height: 3px; border-radius: 0 0 3px 3px; background: var(--yellow-500);
+  }
+  .app-bar a:focus-visible { outline: 3px solid var(--yellow-500); outline-offset: -3px; }
+  body.has-app-bar { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+  /* typing: out of the keyboard's way */
+  body.is-typing .app-bar { display: none; }
+  body.has-app-bar.is-typing { padding-bottom: 0; }
+  .site-header--app .nav-toggle,
+  .site-header--app .nav { display: none; }
+  .site-header--app .site-header__cta { display: flex; }
+}
 .ath-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
 .ath-head__who { min-width: 0; flex: 1 1 22rem; }
 .ath-head__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
