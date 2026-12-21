@@ -3043,6 +3043,7 @@
       s.event = only ? eventSlug(only) : '';
     }
     if (tabNow === 'xc') { s.season = $('oos-season') ? $('oos-season').value : ''; }
+    if (tabNow !== 'track' && SPORTS.indexOf(tabNow) !== -1) { s.view = viewNow; }
     return ADDRESS.build(s);
   }
   // Track and field's filters as an address sets them (p: what ADDRESS.parse read). The
@@ -3068,20 +3069,53 @@
     sel.value = has ? season : '';
     drawOffTrack();
   }
+  /* The tab bar: Latest (overview), Results, Personal bests, Progress (charts), Seasons and
+     Meetings, and under Results, Personal bests and Progress the sport they show (Track and field, Cross
+     country and road, parkrun, junior parkrun: only those with results, and only when
+     there's more than one). Inside, a tab is still the part shown (overview, track, xc,
+     parkrun, junior-parkrun, seasons, meetings) and viewNow the view of a sport, so every
+     address made before still opens what it did. */
+  var SPORTS = ['track', 'xc', 'parkrun', 'junior-parkrun'];
+  var sportNow = '';
+  function sportsOn() { return SPORTS.filter(function (t) { return tabsOn && tabsOn[t]; }); }
+  function navOn(nav) { return VIEWS.indexOf(nav) !== -1 ? sportsOn().length > 0 : !!(tabsOn && tabsOn[nav]); }
+  // a tab of the bar picked: a view keeps the sport shown (else the last one, else the first)
+  function pickNav(nav, chosen) {
+    if (VIEWS.indexOf(nav) === -1) { showTab(nav, '', chosen); return; }
+    var on = sportsOn();
+    var sport = on.indexOf(tabNow) !== -1 ? tabNow : on.indexOf(sportNow) !== -1 ? sportNow : on[0];
+    showTab(sport, nav, chosen);
+  }
+  function navTabs() { return Array.prototype.slice.call($('ath-tabs').querySelectorAll('[role="tab"]')); }
+  // which tabs and sports there are, as the results come in (parkrun's come later)
+  function navRefresh() {
+    navTabs().forEach(function (b) { b.hidden = !navOn(b.dataset.nav); });
+    Array.prototype.forEach.call($('ath-sports').querySelectorAll('[data-sport]'), function (b) {
+      b.hidden = !tabsOn[b.dataset.sport];
+    });
+    $('ath-sports').hidden = SPORTS.indexOf(tabNow) === -1 || sportsOn().length < 2;
+  }
   function tabsSetUp(available) {
     tabsOn = available;
-    var tabs = Array.prototype.slice.call($('ath-tabs').querySelectorAll('[role="tab"]'));
+    var tabs = navTabs();
     tabs.forEach(function (b) {
-      b.hidden = !tabsOn[b.dataset.tab];
-      b.addEventListener('click', function () { showTab(b.dataset.tab, '', true); });
+      b.addEventListener('click', function () { pickNav(b.dataset.nav, true); });
       // arrow keys move along the tabs, as a tab list does
       b.addEventListener('keydown', function (e) {
         var on = tabs.filter(function (x) { return !x.hidden; }), i = on.indexOf(b);
         var to = e.key === 'ArrowRight' ? on[(i + 1) % on.length] : e.key === 'ArrowLeft' ? on[(i - 1 + on.length) % on.length]
           : e.key === 'Home' ? on[0] : e.key === 'End' ? on[on.length - 1] : null;
-        if (to) { e.preventDefault(); to.focus(); showTab(to.dataset.tab, '', true); }
+        if (to) { e.preventDefault(); to.focus(); pickNav(to.dataset.nav, true); }
       });
     });
+    Array.prototype.forEach.call($('ath-sports').querySelectorAll('[data-sport]'), function (b) {
+      b.addEventListener('click', function () { showTab(b.dataset.sport, viewNow, true); });
+    });
+    // "Every race is under Results" (cross country's Personal bests and Charts)
+    Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function (b) {
+      b.addEventListener('click', function () { pickNav(b.dataset.goto, true); });
+    });
+    navRefresh();
     $('ath-tabs').hidden = false;
     // the bar stays just under the site header, however tall that is
     var stick = function () {
@@ -3090,22 +3124,24 @@
     };
     stick();
     window.addEventListener('resize', stick);
-    Array.prototype.forEach.call($('ath-views').querySelectorAll('[data-view]'), function (b) {
-      b.addEventListener('click', function () { showTab('track', b.dataset.view, true); });
-    });
   }
   // chosen: by a click (a new step in the history, and kept as the tab to open next time)
   function showTab(tab, view, chosen) {
     if (!tabsOn) { return; }
     if (!tabsOn[tab]) { tab = 'overview'; }
-    if (tab === 'track' && VIEWS.indexOf(view) !== -1) { viewNow = view; }
-    var moved = tab !== tabNow;      // another tab, not just Results, Personal bests or Charts
+    var sport = SPORTS.indexOf(tab) !== -1;
+    if (sport && VIEWS.indexOf(view) !== -1) { viewNow = view; }
+    // another part of the page, not just another view or sport
+    var moved = sport !== (SPORTS.indexOf(tabNow) !== -1) || (!sport && tab !== tabNow);
     tabNow = tab;
+    if (sport) { sportNow = tab; }
     Array.prototype.forEach.call(document.querySelectorAll('.ath-panel'), function (p) {
       p.classList.toggle('is-off', p.dataset.tab !== tab);
     });
-    Array.prototype.forEach.call($('ath-tabs').querySelectorAll('[role="tab"]'), function (b) {
-      var on = b.dataset.tab === tab;
+    var panel = document.querySelector('.ath-panel[data-tab="' + tab + '"]');
+    navTabs().forEach(function (b) {
+      var on = b.dataset.nav === (sport ? viewNow : tab);
+      if (on && panel) { b.setAttribute('aria-controls', panel.id); }
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
       var list = b.parentNode;
@@ -3113,7 +3149,18 @@
         list.scrollLeft = Math.max(0, b.offsetLeft - 16);
       }
     });
+    // the sport switch: under a view, when there's more than one sport
+    $('ath-sports').hidden = !sport || sportsOn().length < 2;
+    Array.prototype.forEach.call($('ath-sports').querySelectorAll('[data-sport]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.sport === tab ? 'true' : 'false');
+    });
     Object.keys(VIEW_PART).forEach(function (v) { $(VIEW_PART[v]).classList.toggle('is-off', v !== viewNow); });
+    // Track and field's totals and places go with its Results; the other sports' panels
+    // show the parts for the view (CSS, by data-view)
+    if ($('glance')) { $('glance').classList.toggle('is-off', viewNow !== 'results'); }
+    ['out-of-stadia', 'parkrun', 'junior-parkrun'].forEach(function (id) {
+      if ($(id)) { $(id).setAttribute('data-view', viewNow); }
+    });
     Array.prototype.forEach.call($('ath-views').querySelectorAll('[data-view]'), function (b) {
       b.setAttribute('aria-pressed', b.dataset.view === viewNow ? 'true' : 'false');
     });
@@ -3210,9 +3257,9 @@
       var has = { parkrun: e.detail.fives > 0, 'junior-parkrun': e.detail.juniors > 0 };
       PARKRUN.forEach(function (tab) {
         tabsOn[tab] = has[tab];
-        $('tab-' + tab).hidden = !has[tab];
         $(tab).hidden = !has[tab];
       });
+      navRefresh();
       if (PARKRUN.indexOf(tabNow) !== -1 && !has[tabNow]) { showTab(has.parkrun ? 'parkrun' : 'junior-parkrun', '', false); }
     });
     NCAN.get('/athletes/' + current + '/parkrun').then(function (d) {
@@ -3228,7 +3275,7 @@
       var p = asked || ADDRESS.parse(location.hash) || {};
       var want = wanted || (PARKRUN.indexOf(p.section) !== -1 ? p.section : '');
       if (want && tabsOn[want]) {
-        showTab(want, '', false);
+        showTab(want, p.section === want ? p.view || '' : '', false);
         if (p.pchart && p.section === want) { parkrunChart(p); }
       }
     }, function () { /* none, or not theirs: no tab */ });
@@ -3810,11 +3857,6 @@
       // the people who may change any of them: the athlete's contacts, admins, coaches
       // (who may remove a photo), and the athlete and family who may change its preferred
       // name. Everyone else never sees the button.
-      // a QR code of the page as it's shown now (its tab, season, event...)
-      if (window.NCANLinkQR && $('ath-qr')) {
-        $('ath-qr').hidden = false;
-        $('ath-qr').addEventListener('click', function () { NCANLinkQR.show(location.href, json.name || 'Athlete'); });
-      }
       if (json.can_change_photo || json.can_remove_photo || json.can_change_name) {
         $('ath-settings-link').href = '/athlete/settings/#/' + current;
         $('ath-settings-link').hidden = false;
