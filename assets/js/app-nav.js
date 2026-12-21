@@ -122,7 +122,7 @@
   // The bar's icons: 24x24 line drawings, drawn in the text colour
   var ICONS = {
     home: 'M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5',
-    results: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    results: 'M12 21.5a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9.5v4l2.5 2.5M10 2h4M12 2v3.5M18.5 6.5L20 5',
     chat: 'M4 5h16v11H9l-5 4z',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
     me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6'
