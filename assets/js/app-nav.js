@@ -5,9 +5,9 @@
   pages' navigation (the "My NCAN as an app" plan): the same five places the
   club's app will have.
 
-  Which pages: My NCAN (/me/), an athlete's page and its settings (/athlete/),
-  Your profile, Membership and Shared links (/my/...) and the team chat
-  (/chat/). Every other page keeps the public menu, whose "Sign in" link says
+  Which pages: My NCAN (/me/), the Athletes list (/athletes/), an athlete's
+  page and its settings (/athlete/), Me with Your profile, Membership and
+  Shared links (/my/...), the team chat (/chat/) and the calendar. Every other page keeps the public menu, whose "Sign in" link says
   "My NCAN" once signed in (account-link.js).
 
   Loaded deferred from partials/head.html before account-link.js, which calls
@@ -19,8 +19,10 @@
   The five places:
     Home      /me/
     Results   a family's athlete: the one they last looked at, else the first
-              (GET /auth/me's `own`); staff: the Athletes list. A family with
-              no athlete linked: /me/, which says so.
+              (GET /auth/me's `own`); staff (coaches, the committee, admins):
+              the Athletes list, at its search. A family with no athlete
+              linked: /me/, which says so. Staff's club tools are on Home,
+              first after their own athletes, and linked from Me.
     Team chat /chat/, for the people the website's chat is on for
               (GET /web-chat's `on`)
     Calendar  /calendar/
@@ -45,11 +47,11 @@
   var LAST = 'ncan-last-athlete';     // the slug of the family's athlete last looked at
   var STAFF = ['coach', 'committee', 'admin'];
 
-  // Is this one of My NCAN's own pages? The calendar counts too, being one of
-  // the five places: the club's public calendar, with My NCAN's header and bar
-  // for someone signed in
+  // Is this one of My NCAN's own pages? The calendar and the Athletes list count
+  // too, being where Calendar and staff's Results go: the club's public pages,
+  // with My NCAN's header and bar for someone signed in
   function isAppPage(path) {
-    return /^\/(me|athlete|my|chat|calendar)(\/|$)/.test(path || '');
+    return /^\/(me|athletes?|my|chat|calendar)(\/|$)/.test(path || '');
   }
 
   // The place this page belongs to: home, results, chat or me ('' for none)
@@ -75,7 +77,7 @@
 
   // Where Results goes. `last`: the slug last looked at on this device, or ''
   function resultsHref(who, last) {
-    if (isStaff(who)) { return '/athletes/'; }
+    if (isStaff(who)) { return '/athletes/#athletes'; }
     var mine = own(who);
     if (!mine.length) { return '/me/'; }
     var pick = mine.filter(function (a) { return a.slug === last; })[0] || mine[0];
