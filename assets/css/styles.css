@@ -7293,3 +7293,8 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .ath-filtered[hidden] { display: none; }
 .ath-filtered .ath-only__all { margin-left: .35rem; }
 .ath-filtered .ath-only__all[hidden] { display: none; }
+/* a long history: seasons past the latest two folded under their bands (athlete.js) */
+.ath-season-group.is-folded tr:not(.ath-season-band) { display: none; }
+.ath-season-band__open { margin-left: auto; font-size: .88rem; }
+/* filters with only one choice, hidden (athlete.js) */
+.ath-filters [hidden] { display: none !important; }
