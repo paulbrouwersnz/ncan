@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const A = require('../../assets/js/athlete-address.js');
 
 const blank = { section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '',
-  card: false, range: '', from: '', to: '', pchart: '', year: '' };
+  card: false, range: '', from: '', to: '', pchart: '', year: '', events: [] };
 const said = (id, more) => Object.assign({ id }, blank, more || {});
 
 test('every address the page made before reads as it did', () => {
@@ -141,4 +141,15 @@ test("an event's PB card", () => {
   // only on Personal bests, with one event
   assert.equal(A.build({ id: 'sam-brown', tab: 'track', view: 'charts', event: 'long-jump', card: true }), '#/sam-brown/track/charts/long-jump');
   assert.equal(A.build({ id: 'sam-brown', tab: 'track', view: 'pbs', card: true }), '#/sam-brown/track/pbs');
+});
+
+test('the events shown, when some are switched off', () => {
+  assert.equal(A.build({ id: 'sam-brown', tab: 'track', season: '2025/26', events: ['100m', '200m', 'long-jump'] }),
+    '#/sam-brown/track/2025-26/events-100m+200m+long-jump');
+  assert.deepEqual(A.parse('#/sam-brown/track/2025-26/events-100m+200m+long-jump'),
+    said('sam-brown', { section: 'track', season: '2025/26', events: ['100m', '200m', 'long-jump'] }));
+  // one event is written as itself, not as a list
+  assert.equal(A.build({ id: 'sam-brown', tab: 'track', event: 'long-jump', events: ['long-jump'] }), '#/sam-brown/track/long-jump');
+  // an enlarged chart's address knows nothing of them
+  assert.equal(A.parse('#/sam-brown/chart/100m/2025-26').chart, '100m');
 });

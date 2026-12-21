@@ -9,6 +9,7 @@
     /athlete/#/sam-brown/track/club                    representing North Canterbury (other-teams: anyone else)
     /athlete/#/sam-brown/track/wind-legal              wind-legal marks only
     /athlete/#/sam-brown/track/charts/2025-26/long-jump  any of them together, and one event last
+    /athlete/#/sam-brown/track/events-100m+200m        some events switched off: the ones shown
     /athlete/#/sam-brown/xc/2025-26                    Cross country and road, one season
     /athlete/#/sam-brown/chart/long-jump               an enlarged chart
     /athlete/#/sam-brown/chart/long-jump/2025-26       its dates: one season, last-12-months,
@@ -58,7 +59,7 @@
 
   function empty(id) {
     return { id: id, section: '', view: '', season: '', day: '', team: '', wind: false, event: '', chart: '',
-             card: false, range: '', from: '', to: '', pchart: '', year: '' };
+             card: false, range: '', from: '', to: '', pchart: '', year: '', events: [] };
   }
 
   // what an address names, or null when it names no athlete
@@ -77,12 +78,15 @@
       });
       return z;
     }
-    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)((?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*))?\/?$/.exec(hash);
+    var m = /^#\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/([A-Za-z][\w-]*)((?:\/[a-z0-9]+(?:[-+][a-z0-9]+)*)*))?\/?$/.exec(hash);
     if (!m) { return null; }
     var out = empty(m[1]);
     out.section = m[2] || '';
     var charted = false;     // after 'chart': an enlarged parkrun chart, then its dates
     (m[3] || '').split('/').slice(1).forEach(function (part) {
+      // the events shown, when some are switched off: events-100m+200m+long-jump
+      var ev = /^events-([a-z0-9]+(?:[-+][a-z0-9]+)*)$/.exec(part);
+      if (ev && !charted) { if (!out.events.length) { out.events = ev[1].split('+'); } return; }
       if (!WORD.test(part)) { return; }
       if (part === 'chart' && !charted) { charted = true; return; }
       if (charted) {
@@ -104,7 +108,7 @@
     return out;
   }
 
-  // the address for a state: { id, tab, view, season, day, team, wind, event }
+  // the address for a state: { id, tab, view, season, day, team, wind, event, events }
   function build(s) {
     var parts = ['#', s.id];
     if (s.tab) {
@@ -115,6 +119,9 @@
       if (TEAM_PART[s.team]) { parts.push(TEAM_PART[s.team]); }
       if (s.wind) { parts.push('wind-legal'); }
       if (s.event && WORD.test(s.event)) { parts.push(s.event); }
+      else if (s.events && s.events.length && s.events.every(function (e) { return WORD.test(e); })) {
+        parts.push('events-' + s.events.join('+'));
+      }
       if (s.card && s.tab === 'seasons' && seasonPart(s.season)) { parts.push('card'); }
       if (s.card && s.tab === 'track' && s.view === 'pbs' && s.event && WORD.test(s.event)) { parts.push('card'); }
     }
