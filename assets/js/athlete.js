@@ -3870,7 +3870,8 @@
     $('page-heading').textContent = 'Athlete not found';
     $('ath-lede').textContent = 'There is no page for this athlete that you can see. They may not have a result yet, ' +
       'their family may have asked for it to be removed, or it isn’t linked to your email address.';
-    ['progress', 'all-results'].forEach(function (id) { $(id).hidden = true; });
+    // nothing to show under the message: no empty Personal bests block either
+    ['summary', 'progress', 'all-results'].forEach(function (id) { $(id).hidden = true; });
     document.querySelector('.ath-filters').hidden = true;
   }
 
