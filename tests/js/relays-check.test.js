@@ -1,4 +1,4 @@
-// Tests for Relays to check (/admin/relays/, relays-check.js).
+// Tests for Relay results (/admin/relays/, relays-check.js).
 const test = require('node:test');
 const assert = require('node:assert');
 const R = require('../../assets/js/relays-check.js');
