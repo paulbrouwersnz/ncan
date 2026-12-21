@@ -115,10 +115,11 @@
           <div class="ath-head__tools">
             <nav class="ath-switch" id="ath-switch" aria-label="Your athletes" hidden></nav>
             <div class="btn-row">
-              <!-- for the people who may change the page's settings (assets/js/athlete.js) -->
-              <a class="btn btn--ghost-light btn--sm" href="/athlete/settings/" id="ath-settings-link" hidden>Page settings</a>
-              <!-- a QR code of what's shown now, for a poster or a card (assets/js/link-qr.js) -->
-              <button type="button" class="btn btn--ghost-light btn--sm" id="ath-qr" hidden>QR code</button>
+              <!-- Page settings, as a gear the size of the athlete pills, for the people who may
+                   change the page's settings (assets/js/athlete.js) -->
+              <a class="ath-gear" href="/athlete/settings/" id="ath-settings-link" aria-label="Page settings" title="Page settings" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </a>
             </div>
           </div>
         </div>
@@ -130,16 +131,16 @@
     <span id="tabs-top"></span>
     <nav class="ath-tabs" id="ath-tabs" aria-label="Parts of this page" hidden>
       <div class="wrap">
-        <!-- the views: Results, Personal bests and Charts show the sport picked below them -->
+        <!-- the views: Results, Personal bests and Progress show the sport picked below them -->
         <div class="ath-tabs__list" role="tablist">
-          <button type="button" role="tab" id="tab-overview" data-nav="overview" aria-controls="overview" aria-selected="true">Overview</button>
+          <button type="button" role="tab" id="tab-overview" data-nav="overview" aria-controls="overview" aria-selected="true">Latest</button>
           <button type="button" role="tab" id="tab-results" data-nav="results" aria-controls="track" aria-selected="false">Results</button>
           <button type="button" role="tab" id="tab-pbs" data-nav="pbs" aria-controls="track" aria-selected="false">Personal bests</button>
-          <button type="button" role="tab" id="tab-charts" data-nav="charts" aria-controls="track" aria-selected="false">Charts</button>
+          <button type="button" role="tab" id="tab-charts" data-nav="charts" aria-controls="track" aria-selected="false">Progress</button>
           <button type="button" role="tab" id="tab-seasons" data-nav="seasons" aria-controls="seasons" aria-selected="false">Seasons</button>
           <button type="button" role="tab" id="tab-meetings" data-nav="meetings" aria-controls="ath-sources" aria-selected="false">Meetings</button>
         </div>
-        <!-- the sport, for Results, Personal bests and Charts: only the ones the athlete has results in -->
+        <!-- the sport, for Results, Personal bests and Progress: only the ones the athlete has results in -->
         <div class="ath-sports" id="ath-sports" role="group" aria-label="Sport" hidden>
           <button type="button" class="ath-sport" id="sport-track" data-sport="track" aria-pressed="true">Track &amp; field</button>
           <button type="button" class="ath-sport" id="sport-xc" data-sport="xc" aria-pressed="false">Cross country &amp; road</button>
@@ -230,7 +231,7 @@
     <div class="ath-sub" id="progress" role="region" aria-labelledby="progress-heading">
       <div class="wrap">
         <div class="section-head section-head--wide" data-reveal>
-          <h3 class="ath-sub__title" id="progress-heading">Charts</h3>
+          <h3 class="ath-sub__title" id="progress-heading">Progress</h3>
           <p class="lede">One chart per event: higher is always better, so times run the other way up.</p>
         </div>
         <ul class="ath-key" aria-label="Chart key">
@@ -343,9 +344,9 @@
           <h2 id="out-of-stadia-heading">Cross country, road and relays</h2>
           <p class="lede">By season, newest first, with the place in each race.</p>
         </div>
-        <!-- Personal bests and Charts: not worked out for races off the track (yet) -->
+        <!-- Personal bests and Progress: not worked out for races off the track (yet) -->
         <p class="ath-none" data-view="pbs">Personal bests aren&rsquo;t worked out for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
-        <p class="ath-none" data-view="charts">Charts aren&rsquo;t drawn for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
+        <p class="ath-none" data-view="charts">Progress isn&rsquo;t charted for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
         <div class="oos-results">
         <div class="records-bar champs-bar ath-oos-filters" id="oos-filters" hidden>
           <div class="records-filters">
@@ -432,7 +433,7 @@
             <li><strong>Personal bests</strong> are the best result in each event for the results shown; for
               throws, for each implement weight. Club championship results are on the
               <a href="/club-champs/">club championships</a> page.</li>
-            <li><strong>Charts.</strong> A throw&rsquo;s line breaks where the implement weight changes,
+            <li><strong>Progress.</strong> A throw&rsquo;s line breaks where the implement weight changes,
               labelled with the weight; a hurdles line breaks where the grade changes, as the hurdles
               get higher.</li>
             <li><strong>Place</strong> is the place in the whole race or competition, out of everyone who
@@ -1046,7 +1047,6 @@
   <script src="/assets/js/meeting-links.js"></script>
   <script src="/assets/js/record-entries.js"></script>
   <script src="/assets/js/athlete-seasons.js"></script>
-  <script src="/assets/js/link-qr.js"></script>
   <script src="/assets/js/athlete-address.js"></script>
   <script src="/assets/js/wind-adjust.js"></script>
   <script src="/assets/js/chart-image.js"></script>

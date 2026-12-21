@@ -3069,8 +3069,8 @@
     sel.value = has ? season : '';
     drawOffTrack();
   }
-  /* The tab bar: Overview, Results, Personal bests, Charts, Seasons and Meetings, and
-     under Results, Personal bests and Charts the sport they show (Track and field, Cross
+  /* The tab bar: Latest (overview), Results, Personal bests, Progress (charts), Seasons and
+     Meetings, and under Results, Personal bests and Progress the sport they show (Track and field, Cross
      country and road, parkrun, junior parkrun: only those with results, and only when
      there's more than one). Inside, a tab is still the part shown (overview, track, xc,
      parkrun, junior-parkrun, seasons, meetings) and viewNow the view of a sport, so every
@@ -3857,11 +3857,6 @@
       // the people who may change any of them: the athlete's contacts, admins, coaches
       // (who may remove a photo), and the athlete and family who may change its preferred
       // name. Everyone else never sees the button.
-      // a QR code of the page as it's shown now (its tab, season, event...)
-      if (window.NCANLinkQR && $('ath-qr')) {
-        $('ath-qr').hidden = false;
-        $('ath-qr').addEventListener('click', function () { NCANLinkQR.show(location.href, json.name || 'Athlete'); });
-      }
       if (json.can_change_photo || json.can_remove_photo || json.can_change_name) {
         $('ath-settings-link').href = '/athlete/settings/#/' + current;
         $('ath-settings-link').hidden = false;

@@ -105,7 +105,7 @@ left alone.
 - **Calendar Edit buttons**: signed-in coaches, committee and administrators get an
   Edit button on each event of `/calendar/`, linking to it in the editor
   (`/admin/calendars/#/<calendar>/<event id>`, the id being the event's .ics UID).
-- **QR codes**: a QR button beside Copy link (calendar, athlete, records, results
+- **QR codes**: a QR button beside Copy link (calendar, records, results
   sources, recaps, the gallery viewer) shows the link as a QR code
   (`assets/js/link-qr.js`).
 - **Link previews**: an address with a `#` gives Facebook, WhatsApp and Messenger

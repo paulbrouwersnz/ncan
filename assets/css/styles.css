@@ -3098,6 +3098,12 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   font-family: var(--font-display); font-weight: 700; font-size: .88rem;
 }
 .ath-switch__one:hover { border-color: var(--white); }
+.ath-gear {
+  display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .4); color: var(--white);
+}
+.ath-gear[hidden] { display: none; }
+.ath-gear:hover { border-color: var(--white); background: var(--white); color: var(--green-800); }
 .ath-switch__one[aria-current="page"] { background: var(--white); border-color: var(--white); color: var(--green-800); }
 @media (max-width: 40em) {
   .page-head--athlete .breadcrumb { margin-bottom: .45rem; }
