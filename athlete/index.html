@@ -147,6 +147,9 @@
           <button type="button" class="ath-sport" id="sport-parkrun" data-sport="parkrun" aria-pressed="false" hidden>parkrun</button>
           <button type="button" class="ath-sport" id="sport-junior-parkrun" data-sport="junior-parkrun" aria-pressed="false" hidden>junior parkrun</button>
         </div>
+        <!-- what's filtered, wherever you are: the filters belong to the visit, not one tab (athlete-filtered.js) -->
+        <p class="ath-filtered" id="ath-filtered" role="status" hidden><span id="ath-filtered-words"></span>
+          <button type="button" class="ath-only__all" id="ath-filtered-clear">Clear filters</button></p>
       </div>
     </nav>
 
@@ -1048,6 +1051,7 @@
   <script src="/assets/js/record-entries.js"></script>
   <script src="/assets/js/athlete-seasons.js"></script>
   <script src="/assets/js/athlete-address.js"></script>
+  <script src="/assets/js/athlete-filtered.js"></script>
   <script src="/assets/js/wind-adjust.js"></script>
   <script src="/assets/js/chart-image.js"></script>
   <script src="/assets/js/event-names.js"></script>
