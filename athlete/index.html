@@ -130,14 +130,21 @@
     <span id="tabs-top"></span>
     <nav class="ath-tabs" id="ath-tabs" aria-label="Parts of this page" hidden>
       <div class="wrap">
+        <!-- the views: Results, Personal bests and Charts show the sport picked below them -->
         <div class="ath-tabs__list" role="tablist">
-          <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="overview" aria-selected="true">Overview</button>
-          <button type="button" role="tab" id="tab-track" data-tab="track" aria-controls="track" aria-selected="false">Track &amp; field</button>
-          <button type="button" role="tab" id="tab-xc" data-tab="xc" aria-controls="out-of-stadia" aria-selected="false">Cross country &amp; road</button>
-          <button type="button" role="tab" id="tab-parkrun" data-tab="parkrun" aria-controls="parkrun" aria-selected="false" hidden>parkrun</button>
-          <button type="button" role="tab" id="tab-junior-parkrun" data-tab="junior-parkrun" aria-controls="junior-parkrun" aria-selected="false" hidden>junior parkrun</button>
-          <button type="button" role="tab" id="tab-seasons" data-tab="seasons" aria-controls="seasons" aria-selected="false">Seasons</button>
-          <button type="button" role="tab" id="tab-meetings" data-tab="meetings" aria-controls="ath-sources" aria-selected="false">Meetings</button>
+          <button type="button" role="tab" id="tab-overview" data-nav="overview" aria-controls="overview" aria-selected="true">Overview</button>
+          <button type="button" role="tab" id="tab-results" data-nav="results" aria-controls="track" aria-selected="false">Results</button>
+          <button type="button" role="tab" id="tab-pbs" data-nav="pbs" aria-controls="track" aria-selected="false">Personal bests</button>
+          <button type="button" role="tab" id="tab-charts" data-nav="charts" aria-controls="track" aria-selected="false">Charts</button>
+          <button type="button" role="tab" id="tab-seasons" data-nav="seasons" aria-controls="seasons" aria-selected="false">Seasons</button>
+          <button type="button" role="tab" id="tab-meetings" data-nav="meetings" aria-controls="ath-sources" aria-selected="false">Meetings</button>
+        </div>
+        <!-- the sport, for Results, Personal bests and Charts: only the ones the athlete has results in -->
+        <div class="ath-sports" id="ath-sports" role="group" aria-label="Sport" hidden>
+          <button type="button" class="ath-sport" id="sport-track" data-sport="track" aria-pressed="true">Track &amp; field</button>
+          <button type="button" class="ath-sport" id="sport-xc" data-sport="xc" aria-pressed="false">Cross country &amp; road</button>
+          <button type="button" class="ath-sport" id="sport-parkrun" data-sport="parkrun" aria-pressed="false" hidden>parkrun</button>
+          <button type="button" class="ath-sport" id="sport-junior-parkrun" data-sport="junior-parkrun" aria-pressed="false" hidden>junior parkrun</button>
         </div>
       </div>
     </nav>
@@ -155,7 +162,7 @@
 
     <!-- ================= Summary and filters ================= -->
     <!-- ================= Track and field: personal bests, progression, every result ================= -->
-    <section class="section ath-part ath-panel" id="track" role="tabpanel" aria-labelledby="tab-track" data-tab="track">
+    <section class="section ath-part ath-panel" id="track" role="tabpanel" aria-labelledby="track-heading" data-tab="track">
       <div class="wrap ath-part__head">
         <p class="eyebrow">Athletics</p>
         <h2 id="track-heading">Track and field</h2>
@@ -200,7 +207,7 @@
           <dl class="stats__grid ath-stats" id="ath-stats"></dl>
         </div>
         <!-- Results, Personal bests or Charts: one at a time, Results first -->
-        <div class="ath-views" id="ath-views" role="group" aria-label="Show">
+        <div class="ath-views" id="ath-views" role="group" aria-label="Show" hidden>
           <button type="button" data-view="results" aria-pressed="true">Results</button>
           <button type="button" data-view="pbs" aria-pressed="false">Personal bests</button>
           <button type="button" data-view="charts" aria-pressed="false">Charts</button>
@@ -329,13 +336,17 @@
     </section>
 
     <!-- ================= Cross country and road ================= -->
-    <section class="section ath-panel" id="out-of-stadia" role="tabpanel" aria-labelledby="tab-xc" data-tab="xc" hidden>
+    <section class="section ath-panel" id="out-of-stadia" role="tabpanel" aria-labelledby="out-of-stadia-heading" data-tab="xc" hidden>
       <div class="wrap">
         <div class="section-head section-head--wide">
           <p class="eyebrow">Out of Stadia</p>
           <h2 id="out-of-stadia-heading">Cross country, road and relays</h2>
           <p class="lede">By season, newest first, with the place in each race.</p>
         </div>
+        <!-- Personal bests and Charts: not worked out for races off the track (yet) -->
+        <p class="ath-none" data-view="pbs">Personal bests aren&rsquo;t worked out for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
+        <p class="ath-none" data-view="charts">Charts aren&rsquo;t drawn for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
+        <div class="oos-results">
         <div class="records-bar champs-bar ath-oos-filters" id="oos-filters" hidden>
           <div class="records-filters">
             <p class="field">
@@ -358,12 +369,13 @@
             </thead>
           </table>
         </div>
+        </div>
       </div>
     </section>
 
     <!-- ================= Results sources: every meeting this athlete's results come from ================= -->
     <!-- ================= parkrun: the athlete's parkrun results, when their family asked for them (assets/js/parkrun.js) ================= -->
-    <section class="section ath-panel" id="parkrun" role="tabpanel" aria-labelledby="tab-parkrun" data-tab="parkrun" hidden>
+    <section class="section ath-panel" id="parkrun" role="tabpanel" aria-labelledby="parkrun-heading" data-tab="parkrun" hidden>
       <div class="wrap">
         <div class="section-head section-head--wide">
           <h2 id="parkrun-heading">parkrun</h2>
@@ -374,7 +386,7 @@
     </section>
 
     <!-- ================= junior parkrun: the athlete's junior parkrun (2 km) results, the same way (assets/js/parkrun.js) ================= -->
-    <section class="section ath-panel" id="junior-parkrun" role="tabpanel" aria-labelledby="tab-junior-parkrun" data-tab="junior-parkrun" hidden>
+    <section class="section ath-panel" id="junior-parkrun" role="tabpanel" aria-labelledby="junior-parkrun-heading" data-tab="junior-parkrun" hidden>
       <div class="wrap">
         <div class="section-head section-head--wide">
           <h2 id="junior-parkrun-heading">junior parkrun</h2>

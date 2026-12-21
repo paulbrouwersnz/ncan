@@ -2,7 +2,8 @@
   parkrun.js - an athlete's parkrun results (issue #340), kept by the club's API
   only when their family asked for them (GET /v1/athletes/<address>/parkrun).
 
-  - The athlete page's parkrun tab (#parkrun): for the people who manage the page,
+  - The athlete page's parkrun and junior parkrun (#parkrun), in three parts, one per
+    view of the page (data-part: results, pbs, charts). For the people who manage the page,
     Update (up to the daily limit); totals; 5 km times over time with a line for
     each course run more than once and the one-off courses as points (faster is
     higher, as on the track charts); age grade over time; junior parkrun (2 km,
@@ -788,6 +789,16 @@
       a.href = link; a.target = '_blank'; a.rel = 'noopener';
       lede.insertBefore(a, lede.firstChild);
     }
+    // the athlete page shows one view at a time (Results, Personal bests or Charts):
+    // each part says which it belongs to
+    var whole = out;
+    var parts = {};
+    ['results', 'pbs', 'charts'].forEach(function (v) {
+      parts[v] = el('div', 'parkrun-part');
+      parts[v].setAttribute('data-part', v);
+      whole.appendChild(parts[v]);
+    });
+    out = parts.results;
     if ('id' in data && data.id) {
       var up = updater(data, first);
       if (message) { up.querySelector('.parkrun-update__said').textContent = message + ' ' + up.querySelector('.parkrun-update__said').textContent; }
@@ -808,7 +819,7 @@
       var c = card(spec);
       if (c) { charts.appendChild(c); }
     });
-    out.appendChild(charts);
+    parts.charts.appendChild(charts);
 
     // the best and latest at each course
     out.appendChild(el('h3', 'ath-sub__title ath-sub__title--plain', 'Each course'));
@@ -818,9 +829,9 @@
       'Best and latest time at each ' + what + ' course', function (x, y) { return NAMES.compare(x.event, y.event); });
 
     // each overall PB, the newest first
-    out.appendChild(el('h3', 'ath-sub__title ath-sub__title--plain', 'Personal bests'));
+    parts.pbs.appendChild(el('h3', 'ath-sub__title ath-sub__title--plain', 'Personal bests'));
     var wrap2 = el('div', 'table-wrap');
-    out.appendChild(wrap2);
+    parts.pbs.appendChild(wrap2);
     sortTable(wrap2, rs.filter(function (r) { return r.best; }), PB_COLS, sorts[id + '-pbs'] || (sorts[id + '-pbs'] = { key: 'Date', dir: -1 }),
       'Each ' + what + ' personal best', function (x, y) { return oldest(y, x); });
 

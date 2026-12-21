@@ -1608,6 +1608,34 @@ button.ath-chart__dir:focus-visible { outline: 2px solid var(--accent); outline-
   background: var(--bg); border-bottom: 1px solid var(--line);
 }
 .ath-tabs[hidden] { display: none; }
+/* each part of the athlete page starts close under the tab bar; the sport's own eyebrow
+   goes, as the sport switch above says it */
+.ath-panel.section { padding-block-start: clamp(1.25rem, 3vw, 2.25rem); }
+#track .ath-part__head > .eyebrow, #out-of-stadia .section-head .eyebrow { display: none; }
+#track .ath-part__head > h2, #out-of-stadia .section-head h2, #parkrun .section-head h2, #junior-parkrun .section-head h2 {
+  font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+}
+/* the sport under Results, Personal bests and Charts (assets/js/athlete.js) */
+.ath-sports { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: .55rem 0 .7rem; }
+.ath-sports::-webkit-scrollbar { display: none; }
+.ath-sports[hidden], .ath-sport[hidden] { display: none; }
+.ath-sport {
+  flex: none; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--heading);
+}
+.ath-sport:hover { border-color: var(--link); }
+.ath-sport[aria-pressed="true"] { background: var(--solid); border-color: var(--solid); color: var(--white); }
+/* one view at a time in the panels of the other sports: cross country's results or its
+   note, parkrun's parts */
+.ath-none { display: none; max-width: 62ch; color: var(--text-soft); }
+.ath-panel[data-view="pbs"] .ath-none[data-view="pbs"],
+.ath-panel[data-view="charts"] .ath-none[data-view="charts"] { display: block; }
+.ath-panel[data-view="pbs"] .oos-results, .ath-panel[data-view="charts"] .oos-results { display: none; }
+.ath-panel[data-view="results"] .parkrun-part:not([data-part="results"]),
+.ath-panel[data-view="pbs"] .parkrun-part:not([data-part="pbs"]),
+.ath-panel[data-view="charts"] .parkrun-part:not([data-part="charts"]) { display: none; }
+.ath-panel:not([data-view]) .parkrun-part:not([data-part="results"]) { display: none; }
+#out-of-stadia[data-view="pbs"] .section-head .lede, #out-of-stadia[data-view="charts"] .section-head .lede { display: none; }
 .ath-tabs__list { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
 .ath-tabs__list::-webkit-scrollbar { display: none; }
 .ath-tabs__list [role="tab"] {
@@ -1617,8 +1645,9 @@ button.ath-chart__dir:focus-visible { outline: 2px solid var(--accent); outline-
 .ath-tabs__list [role="tab"][hidden] { display: none; }
 .ath-tabs__list [role="tab"][aria-selected="true"] { color: var(--heading); border-bottom-color: var(--link); }
 .ath-tabs__list [role="tab"]:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-.ath-panel.is-off, .ath-sub.is-off { display: none; }
+.ath-panel.is-off, .ath-sub.is-off, .ath-glance.is-off { display: none; }
 /* Results, Personal bests or Charts */
+.ath-views[hidden] { display: none; }
 .ath-views { display: inline-flex; margin: 1.2rem 0 clamp(1.6rem, 3.4vw, 2.4rem); border: 1px solid var(--line-strong); border-radius: .6rem; overflow: hidden; }
 .ath-views button {
   border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer;
