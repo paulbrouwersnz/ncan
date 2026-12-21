@@ -78,6 +78,11 @@
   var EVENT_NAMES = [];  // every event with a chip, in chip order
   function eventSlug(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
   // the one event shown, when the chips show just one of several; else ''
+  // the events shown, as address parts, when some (not all but one) are switched off; else []
+  function eventsShown() {
+    if (!EVENT_NAMES.some(function (n) { return eventsOff[n]; })) { return []; }
+    return EVENT_NAMES.filter(function (n) { return !eventsOff[n]; }).map(eventSlug);
+  }
   function onlyEvent() {
     var on = EVENT_NAMES.filter(function (n) { return !eventsOff[n]; });
     return EVENT_NAMES.length > 1 && on.length === 1 ? on[0] : '';
@@ -1073,18 +1078,31 @@
   }
 
   // a personal best card's way to its event's chart, enlarged (with its own address)
+  // An enlarged chart opens on the dates the page is filtered to: its season, or its one
+  // meeting day; else all its results. Changing the dates in it leaves the page's filter
+  // alone: the chart is a closer look, not a new filter.
+  function pageRange() {
+    if (dayOnly) { return { from: dayOnly, to: dayOnly }; }
+    var season = $('ath-season') ? $('ath-season').value : '';
+    return season ? { season: season } : null;
+  }
+  function chartAddress(slug, range) {
+    var s = { id: current, chart: slug };
+    if (range) { s.season = range.season || ''; s.from = range.from || ''; s.to = range.to || ''; }
+    return ADDRESS.buildChart(s);
+  }
   function chartLink(r) {
     var b = text('button', 'ath-pb__chart', 'See the chart');
     b.type = 'button';
     b.addEventListener('click', function () {
       var g = CHART.groups.filter(function (x) { return x.results.indexOf(r) !== -1; })[0];
       if (!g || !SEASONS) { return; }
-      var slug = SEASONS.slug(g.name);
+      var slug = SEASONS.slug(g.name), range = pageRange();
       if (window.history && history.pushState) {
-        history.pushState(null, '', '#/' + current + '/chart/' + slug);
+        history.pushState(null, '', chartAddress(slug, range));
         zoom.pushed = true;
       }
-      zoomOpen(slug);
+      zoomOpen(slug, range);
     });
     return b;
   }
@@ -1099,11 +1117,12 @@
     icon.appendChild(svg('path', { d: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5' }));
     b.appendChild(icon);
     b.addEventListener('click', function () {
+      var range = pageRange();
       if (window.history && history.pushState) {
-        history.pushState(null, '', '#/' + current + '/chart/' + b.dataset.chart);
+        history.pushState(null, '', chartAddress(b.dataset.chart, range));
         zoom.pushed = true;
       }
-      zoomOpen(b.dataset.chart);
+      zoomOpen(b.dataset.chart, range);
     });
     return b;
   }
@@ -2948,6 +2967,17 @@
     });
   }
 
+  // A meeting day's results on the page: Track and field filtered to that day, every
+  // event (#/sam-brown/track/2025-11-07); a race: Cross country and road, its season
+  function openDay(r) {
+    if (r.oos) { setOosSeason(seasonKey(r)); showTab('xc', '', true); return; }
+    eventsOff = {};
+    setChips();
+    setTrackFilters({ day: r.date, season: seasonKey(r) });
+    render();
+    showTab('track', 'results', true);
+  }
+
   // The meetings this athlete's results come from, like results-sources.html but
   // for one athlete: every result, whatever the filters above show.
   function renderSources() {
@@ -2996,7 +3026,14 @@
         var body = text('div', 'champs-day__body src-meeting__body');
         var link = text('a', 'records-source', m.live ? 'Meeting on AthleticLIVE' : 'Published results');
         link.href = m.link; link.target = '_blank'; link.rel = 'noopener';
-        var p = text('p', 'src-meeting__link'); p.appendChild(link);
+        var p = text('p', 'src-meeting__link');
+        // the day's results here, with the page's filters (the first day of a longer meeting)
+        var day = text('button', 'ath-only__all', 'See these results here');
+        day.type = 'button';
+        day.addEventListener('click', function () { openDay(m.results[0]); window.scrollTo(0, 0); });
+        p.appendChild(day);
+        p.appendChild(document.createTextNode(' · '));
+        p.appendChild(link);
         // the meeting's other links (an organiser's PDF, a photo finish, a livestream), if any
         var also = window.NCANMeetingLinks ? NCANMeetingLinks.forMeeting(athlete.meeting_links, m.link) : [];
         also.forEach(function (l, i) {
@@ -3057,6 +3094,7 @@
       var f = filters(), only = onlyEvent();
       s.view = viewNow; s.season = f.season; s.day = f.day; s.team = f.team; s.wind = f.wind;
       s.event = only ? eventSlug(only) : '';
+      s.events = only ? [] : eventsShown();
     }
     if (tabNow === 'xc') { s.season = $('oos-season') ? $('oos-season').value : ''; }
     if (tabNow !== 'track' && SPORTS.indexOf(tabNow) !== -1) { s.view = viewNow; }
@@ -3064,8 +3102,8 @@
   }
   // Track and field's filters as an address sets them (p: what ADDRESS.parse read). The
   // address says them all, so a filter it leaves out is cleared; a season, day or event
-  // this athlete has no results in is ignored. Event chips switched off one by one, which
-  // no address says, stay as they are unless the address names an event.
+  // this athlete has no results in is ignored. One event (long-jump) shows only it; the
+  // events shown (events-100m+200m) switch the rest off; neither: every event on.
   function setTrackFilters(p) {
     if (!athlete || !athlete.results) { return; }
     var day = p.day && athlete.results.filter(function (r) { return r.date === p.day; })[0];
@@ -3077,7 +3115,14 @@
     seasonMissed = season && !has ? season : '';
     $('ath-team').value = p.team && !$('ath-team').disabled ? p.team : '';
     $('ath-wind').checked = !!p.wind && !$('ath-wind').parentNode.hidden;
-    if (!(p.event && showOnlySlug(p.event, true)) && onlyEvent()) { eventsOff = {}; setChips(); }
+    if (p.event && showOnlySlug(p.event, true)) { return; }
+    // the events shown (events-100m+200m), when some were switched off; none named: all
+    var named = (p.events || []).filter(function (e) { return EVENT_NAMES.some(function (n) { return eventSlug(n) === e; }); });
+    eventsOff = {};
+    if (named.length) {
+      EVENT_NAMES.forEach(function (n) { if (named.indexOf(eventSlug(n)) === -1) { eventsOff[n] = true; } });
+    }
+    setChips();
   }
   // Cross country and road's season, as an address sets it
   function setOosSeason(season) {
@@ -3427,15 +3472,7 @@
     box.appendChild(list);
     var go = text('button', 'ath-latest__all', 'All results from this meeting');
     go.type = 'button';
-    go.addEventListener('click', function () {
-      if (last.oos) { setOosSeason(seasonKey(last)); showTab('xc', '', true); return; }
-      // that meeting day's results, every event (#/sam-brown/track/2025-11-07)
-      eventsOff = {};
-      setChips();
-      setTrackFilters({ day: last.date, season: seasonKey(last) });
-      render();
-      showTab('track', 'results', true);
-    });
+    go.addEventListener('click', function () { openDay(last); });
     box.appendChild(go);
 
     // this season (or the latest one with results), and the latest season card
@@ -3449,6 +3486,20 @@
       isCurrent ? 'Current season' : 'Most recent season' + (thisSeason() ? ' \u00b7 nothing yet in ' + seasonName(thisSeason()) : '')));
     now.appendChild(text('h3', 'ath-season-now__title', seasonName(season) + ' season'));
     now.appendChild(text('p', 'ath-season-now__line', said));
+    // that season's results, with the season filter set to it (Track and field)
+    if ((athlete.everything || []).some(function (r) { return seasonKey(r) === season; })) {
+      var see = text('button', 'ath-only__all ath-season-now__see', 'See ' + season + ' results');
+      see.type = 'button';
+      see.addEventListener('click', function () {
+        dayOnly = '';
+        setTrackFilters({ season: season });
+        render();
+        showTab('track', 'results', true);
+      });
+      var seeLine = text('p', 'ath-season-now__more');
+      seeLine.appendChild(see);
+      now.appendChild(seeLine);
+    }
     // the card of the season shown, once it's over (never another season's card here)
     if (canCardWhole(season)) {
       now.appendChild(seasonCardButton(season));
@@ -3804,6 +3855,7 @@
             if (tabNow === 'track') {
               var f = filters(), only = onlyEvent();
               s.team = f.team; s.wind = f.wind; s.event = only ? eventSlug(only) : '';
+              s.events = only ? [] : eventsShown();
             }
             link.href = '/athlete/' + ADDRESS.build(s);
           });
