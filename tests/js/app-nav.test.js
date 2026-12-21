@@ -8,9 +8,9 @@ const coach = { role: 'coach', own: [] };
 const coachParent = { role: 'coach', own: [{ name: 'Tama Rua', slug: 'tama-rua' }] };
 
 test('My NCAN header only on My NCAN pages', () => {
-  ['/me/', '/athlete/', '/athlete/settings/', '/my/profile/', '/my/membership/', '/my/shares/', '/chat/', '/calendar/', '/me']
+  ['/me/', '/athlete/', '/athlete/settings/', '/my/profile/', '/my/membership/', '/my/shares/', '/chat/', '/calendar/', '/athletes/', '/me']
     .forEach((p) => assert.equal(N.isAppPage(p), true, p));
-  ['/', '/athletes/', '/calendars/', '/records/', '/merch/', '/mentors/', '/sign-in/', '']
+  ['/', '/athletesx/', '/calendars/', '/records/', '/merch/', '/mentors/', '/sign-in/', '']
     .forEach((p) => assert.equal(N.isAppPage(p), false, p));
 });
 
@@ -37,8 +37,8 @@ test('Results: a family with no athlete linked yet stays on My NCAN', () => {
 });
 
 test('Results: staff get the Athletes list, their own children too', () => {
-  assert.equal(N.resultsHref(coach, ''), '/athletes/');
-  assert.equal(N.resultsHref(coachParent, 'tama-rua'), '/athletes/');
+  assert.equal(N.resultsHref(coach, ''), '/athletes/#athletes');
+  assert.equal(N.resultsHref(coachParent, 'tama-rua'), '/athletes/#athletes');
 });
 
 test('the athletes a family switches between', () => {

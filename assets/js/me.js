@@ -319,6 +319,11 @@
       if (win.NCANActAs) { win.NCANActAs.start(win, who); }
     }
     section.hidden = false;
+    // Club tools from Me (/me/#me-tools): the section was hidden when the page
+    // first looked for it, so go to it now
+    if (win.location && win.location.hash === '#me-tools' && section.scrollIntoView) {
+      section.scrollIntoView({ block: 'start' });
+    }
     var link = doc.getElementById('me-staff');
     if (link) {
       link.hidden = false;

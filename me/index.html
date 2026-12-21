@@ -150,30 +150,6 @@
       </div>
     </section>
 
-    <!-- who is signed in (me.js); their profile is on /my/profile/ -->
-    <section class="section section--tint" id="me-account" aria-labelledby="me-account-heading" hidden>
-      <div class="wrap">
-        <div class="me-account">
-          <span id="me-avatar"></span>
-          <div>
-            <h2 id="me-account-heading" class="me-account__head">Your account</h2>
-            <p id="me-who"></p>
-            <p class="me-account__links">
-              <a href="/my/profile/">Your profile</a>
-              <!-- on this page, me.js makes it a jump down to Club tools; the address stays /me/ -->
-              <a href="/me/" id="me-staff" hidden>Club tools &darr;</a>
-              <!-- only for those the team chat is switched on for (chat-link.js) -->
-              <a href="/chat/" id="me-chat" hidden>Team chat</a>
-              <a href="/my/shares/">Shared links</a>
-              <a href="/athletes/">All athletes</a>
-              <a href="/privacy/">How the club handles your information</a>
-              <a href="/#contact">Contact the club</a>
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- coaches, the committee and admins: their tools, by the job. Written from
          partials/staff-tools.json by tools/sync-partials.py; me.js shows the section
          to staff, hides each [data-lowest] their role doesn't reach, and folds the
@@ -412,6 +388,30 @@
           </div>
         </details>
         <!-- /@tools:me -->
+      </div>
+    </section>
+
+    <!-- who is signed in (me.js); their profile is on /my/profile/ -->
+    <section class="section section--tint" id="me-account" aria-labelledby="me-account-heading" hidden>
+      <div class="wrap">
+        <div class="me-account">
+          <span id="me-avatar"></span>
+          <div>
+            <h2 id="me-account-heading" class="me-account__head">Your account</h2>
+            <p id="me-who"></p>
+            <p class="me-account__links">
+              <a href="/my/profile/">Your profile</a>
+              <!-- on this page, me.js makes it a jump up to Club tools; the address stays /me/ -->
+              <a href="/me/" id="me-staff" hidden>Club tools &uarr;</a>
+              <!-- only for those the team chat is switched on for (chat-link.js) -->
+              <a href="/chat/" id="me-chat" hidden>Team chat</a>
+              <a href="/my/shares/">Shared links</a>
+              <a href="/athletes/">All athletes</a>
+              <a href="/privacy/">How the club handles your information</a>
+              <a href="/#contact">Contact the club</a>
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   </main>
