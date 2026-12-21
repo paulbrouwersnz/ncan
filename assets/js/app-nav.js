@@ -27,6 +27,11 @@
     Me        /my/: their account, and each athlete's membership, shared links
               and page settings (my-hub.js)
 
+  On a phone (40em or narrower) the five places are also a bar along the
+  bottom of the screen, always in reach, and the header keeps only the logo
+  and "Club site" (the Menu button would only repeat the bar). The bar steps
+  aside while someone types, so it doesn't sit on top of the keyboard.
+
   Kept testable in Node (tests/js/app-nav.test.js): which pages, which place is
   current, where Results goes, and the athletes a family switches between.
 */
@@ -40,9 +45,11 @@
   var LAST = 'ncan-last-athlete';     // the slug of the family's athlete last looked at
   var STAFF = ['coach', 'committee', 'admin'];
 
-  // Is this one of My NCAN's own pages?
+  // Is this one of My NCAN's own pages? The calendar counts too, being one of
+  // the five places: the club's public calendar, with My NCAN's header and bar
+  // for someone signed in
   function isAppPage(path) {
-    return /^\/(me|athlete|my|chat)(\/|$)/.test(path || '');
+    return /^\/(me|athlete|my|chat|calendar)(\/|$)/.test(path || '');
   }
 
   // The place this page belongs to: home, results, chat or me ('' for none)
@@ -103,13 +110,74 @@
 
   // ------------------------------------------------------------ the header
 
+  // `short`: the bar's label, under its icon
   var ITEMS = [
-    { key: 'home', text: 'Home', href: '/me/' },
-    { key: 'results', text: 'Results', href: '/me/' },
-    { key: 'chat', text: 'Team chat', href: '/chat/' },
-    { key: 'calendar', text: 'Calendar', href: '/calendar/' },
-    { key: 'me', text: 'Me', href: '/my/' }
+    { key: 'home', text: 'Home', short: 'Home', href: '/me/' },
+    { key: 'results', text: 'Results', short: 'Results', href: '/me/' },
+    { key: 'chat', text: 'Team chat', short: 'Chat', href: '/chat/' },
+    { key: 'calendar', text: 'Calendar', short: 'Calendar', href: '/calendar/' },
+    { key: 'me', text: 'Me', short: 'Me', href: '/my/' }
   ];
+
+  // The bar's icons: 24x24 line drawings, drawn in the text colour
+  var ICONS = {
+    home: 'M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5',
+    results: 'M3 3v18h18M7 15l4-5 3 3 6-7',
+    chat: 'M4 5h16v11H9l-5 4z',
+    calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6'
+  };
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  function icon(doc, key) {
+    var svg = doc.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var path = doc.createElementNS(SVG, 'path');
+    path.setAttribute('d', ICONS[key]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  // The phone's bar along the bottom: the same five places, each an icon over a word
+  function bar(doc, here) {
+    var nav = doc.createElement('nav');
+    nav.className = 'app-bar';
+    nav.id = 'app-bar';
+    nav.setAttribute('aria-label', 'My NCAN');
+    var list = doc.createElement('ul');
+    ITEMS.forEach(function (item) {
+      var li = doc.createElement('li');
+      var a = doc.createElement('a');
+      a.href = item.href;
+      a.setAttribute('data-app', item.key);
+      if (item.key === here) { a.setAttribute('aria-current', 'page'); }
+      a.appendChild(icon(doc, item.key));
+      var word = doc.createElement('span');
+      word.textContent = item.short;
+      a.appendChild(word);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    nav.appendChild(list);
+    return nav;
+  }
+
+  // Typing: the bar steps aside, so it isn't on top of the keyboard or the box
+  function typing(el) {
+    if (!el || !el.tagName) { return false; }
+    if (el.isContentEditable) { return true; }
+    var tag = el.tagName.toLowerCase();
+    if (tag === 'textarea' || tag === 'select') { return true; }
+    if (tag !== 'input') { return false; }
+    return !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(el.type || '');
+  }
+
+  function onFocus(e) {
+    var body = e.target && e.target.ownerDocument && e.target.ownerDocument.body;
+    if (body) { body.classList.toggle('is-typing', e.type === 'focusin' && typing(e.target)); }
+  }
 
   var saved = null;   // the public menu, to put back
 
@@ -155,7 +223,17 @@
       cta.appendChild(site);
     }
     header.classList.add('site-header--app');
+    if (doc.body && !doc.getElementById('app-bar')) {
+      doc.body.appendChild(bar(doc, here));
+      doc.body.classList.add('has-app-bar');
+      doc.addEventListener('focusin', onFocus);
+      doc.addEventListener('focusout', onFocus);
+    }
     return true;
+  }
+
+  function each(doc, key, fn) {
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-app="' + key + '"]'), fn);
   }
 
   // Signed in after all: Results goes to their athlete, Team chat only when it's on for them
@@ -165,10 +243,9 @@
     var store = storage(win);
     var last = '';
     try { last = (store && store.getItem(LAST)) || ''; } catch (e) { /* blocked */ }
-    var results = doc.querySelector('#primary-nav [data-app="results"]');
-    if (results) { results.href = resultsHref(who, last); }
-    var chat = doc.querySelector('#primary-nav [data-app="chat"]');
-    if (chat) { chat.parentNode.hidden = chatOn === false; }
+    var href = resultsHref(who, last);
+    each(doc, 'results', function (a) { a.href = href; });
+    each(doc, 'chat', function (a) { a.parentNode.hidden = chatOn === false; });
   }
 
   // Signed out: the public menu back
@@ -182,6 +259,11 @@
     if (saved.label) { nav.setAttribute('aria-label', saved.label); }
     if (cta && saved.cta !== null) { cta.innerHTML = saved.cta; }
     header.classList.remove('site-header--app');
+    var appBar = doc.getElementById('app-bar');
+    if (appBar) { appBar.parentNode.removeChild(appBar); }
+    doc.body.classList.remove('has-app-bar', 'is-typing');
+    doc.removeEventListener('focusin', onFocus);
+    doc.removeEventListener('focusout', onFocus);
     saved = null;
   }
 
@@ -190,10 +272,10 @@
     if (!own(who).some(function (a) { return a.slug === slug; })) { return; }
     var store = storage(win);
     try { if (store) { store.setItem(LAST, slug); } } catch (e) { /* blocked */ }
-    var results = win.document.querySelector('#primary-nav [data-app="results"]');
-    if (results && !isStaff(who)) { results.href = '/athlete/#/' + slug; }
+    if (isStaff(who)) { return; }
+    each(win.document, 'results', function (a) { a.href = '/athlete/#/' + slug; });
   }
 
   return { LAST: LAST, isAppPage: isAppPage, current: current, resultsHref: resultsHref, siblings: siblings,
-    crumbParent: crumbParent, settingsParent: settingsParent, early: early, show: show, undo: undo, remember: remember };
+    crumbParent: crumbParent, settingsParent: settingsParent, typing: typing, early: early, show: show, undo: undo, remember: remember };
 }));

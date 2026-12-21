@@ -8,9 +8,9 @@ const coach = { role: 'coach', own: [] };
 const coachParent = { role: 'coach', own: [{ name: 'Tama Rua', slug: 'tama-rua' }] };
 
 test('My NCAN header only on My NCAN pages', () => {
-  ['/me/', '/athlete/', '/athlete/settings/', '/my/profile/', '/my/membership/', '/my/shares/', '/chat/', '/me']
+  ['/me/', '/athlete/', '/athlete/settings/', '/my/profile/', '/my/membership/', '/my/shares/', '/chat/', '/calendar/', '/me']
     .forEach((p) => assert.equal(N.isAppPage(p), true, p));
-  ['/', '/athletes/', '/calendar/', '/records/', '/merch/', '/mentors/', '/sign-in/', '']
+  ['/', '/athletes/', '/calendars/', '/records/', '/merch/', '/mentors/', '/sign-in/', '']
     .forEach((p) => assert.equal(N.isAppPage(p), false, p));
 });
 
@@ -59,4 +59,12 @@ test('page settings sit under Me for the family, Athletes for staff', () => {
   assert.deepEqual(N.settingsParent(family, 'sam-brown'), { text: 'Me', href: '/my/' });
   assert.deepEqual(N.settingsParent(coach, 'sam-brown'), { text: 'Athletes', href: '/athletes/' });
   assert.deepEqual(N.settingsParent(coachParent, 'tama-rua'), { text: 'Me', href: '/my/' });
+});
+
+test('the bar steps aside only for boxes that bring up a keyboard', () => {
+  const el = (tagName, type) => ({ tagName, type });
+  [el('INPUT', 'text'), el('INPUT', 'search'), el('INPUT', ''), el('TEXTAREA'), el('SELECT'), { tagName: 'DIV', isContentEditable: true }]
+    .forEach((e) => assert.equal(N.typing(e), true, e.tagName + ' ' + e.type));
+  [el('INPUT', 'checkbox'), el('INPUT', 'radio'), el('INPUT', 'button'), el('BUTTON'), el('A'), null]
+    .forEach((e) => assert.equal(N.typing(e), false, e && (e.tagName + ' ' + e.type)));
 });
