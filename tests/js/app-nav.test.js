@@ -17,7 +17,8 @@ test('My NCAN header only on My NCAN pages', () => {
 test('the current place', () => {
   assert.equal(N.current('/me/'), 'home');
   assert.equal(N.current('/athlete/'), 'results');
-  assert.equal(N.current('/athlete/settings/'), 'results');
+  assert.equal(N.current('/athlete/settings/'), 'me');
+  assert.equal(N.current('/my/'), 'me');
   assert.equal(N.current('/chat/'), 'chat');
   assert.equal(N.current('/my/membership/'), 'me');
   assert.equal(N.current('/gallery/'), '');
@@ -52,4 +53,10 @@ test('the breadcrumb: My NCAN for the family, Athletes for staff', () => {
   assert.deepEqual(N.crumbParent(family, 'sam-brown'), { text: 'My NCAN', href: '/me/' });
   assert.deepEqual(N.crumbParent(coach, 'sam-brown'), { text: 'Athletes', href: '/athletes/' });
   assert.deepEqual(N.crumbParent(coachParent, 'tama-rua'), { text: 'My NCAN', href: '/me/' });
+});
+
+test('page settings sit under Me for the family, Athletes for staff', () => {
+  assert.deepEqual(N.settingsParent(family, 'sam-brown'), { text: 'Me', href: '/my/' });
+  assert.deepEqual(N.settingsParent(coach, 'sam-brown'), { text: 'Athletes', href: '/athletes/' });
+  assert.deepEqual(N.settingsParent(coachParent, 'tama-rua'), { text: 'Me', href: '/my/' });
 });

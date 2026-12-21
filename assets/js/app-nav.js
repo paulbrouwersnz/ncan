@@ -24,7 +24,8 @@
     Team chat /chat/, for the people the website's chat is on for
               (GET /web-chat's `on`)
     Calendar  /calendar/
-    Me        /my/profile/ (their account, membership and shared links)
+    Me        /my/: their account, and each athlete's membership, shared links
+              and page settings (my-hub.js)
 
   Kept testable in Node (tests/js/app-nav.test.js): which pages, which place is
   current, where Results goes, and the athletes a family switches between.
@@ -48,6 +49,7 @@
   function current(path) {
     path = path || '';
     if (/^\/me(\/|$)/.test(path)) { return 'home'; }
+    if (/^\/athlete\/settings(\/|$)/.test(path)) { return 'me'; }
     if (/^\/athletes?(\/|$)/.test(path)) { return 'results'; }
     if (/^\/chat(\/|$)/.test(path)) { return 'chat'; }
     if (/^\/calendar(\/|$)/.test(path)) { return 'calendar'; }
@@ -92,6 +94,13 @@
     return { text: 'My NCAN', href: '/me/' };
   }
 
+  // The breadcrumb's parent for an athlete's page settings: Me for their own family
+  // (where the athlete's settings, membership and shared links live), Athletes for staff
+  function settingsParent(who, slug) {
+    var p = crumbParent(who, slug);
+    return p.href === '/me/' ? { text: 'Me', href: '/my/' } : p;
+  }
+
   // ------------------------------------------------------------ the header
 
   var ITEMS = [
@@ -99,7 +108,7 @@
     { key: 'results', text: 'Results', href: '/me/' },
     { key: 'chat', text: 'Team chat', href: '/chat/' },
     { key: 'calendar', text: 'Calendar', href: '/calendar/' },
-    { key: 'me', text: 'Me', href: '/my/profile/' }
+    { key: 'me', text: 'Me', href: '/my/' }
   ];
 
   var saved = null;   // the public menu, to put back
@@ -186,5 +195,5 @@
   }
 
   return { LAST: LAST, isAppPage: isAppPage, current: current, resultsHref: resultsHref, siblings: siblings,
-    crumbParent: crumbParent, early: early, show: show, undo: undo, remember: remember };
+    crumbParent: crumbParent, settingsParent: settingsParent, early: early, show: show, undo: undo, remember: remember };
 }));

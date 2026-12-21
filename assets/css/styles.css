@@ -5811,6 +5811,9 @@ table.schedule.manage-mem { min-width: 640px; }
    (/admin/web-chat/, assets/js/admin-web-chat.js)
    ========================================================= */
 .page-head--slim { padding-block: clamp(1.25rem, 3vw, 2rem); }
+/* Me (/my/, my-hub.js): Your account, then a card per athlete */
+#my-athletes-heading { margin-top: clamp(2rem, 4vw, 3rem); margin-bottom: 1rem; }
+.my-more { margin-top: clamp(1.5rem, 3vw, 2.25rem); }
 .page-head--slim h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: .2em; }
 .page-head--slim .account-line { margin: 0; }
 .chat { padding-block: clamp(1.5rem, 3.5vw, 2.75rem) clamp(2.5rem, 6vw, 4rem); }
