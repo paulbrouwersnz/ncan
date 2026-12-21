@@ -33,7 +33,8 @@
     return;
   }
 
-  NCAN.me().then(function (who) { NCAN.account($('account'), who); }, function () { /* signed out: below */ });
+  var whoNow = NCAN.me();
+  whoNow.then(function (who) { NCAN.account($('account'), who); }, function () { /* signed out: below */ });
 
   NCAN.get('/athletes/' + id).then(function (json) {
     // an address that has moved (a corrected name, two numbers joined) or an old number
@@ -52,6 +53,13 @@
     $('page-heading').textContent = name;
     $('crumb-athlete').textContent = name;
     $('crumb-athlete').href = page;
+    // the breadcrumb's parent: My NCAN for the athlete's family, Athletes for staff (app-nav.js)
+    whoNow.then(function (who) {
+      if (!who || !window.NCANAppNav) { return; }
+      var parent = NCANAppNav.crumbParent(who, slug);
+      $('crumb-parent').textContent = parent.text;
+      $('crumb-parent').href = parent.href;
+    }, function () { /* signed out */ });
     $('set-back').href = page;
     $('set-back').textContent = 'Back to ' + first + '’s page';
     $('set-lede').textContent = 'Who can see ' + first + '’s page, the photo behind its heading, and its shared links.';

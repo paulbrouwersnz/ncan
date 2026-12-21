@@ -1,0 +1,55 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const N = require('../../assets/js/app-nav.js');
+
+const family = { role: 'family', own: [{ name: 'Sam Brown', slug: 'sam-brown' }, { name: 'Ella Brown', slug: 'ella-brown' }] };
+const coach = { role: 'coach', own: [] };
+const coachParent = { role: 'coach', own: [{ name: 'Tama Rua', slug: 'tama-rua' }] };
+
+test('My NCAN header only on My NCAN pages', () => {
+  ['/me/', '/athlete/', '/athlete/settings/', '/my/profile/', '/my/membership/', '/my/shares/', '/chat/', '/me']
+    .forEach((p) => assert.equal(N.isAppPage(p), true, p));
+  ['/', '/athletes/', '/calendar/', '/records/', '/merch/', '/mentors/', '/sign-in/', '']
+    .forEach((p) => assert.equal(N.isAppPage(p), false, p));
+});
+
+test('the current place', () => {
+  assert.equal(N.current('/me/'), 'home');
+  assert.equal(N.current('/athlete/'), 'results');
+  assert.equal(N.current('/athlete/settings/'), 'results');
+  assert.equal(N.current('/chat/'), 'chat');
+  assert.equal(N.current('/my/membership/'), 'me');
+  assert.equal(N.current('/gallery/'), '');
+});
+
+test('Results goes to the family athlete last looked at, else the first', () => {
+  assert.equal(N.resultsHref(family, ''), '/athlete/#/sam-brown');
+  assert.equal(N.resultsHref(family, 'ella-brown'), '/athlete/#/ella-brown');
+  assert.equal(N.resultsHref(family, 'someone-else'), '/athlete/#/sam-brown');
+});
+
+test('Results: a family with no athlete linked yet stays on My NCAN', () => {
+  assert.equal(N.resultsHref({ role: 'family', own: [] }, ''), '/me/');
+  assert.equal(N.resultsHref({ role: 'family' }, ''), '/me/');
+  assert.equal(N.resultsHref({ role: 'family', own: [{ name: 'No Page' }] }, ''), '/me/');
+});
+
+test('Results: staff get the Athletes list, their own children too', () => {
+  assert.equal(N.resultsHref(coach, ''), '/athletes/');
+  assert.equal(N.resultsHref(coachParent, 'tama-rua'), '/athletes/');
+});
+
+test('the athletes a family switches between', () => {
+  const s = N.siblings(family, 'ella-brown');
+  assert.deepEqual(s.map((a) => [a.first, a.current]), [['Sam', false], ['Ella', true]]);
+  assert.deepEqual(N.siblings(family, 'someone-else'), []);
+  assert.deepEqual(N.siblings({ role: 'family', own: [{ name: 'Sam Brown', slug: 'sam-brown' }] }, 'sam-brown'), []);
+  assert.deepEqual(N.siblings(coach, 'sam-brown'), []);
+});
+
+test('the breadcrumb: My NCAN for the family, Athletes for staff', () => {
+  assert.deepEqual(N.crumbParent(family, 'sam-brown'), { text: 'My NCAN', href: '/me/' });
+  assert.deepEqual(N.crumbParent(coach, 'sam-brown'), { text: 'Athletes', href: '/athletes/' });
+  assert.deepEqual(N.crumbParent(coachParent, 'tama-rua'), { text: 'My NCAN', href: '/me/' });
+});

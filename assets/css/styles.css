@@ -3046,6 +3046,35 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 .breadcrumb a:hover { color: var(--yellow-500); }
 .breadcrumb span[aria-hidden] { padding-inline: .4rem; }
 
+/* An athlete's heading (/athlete/): compact, so the tabs are on the first screen.
+   Name and latest line on the left; the switch between a family's athletes and the
+   page's tools on the right, under them on a phone. The signed-in line moves to the
+   header's Me when My NCAN's header is on (app-nav.js). */
+.page-head--athlete { padding-block: clamp(1.1rem, 2.6vw, 1.9rem); }
+.page-head--athlete .breadcrumb { margin-bottom: .7rem; }
+.page-head--athlete .eyebrow { margin-bottom: .35rem; }
+.page-head--athlete h1 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); margin-bottom: .15em; }
+.page-head--athlete .lede { font-size: clamp(.95rem, .4vw + .85rem, 1.08rem); margin: 0; }
+.page-head--athlete .btn-row { margin-top: 0; gap: .5rem; }
+.page-head--athlete .account-line { margin-top: .75rem; }
+.site-header--app ~ main .page-head--athlete .account-line { display: none; }
+.ath-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
+.ath-head__who { min-width: 0; flex: 1 1 22rem; }
+.ath-head__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.ath-switch { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ath-switch[hidden] { display: none; }
+.ath-switch__one {
+  display: inline-flex; align-items: center; min-height: 2.25rem; padding: .3rem .95rem; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .4); color: var(--white); text-decoration: none;
+  font-family: var(--font-display); font-weight: 700; font-size: .88rem;
+}
+.ath-switch__one:hover { border-color: var(--white); }
+.ath-switch__one[aria-current="page"] { background: var(--white); border-color: var(--white); color: var(--green-800); }
+@media (max-width: 40em) {
+  .page-head--athlete .breadcrumb { margin-bottom: .45rem; }
+  .ath-head { gap: .75rem; }
+}
+
 /* ---------- Committee members ---------- */
 .people {
   display: grid;

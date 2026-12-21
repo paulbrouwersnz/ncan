@@ -28,6 +28,7 @@
 <script src="/assets/js/chat-push.js"></script>
 <script src="/assets/js/page-photos.js" defer></script>
 <script src="/assets/js/ui.js" defer></script>
+<script src="/assets/js/app-nav.js" defer></script>
 <script src="/assets/js/account-link.js" defer></script>
 <script src="/assets/js/install-app.js" defer></script>
 <!-- /@partial:head -->
@@ -95,22 +96,31 @@
     <span id="top"></span>
 
     <!-- ================= Page head ================= -->
-    <section class="page-head" aria-labelledby="page-heading">
+    <!-- compact, so the tabs are on the first screen: the breadcrumb's parent is My NCAN
+         for the athlete's family, Athletes for staff; a family with two or more athletes
+         switches between them here (assets/js/athlete.js, app-nav.js) -->
+    <section class="page-head page-head--athlete" aria-labelledby="page-heading">
       <div class="wrap">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> <span aria-hidden="true">/</span>
-          <a href="/athletes/">Athletes</a> <span aria-hidden="true">/</span>
+          <a href="/athletes/" id="crumb-parent">Athletes</a> <span aria-hidden="true">/</span>
           <span id="crumb-name">Athlete</span>
         </nav>
-        <p class="eyebrow eyebrow--light" id="ath-eyebrow">North Canterbury athlete</p>
-        <h1 id="page-heading">Athlete results</h1>
-        <!-- the athlete's latest meeting and new PBs this season (assets/js/athlete.js) -->
-        <p class="lede" id="ath-lede"></p>
-        <div class="btn-row">
-          <!-- for the people who may change the page's settings (assets/js/athlete.js) -->
-          <a class="btn btn--ghost-light" href="/athlete/settings/" id="ath-settings-link" hidden>Page settings</a>
-          <!-- a QR code of what's shown now, for a poster or a card (assets/js/link-qr.js) -->
-          <button type="button" class="btn btn--ghost-light" id="ath-qr" hidden>QR code</button>
+        <div class="ath-head">
+          <div class="ath-head__who">
+            <p class="eyebrow eyebrow--light" id="ath-eyebrow">North Canterbury athlete</p>
+            <h1 id="page-heading">Athlete results</h1>
+            <!-- the athlete's latest meeting and new PBs this season (assets/js/athlete.js) -->
+            <p class="lede" id="ath-lede"></p>
+          </div>
+          <div class="ath-head__tools">
+            <nav class="ath-switch" id="ath-switch" aria-label="Your athletes" hidden></nav>
+            <div class="btn-row">
+              <!-- for the people who may change the page's settings (assets/js/athlete.js) -->
+              <a class="btn btn--ghost-light btn--sm" href="/athlete/settings/" id="ath-settings-link" hidden>Page settings</a>
+              <!-- a QR code of what's shown now, for a poster or a card (assets/js/link-qr.js) -->
+              <button type="button" class="btn btn--ghost-light btn--sm" id="ath-qr" hidden>QR code</button>
+            </div>
+          </div>
         </div>
         <p class="account-line" id="account" hidden></p>
       </div>
