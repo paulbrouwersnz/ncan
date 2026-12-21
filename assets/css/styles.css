@@ -7282,3 +7282,14 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
 .rec-new-event__btns input[type="text"] { min-width: 16rem; }
 .rec-new-event__btns [hidden] { display: none !important; }
 .rec-new-events__declined summary { cursor: pointer; font-weight: 600; }
+
+/* What's filtered, under the athlete page's tabs (athlete-filtered.js): the filters
+   belong to the visit, so this says which are on wherever you are */
+.ath-filtered {
+  margin: .5rem 0 0; padding: .45rem .75rem;
+  font-size: .88rem; line-height: 1.4; color: var(--text-soft);
+  background: var(--surface-tint); border-left: 3px solid var(--yellow-500); border-radius: var(--radius-sm);
+}
+.ath-filtered[hidden] { display: none; }
+.ath-filtered .ath-only__all { margin-left: .35rem; }
+.ath-filtered .ath-only__all[hidden] { display: none; }
