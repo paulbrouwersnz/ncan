@@ -1134,6 +1134,13 @@ the page and on athlete pages, never collected; `assets/js/meeting-links.js`) an
 remove meetings. Adding, renaming, a type change or removing starts a collect
 (5–10 minutes), and the form stays locked until it ends.
 
+**Relays to check** (`/admin/relays/`, `assets/js/relays-check.js`, on My NCAN
+under Results and meetings) is for the same people: each meeting's club relay
+teams, newest first (`GET /v1/relays`), where staff add or change who ran each
+leg (every change kept, with undo) and claim an Unattached team as the club's.
+It used to be a section of the results sources page; an old
+`/results-sources/#relays` link goes on to it.
+
 **Event charts** (`assets/js/athlete.js`, with the season maths in
 `assets/js/athlete-seasons.js`): every chart shades winter (1 April to 30
 September) light grey and leaves summer white, with a dashed line and the

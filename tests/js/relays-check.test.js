@@ -1,4 +1,4 @@
-// Tests for Relays to check on the results sources page (relays-check.js).
+// Tests for Relays to check (/admin/relays/, relays-check.js).
 const test = require('node:test');
 const assert = require('node:assert');
 const R = require('../../assets/js/relays-check.js');
@@ -89,7 +89,7 @@ test('off the track a runner shows their winter grade, never flagged', () => {
   assert.strictEqual(R.runnerGrade(2016, track).warn, true);
 });
 
-test('the closed section says what is inside', () => {
+test('the totals above the meetings say what is inside', () => {
   const m = [{ teams: [{ ours: true, flags: [{ code: 'other_grade' }] }, { ours: true, flags: [] }], unknown: 1 },
              { teams: [{ ours: true, flags: [{ code: 'runners_unknown' }] }], unknown: 0 }];
   assert.strictEqual(R.foldWords(m), '2 meetings · 3 club teams · 1 with runners unknown · 1 to check');
