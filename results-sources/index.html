@@ -195,31 +195,6 @@
       </div>
     </section>
 
-    <!-- Relays to check: the club's relay teams, for staff to add runners (assets/js/relays-check.js) -->
-    <section class="section" id="relays" aria-labelledby="relays-heading" hidden>
-      <div class="wrap">
-        <div class="section-head section-head--wide">
-          <p class="eyebrow">For coaches and the committee</p>
-          <h2 id="relays-heading">Relays to check</h2>
-          <p class="lede">
-            Each relay team of ours is shown as the club&rsquo;s team result as soon as it&rsquo;s collected,
-            even when AthleticLIVE doesn&rsquo;t list the runners. Add them here, from the team sheet or
-            what the coaches know, so each leg reaches the runner&rsquo;s page. Off-track relays can have any
-            number of legs, and a runner can run more than one. On the track a team takes the race&rsquo;s grade:
-            a runner from an older grade is flagged for the committee, not moved (running up a grade is fine). Off the track each runner
-            shows their winter grade (U12, U14 &hellip; Senior, M35), and the race keeps its own division.
-          </p>
-        </div>
-        <details class="relays-fold" id="relays-fold">
-          <summary><span class="relays-fold__open">Show the relays</span><span class="relays-fold__close">Hide the relays</span>
-            <span class="relays-fold__n" id="relays-fold-n"></span></summary>
-          <div id="relays-out"></div>
-        </details>
-        <p class="records-note">Runners can be added or changed at any time, by any coach, committee member or administrator.
-          Each change is kept and can be undone.</p>
-      </div>
-    </section>
-
     <!-- The meetings: shown once the API says this is staff (GET /v1/meetings is staff-only too) -->
     <section class="section" id="meetings" aria-labelledby="meetings-heading" hidden>
       <div class="wrap">
@@ -441,7 +416,6 @@
   <script src="/assets/js/filter-address.js"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/link-qr.js"></script>
-  <script src="/assets/js/relays-check.js"></script>
   <script>
     (function () {
       'use strict';
@@ -453,6 +427,9 @@
          anyone else (401/403), and the page shows them only a sign-in form or
          why there's nothing here. The filters, the list and "Add a meeting"
          stay hidden until NCAN.me() says this is staff. */
+
+      // Relay results has its own page now (/admin/relay-results/): an old link goes on there
+      if (/^#\/?relays$/.test(location.hash)) { location.replace('/admin/relay-results/'); return; }
 
       var STAFF = ['admin', 'coach', 'committee'];
 
@@ -1543,8 +1520,6 @@
           // Add a meeting form above it has opened and moved it down
           markMeeting(true);
           setUpAdding().then(function () { markMeeting(true); }, function () {});
-          // the club's relay teams, for runners to be added: hidden when there are none
-          RelaysCheck.start($('relays'), $('relays-out')).catch(function () {});
         }, function (err) {
           $('src-gate').textContent = err.status === 403
             ? 'This page is for club administrators, coaches and the committee only.'

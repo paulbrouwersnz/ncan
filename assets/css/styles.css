@@ -7117,15 +7117,8 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
   .agenda__save { width: 1.8rem; height: 1.8rem; }
 }
 
-/* Relays to check (results sources; assets/js/relays-check.js) */
-/* Relays to check sits right above Meetings on the results sources page: one gap between them, not two */
-#relays.section { padding-bottom: 0; }
-.relays-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; cursor: pointer;
-  padding: .7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-weight: 600; }
-.relays-fold[open] > summary { margin-bottom: 1.25rem; }
-.relays-fold__n { color: var(--text-soft); font-weight: 400; font-size: .92rem; }
-.relays-fold__close, .relays-fold[open] .relays-fold__open { display: none; }
-.relays-fold[open] .relays-fold__close { display: inline; }
+/* Relays to check (/admin/relay-results/; assets/js/relays-check.js) */
+.relays-n { margin: .75rem 0 1.25rem; color: var(--text-soft); font-size: .92rem; }
 .relay-meeting { margin: 0 0 1rem; }
 .relay-meeting[open] { margin-bottom: 2rem; }
 .relay-meeting__sum { cursor: pointer; list-style-position: outside; margin-left: 1.1rem; }

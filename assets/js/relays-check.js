@@ -1,4 +1,4 @@
-/* Relays to check (results sources page) --------------------------------------
+/* Relay results (/admin/relay-results/) -----------------------------------------------
    For club administrators, coaches and the committee, signed in. Each meeting's
    club relay teams, newest first, from GET /v1/relays: the result is public as
    the club's team result as soon as it's collected, and staff add the runners
@@ -143,7 +143,7 @@
     return bits.join(' · ');
   }
 
-  // the closed section's summary: "4 meetings · 12 club teams · 3 to check"
+  // the totals above the meetings: "4 meetings · 12 club teams · 3 to check"
   function foldWords(meetings) {
     var teams = 0, check = 0, unknown = 0;
     meetings.forEach(function (m) {
@@ -535,7 +535,7 @@
     if (m.others.length) { sec.appendChild(othersBlock(m)); }
   }
 
-  // GET /v1/relays and draw: the section stays hidden when there are no relays
+  // GET /v1/relays and draw, with the totals above (#relays-n), or a line saying there are none
   function start(section, out) {
     state.box = out;
     return NCAN.get('/relays').then(function (json) {
@@ -550,9 +550,9 @@
         out.appendChild(sec);
         draw(m);
       });
-      section.hidden = !state.meetings.length;
-      var fold = document.getElementById('relays-fold-n');
-      if (fold) { fold.textContent = foldWords(state.meetings); }
+      section.hidden = false;
+      var n = document.getElementById('relays-n');
+      if (n) { n.textContent = state.meetings.length ? foldWords(state.meetings) : 'No club relay teams have been collected yet.'; }
       return state.meetings.length;
     });
   }
