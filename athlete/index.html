@@ -334,6 +334,24 @@
         </div>
         <div id="ath-table"></div>
 
+        <!-- track relay legs (assets/js/athlete.js renderRelays): the team's time, never a PB -->
+        <div class="ath-relays" id="ath-relays" hidden>
+          <h3 class="ath-sub__title ath-sub__title--plain" id="relays-heading">Relays</h3>
+          <p class="lede">The team&rsquo;s time and place for each leg run. Relay times aren&rsquo;t personal bests or charted.</p>
+          <div class="table-wrap">
+            <table class="schedule ath-table ath-offtrack" id="relays-table">
+              <caption class="visually-hidden">Track relay results, by season, newest first</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th><th scope="col">Race</th><th scope="col">Time</th>
+                  <th scope="col">Place</th><th scope="col">Grade</th><th scope="col">Meeting</th>
+                  <th scope="col">Representing</th>
+                </tr>
+              </thead>
+            </table>
+          </div>
+        </div>
+
         <p class="records-note" id="ath-updated"></p>
       </div>
     </div>
@@ -344,12 +362,12 @@
       <div class="wrap">
         <div class="section-head section-head--wide">
           <p class="eyebrow">Out of Stadia</p>
-          <h2 id="out-of-stadia-heading">Cross country, road and relays</h2>
+          <h2 id="out-of-stadia-heading">Cross country, road and trail</h2>
           <p class="lede">By season, newest first, with the place in each race.</p>
         </div>
         <!-- Personal bests and Progress: not worked out for races off the track (yet) -->
-        <p class="ath-none" data-view="pbs">Personal bests aren&rsquo;t worked out for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
-        <p class="ath-none" data-view="charts">Progress isn&rsquo;t charted for cross country, road and relays: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
+        <p class="ath-none" data-view="pbs">Personal bests aren&rsquo;t worked out for cross country, road and trail: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
+        <p class="ath-none" data-view="charts">Progress isn&rsquo;t charted for cross country, road and trail: courses and conditions differ from race to race. Every race and its place is under <button type="button" class="ath-only__all" data-goto="results">Results</button>.</p>
         <div class="oos-results">
         <div class="records-bar champs-bar ath-oos-filters" id="oos-filters" hidden>
           <div class="records-filters">
@@ -363,7 +381,7 @@
         <h3 class="ath-sub__title ath-sub__title--plain">Results</h3>
         <div class="table-wrap">
           <table class="schedule ath-table ath-offtrack" id="offtrack-table">
-            <caption class="visually-hidden">Cross country, road and relay results, by season, newest first</caption>
+            <caption class="visually-hidden">Cross country, road and trail results, by season, newest first</caption>
             <thead>
               <tr>
                 <th scope="col">Date</th><th scope="col">Race</th><th scope="col">Time</th>
@@ -744,7 +762,7 @@
             <div class="sc__row">
               <label class="ath-check sc__check"><input type="radio" name="sc-part" value="both" checked> Both</label>
               <label class="ath-check sc__check"><input type="radio" name="sc-part" value="track"> Track and field</label>
-              <label class="ath-check sc__check"><input type="radio" name="sc-part" value="oos"> Cross country, road and relays</label>
+              <label class="ath-check sc__check"><input type="radio" name="sc-part" value="oos"> Cross country, road and trail</label>
             </div>
             <p class="sc__said" id="sc-seasons-said" hidden></p>
           </fieldset>

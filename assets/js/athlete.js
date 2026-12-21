@@ -368,11 +368,11 @@
     dl.appendChild(div);
   }
 
-  // At a glance: track and field only, as the filters show it. Cross country, road and
-  // relays have totals of their own, in their section (renderOffStats).
+  // At a glance: track and field, relay legs included, as the filters show it. Cross
+  // country, road and trail have totals of their own, in their section (renderOffStats).
   function renderStats(track) {
     $('glance').hidden = !athlete.results.length;
-    statsInto($('ath-stats'), track);
+    statsInto($('ath-stats'), onlyEvent() ? track : track.concat(relaysShown()));
   }
   function renderOffStats(list) {
     statsInto($('oos-stats'), list);
@@ -2684,7 +2684,7 @@
       return tr;
   }
 
-  /* Cross country, road and relays ------------------------------------------
+  /* Cross country, road and trail -------------------------------------------
      Newest first, in a table of their own. No PBs or charts: courses differ.
      The grade is the out-of-stadia one (U10-U20 in two-year grades, then
      Senior and Masters by age on the day), with the race's own division. */
@@ -2720,14 +2720,14 @@
     }
   }
   function drawOffTrack() {
-    var all = athlete.offTrack || [], season = $('oos-season') ? $('oos-season').value : '';
+    var all = athlete.xc || [], season = $('oos-season') ? $('oos-season').value : '';
     renderOffTrack(season ? all.filter(function (r) { return seasonKey(r) === season; }) : all);
     showFiltered();
   }
   function renderOffTrack(list) {
     var table = $('offtrack-table');
     Array.prototype.slice.call(table.tBodies).forEach(function (b) { b.remove(); });
-    $('out-of-stadia').hidden = !(athlete.offTrack || list).length;
+    $('out-of-stadia').hidden = !(athlete.xc || list).length;
     if (list.length) { renderOffStats(list); }
     // a band per season, newest first; each season's races newest first
     bySeasonOf(list).forEach(function (s) {
@@ -2740,56 +2740,92 @@
       ]));
       table.appendChild(body);
       s.results.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
-      .forEach(function (r) {
-        var tr = document.createElement('tr');
-        var p = r.date.split('-');
-        var when = text('th', 'records-date', p[2] + '/' + p[1] + '/' + p[0]);
-        when.title = longDate(r.date);
-        when.setAttribute('scope', 'row');
-        tr.appendChild(when);
-        var leg = r.relay;
-        // a track relay (4x100m, sprint medley): the team's time and place, in the race's grade
-        var trackLeg = !!(leg && r.oos === 'Track');
-        var race = trackLeg ? r.event + ', leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '')
-                 : leg ? 'Relay, leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '') +
-                         (/\d+m$/.test(r.event) ? ' (' + inKm(r.event.match(/(\d+m)$/)[1]) + ')' : '')
-                       : inKm(r.event.replace(/^(Cross country|Road) /, ''));
-        var cells = [
-          ['Race', null, null],
-          ['Time', null, 'records-perf'],
-          ['Place', r.place ? ordinal(r.place) + (r.of ? ' of ' + r.of : '') + (leg ? ' (team)' : '') : '–', 'champs-num'],
-          ['Grade', r.oos_grade || '–', 'champs-num'],
-          ['Meeting', r.meeting, null],
-          ['Representing', (r.unattached ? 'Unattached' : r.club ? 'North Canterbury' : r.team) +
-            (leg && leg.team_name ? ' (' + leg.team_name + ')' : ''), null]
-        ];
-        cells.forEach(function (c) {
-          var td = text('td', c[2], c[1]);
-          td.setAttribute('data-label', c[0]);
-          if (c[0] === 'Race') {
-            td.appendChild(text('span', null, race));
-            td.appendChild(text('span', 'ath-combined', r.oos + (r.division ? ' · ' + r.division : '')));
-          }
-          if (c[0] === 'Time') {
-            var a = text('a', 'records-source', r.mark || '–');
-            a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Official result';
-            if (window.NCANPbCard && r.mark) {
-              // the time and its share icon never split across lines
-              var keep = text('span', 'ath-nowrap');
-              keep.appendChild(a);
-              keep.appendChild(oosCardButton(r, trackLeg ? r.event : leg ? r.oos + ' relay' + (/\d+m$/.test(r.event) ? ' ' + inKm(r.event.match(/(\d+m)$/)[1]) : '') : r.oos + ' ' + race));
-              td.appendChild(keep);
-            } else { td.appendChild(a); }
-            var hp = handPencil(r);
-            if (hp) { td.appendChild(hp); }
-            // a track relay's time is the team's: said once, under it
-            if (trackLeg) { td.appendChild(text('span', 'ath-combined', 'Team time')); }
-            else if (leg && leg.team_mark) { td.appendChild(text('span', 'ath-combined', 'Team ' + leg.team_mark)); }
-          }
-          tr.appendChild(td);
-        });
-        body.appendChild(tr);
-      });
+      .forEach(function (r) { body.appendChild(offTrackRow(r)); });
+    });
+  }
+  // a race's row: date, race, time, place, grade, meeting, who for
+  function offTrackRow(r) {
+    var tr = document.createElement('tr');
+    var p = r.date.split('-');
+    var when = text('th', 'records-date', p[2] + '/' + p[1] + '/' + p[0]);
+    when.title = longDate(r.date);
+    when.setAttribute('scope', 'row');
+    tr.appendChild(when);
+    var leg = r.relay;
+    // a track relay (4x100m, sprint medley): the team's time and place, in the race's grade
+    var trackLeg = !!(leg && r.oos === 'Track');
+    var race = trackLeg ? r.event + ', leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '')
+             : leg ? 'Relay, leg ' + leg.leg + (leg.legs ? ' of ' + leg.legs : '') +
+                     (/\d+m$/.test(r.event) ? ' (' + inKm(r.event.match(/(\d+m)$/)[1]) + ')' : '')
+                   : inKm(r.event.replace(/^(Cross country|Road) /, ''));
+    var cells = [
+      ['Race', null, null],
+      ['Time', null, 'records-perf'],
+      ['Place', r.place ? ordinal(r.place) + (r.of ? ' of ' + r.of : '') + (leg ? ' (team)' : '') : '–', 'champs-num'],
+      ['Grade', r.oos_grade || '–', 'champs-num'],
+      ['Meeting', r.meeting, null],
+      ['Representing', (r.unattached ? 'Unattached' : r.club ? 'North Canterbury' : r.team) +
+        (leg && leg.team_name ? ' (' + leg.team_name + ')' : ''), null]
+    ];
+    cells.forEach(function (c) {
+      var td = text('td', c[2], c[1]);
+      td.setAttribute('data-label', c[0]);
+      if (c[0] === 'Race') {
+        td.appendChild(text('span', null, race));
+        // on Track and field's relays table, "Track" goes without saying
+        var kind = trackLeg ? (r.division && r.division !== r.oos_grade ? r.division : '') : r.oos + (r.division ? ' · ' + r.division : '');
+        if (kind) { td.appendChild(text('span', 'ath-combined', kind)); }
+      }
+      if (c[0] === 'Time') {
+        var a = text('a', 'records-source', r.mark || '–');
+        a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Official result';
+        if (window.NCANPbCard && r.mark) {
+          // the time and its share icon never split across lines
+          var keep = text('span', 'ath-nowrap');
+          keep.appendChild(a);
+          keep.appendChild(oosCardButton(r, trackLeg ? r.event : leg ? r.oos + ' relay' + (/\d+m$/.test(r.event) ? ' ' + inKm(r.event.match(/(\d+m)$/)[1]) : '') : r.oos + ' ' + race));
+          td.appendChild(keep);
+        } else { td.appendChild(a); }
+        var hp = handPencil(r);
+        if (hp) { td.appendChild(hp); }
+        // a track relay's time is the team's: said once, under it
+        if (trackLeg) { td.appendChild(text('span', 'ath-combined', 'Team time')); }
+        else if (leg && leg.team_mark) { td.appendChild(text('span', 'ath-combined', 'Team ' + leg.team_mark)); }
+      }
+      tr.appendChild(td);
+    });
+    return tr;
+  }
+
+  /* Track relays: on Track and field, in a table of their own under its results. A
+     leg's time is the team's, so they are never personal bests or charted. They go by
+     the track filters (season, meeting day, team), and not in one event's view. */
+  function isTrackRelay(r) { return !!(r.relay && r.oos === 'Track'); }
+  function relaysShown() {
+    var f = filters();
+    return (athlete.trackRelays || []).filter(function (r) {
+      if (f.season && seasonKey(r) !== f.season) { return false; }
+      if (f.day && r.date !== f.day) { return false; }
+      if (f.team === 'club' && !r.club) { return false; }
+      if (f.team === 'rep' && r.club) { return false; }
+      return true;
+    });
+  }
+  function renderRelays() {
+    var box = $('ath-relays'), table = $('relays-table');
+    if (!box || !table) { return; }
+    Array.prototype.slice.call(table.tBodies).forEach(function (b) { b.remove(); });
+    var list = relaysShown();
+    box.hidden = !list.length || !!onlyEvent();
+    bySeasonOf(list).forEach(function (s) {
+      var body = document.createElement('tbody');
+      body.className = 'ath-season-group';
+      body.appendChild(seasonBand(s.season, 7, 'relay', [
+        s.results.length + ' leg' + (s.results.length === 1 ? '' : 's')
+      ]));
+      table.appendChild(body);
+      s.results.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
+      .forEach(function (r) { body.appendChild(offTrackRow(r)); });
     });
   }
 
@@ -2826,6 +2862,7 @@
     renderPbs(byWeight(rs));
     renderCharts(PER_WEIGHT ? byWeight(rs) : groups);
     renderTable(rs, groups);
+    renderRelays();
     showFiltered();
   }
 
@@ -3000,7 +3037,7 @@
   // A meeting day's results on the page: Track and field filtered to that day, every
   // event (#/sam-brown/track/2025-11-07); a race: Cross country and road, its season
   function openDay(r) {
-    if (r.oos) { setOosSeason(seasonKey(r)); showTab('xc', '', true); return; }
+    if (r.oos && !isTrackRelay(r)) { setOosSeason(seasonKey(r)); showTab('xc', '', true); return; }
     eventsOff = {};
     setChips();
     setTrackFilters({ day: r.date, season: seasonKey(r) });
@@ -3335,8 +3372,8 @@
   }
   function startTabs(section, view) {
     var all = (athlete.everything || []).concat(athlete.offTrack || []);
-    tabsSetUp({ overview: all.length > 0, track: (athlete.everything || []).length > 0,
-      xc: (athlete.offTrack || []).length > 0, seasons: all.length > 0, meetings: !$('ath-sources').hidden });
+    tabsSetUp({ overview: all.length > 0, track: (athlete.everything || []).length + (athlete.trackRelays || []).length > 0,
+      xc: (athlete.xc || []).length > 0, seasons: all.length > 0, meetings: !$('ath-sources').hidden });
     renderOverview();
     renderSeasons();
     var first = firstTab(section, view);
@@ -3709,8 +3746,8 @@
   }
   function seasonLinks(season) {
     var inIt = function (r) { return seasonKey(r) === season; };
-    var hasTrack = (athlete.everything || []).some(inIt) && tabsOn && tabsOn.track;
-    var hasOos = (athlete.offTrack || []).some(inIt) && tabsOn && tabsOn.xc;
+    var hasTrack = (athlete.everything || []).concat(athlete.trackRelays || []).some(inIt) && tabsOn && tabsOn.track;
+    var hasOos = (athlete.xc || []).some(inIt) && tabsOn && tabsOn.xc;
     if (!hasTrack && !hasOos) { return null; }
     var box = text('div', 'ath-season-tile__links');
     if (hasTrack) {
@@ -4013,12 +4050,15 @@
         $('ath-settings-link').href = '/athlete/settings/#/' + current;
         $('ath-settings-link').hidden = false;
       }
-      // cross country, road and relay legs have a section of their own: the
-      // track sections (PBs, charts, filters, the results table) never see them
+      // cross country, road and trail races have a section of their own, and track
+      // relay legs a table of their own under Track and field's results: the track
+      // sections (PBs, charts, the results table) never see either
       var offTrack = json.results.filter(function (r) { return r.oos; });
       json.results = json.results.filter(function (r) { return !r.oos; });
-      athlete.offTrack = offTrack;
-      oosSetUp(offTrack);
+      athlete.offTrack = offTrack;     // both, for the season cards, Latest and Seasons
+      athlete.xc = offTrack.filter(function (r) { return !isTrackRelay(r); });
+      athlete.trackRelays = offTrack.filter(isTrackRelay);
+      oosSetUp(athlete.xc);
       drawOffTrack();
       // the heading's buttons go only to sections that have results
       // Odd distances run only at October's opening meetings (145m, 600m...) are
@@ -4096,6 +4136,14 @@
             'results yet. Results appear here a few days after a meeting publishes them.';
         }
         ['track', 'summary', 'progress', 'all-results'].forEach(function (x) { $(x).hidden = true; });
+        // track relay legs only: Track and field is their table alone
+        if (athlete.trackRelays.length) {
+          $('all-results').hidden = false;
+          $('all-results').querySelector('.section-head').hidden = true;
+          $('all-results').querySelector('.records-bar').hidden = true;
+          $('ath-updated').hidden = true;
+          renderRelays();
+        }
         // cross country and road results still have share cards: the card dialog's controls
         cardSetUp();
         if (offTrack.length) {

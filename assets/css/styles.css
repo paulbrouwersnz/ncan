@@ -5833,9 +5833,10 @@ table.schedule.mship-table { min-width: 0; }
 .ath-sub__title { margin: 0 0 .6rem; font-size: clamp(1.35rem, 2.4vw, 1.7rem); color: var(--heading); }
 .ath-sub__title--plain { margin-top: 1.5rem; }
 
-/* Cross country, road and relays (athlete.html) */
+/* Cross country, road and trail, and track relays (athlete.html) */
 .ath-offtrack td[data-label="Race"] { min-width: 11rem; }
 .ath-offtrack td[data-label="Meeting"] { min-width: 12rem; }
+.ath-relays { margin-top: 2.5rem; }
 
 /* Membership changes (athletes.html, administrators) */
 .mem-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; max-width: 60rem; }
