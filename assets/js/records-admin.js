@@ -56,7 +56,7 @@
     implausible: ['Check the result', 'look', 'This beats the record by so much that it’s more likely a misread ' +
       'result than a record. Check the official result before ratifying.'],
     runners_incomplete: ['Runners missing', 'look', 'Fewer than four of this relay team’s runners are known. Add ' +
-      'the rest on Relay results (/admin/relays/) before ratifying.']
+      'the rest on Relay results (/admin/relay-results/) before ratifying.']
   };
   var STATES = { proposed: 'Waiting for the committee', awaiting: 'Waiting for a second committee member',
     ratified: 'Ratified', declined: 'Declined', withdrawn: 'Withdrawn', ineligible: 'Not eligible: wind-assisted' };

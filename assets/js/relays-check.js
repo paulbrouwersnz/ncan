@@ -1,4 +1,4 @@
-/* Relay results (/admin/relays/) -----------------------------------------------
+/* Relay results (/admin/relay-results/) -----------------------------------------------
    For club administrators, coaches and the committee, signed in. Each meeting's
    club relay teams, newest first, from GET /v1/relays: the result is public as
    the club's team result as soon as it's collected, and staff add the runners

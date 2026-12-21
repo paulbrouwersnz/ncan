@@ -7117,7 +7117,7 @@ h2:hover > .heading-link, .heading-link:focus-visible, .heading-link.is-done { o
   .agenda__save { width: 1.8rem; height: 1.8rem; }
 }
 
-/* Relays to check (/admin/relays/; assets/js/relays-check.js) */
+/* Relays to check (/admin/relay-results/; assets/js/relays-check.js) */
 .relays-n { margin: .75rem 0 1.25rem; color: var(--text-soft); font-size: .92rem; }
 .relay-meeting { margin: 0 0 1rem; }
 .relay-meeting[open] { margin-bottom: 2rem; }

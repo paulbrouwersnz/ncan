@@ -29,7 +29,7 @@
      "blurb": "New children’s club records from the results, and claims for older ones and relays, for the committee to ratify."},
     {"title": "Results sources", "href": "/results-sources/", "lowest": "coach", "group": "Results and meetings",
      "blurb": "The meetings the athlete pages are built from. Add a meeting once its results are complete."},
-    {"title": "Relay results", "href": "/admin/relays/", "lowest": "coach", "group": "Results and meetings",
+    {"title": "Relay results", "href": "/admin/relay-results/", "lowest": "coach", "group": "Results and meetings",
      "blurb": "The club’s relay teams: add who ran each leg when AthleticLIVE doesn’t list them, so it reaches their page."},
     {"title": "Hand-entered results", "href": "/admin/hand-results/", "lowest": "coach", "group": "Results and meetings", "count": "hand",
      "blurb": "Results typed in from meetings AthleticLIVE doesn’t cover: find and check their problems, add notes, and fix them."},

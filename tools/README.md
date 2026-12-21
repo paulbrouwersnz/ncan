@@ -1134,7 +1134,7 @@ the page and on athlete pages, never collected; `assets/js/meeting-links.js`) an
 remove meetings. Adding, renaming, a type change or removing starts a collect
 (5–10 minutes), and the form stays locked until it ends.
 
-**Relay results** (`/admin/relays/`, `assets/js/relays-check.js`, on My NCAN
+**Relay results** (`/admin/relay-results/`, `assets/js/relays-check.js`, on My NCAN
 under Results and meetings) is for the same people: each meeting's club relay
 teams, newest first (`GET /v1/relays`), where staff add or change who ran each
 leg (every change kept, with undo) and claim an Unattached team as the club's.
