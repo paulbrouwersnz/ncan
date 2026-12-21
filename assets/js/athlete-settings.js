@@ -53,10 +53,10 @@
     $('page-heading').textContent = name;
     $('crumb-athlete').textContent = name;
     $('crumb-athlete').href = page;
-    // the breadcrumb's parent: My NCAN for the athlete's family, Athletes for staff (app-nav.js)
+    // the breadcrumb's parent: Me for the athlete's family, Athletes for staff (app-nav.js)
     whoNow.then(function (who) {
       if (!who || !window.NCANAppNav) { return; }
-      var parent = NCANAppNav.crumbParent(who, slug);
+      var parent = NCANAppNav.settingsParent(who, slug);
       $('crumb-parent').textContent = parent.text;
       $('crumb-parent').href = parent.href;
     }, function () { /* signed out */ });
