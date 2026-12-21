@@ -73,6 +73,8 @@
   // so switching sport keeps it. A sport with no results in it shows all seasons and says
   // so (seasonMissed), and keeps the choice for the sport that has it.
   var seasonWant = '';
+  var FOLD_OVER = 100;      // Results by season: more than this, and seasons past the latest two start folded
+  var seasonsOpen = {};     // the folded seasons opened (for this visit)
   var seasonMissed = '';
   var clearFilters = function () {};
   var EVENT_NAMES = [];  // every event with a chip, in chip order
@@ -2538,15 +2540,34 @@
     var tbody = document.createElement('tbody');
     var newestFirst = function (a, b) { return order(a, b); };
     if ($('ath-group').value === 'season') {
-      // a band per season, newest season first, its results in the table's sort order
-      bySeasonOf(rs).forEach(function (s) {
+      // a band per season, newest season first, its results in the table's sort order.
+      // A long history (over FOLD_OVER results shown) opens with the two latest seasons
+      // and the older ones folded under their bands, each a tap to open: the filters
+      // narrow the list, they aren't needed just to make it readable.
+      var seasonsHere = bySeasonOf(rs);
+      var fold = rs.length > FOLD_OVER && seasonsHere.length > 2;
+      seasonsHere.forEach(function (s, i) {
         var body = document.createElement('tbody');
         body.className = 'ath-season-group';
         var pbsIn = s.results.filter(isNewPb).length;
-        body.appendChild(seasonBand(s.season, 8, 'track', [
+        var band = seasonBand(s.season, 8, 'track', [
           s.results.length + ' result' + (s.results.length === 1 ? '' : 's'),
           pbsIn ? pbsIn + ' new personal best' + (pbsIn === 1 ? '' : 's') : ''
-        ]));
+        ]);
+        body.appendChild(band);
+        if (fold && i >= 2 && !seasonsOpen[s.season]) {
+          body.classList.add('is-folded');
+          var more = text('button', 'ath-only__all ath-season-band__open', 'Show ' + s.results.length + ' result' +
+            (s.results.length === 1 ? '' : 's'));
+          more.type = 'button';
+          more.setAttribute('aria-expanded', 'false');
+          more.addEventListener('click', function () {
+            seasonsOpen[s.season] = true;
+            body.classList.remove('is-folded');
+            more.remove();
+          });
+          band.querySelector('.ath-season-band__line').appendChild(more);
+        }
         s.results.slice().sort(newestFirst).forEach(function (r) { body.appendChild(row(r, pbs, sbs)); });
         table.appendChild(body);
       });
@@ -2844,9 +2865,18 @@
     if (!athlete.results.some(function (r) { return !r.club; })) {
       $('ath-team').disabled = true;
     }
+    // a filter with only one choice is noise, for a new athlete above all: one season, or
+    // only ever North Canterbury, hides it (the wind filter hides itself the same way).
+    // With none left, the bar goes; the line under the tabs still offers Clear filters.
+    $('ath-season').parentNode.hidden = Object.keys(seasons).length < 2;
+    $('ath-team').parentNode.hidden = $('ath-team').disabled;
+    $('ath-season').closest('.records-bar').hidden = $('ath-season').parentNode.hidden &&
+      $('ath-team').parentNode.hidden && $('ath-wind').parentNode.hidden;
 
     var chips = $('ath-events');
     EVENT_NAMES = byEvent(athlete.results).map(function (g) { return g.name; });
+    // one event: no chips to choose between
+    chips.hidden = $('ath-events-label').hidden = EVENT_NAMES.length < 2;
     EVENT_NAMES.forEach(function (name) {
       var wrap = text('span', 'ath-chip');
       var b = text('button', 'cal-filter__chip');
