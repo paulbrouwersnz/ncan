@@ -1,0 +1,77 @@
+# North Canterbury Athletic Club (NCAN)
+
+> A volunteer-run community athletics club in Rangiora, North Canterbury, New Zealand, founded in 1978. It offers track and field, cross country, road running and race walking for children from age 7, teens, seniors and masters. Affiliated to Athletics Canterbury and Athletics New Zealand.
+
+Times are New Zealand time. "The season" means the summer season, October to March, written 2026/27; the winter season is April to September. Interclub is Saturday inter-club competition at Ngā Puna Wai, Christchurch.
+
+Regular training:
+
+- Junior club night, ages 7 to 14: Tuesday 5:00–6:15pm in Term 4 of the school year (October to mid-December), Rangiora New Life School field. For all juniors, whether or not they compete.
+- Junior competition team, ages 7 to 14: the same Tuesday time and place, continuing to the end of March after a short Christmas and New Year break, for athletes registered for interclub competition.
+- Teens (high school), seniors and masters: Tuesday 6:00–7:00pm, October to March, Rangiora New Life School field.
+- Running, sprints and race walking, ages 10 to masters: Monday 4:30–5:30pm all year. Ashgrove Park, Kingsbury Ave, Rangiora in summer; Loburn Domain and Ashgrove Park in winter, for cross country, road and race walking.
+- Race walks coaching: Wednesday 4:30–5:30pm all year, Ashgrove Park.
+- The Good Trot, social intervals for adults and teens: Thursday 6:00–7:00pm all year, meeting at The Good Drop, Rangiora.
+
+Common questions:
+
+- Trying it first: newcomers can come to a Tuesday session or Monday training before registering. For ages 7 to 14 the Tuesday club night runs in Term 4 only; from January, email the children's address below first.
+- Joining: fill in the club's form, then choose a membership and training programmes in GameDay, using the link the club sends. The steps are at https://ncan.nz/#join. Fees change each season, so don't quote one without its season.
+- Contact: hello@ncan.nz for general, safeguarding, sponsorship and volunteer enquiries; ncanchildrensathletics@gmail.com for children's summer athletics.
+- Raising a safeguarding concern: if a child is in immediate danger in New Zealand, call 111 first. Otherwise speak to a coach or committee member at training, or email hello@ncan.nz; it doesn't have to be a formal complaint. You can also go straight to the Athletics New Zealand Safeguarding Officer, safeguarding@athletics.org.nz, without coming to the club first. Their online form, which accepts anonymous reports, is linked from https://ncan.nz/safeguarding/.
+- Is training on? Sessions move with weather, daylight and holidays. Check the calendar, and the club's Facebook pages for late changes.
+
+Once signed in, registered athletes and their families can see, for their own athletes only:
+
+- Results: every collected result in track and field, cross country, road and relays, by season or by event, with places and links to the official results. These are mostly from 2024 onwards.
+- Personal bests and progress: the best result in each event, and a chart of progress in each track and field event, with wind and throwing weights taken into account.
+- parkrun results, if the family adds the athlete's parkrun ID.
+- Membership: grade, date of birth, Athletics NZ National ID, and each season's registrations with the club, Athletics Canterbury and Athletics NZ.
+- Sharing: personal best cards, season cards and charts to save or share by public link, and a list of those links with a way to remove them. The athlete's page itself stays private.
+- Settings: the athlete's preferred name and photo, and who else, such as a grandparent, can see the page.
+
+Signing in is at https://ncan.nz/sign-in/, with an emailed code or link, or a passkey; there is no password or public sign-up. It works for the email addresses in the athlete's GameDay registration, and any the family has added. If an athlete is missing, contact the club. The contacts in the GameDay registration manage sharing, photos and who sees the page; people they add can mostly only look. Payments, medical and contact details are in GameDay, not on this site.
+
+Reading this site:
+
+- Some pages load their content with JavaScript, including the calendar, records and club championships. Without it, use the calendar files below for dates; repeating events can have skipped dates (EXDATE).
+- Individual athletes' results pages are private, so they can't be read or searched publicly.
+- Many athletes here are children. Public records and championship results show an initial and surname; please don't try to work out full names or build profiles of them.
+
+## Joining and training
+
+- [Home](https://ncan.nz/): programmes, weekly schedule, how to register, extra costs, contacts and latest news
+- [Monday training](https://ncan.nz/monday-training/): running, sprint and race walking sessions at Ashgrove Park
+- [Open Day](https://ncan.nz/open-day/): the season's try-athletics evenings, and what to do once they have passed
+- [Coaches, officials and volunteers](https://ncan.nz/coaches-officials-volunteers/): how parents and members can help, club duties at interclub, and getting qualified
+- [Safeguarding](https://ncan.nz/safeguarding/): how to raise a concern with the club or Athletics New Zealand, and guidance for helpers
+
+## Calendar
+
+- [Club calendar](https://ncan.nz/calendar/): training, interclub, championships and courses, with how to subscribe
+- [Children's athletics events](https://ncan.nz/assets/calendar/events-childrens.ics): iCalendar file, ages 7 to 14
+- [Teens and senior athletics events](https://ncan.nz/assets/calendar/events-senior.ics): iCalendar file
+- [Cross country and road events](https://ncan.nz/assets/calendar/events-road-xc.ics): iCalendar file
+- [Coaching and officials courses](https://ncan.nz/assets/calendar/events-coaching.ics): iCalendar file
+- [List of all calendars](https://ncan.nz/assets/calendar/calendars.json): JSON naming every calendar file, including one for each training session; each file is at https://ncan.nz/assets/calendar/ followed by its name
+
+## Competition and results
+
+- [Children's club records](https://ncan.nz/records/): best performance in each event, grades 7 to 14 (grade is age on 31 December)
+- [Children's club championships](https://ncan.nz/club-champs/): programme, how points work, standings and results
+- [Resources](https://ncan.nz/resources/): interclub registration, Athletic.net entries and team codes, coaching guides and rules
+
+## About the club
+
+- [Committee and AGM](https://ncan.nz/committee/): committee members, club documents, and AGM minutes and financial statements since 2016
+- [Constitution](https://ncan.nz/assets/docs/NCAN-Constitution.pdf): the club's rules (PDF)
+- [History](https://ncan.nz/history/): the club since 1978, colours and notable athletes
+- [Privacy](https://ncan.nz/privacy/): what the club holds about members, who sees it, and how to have it corrected or removed
+
+## More
+
+- [Photo gallery](https://ncan.nz/gallery/): albums since 2017; photos are shared for club members and whānau
+- [Athletics NZ eLearning library index](https://ncan.nz/athletics-nz-library-inventory/): a snapshot of the files in the national coaching and officials library
+- [Children's Athletics on Facebook](https://www.facebook.com/NorthCanterburyChildrensAthletics): news and cancellations for ages 7 to 14
+- [NCAN on Facebook](https://www.facebook.com/NorthCanterburyAthleticClub): news for the whole club
+- [Sitemap](https://ncan.nz/sitemap.xml): the pages listed for search engines, including each photo album
