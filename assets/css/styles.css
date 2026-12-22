@@ -155,8 +155,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .section { padding-block: var(--section-y); }
 /* two plain (white) sections in a row share one gap, not two paddings: the band
    colour doesn't change, so a double gap reads as a hole. Hidden sections (Me's
-   boxes, the athlete page's tab panels) don't count as the one above. */
-.section:not(.section--tint, .section--dark, .cta-band, [hidden]) + .section:not(.section--tint, .section--dark, .cta-band) { padding-top: 0; }
+   boxes, the athlete page's tab panels) don't count as the one above.
+   :where() keeps this as weak as .section itself, so a section with its own top
+   padding (.ath-panel, .ath-about, the one after .me-chat-sec) keeps it. */
+:where(.section:not(.section--tint, .section--dark, .cta-band, [hidden])) + .section:not(:where(.section--tint, .section--dark, .cta-band)) { padding-top: 0; }
 .section--tint { background: var(--surface-tint); }
 .section--dark { background: var(--green-800); color: var(--text-on-dark); }
 .section--dark h2, .section--dark h3 { color: var(--white); }
