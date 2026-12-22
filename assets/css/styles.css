@@ -2307,6 +2307,7 @@ table.schedule tbody.ath-season-group:first-of-type > tr.ath-season-band > th { 
 /* results-sources.html: each season folds away like a Saturday on the club champs page */
 .src-season { margin-bottom: clamp(1.4rem, 3vw, 2.2rem); }
 .src-season__head .records-grade__head { margin: 0; }
+#ath-sources-list .records-grade__head { margin-bottom: 1.2rem; }  /* clear of the first meeting's row */
 .src-season__body { margin-top: 1.1rem; }
 .src-status-row {
   display: flex;
@@ -5270,6 +5271,7 @@ html:has(.plan-editor:not([hidden])) { scroll-padding-bottom: 5rem; }
 .track-location select { flex: 0 1 14rem; min-width: 0; padding: .45rem .6rem; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; background: transparent; color: inherit; }
 .track-filter { margin: 0 0 .5rem; }
 .track-heading { margin-top: 2.5rem; }
+.wrap > .track-heading:first-child { margin-top: 0; }  /* the section's own padding is above it */
 .track-filter label { display: inline-flex; gap: .5rem; align-items: center; font-weight: 400; }
 .track-location--edit { flex-wrap: wrap; }
 .track-location--edit .access-add { flex: 1 1 100%; max-width: none; }
@@ -5859,7 +5861,8 @@ table.schedule.mship-table { min-width: 0; }
 /* "Manage this athlete": club memberships by season */
 .manage-mem-title { margin-top: 2.4rem; }
 #manage-membership .table-wrap { margin-top: 1rem; }
-table.schedule.manage-mem { min-width: 640px; }
+/* only as a table: on phones it stacks into cards, which must fit the screen */
+@media (min-width: 701px) { table.schedule.manage-mem { min-width: 640px; } }
 .manage-mem-note { display: block; margin-top: .15rem; color: var(--text-soft); font-size: .84rem; }
 .manage-mem-item { display: block; }
 .manage-mem-item + .manage-mem-item { margin-top: .5rem; }
