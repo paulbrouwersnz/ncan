@@ -20,10 +20,21 @@ Common questions:
 - Contact: hello@ncan.nz for general, safeguarding, sponsorship and volunteer enquiries; ncanchildrensathletics@gmail.com for children's summer athletics.
 - Is training on? Sessions move with weather, daylight and holidays. Check the calendar, and the club's Facebook pages for late changes.
 
+Once signed in, registered athletes and their families can see, for their own athletes only:
+
+- Results: every collected result in track and field, cross country, road and relays, by season or by event, with places and links to the official results. These are mostly from 2024 onwards.
+- Personal bests and progress: the best result in each event, and a chart of progress in each track and field event, with wind and throwing weights taken into account.
+- parkrun results, if the family adds the athlete's parkrun ID.
+- Membership: grade, date of birth, Athletics NZ National ID, and each season's registrations with the club, Athletics Canterbury and Athletics NZ.
+- Sharing: personal best cards, season cards and charts to save or share by public link, and a list of those links with a way to remove them. The athlete's page itself stays private.
+- Settings: the athlete's preferred name and photo, and who else, such as a grandparent, can see the page.
+
+Signing in is at https://ncan.nz/sign-in/, with an emailed code or link, or a passkey; there is no password or public sign-up. It works for the email addresses in the athlete's GameDay registration, and any the family has added. If an athlete is missing, contact the club. The contacts in the GameDay registration manage sharing, photos and who sees the page; people they add can mostly only look. Payments, medical and contact details are in GameDay, not on this site.
+
 Reading this site:
 
 - Some pages load their content with JavaScript, including the calendar, records and club championships. Without it, use the calendar files below for dates; repeating events can have skipped dates (EXDATE).
-- Individual athletes' results pages are private. Families sign in to see their own children, so they can't be read or searched publicly.
+- Individual athletes' results pages are private, so they can't be read or searched publicly.
 - Many athletes here are children. Public records and championship results show an initial and surname; please don't try to work out full names or build profiles of them.
 
 ## Joining and training

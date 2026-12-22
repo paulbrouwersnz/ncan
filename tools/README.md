@@ -148,7 +148,7 @@ browser's console on the Athletics NZ eLearning library (see below).
 | edited `assets/css/styles.css` or a script in `assets/js/` | nothing: publishing stamps them (don't commit stamps; see "Publishing the site") |
 | edited anything in `partials/`, including the staff tools list (`staff-tools.json`) | `sync-partials.py` |
 | added a new page (a folder with an `index.html`) | `sync-partials.py`, `build-sitemap.py`, then `indexnow.py <page>` |
-| changed training times, places, contacts or how to join, or added, moved or removed a public page | update `llms.txt` to match |
+| changed training times, places, contacts, how to join or what families see signed in, or added, moved or removed a public page | update `llms.txt` to match |
 | changed a page's content and want search engines to notice | `indexnow.py <page>` |
 | added photos or albums to the gallery | put the originals in the photo host's `gallery/` folder, then `gallery-photos.py`, upload, `build-gallery.py`, `build-page-meta.py --images`, and `build-sitemap.py` if an album was added, renamed or removed (see "Gallery"; a new album's title and card words go in `tools/page-meta.json`) |
 | added, changed or cancelled a calendar event, or changed a calendar | nothing here: use the calendar editor at `/admin/calendars/` (see "Calendars"); don't edit `assets/calendar/` by hand |
