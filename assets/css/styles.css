@@ -3827,6 +3827,12 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
 }
 
 .agenda__state { margin: 0; color: var(--text-soft); }
+/* while the events load, the agenda holds a screen's height, so what comes after it
+   ("Adding the calendar to your own app") starts below the screen and isn't seen being
+   pushed down. Only with JavaScript: without it the agenda never loads. */
+@media (scripting: enabled) {
+  .agenda[aria-busy="true"] { min-height: 100vh; }
+}
 
 .agenda__month {
   display: flex;
