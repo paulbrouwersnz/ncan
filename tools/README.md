@@ -677,6 +677,12 @@ live settings still allow it for the address, and otherwise, or as the
 and fades it in over the old (no fade for people who ask for reduced motion).
 `head-photo-pick.js` is squeezed onto one line when written, so end every
 statement with a semicolon and keep comments on lines of their own.
+On a phone (700 pixels or narrower) the band shows the photo's thumbnail
+(`thumbs/<album>/<photo>.webp`, 500 pixels across) in place of the full photo:
+behind the green it looks the same, for about a sixth of the download. The
+address is worked out from the photo's own, so a photo used in a header must have
+its thumbnail on the photo host, as every gallery photo does (`gallery-photos.py`).
+A photo from anywhere else (an athlete's own) is shown as it is.
 Unmarked pages never fetch the file. A page's own script can call
 `NCAN.pageHead.photo({tags: [...]})` to prefer photos with those tags, or
 `NCAN.pageHead.photo({photo: {src, webp}, focus})` to show a photo of its own

@@ -90,6 +90,13 @@ class Checks(unittest.TestCase):
                          "--photo: url('%sit%%27s.webp'); --photo-webp: url('%sit%%27s.webp'); "
                          "--photo-focus: 10%% 20%%" % (H, H))
 
+    def test_phone_sized_copy(self):
+        self.assertEqual(P.small_url(H + 'gallery/2026/Day%201/a.jpg'), H + 'thumbs/2026/Day%201/a.webp')
+        self.assertEqual(P.small_url(H + 'thumbs/2026/a.webp'), H + 'thumbs/2026/a.webp')
+        self.assertIsNone(P.small_url('/assets/img/a.jpg'))
+        self.assertIn("; --photo-small: url('%sthumbs/a.webp')" % H,
+                      P.head_style(P.photo_of(H + 'gallery/a.jpg')))
+
 
 class Overlay(unittest.TestCase):
     def test_overlay(self):

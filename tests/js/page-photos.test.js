@@ -144,3 +144,12 @@ test('with tags, only a tagged photo is kept when there is one', () => {
   // no photo carries the tag: any photo in the pool will do
   assert.equal(P.allowed(groups, ['hurdles'], H + 'a.webp').src, H + 'a.webp');
 });
+
+test('a gallery photo has a phone-sized copy, its thumbnail; other photos have none', () => {
+  assert.equal(P.smallOf(H + 'gallery/2026/Day%201/a.jpg'), H + 'thumbs/2026/Day%201/a.webp');
+  assert.equal(P.smallOf(H + 'gallery/2026/a.webp'), H + 'thumbs/2026/a.webp');
+  assert.equal(P.smallOf(H + 'thumbs/2026/a.JPG'), H + 'thumbs/2026/a.webp');
+  assert.equal(P.smallOf('/assets/img/a.jpg'), '');
+  assert.equal(P.smallOf('blob:https://ncan.nz/123'), '');
+  assert.equal(P.smallOf(null), '');
+});

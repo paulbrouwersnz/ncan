@@ -117,3 +117,20 @@ test('no entry for the address: left as written', () => {
   assert.equal(head.props['--photo'], "url('" + H + "a.jpg')");
   assert.ok(head.classes.has('page-head--photo'));
 });
+
+test('a gallery photo gets its phone-sized copy, and the right one is asked for at once', () => {
+  const pick = (photo, phone) => {
+    const head = fakeHead();
+    head.props['--photo-small'] = 'old';
+    const asked = [];
+    vm.runInNewContext('(' + code + ')({ parentNode: head }, ' + JSON.stringify({ p: [photo], e: { '/': { g: [[0]] } } }) + ')', {
+      location: { pathname: '/', hash: '' }, localStorage: null, head,
+      Image: function () { asked.push(this); }, matchMedia: () => ({ matches: phone })
+    });
+    return { small: head.props['--photo-small'], asked: asked.map((i) => i.src) };
+  };
+  const full = [H + 'gallery/2026/a.jpg', H + 'gallery/2026/a.webp'];
+  assert.deepEqual(pick(full, true), { small: "url('" + H + "thumbs/2026/a.webp')", asked: [H + 'thumbs/2026/a.webp'] });
+  assert.deepEqual(pick(full, false).asked, [H + 'gallery/2026/a.webp']);
+  assert.deepEqual(pick([H + 'other/a.webp'], true), { small: undefined, asked: [H + 'other/a.webp'] });
+});

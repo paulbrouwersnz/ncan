@@ -238,15 +238,30 @@
 
   function cssUrl(u) { return "url('" + String(u).replace(/'/g, '%27') + "')"; }
 
+  // the phone-sized copy of a gallery photo: its thumbnail on the photo host (500
+  // pixels across, WebP; tools/gallery-photos.py makes one for every photo), or ''
+  // for a photo that has none (an athlete's own). As small_url() in tools/page_photos.py.
+  function smallOf(src) {
+    var m = /^(https:\/\/photos\.ncan\.nz\/)(?:gallery|thumbs)\/(.+)\.(?:jpe?g|webp)$/i.exec(src || '');
+    return m ? m[1] + 'thumbs/' + m[2] + '.webp' : '';
+  }
+
+  // whether styles.css shows the phone-sized copy here (.page-head--photo)
+  function phone() {
+    return !!(global.matchMedia && global.matchMedia('(max-width: 700px)').matches);
+  }
+
   function show(head, photo, focus) {
     if (!photo) {
       head.classList.remove('page-head--photo');
-      ['--photo', '--photo-webp', '--photo-focus'].forEach(function (n) { head.style.removeProperty(n); });
+      ['--photo', '--photo-webp', '--photo-small', '--photo-focus'].forEach(function (n) { head.style.removeProperty(n); });
       return;
     }
     head.classList.add('page-head--photo');
     head.style.setProperty('--photo', cssUrl(photo.src));
     head.style.setProperty('--photo-webp', cssUrl(photo.webp));
+    var small = smallOf(photo.src);
+    if (small) { head.style.setProperty('--photo-small', cssUrl(small)); } else { head.style.removeProperty('--photo-small'); }
     focus = focus || photo.focus;
     if (focus) { head.style.setProperty('--photo-focus', focus); } else { head.style.removeProperty('--photo-focus'); }
   }
@@ -274,11 +289,11 @@
       var end = function () { global.clearTimeout(timer); done(); };
       img.onload = function () { if (img.decode) { img.decode().then(end, end); } else { end(); } };
       img.onerror = end;
-      img.src = photo.webp || photo.src;
+      img.src = (phone() && smallOf(photo.src)) || photo.webp || photo.src;
     });
   }
 
-  var OLD_VARS = ['--photo-old', '--photo-old-webp', '--photo-old-focus'];
+  var OLD_VARS = ['--photo-old', '--photo-old-webp', '--photo-old-small', '--photo-old-focus'];
   var swaps = 0;
 
   // show a new photo: preloaded, then faded in over the one showing (or the
@@ -296,6 +311,8 @@
         if (head.classList.contains('page-head--photo')) {
           style.setProperty('--photo-old', style.getPropertyValue('--photo'));
           style.setProperty('--photo-old-webp', style.getPropertyValue('--photo-webp'));
+          var wasSmall = style.getPropertyValue('--photo-small');
+          if (wasSmall) { style.setProperty('--photo-old-small', wasSmall); }
           var was = style.getPropertyValue('--photo-focus');
           if (was) { style.setProperty('--photo-old-focus', was); }
         } else {
@@ -428,6 +445,7 @@
     normalPath: normalPath,
     candidates: candidates,
     allowed: allowed,
+    smallOf: smallOf,
     pick: pick,
     apply: apply
   };
