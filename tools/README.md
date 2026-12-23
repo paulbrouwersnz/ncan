@@ -199,6 +199,11 @@ but keeping its `include:` list (`.well-known`). It also leaves out the
 repository's working files that Jekyll did publish: `tools/`, `partials/`,
 `actions/` and `README.md`.
 
+The stylesheet is minified in the copy: `minify_css` drops its notes and spare
+white space, which takes about 25 KB off a first visit (81 KB to 56 KB as sent).
+`assets/css/styles.css` in the repository stays as written, so keep editing that.
+Tests: `tests/py/test_build_site.py`.
+
 ```bash
 python tools/build-site.py            # into _site/
 python tools/build-site.py --list     # list what would be published
