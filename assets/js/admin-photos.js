@@ -63,12 +63,22 @@
   // what the two numbers in a "Keep in view" field mean
   var FOCUS_HINT = 'Across, then down: 0% left/top, 100% right/bottom. Empty keeps the middle.';
   function checkbox(on) { var c = el('input'); c.type = 'checkbox'; c.checked = !!on; return c; }
-  function say(words) { $('pp-status').textContent = words || ''; }
+  // Save and its status line stay at the bottom of the screen while something isn't
+  // saved, and for a while after something is said there, so it's seen from anywhere.
+  var sticking = 0;
+  function stick(on) { $('pp-foot').classList.toggle('is-stuck', !!on); }
+  function say(words) {
+    $('pp-status').textContent = words || '';
+    clearTimeout(sticking);
+    stick(words || dirty);
+    if (words) { sticking = setTimeout(function () { stick(dirty); }, 10000); }
+  }
   var when = window.NCANDates.stamp;   // dates.js: "22 Nov 2026 at 9:38 am", as on every admin page
   function changed() {
     dirty = true;
     $('pp-save').disabled = false;
     $('pp-dirty').hidden = false;
+    stick(true);
     testSoon();
     showText();
   }
@@ -244,14 +254,22 @@
     return card;
   }
 
+  // the cards open now stay open when they're drawn again, such as after a save:
+  // closing them would move the page under whoever is reading it
+  function openCards(out) {
+    return Array.prototype.filter.call(out.children, function (c) { return c.open; }).map(function (c) { return c.ppKey; });
+  }
+
   function drawPools(open) {
     var out = $('pp-pools');
+    var were = openCards(out);
     out.textContent = '';
     var names = Object.keys(draft.pools).sort();
     if (!names.length) { out.appendChild(el('p', 'records-note', 'No pools yet.')); }
     names.forEach(function (n) {
       var card = poolCard(n);
-      if (n === open) { card.open = true; }
+      card.ppKey = n;
+      if (n === open || were.indexOf(n) >= 0) { card.open = true; }
       out.appendChild(card);
     });
   }
@@ -327,12 +345,14 @@
 
   function drawPages(open) {
     var out = $('pp-pages');
+    var were = openCards(out);
     out.textContent = '';
     var keys = Object.keys(draft.pages).sort();
     if (!keys.length) { out.appendChild(el('p', 'records-note', 'No pages yet.')); }
     keys.forEach(function (k) {
       var card = pageCard(k);
-      if (k === open) { card.open = true; }
+      card.ppKey = k;
+      if (k === open || were.indexOf(k) >= 0) { card.open = true; }
       out.appendChild(card);
     });
     var gallery = Object.keys(file.pages).filter(function (k) { return !draft.pages[k]; }).length;
@@ -389,6 +409,7 @@
     dirty = false;
     $('pp-save').disabled = true;
     $('pp-dirty').hidden = true;
+    stick(false);
     $('pp-problems').textContent = '';
     $('pp-version').textContent = version
       ? 'Version ' + version + ', saved by ' + (r.saved_by || 'someone') + ' ' + when(r.saved_at) + (r.note ? ': “' + r.note + '”' : '') + '.'

@@ -5793,7 +5793,17 @@ table.schedule.mship-table { min-width: 0; }
 .pp-focus input { max-width: 9rem; }
 .pp-strip { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
 .pp-test { max-width: 40rem; }
-.pp-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; max-width: 60rem; margin-top: 2rem; padding-top: 1.2rem; border-top: 2px solid var(--line-strong); }
+.pp-note { max-width: 60rem; margin-top: 2rem; }
+/* Save and what it says: at the bottom of the screen while something isn't saved
+   (.is-stuck, admin-photos.js), above a phone's My NCAN bar */
+.pp-foot { max-width: 60rem; margin-top: 1rem; padding: .8rem 0; background: var(--surface); border-top: 2px solid var(--line-strong); }
+.pp-foot.is-stuck { position: sticky; bottom: 0; z-index: 5; box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .3); }
+.pp-foot #pp-problems { max-height: 35vh; overflow-y: auto; }
+@media (max-width: 40em) {
+  body.has-app-bar:not(.is-typing) .pp-foot.is-stuck { bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+}
+#pp-editor :is(input, select, textarea, button, summary) { scroll-margin-bottom: 7rem; }
+.pp-save { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .pp-dirty { align-self: center; font-weight: 600; color: #8a5a00; }
 .pp-problems { margin: .6rem 0 0; padding-left: 1.2rem; color: var(--danger); max-width: 60rem; }
 .pp-history__item { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
