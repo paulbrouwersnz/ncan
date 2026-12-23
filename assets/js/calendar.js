@@ -347,7 +347,8 @@
 
       var link = document.createElement('a');
       link.href = isEmail ? 'mailto:' + address : address;
-      link.textContent = address;
+      // a readable name here only: the .ics files keep the whole address, as plain text
+      link.textContent = isEmail || !window.NCANLinkName ? address : NCANLinkName.name(address);
       if (!isEmail) {
         link.target = '_blank';
         link.rel = 'noopener';
