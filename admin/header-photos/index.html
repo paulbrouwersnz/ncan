@@ -157,13 +157,13 @@
         </p>
         <div id="pp-test-out"></div>
 
-        <p class="field field--grow pp-note">
-          <label for="pp-note">What changed (optional, kept with the version)</label>
-          <input type="text" id="pp-note" maxlength="300">
-        </p>
         <!-- stays at the bottom of the screen while something isn't saved (admin-photos.js) -->
         <div class="pp-foot" id="pp-foot">
         <div class="pp-save">
+          <p class="field field--grow pp-note">
+            <label for="pp-note">What changed (optional)</label>
+            <input type="text" id="pp-note" maxlength="300">
+          </p>
           <button type="button" class="btn btn--accent" id="pp-save" disabled>Save</button>
           <button type="button" class="btn btn--ghost" id="pp-reload">Load the latest</button>
           <span class="pp-dirty" id="pp-dirty" hidden>Not saved yet</span>
