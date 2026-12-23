@@ -51,6 +51,8 @@ test('words and a colon before an address are its name', () => {
   assert.deepEqual(label('Programme 4\n\nLive results:\n'), ['Programme 4\n\n', 'Live results']);
   assert.deepEqual(label('Open to all. Register here: '), ['Open to all. ', 'Register here']);
   assert.deepEqual(label('- Poster: '), ['- ', 'Poster']);
+  assert.deepEqual(label('Live streams\nFriday 12:30pm: '), ['Live streams\n', 'Friday 12:30pm']);
+  assert.deepEqual(label('Sunday 9.00am:\n'), ['', 'Sunday 9.00am']);
 });
 
 test('other text before an address isn\'t its name', () => {

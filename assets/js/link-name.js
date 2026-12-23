@@ -74,9 +74,9 @@
   // The words written for a link, after a line or sentence starts: "Entry details:
   // https://..." or with the address on the next line. {label, start}: the words, and
   // where they start in `before` (the text since the last link, or since the start of
-  // the description if `first`); null when there are none.
+  // the description if `first`); null when there are none. A time (12:30pm) can be in them.
   function own(before, first) {
-    var m = /(^|\n|[.!?] )[ \t]*(?:[-*•] +)?([^\s:.!?][^:\n.!?]{1,58}[^\s:.!?]):[ \t]*\n?[ \t]*$/.exec(String(before));
+    var m = /(^|\n|[.!?] )[ \t]*(?:[-*•] +)?([^\s:.!?](?:[^:\n.!?]|\d[:.](?=\d)){1,58}[^\s:.!?]):[ \t]*\n?[ \t]*$/.exec(String(before));
     if (!m || (!m[1] && !first)) { return null; }
     return { label: m[2], start: m[0].indexOf(m[2]) + m.index };
   }
