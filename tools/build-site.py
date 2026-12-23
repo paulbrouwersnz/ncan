@@ -19,9 +19,12 @@ leaving out:
 - the repository's own working files, which Jekyll did publish: tools/,
   partials/, actions/ (the Facebook updater) and README.md.
 
+The stylesheets are minified in the copy (minify_css): notes and spare white
+space go, nothing else changes. The files in assets/css/ stay as written.
+
 Standard library only.
 """
-import argparse, fnmatch, io, os, shutil, subprocess, sys
+import argparse, fnmatch, io, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -111,6 +114,34 @@ def site_files(root=ROOT, extra_exclude=SITE_EXCLUDE):
             and not os.path.islink(os.path.join(root, f))]  # Jekyll's safe mode skips links
 
 
+# what minify_css keeps exactly as written (strings, url(...)), and the notes it drops
+CSS_KEEP = re.compile(r'''"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\(\s*[^\s"')][^)]*\)|/\*.*?\*/''', re.S)
+
+
+def minify_css(css):
+    """The stylesheet without its notes and spare white space.
+
+    Only what can't change its meaning: a run of white space becomes one space,
+    and goes altogether beside { } ; and , and after a declaration's colon. The
+    space before a colon stays (".a :hover" is not ".a:hover"), as do those
+    around + - * / (calc needs them)."""
+    kept = []
+
+    # each kept piece is swapped for its number between NULs while the space is taken out
+    def hold(m):
+        if m.group(0).startswith('/*'):
+            return ''          # ".a/**/.b" means ".a.b"; space around a note is kept
+        kept.append(m.group(0))
+        return '\0%d\0' % (len(kept) - 1)
+
+    css = CSS_KEEP.sub(hold, css)
+    css = re.sub(r'\s+', ' ', css)
+    css = re.sub(r'(?<!:) ?([{};,]) ?', r'\1', css)
+    css = re.sub(r': (?![;}])', ':', css)       # "--x: ;" is an empty value: keep its space
+    css = css.replace(';}', '}').strip()
+    return re.sub('\0(\\d+)\0', lambda m: kept[int(m.group(1))], css)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--out', default=os.path.join(ROOT, '_site'), help='folder to write (default: _site)')
@@ -131,7 +162,16 @@ def main(argv=None):
     for rel in files:
         dest = os.path.join(out, *rel.split('/'))
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.copy2(os.path.join(ROOT, *rel.split('/')), dest)
+        src = os.path.join(ROOT, *rel.split('/'))
+        if rel.endswith('.css'):
+            with io.open(src, encoding='utf-8') as f:
+                css = f.read()
+            small = minify_css(css)
+            with io.open(dest, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(small + '\n')
+            print('minified %s: %d KB to %d KB' % (rel, len(css) // 1024, len(small) // 1024))
+        else:
+            shutil.copy2(src, dest)
     print('copied %d file(s) into %s' % (len(files), os.path.relpath(out, ROOT)))
     return 0
 
