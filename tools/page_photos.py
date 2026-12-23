@@ -21,6 +21,7 @@ DATA = os.path.join(ROOT, 'assets', 'data', 'page-photos.json')
 PHOTO_HOST = 'https://photos.ncan.nz/'
 LOCAL_PREFIX = '/assets/'
 MAX_DEPTH = 4
+SMALL = re.compile(r'^https://photos\.ncan\.nz/(?:gallery|thumbs)/(.+)\.(?:jpe?g|webp)$', re.I)
 FOCUS = re.compile(r'^(\d{1,3})% (\d{1,3})%$')
 TAG = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 HASH = re.compile(r'^#/[a-z0-9][a-z0-9/-]*(\*)?$|^#/\*$')
@@ -184,6 +185,15 @@ def pick_data(data, page):
     return {'p': photos, 'e': entries}
 
 
+def small_url(src):
+    """The phone-sized copy of a gallery photo: its thumbnail on the photo host
+    (500 pixels across, WebP), which tools/gallery-photos.py makes for every
+    photo there. None for a photo that has none (a file under /assets/). The
+    same as smallOf() in page-photos.js and in head-photo-pick.js."""
+    m = SMALL.match(src or '')
+    return '%sthumbs/%s.webp' % (PHOTO_HOST, m.group(1)) if m else None
+
+
 def css_url(u):
     return "url('%s')" % u.replace("'", '%27')
 
@@ -191,6 +201,9 @@ def css_url(u):
 def head_style(photo, focus=''):
     """The style attribute's value for a page head showing a photo."""
     style = '--photo: %s; --photo-webp: %s' % (css_url(photo['src']), css_url(photo['webp']))
+    small = small_url(photo['src'])
+    if small:
+        style += '; --photo-small: %s' % css_url(small)
     focus = focus or photo.get('focus')
     if focus:
         style += '; --photo-focus: %s' % focus

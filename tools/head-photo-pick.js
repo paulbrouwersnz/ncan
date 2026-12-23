@@ -33,6 +33,11 @@
 function (s, d) {
   var h = s.parentNode, p, a, e, n, g, c, last, f, k = 'ncan-page-photo:';
   var u = function (x) { return "url('" + String(x).replace(/'/g, '%27') + "')"; };
+  // the phone-sized copy, as smallOf() in page-photos.js
+  var v = function (x) {
+    var m = /^(https:\/\/photos\.ncan\.nz\/)(?:gallery|thumbs)\/(.+)\.(?:jpe?g|webp)$/i.exec(x);
+    return m ? m[1] + 'thumbs/' + m[2] + '.webp' : '';
+  };
   p = location.pathname.replace(/index\.html$/, '');
   if (p.slice(-1) !== '/') { p += '/'; }
   a = location.hash.replace(/^#plan-(\d{4}-\d{2}-\d{2})$/, '#/plan/$1');
@@ -52,6 +57,7 @@ function (s, d) {
     h.classList.remove('page-head--photo');
     h.style.removeProperty('--photo');
     h.style.removeProperty('--photo-webp');
+    h.style.removeProperty('--photo-small');
     h.style.removeProperty('--photo-focus');
     return;
   }
@@ -62,6 +68,14 @@ function (s, d) {
   h.classList.add('page-head--photo');
   h.style.setProperty('--photo', u(c[0]));
   h.style.setProperty('--photo-webp', u(c[1] || c[0]));
+  n = v(c[0]);
+  if (n) { h.style.setProperty('--photo-small', u(n)); } else { h.style.removeProperty('--photo-small'); }
+  // ask for it now, rather than once the stylesheet has come and the band is laid out
+  if (typeof Image === 'function') {
+    a = new Image();
+    a.fetchPriority = 'high';
+    a.src = n && matchMedia('(max-width: 700px)').matches ? n : c[1] || c[0];
+  }
   f = d.e[e].f || c[2];
   if (f) { h.style.setProperty('--photo-focus', f); } else { h.style.removeProperty('--photo-focus'); }
   try { localStorage.setItem(k + e, c[0]); } catch (x) { last = null; }
