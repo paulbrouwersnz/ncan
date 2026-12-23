@@ -6272,6 +6272,13 @@ table.schedule.mship-table { min-width: 0; }
   .agenda__item, .cal-filter__chip, #calendar-files .doc, .agenda__source {
     --cal-ink: light-dark(var(--cal-colour), color-mix(in srgb, var(--cal-colour) 50%, white));
   }
+  /* and on a light page no paler than reads easily on white (4.5 to 1): a pale colour
+     (The Good Trot's pink, say) is darkened to that, keeping its hue */
+  @supports (color: oklch(from red min(l, .52) c h)) {
+    .agenda__item, .cal-filter__chip, #calendar-files .doc, .agenda__source {
+      --cal-ink: light-dark(oklch(from var(--cal-colour) min(l, .52) c h), color-mix(in srgb, var(--cal-colour) 50%, white));
+    }
+  }
 
   /* not colours */
   @media screen and (prefers-color-scheme: dark) {
