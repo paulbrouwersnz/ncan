@@ -5784,10 +5784,10 @@ table.schedule.mship-table { min-width: 0; }
 .pp-include legend { padding: 0 .3rem; font-weight: 600; }
 .pp-photos { display: grid; gap: .8rem; }
 .pp-photos > .btn { justify-self: start; }
-.pp-photo { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: .8rem; align-items: start; padding: .7rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.pp-photo { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: .8rem; align-items: start; padding: .7rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .pp-photo__fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem .8rem; }
 .pp-photo__fields .records-field--grow, .pp-photo__fields .field--grow { flex: 1 1 16rem; }
-.pp-thumb { width: 7.5rem; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 6px; background: var(--green-100); }
+.pp-thumb { width: 7.5rem; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 6px; background: var(--surface-strong); }
 .pp-thumb--broken { outline: 2px solid var(--danger); }
 .pp-hint { max-width: 17rem; font-size: .8rem; line-height: 1.35; color: var(--text-soft); }
 .pp-focus input { max-width: 9rem; }
@@ -5809,7 +5809,7 @@ table.schedule.mship-table { min-width: 0; }
 .pp-dirty { padding-bottom: .65rem; font-weight: 600; color: #8a5a00; }
 .pp-problems { margin: .6rem 0 0; padding-left: 1.2rem; color: var(--danger); max-width: 60rem; }
 .pp-history__item { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
-.pp-now { padding: .1rem .5rem; border-radius: 999px; background: var(--green-100); font-size: .8rem; font-weight: 600; }
+.pp-now { padding: .1rem .5rem; border-radius: 999px; background: var(--surface-strong); font-size: .8rem; font-weight: 600; }
 @media (max-width: 560px) {
   .pp-photo { grid-template-columns: 1fr; }
 }
@@ -6308,6 +6308,9 @@ table.schedule.mship-table { min-width: 0; }
 
   /* the medal tiles are coloured objects: they keep their light look */
   .ath-medals .stat { color-scheme: light; }
+
+  /* "Not saved yet" on Header photos: amber, paler on a dark page */
+  .pp-dirty { color: light-dark(#8a5a00, #ffc861); }
 
   /* a calendar's colour as text: half way to white on a dark page */
   .agenda__item, .cal-filter__chip, #calendar-files .doc, .agenda__source {
