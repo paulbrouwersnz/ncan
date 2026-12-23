@@ -134,7 +134,7 @@ these need packages installed with `pip install`:
 | Tool | Needs |
 |---|---|
 | `build-fonts.py` | `fonttools`, `brotli` |
-| `build-gallery.py`, `gallery-photos.py` | `Pillow` |
+| `build-gallery.py`, `gallery-photos.py`, `build-home-photos.py` | `Pillow` |
 | `build-icons.py` | `Pillow`, and Microsoft Edge or Google Chrome |
 | `build-share-image.py` | Microsoft Edge or Google Chrome |
 
@@ -155,6 +155,7 @@ browser's console on the Athletics NZ eLearning library (see below).
 | added AGM papers to `assets/docs/agm/` | `build-agm-list.py` |
 | a club championships Saturday has finished | add its meeting on the results sources page, then confirm it under "Review results" on the club champs page |
 | a meeting's results are out, or a family asks for a page to be removed | in the private ncan-api project: `ncan add-meeting` / `ncan opt-out`, then `ncan collect` |
+| replaced one of the home page's photos in `assets/img/` | `build-home-photos.py` |
 | changed the logo (`assets/img/logo.svg`) | `build-icons.py`, `build-share-image.py`, and redo `assets/img/logo-dark.svg` (the logo with `#164724` as `#3A8F5C` and white as `#0c1813`) |
 | it's November (`security.txt` expires on 17 November each year) | move the `Expires` date in `.well-known/security.txt` on a year |
 | added characters the site's fonts may not have (e.g. a new macron) | `build-fonts.py` |
@@ -313,6 +314,17 @@ with headless Edge or Chrome. Run it after the logo or the layout changes.
 
 ```bash
 python tools/build-share-image.py
+```
+
+### `build-home-photos.py`
+Makes the home page's photos in `assets/img/home/` from the JPEGs in
+`assets/img/`: a WebP of each, and a smaller one for phones (700 pixels or
+narrower) where the photo is big enough to need it. The JPEG stays as the
+fallback. Run it after replacing one of those JPEGs.
+
+```bash
+python tools/build-home-photos.py              # all of them
+python tools/build-home-photos.py prizegiving  # just one
 ```
 
 ### `build-page-meta.py` (page titles and share images)

@@ -2544,7 +2544,14 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   /* the WebP where the browser takes it (it's smaller); otherwise the line above */
   background:
     linear-gradient(105deg, rgba(6, 42, 32, .95) 18%, rgba(11, 59, 46, .72)),
-    image-set(url("../img/training-hurdles.webp") type("image/webp"), url("../img/training-hurdles.jpg") type("image/jpeg")) center / cover no-repeat var(--green-800);
+    image-set(url("../img/home/training-hurdles.webp") type("image/webp"), url("../img/training-hurdles.jpg") type("image/jpeg")) center / cover no-repeat var(--green-800);
+}
+@media (max-width: 700px) {
+  .cta-band {
+    background:
+      linear-gradient(105deg, rgba(6, 42, 32, .95) 18%, rgba(11, 59, 46, .72)),
+      url("../img/home/training-hurdles-phone.webp") center / cover no-repeat var(--green-800);
+  }
 }
 .cta-band::before {
   content: "";
