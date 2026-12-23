@@ -15,10 +15,12 @@ const code = fs.readFileSync(path.join(__dirname, '../../assets/js/admin-photos.
 function element(tag, cls, text) {
   const on = {};
   return {
-    tag, className: cls || '', textContent: text || '', value: '', hidden: false, disabled: false, children: [], attrs: {},
-    classList: { add() {}, remove() {}, toggle() {} },
+    tag, className: cls || '', text: text || '', value: '', hidden: false, disabled: false, children: [], attrs: {},
+    classList: { on: {}, add() {}, remove() {}, toggle(c, yes) { this.on[c] = yes; } },
     setAttribute(k, v) { this.attrs[k] = v; },
     appendChild(c) { this.children.push(c); return c; },
+    set textContent(t) { this.text = t; this.children = []; },
+    get textContent() { return this.text; },
     addEventListener(type, f) { (on[type] = on[type] || []).push(f); },
     fire(type) { (on[type] || []).forEach((f) => f.call(this, { target: this, preventDefault() {} })); }
   };
@@ -46,7 +48,8 @@ async function open() {
       send: (p, data) => { sent.push(JSON.parse(JSON.stringify(data))); return Promise.resolve({ status: 200, body: { version: 2 } }); }
     },
     fetch: () => Promise.resolve({ json: () => ({ pools: {}, pages: {} }) }),
-    addEventListener() {}, setTimeout, clearTimeout
+    addEventListener() {}, clearTimeout,
+    setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; }
   };
   box.window = box;
   vm.runInNewContext(code, box);
@@ -66,4 +69,32 @@ test('typing in an address turns Save on at once, and Save sends what was typed'
   ids['pp-save'].fire('click');
   assert.deepEqual(sent[0].settings.pools.kids.photos, [{ src: SRC, webp: 'https://photos.ncan.nz/a/IMG_1.webp' }]);
   assert.equal(sent[0].since, 1);
+});
+
+test('Save stays on screen while something is unsaved, and goes back with Load the latest', async () => {
+  const { ids } = await open();
+  const stuck = () => !!ids['pp-foot'].classList.on['is-stuck'];
+  assert.equal(stuck(), false);
+  const src = find(ids['pp-pools'], (e) => e.value === SRC);
+  src.fire('input');
+  assert.equal(stuck(), true);
+  ids['pp-save'].fire('click');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.match(ids['pp-status'].textContent, /^Saved as version 2/);
+  assert.equal(stuck(), true);      // long enough to read it
+  ids['pp-reload'].fire('click');   // nothing unsaved now: loads straight away
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(stuck(), false);
+});
+
+test('a pool that is open stays open after a save', async () => {
+  const { ids } = await open();
+  const before = ids['pp-pools'].children[0];
+  before.open = true;
+  find(before, (e) => e.value === SRC).fire('input');
+  ids['pp-save'].fire('click');
+  await new Promise((r) => setTimeout(r, 20));
+  const after = ids['pp-pools'].children[0];
+  assert.notEqual(after, before);
+  assert.equal(after.open, true);
 });
