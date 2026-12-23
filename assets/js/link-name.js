@@ -3,6 +3,8 @@
      https://athletics.org.nz/colgate-games/  ->  Colgate games (athletics.org.nz)
      https://.../Interclub-Event-Schedule.pdf ->  Interclub Event Schedule (PDF, ...)
    An address with no readable words (a number, a code) is named by its site.
+   Words written before it come first: "Entry details: https://..." is a link
+   called Entry details.
 
    For the calendar page (calendar.js). An event's description is plain text, in
    the .ics files too, where the whole address stays so every calendar app can
@@ -69,12 +71,14 @@
     return kind || image ? (kind || 'Image') + ' (' + host + ')' : host;
   }
 
-  // The words written for a link: "Entry details: https://..." on a line of its own, or
-  // with the address on the next line. {label, start}: the words, and where they start
-  // in `before` (the text up to the address); null when there are none.
-  function own(before) {
-    var m = /(^|\n)[ \t]*([^\s:][^:\n]{1,58}[^\s:]):[ \t]*\n?[ \t]*$/.exec(String(before));
-    return m ? { label: m[2], start: m.index + m[1].length } : null;
+  // The words written for a link, after a line or sentence starts: "Entry details:
+  // https://..." or with the address on the next line. {label, start}: the words, and
+  // where they start in `before` (the text since the last link, or since the start of
+  // the description if `first`); null when there are none.
+  function own(before, first) {
+    var m = /(^|\n|[.!?] )[ \t]*(?:[-*•] +)?([^\s:.!?][^:\n.!?]{1,58}[^\s:.!?]):[ \t]*\n?[ \t]*$/.exec(String(before));
+    if (!m || (!m[1] && !first)) { return null; }
+    return { label: m[2], start: m[0].indexOf(m[2]) + m.index };
   }
 
   return { name: name, own: own };

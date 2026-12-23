@@ -342,7 +342,7 @@
       var isEmail = address.indexOf('@') > -1 && address.indexOf('://') < 0;
 
       // "Entry details: https://..." is a link called Entry details
-      var own = !isEmail && window.NCANLinkName ? NCANLinkName.own(text.slice(index, offset)) : null;
+      var own = !isEmail && window.NCANLinkName ? NCANLinkName.own(text.slice(index, offset), !index) : null;
       var upTo = own ? index + own.start : offset;
       if (upTo > index) {
         fragment.appendChild(document.createTextNode(text.slice(index, upTo)));

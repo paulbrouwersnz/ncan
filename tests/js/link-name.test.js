@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { name } = require('../../assets/js/link-name.js');
+const { name, own } = require('../../assets/js/link-name.js');
 
 const names = (rows) => rows.forEach(([address, want]) => assert.equal(name(address), want, address));
 
@@ -42,4 +42,23 @@ test('Google and YouTube addresses say what they open', () => names([
 test('an address that can\'t be read is shown as it is', () => {
   assert.equal(name('https://'), 'https://');
   assert.equal(name('https://example.org/%E0%A4%A'), 'example.org');
+});
+
+test('words and a colon before an address are its name', () => {
+  const label = (before, first = true) => { const o = own(before, first); return o && [before.slice(0, o.start), o.label]; };
+  assert.deepEqual(label('Entry details: '), ['', 'Entry details']);
+  assert.deepEqual(label('Entries close 7 December.\nEntry details: '), ['Entries close 7 December.\n', 'Entry details']);
+  assert.deepEqual(label('Programme 4\n\nLive results:\n'), ['Programme 4\n\n', 'Live results']);
+  assert.deepEqual(label('Open to all. Register here: '), ['Open to all. ', 'Register here']);
+  assert.deepEqual(label('- Poster: '), ['- ', 'Poster']);
+});
+
+test('other text before an address isn\'t its name', () => {
+  assert.equal(own('Entries close 7 December 2026.\n', true), null);
+  assert.equal(own('Register at ', true), null);
+  assert.equal(own('Saturday 9:15am, ', true), null);
+  assert.equal(own('Results:\n\nTo come. See ', true), null);
+  assert.equal(own(' and also: ', false), null);          // straight after another link
+  assert.deepEqual(own('\nResults: ', false), { label: 'Results', start: 1 });
+  assert.equal(own('x'.repeat(80) + ': ', true), null);   // a sentence, not a name
 });
