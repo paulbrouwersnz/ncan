@@ -470,6 +470,11 @@ as `<script>` or `<iframe>`, with everything inside them; other elements keep
 their text). Normally nothing is taken out, because `build-html.py` escapes the
 posts' text.
 
+A link a post shares is shown by the name of the page it goes to (its
+`og:title`, else its `<title>`), which `build-html.py` reads as it builds the
+posts, or as "View on <site>" when that can't be read. Nothing changes in how the
+posts are written on Facebook. Tests: `tests/py/test_facebook_posts.py`.
+
 `check-facebook-posts.py` reads the same lists from `post-clean.js` and reports
 anything in `posts.html` the page would take out. It runs in the checks above,
 and in the Facebook updater after each update, where it only warns (the posts

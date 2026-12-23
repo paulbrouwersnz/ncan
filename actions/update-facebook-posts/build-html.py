@@ -18,6 +18,10 @@ re-fetched. Once the page has been rendered, any file left in the images
 folder that the new page does not reference is deleted, so images belonging
 to posts that have scrolled off the feed do not accumulate.
 
+A link a post shares is shown by the name of the page it goes to, read from
+that page, not by its web address: that says where it leads, to readers and
+search engines. When the name can't be read it is "View on <site>".
+
 Usage:
     python3 build_html.py [input.json] [output.html]
 
@@ -33,6 +37,7 @@ import html
 import hashlib
 import urllib.request
 import urllib.parse
+from html.parser import HTMLParser
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -43,6 +48,8 @@ IMAGES_DIRNAME = "images"
 # injected into pages at the site root, so the src has to be site-absolute
 # rather than relative to this file.
 WEB_BASE = "/assets/facebook/"
+MAX_PAGE_BYTES = 512 * 1024   # how much of a linked page to read for its name
+MAX_TITLE = 100               # characters of the name to show
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
 
@@ -135,10 +142,68 @@ def render_media(src):
     return f'<img class="thumb" src="{html.escape(src, quote=True)}" alt="" loading="lazy">'
 
 
+class TitleParser(HTMLParser):
+    """A page's name: its og:title (the one share previews use), else <title>."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.og = ""
+        self.title = ""
+        self.in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta" and attrs.get("property") == "og:title" and not self.og:
+            self.og = attrs.get("content") or ""
+        elif tag == "title" and not self.title:      # an <svg> further down can have one too
+            self.in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+
+
+def page_title(markup):
+    parser = TitleParser()
+    parser.feed(markup)
+    name = " ".join((parser.og or parser.title).split())
+    return name if len(name) <= MAX_TITLE else name[:MAX_TITLE].rsplit(" ", 1)[0] + "\u2026"
+
+
+def fetch_title(url):
+    """The name of the page at url, or "" when it can't be read."""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.headers.get_content_type() != "text/html":
+                return ""
+            markup = resp.read(MAX_PAGE_BYTES)
+            return page_title(markup.decode(resp.headers.get_content_charset() or "utf-8", "replace"))
+    except Exception as exc:
+        print(f"  ! could not read the name of {url}\n    ({exc})", file=sys.stderr)
+        return ""
+
+
+def link_name(url, fetch=fetch_title):
+    """The words for a link: the page's name, else "View on <site>"."""
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    site = host[4:] if host.startswith("www.") else host
+    # Facebook answers a script with its log-in page, whose name says nothing
+    if site in ("facebook.com", "fb.com", "fb.me", "fb.watch") or site.endswith(".facebook.com"):
+        return "View on Facebook"
+    if not url.lower().startswith(("http://", "https://")) or not site:
+        return url
+    return fetch(url) or f"View on {site}"
+
+
 def render_link(url):
     if not url:
         return ""
-    return f'<a class="link" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">{esc(url)}</a>'
+    return f'<a class="link" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">{esc(link_name(url))}</a>'
 
 
 def render_author(post):
