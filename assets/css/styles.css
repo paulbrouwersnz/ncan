@@ -4182,6 +4182,13 @@ table.schedule tbody + tbody > tr:first-child > th { border-top: 2px solid var(-
   margin-bottom: 1.1rem;
 }
 .site-footer a { color: rgba(255, 255, 255, .78); text-decoration: none; }
+/* a link inside the club's sentence is underlined: its colour alone is too close to the text's */
+.site-footer__grid p a {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: rgba(255, 255, 255, .5);
+  text-underline-offset: 3px;
+}
 .site-footer a:hover { color: var(--yellow-500); }
 .site-footer li + li { margin-top: .55rem; }
 
