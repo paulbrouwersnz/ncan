@@ -69,9 +69,12 @@
     dirty = true;
     $('pp-save').disabled = false;
     $('pp-dirty').hidden = false;
-    test();
+    testSoon();
     showText();
   }
+  // A text field's words are kept as they're typed, not only once the field is left:
+  // Save would stay off until then, and a click on a button that's off is lost.
+  function typed(control, keep) { control.addEventListener('input', keep); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
   /* Photos: one row each -------------------------------------------------------- */
@@ -111,21 +114,25 @@
         var row = el('div', 'pp-photo');
         var img = thumb(p.webp || p.src);
         row.appendChild(img);
+        // once an address is finished, not at every letter of it
+        var reshow = function () { img.classList.remove('pp-thumb--broken'); img.src = p.webp || p.src; };
         var fields = el('div', 'pp-photo__fields');
         var src = input(p.src, { placeholder: 'https://photos.ncan.nz/…/photo.jpg', spellcheck: 'false' });
-        src.addEventListener('change', function () { p.src = src.value.trim(); img.src = p.webp || p.src; img.classList.remove('pp-thumb--broken'); emit(); });
+        typed(src, function () { p.src = src.value.trim(); emit(); });
+        src.addEventListener('change', reshow);
         fields.appendChild(labelled('Photo address', src, 'field--grow'));
         var webp = input(p.webp, { placeholder: 'optional: the same photo as WebP', spellcheck: 'false' });
-        webp.addEventListener('change', function () { p.webp = webp.value.trim(); img.src = p.webp || p.src; emit(); });
+        typed(webp, function () { p.webp = webp.value.trim(); emit(); });
+        webp.addEventListener('change', reshow);
         fields.appendChild(labelled('WebP address', webp, 'field--grow'));
         var tags = input((p.tags || []).join(', '), { placeholder: 'e.g. hurdles, relays' });
-        tags.addEventListener('change', function () {
+        typed(tags, function () {
           p.tags = tags.value.split(/[\s,]+/).map(function (t) { return t.trim().toLowerCase(); }).filter(Boolean);
           emit();
         });
         fields.appendChild(labelled('Tags', tags));
         var focus = input(p.focus, { placeholder: '50% 30%', size: '8' });
-        focus.addEventListener('change', function () { p.focus = focus.value.trim(); emit(); });
+        typed(focus, function () { p.focus = focus.value.trim(); emit(); });
         fields.appendChild(labelled('Keep in view', focus, 'pp-focus', FOCUS_HINT));
         row.appendChild(fields);
         row.appendChild(button('Remove', function () { rows.splice(i, 1); draw(); emit(); }));
@@ -165,6 +172,7 @@
     }
     describe();
     card.addEventListener('change', describe);
+    card.addEventListener('input', describe);
     card.appendChild(sum);
     var body = el('div', 'pp-card__body');
 
@@ -203,7 +211,7 @@
       ex.rows = 2;
       ex.value = (spec.exclude || []).join('\n');
       ex.placeholder = 'one photo address a line';
-      ex.addEventListener('change', function () {
+      typed(ex, function () {
         var list = ex.value.split(/\s+/).filter(Boolean);
         if (list.length) { spec.exclude = list; } else { delete spec.exclude; }
         changed();
@@ -218,7 +226,7 @@
     }));
 
     var note = input(spec.note, { maxlength: '300', placeholder: 'e.g. consent checked by the committee, Nov 2026' });
-    note.addEventListener('change', function () { if (note.value.trim()) { spec.note = note.value.trim(); } else { delete spec.note; } changed(); });
+    typed(note, function () { if (note.value.trim()) { spec.note = note.value.trim(); } else { delete spec.note; } changed(); });
     body.appendChild(labelled('Note', note, 'field--grow'));
 
     body.appendChild(button('Delete this pool', function () {
@@ -296,14 +304,14 @@
     }
     if (kind !== 'none') {
       var focus = input(entry.focus, { placeholder: '50% 30%', size: '8' });
-      focus.addEventListener('change', function () { if (focus.value.trim()) { entry.focus = focus.value.trim(); } else { delete entry.focus; } changed(); });
+      typed(focus, function () { if (focus.value.trim()) { entry.focus = focus.value.trim(); } else { delete entry.focus; } changed(); });
       body.appendChild(labelled('Keep in view (every photo here)', focus, 'pp-focus', FOCUS_HINT));
     }
     var priv = checkbox(entry.public === false);
     priv.addEventListener('change', function () { if (priv.checked) { entry.public = false; } else { delete entry.public; } changed(); });
     body.appendChild(labelled('Only signed-in people see this page (it may use pools not for public pages)', priv));
     var note = input(entry.note, { maxlength: '300' });
-    note.addEventListener('change', function () { if (note.value.trim()) { entry.note = note.value.trim(); } else { delete entry.note; } changed(); });
+    typed(note, function () { if (note.value.trim()) { entry.note = note.value.trim(); } else { delete entry.note; } changed(); });
     body.appendChild(labelled('Note', note, 'field--grow'));
     body.appendChild(button('Delete this entry', function () {
       NCANUI.ask({ title: 'Delete the entry for ' + key + '?', ok: 'Delete', danger: true }).then(function (ok) {
@@ -334,6 +342,13 @@
   }
 
   /* Which photo shows here? ------------------------------------------------------- */
+
+  // shortly after the last change, so a half-typed address isn't asked for at every letter
+  var testing = 0;
+  function testSoon() {
+    clearTimeout(testing);
+    testing = setTimeout(test, 500);
+  }
 
   function test() {
     var out = $('pp-test-out');
