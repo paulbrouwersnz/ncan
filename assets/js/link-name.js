@@ -69,5 +69,13 @@
     return kind || image ? (kind || 'Image') + ' (' + host + ')' : host;
   }
 
-  return { name: name };
+  // The words written for a link: "Entry details: https://..." on a line of its own, or
+  // with the address on the next line. {label, start}: the words, and where they start
+  // in `before` (the text up to the address); null when there are none.
+  function own(before) {
+    var m = /(^|\n)[ \t]*([^\s:][^:\n]{1,58}[^\s:]):[ \t]*\n?[ \t]*$/.exec(String(before));
+    return m ? { label: m[2], start: m.index + m[1].length } : null;
+  }
+
+  return { name: name, own: own };
 }));

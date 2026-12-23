@@ -335,20 +335,23 @@
     var index = 0;
 
     String(text).replace(LINK_PATTERN, function (match, offset) {
-      if (offset > index) {
-        fragment.appendChild(document.createTextNode(text.slice(index, offset)));
-      }
-
       // a full stop or bracket after a link is sentence punctuation, not part
       // of the address
       var address = match.replace(/[.,;:!?)\]]+$/, '');
       var trailing = match.slice(address.length);
       var isEmail = address.indexOf('@') > -1 && address.indexOf('://') < 0;
 
+      // "Entry details: https://..." is a link called Entry details
+      var own = !isEmail && window.NCANLinkName ? NCANLinkName.own(text.slice(index, offset)) : null;
+      var upTo = own ? index + own.start : offset;
+      if (upTo > index) {
+        fragment.appendChild(document.createTextNode(text.slice(index, upTo)));
+      }
+
       var link = document.createElement('a');
       link.href = isEmail ? 'mailto:' + address : address;
       // a readable name here only: the .ics files keep the whole address, as plain text
-      link.textContent = isEmail || !window.NCANLinkName ? address : NCANLinkName.name(address);
+      link.textContent = isEmail || !window.NCANLinkName ? address : own ? own.label : NCANLinkName.name(address);
       if (!isEmail) {
         link.target = '_blank';
         link.rel = 'noopener';
