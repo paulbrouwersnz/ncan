@@ -99,6 +99,9 @@ jobs:
         run: |
           python tools/fetch-calendars.py
           python tools/build-calendar-list.py --page-only
+          # build-site.py copies only files git tracks, and a calendar made on
+          # the editor since the last weekly refresh isn't in the repository yet
+          git add assets/calendar
 
       - name: Shared parts and stamps
         if: steps.changed.outputs.publish == 'true'

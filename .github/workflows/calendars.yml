@@ -1,0 +1,54 @@
+name: Refresh calendars
+
+# Once a week, commits the club's calendars as they are now in the API (or on the
+# live site, if the API can't be reached) to assets/calendar/, when they have
+# changed. The site doesn't need this to stay current: every publish fetches the
+# calendars itself (pages.yml). It keeps the repository's copy recent, which a
+# publish uses only when neither the API nor the live site can be read.
+# See tools/README.md ("Calendars").
+
+on:
+  schedule:
+    - cron: '23 14 * * 0'       # 03:23 Monday NZDT (02:23 NZST)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-calendars
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Fetch the calendars
+        run: |
+          python tools/fetch-calendars.py
+          python tools/build-calendar-list.py --page-only
+
+      # A commit made with GITHUB_TOKEN starts no workflows, so this publishes
+      # nothing; the live site already carries these calendars.
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/calendar calendar/index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Calendars refreshed [automated]"
+            # in case something was merged in the meantime
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

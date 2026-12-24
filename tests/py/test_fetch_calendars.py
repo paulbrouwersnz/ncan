@@ -97,6 +97,25 @@ class Fetch(unittest.TestCase):
             return self.answers[url]
         self.F.fetch = fetch
 
+    def live_answers(self):
+        """The live site, last published at version 6."""
+        folder = 'https://site.test/assets/calendar/'
+        self.answers.update({
+            self.F.LIVE: json.dumps({'version': 6, 'updated': '2026-11-20 09:00', 'source': 'api',
+                                     'calendars': [
+                                         {'file': 'events-a.ics', 'name': 'Events A', 'colour': '#12684d'},
+                                         {'file': 'events-b.ics', 'name': 'Events B'}]}),
+            folder + 'events-a.ics': ics('Live A'),
+            folder + 'events-b.ics': ics('Live B'),
+        })
+
+    def assertLiveUsed(self, out):
+        self.assertIn('using those on the live site', out)
+        self.assertEqual(self.read('events-a.ics'), ics('Live A'))
+        self.assertEqual(self.read('events-b.ics'), ics('Live B'))
+        self.assertEqual(json.loads(self.read('calendars.json')),
+                         json.loads(self.answers[self.F.LIVE]))
+
     def tearDown(self):
         shutil.rmtree(self.dir)
 
@@ -134,7 +153,45 @@ class Fetch(unittest.TestCase):
         self.assertEqual(self.read('gone.ics'), ics('Gone'))
         self.assertIn('gone.ics is no longer in the API', out)
 
-    def test_api_down_leaves_everything(self):
+    def test_api_down_uses_the_live_site(self):
+        self.live_answers()
+        del self.answers[self.F.API]
+        code, out = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertLiveUsed(out)
+
+    def test_one_bad_api_feed_uses_the_live_site(self):
+        self.live_answers()
+        self.answers[self.F.API + '/events-b.ics'] = '<html>Bad gateway</html>'
+        code, out = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertLiveUsed(out)
+
+    def test_live_site_not_used_when_the_api_answers(self):
+        self.live_answers()
+        self.run_main()
+        self.assertEqual(self.read('events-a.ics'), ics('New A'))
+
+    def test_bad_live_site_leaves_everything(self):
+        live = 'https://site.test/assets/calendar/'
+        for url, answer in [(live + 'events-b.ics', '<html>Not found</html>'),
+                            (live + 'events-b.ics', None),
+                            (self.F.LIVE, '{"calendars": []}'),
+                            (self.F.LIVE, '[]'),
+                            (self.F.LIVE, '{"calendars": [{"file": "../x.ics", "name": "X"}]}')]:
+            with self.subTest(url=url, answer=answer):
+                self.live_answers()
+                self.answers.pop(self.F.API, None)
+                if answer is None:
+                    del self.answers[url]
+                else:
+                    self.answers[url] = answer
+                code, out = self.run_main()
+                self.assertEqual(code, 0)
+                self.assertIn('left as they are', out)
+                self.assertUntouched()
+
+    def test_both_down_leaves_everything(self):
         del self.answers[self.F.API]
         code, out = self.run_main()
         self.assertEqual(code, 0)

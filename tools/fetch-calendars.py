@@ -11,7 +11,9 @@ Publish site workflow (.github/workflows/pages.yml) runs this before
 tools/build-calendar-list.py --page-only, so the published assets/calendar/
 carries the API's calendars.json and one .ics per calendar, at the same
 addresses phones already subscribe to (https://ncan.nz/assets/calendar/<slug>.ics).
-Nothing is committed: the repository's copy stays as the fallback.
+The publish commits nothing; the Refresh calendars workflow
+(.github/workflows/calendars.yml) runs this once a week and commits the result,
+so the repository's copy, the last resort below, is never far behind.
 
 On the site, assets/js/calendar.js reads the API's calendars as the page loads,
 so an edit shows on /calendar/ within a minute; the published files are what it
@@ -19,11 +21,13 @@ falls back on when the API can't be reached. Subscribers get a change at the nex
 publish, which the workflow runs every half hour when the calendars have changed
 (--compare-live), plus their own calendar app's refresh time.
 
-It never stops a publish and never publishes half a set: if the API can't be
-reached, or its list or any calendar's .ics doesn't look right, every file is
-left as it is. A calendar still in the folder but no longer in the API (deleted
-on the editor) keeps its file, so a subscriber's link still answers, but is no
-longer listed on the page.
+It never stops a publish and never publishes half a set. If the API can't be
+reached, or its list or any calendar's .ics doesn't look right, the calendars
+already on the live site are used instead, so subscribers don't go back to older
+ones; they must pass the same checks. If those can't be used either, every file
+is left as it is in the repository. A calendar still in the folder but no longer
+in the API (deleted on the editor) keeps its file, so a subscriber's link still
+answers, but is no longer listed on the page.
 
 Standard library only. See tools/README.md ("Calendars").
 """
@@ -56,11 +60,11 @@ def fetch(url):
 
 
 def manifest_entries(listing):
-    """The calendars.json entries for the API's public calendars, in its order.
+    """The calendars.json entries for the listing's public calendars, in its order.
     Raises ValueError when the listing doesn't look right."""
     cals = listing.get('calendars') if isinstance(listing, dict) else None
     if not isinstance(cals, list) or not cals:
-        raise ValueError('the API listed no calendars')
+        raise ValueError('no calendars are listed')
     out, seen = [], set()
     for c in cals:
         if not isinstance(c, dict) or c.get('public') is False:
@@ -81,7 +85,7 @@ def manifest_entries(listing):
             entry['colour'] = c['colour']
         out.append(entry)
     if not out:
-        raise ValueError('the API listed no public calendars')
+        raise ValueError('no public calendars are listed')
     return out
 
 
@@ -89,7 +93,41 @@ def check_ics(slug, text):
     """Raises ValueError unless text looks like a whole calendar."""
     body = text.strip()
     if not body.startswith('BEGIN:VCALENDAR') or not body.endswith('END:VCALENDAR'):
-        raise ValueError('calendar %s: the API did not send a whole .ics' % slug)
+        raise ValueError('calendar %s: not a whole .ics' % slug)
+
+
+def live_listing(manifest):
+    """The live site's calendars.json as the API would list it: its entries have
+    no slug, which is the file's name without .ics."""
+    cals = manifest.get('calendars') if isinstance(manifest, dict) else None
+    if not isinstance(cals, list):
+        raise ValueError('no calendars are listed')
+    return dict(manifest, calendars=[
+        dict(c, slug=re.sub(r'\.ics$', '', str(c.get('file') or '')))
+        for c in cals if isinstance(c, dict)])
+
+
+def read_feeds(base, entries):
+    """{file: text} for every entry, read from the folder at base. Raises unless
+    all of them are there and whole."""
+    feeds = {}
+    for e in entries:
+        text = fetch(base + '/' + e['file'])
+        check_ics(e['file'][:-4], text)
+        feeds[e['file']] = text
+    return feeds
+
+
+def read_api():
+    listing = json.loads(fetch(API))
+    entries = manifest_entries(listing)
+    return listing, entries, read_feeds(API, entries)
+
+
+def read_live():
+    listing = live_listing(json.loads(fetch(LIVE)))
+    entries = manifest_entries(listing)
+    return listing, entries, read_feeds(LIVE.rsplit('/', 1)[0], entries)
 
 
 def write(path, text):
@@ -105,40 +143,41 @@ def main():
                     help='print "true" if the API\'s calendars differ from the live site\'s')
     args = ap.parse_args()
 
-    try:
-        listing = json.loads(fetch(API))
-        entries = manifest_entries(listing)
-    except Exception as e:  # noqa: BLE001 - any failure: publish the files as they are
-        warn('calendars could not be read from %s (%s); the published files are left as they are'
-             % (API, e))
-        if args.compare_live:
-            print('false')
-        return 0
-    version = listing.get('version')
-
     if args.compare_live:
+        try:
+            listing = json.loads(fetch(API))
+            manifest_entries(listing)
+        except Exception as e:  # noqa: BLE001 - any failure: nothing new to publish
+            warn('calendars could not be read from %s (%s)' % (API, e))
+            print('false')
+            return 0
         try:
             live = json.loads(fetch(LIVE)).get('version')
         except Exception:  # noqa: BLE001 - the live file missing or unreadable
             live = None
-        print('true' if live != version else 'false')
+        print('true' if live != listing.get('version') else 'false')
         return 0
 
-    feeds = {}
+    # each source is all or nothing: its list and every calendar, or the next one
+    source = 'the API'
     try:
-        for e in entries:
-            slug = e['file'][:-4]
-            text = fetch(API + '/' + e['file'])
-            check_ics(slug, text)
-            feeds[e['file']] = text
-    except Exception as e:  # noqa: BLE001 - all or nothing
-        warn('calendars: %s; the published files are left as they are' % e)
-        return 0
+        listing, entries, feeds = read_api()
+    except Exception as e:  # noqa: BLE001 - any failure: the live site's instead
+        warn('calendars could not be read from %s (%s); using those on the live site' % (API, e))
+        source = 'the live site'
+        try:
+            listing, entries, feeds = read_live()
+        except Exception as e2:  # noqa: BLE001 - any failure: publish the files as they are
+            warn("calendars could not be read from %s either (%s); the repository's files are "
+                 'left as they are, and may be out of date' % (LIVE, e2))
+            return 0
+    version = listing.get('version')
 
     listed = set(feeds)
     for name in sorted(os.listdir(CAL_DIR)):
         if name.endswith('.ics') and name not in listed:
-            warn('calendars: %s is no longer in the API; its file stays but is not listed' % name)
+            warn('calendars: %s is no longer in %s\'s list; its file stays but is not listed'
+                 % (name, source))
 
     changed = 0
     for name, text in feeds.items():
@@ -153,8 +192,8 @@ def main():
     manifest = {'version': version, 'updated': listing.get('updated') or '',
                 'source': 'api', 'calendars': entries}
     write(MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
-    print('calendars: version %s from the API, %d calendar(s), %d file(s) changed'
-          % (version, len(entries), changed))
+    print('calendars: version %s from %s, %d calendar(s), %d file(s) changed'
+          % (version, source, len(entries), changed))
     return 0
 
 

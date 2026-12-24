@@ -19,10 +19,11 @@ the "api" part is what they fall back on when the API can't be reached. A page
 that had no photo before gets one at the next publish, which the workflow runs
 every half hour when the settings have changed (--compare-live).
 
-It never stops a publish: if the API can't be reached, the file is left as it
-is; an entry for a page that isn't on the site, or has no heading band, is left
-out with a warning; and if the settings still have a problem (tools/page_photos.py
-checks), they are all left out.
+It never stops a publish: if the API can't be reached, the settings already on
+the live site (its "api" part) are used instead, and if those can't be read
+either, the file is left as it is; an entry for a page that isn't on the site,
+or has no heading band, is left out with a warning; and if the settings still
+have a problem (tools/page_photos.py checks), they are all left out.
 
 Standard library only. See tools/README.md ("Header photos").
 """
@@ -52,6 +53,14 @@ def fetch_json(url):
                                                'Cache-Control': 'no-cache'})
     with urllib.request.urlopen(req, timeout=20) as res:
         return json.loads(res.read().decode('utf-8'))
+
+
+def live_settings():
+    """The settings the live site was last published with."""
+    settings = fetch_json(LIVE).get('api')
+    if not isinstance(settings, dict):
+        raise ValueError('it has no settings from the Club admin page')
+    return settings
 
 
 def usable(settings, base, root=P.ROOT):
@@ -90,13 +99,20 @@ def main():
                     help='print "true" if the API\'s settings differ from the live site\'s')
     args = ap.parse_args()
 
+    source = 'the Club admin page'
     try:
         settings = fetch_json(API)
-    except Exception as e:  # noqa: BLE001 - any failure: publish without them
+    except Exception as e:  # noqa: BLE001 - any failure: the live site's instead
         warn('header photo settings could not be fetched from %s (%s)' % (API, e))
         if args.compare_live:
             print('false')
-        return 0
+            return 0
+        source = 'the live site'
+        try:
+            settings = live_settings()
+        except Exception as e2:  # noqa: BLE001 - any failure: publish without them
+            warn('nor from %s (%s); publishing without them' % (LIVE, e2))
+            return 0
 
     if args.compare_live:
         try:
@@ -117,8 +133,8 @@ def main():
                    'pools': layer['pools'], 'pages': layer['pages']}
     with io.open(P.DATA, 'w', encoding='utf-8', newline='\n') as f:
         f.write(json.dumps(base, indent=2, ensure_ascii=False) + '\n')
-    print('header photos: version %s from the Club admin page, %d pool(s), %d page entr%s'
-          % (base['api']['version'], len(layer['pools']), len(layer['pages']),
+    print('header photos: version %s from %s, %d pool(s), %d page entr%s'
+          % (base['api']['version'], source, len(layer['pools']), len(layer['pages']),
              'y' if len(layer['pages']) == 1 else 'ies'))
     return 0
 

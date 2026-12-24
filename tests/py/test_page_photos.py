@@ -4,9 +4,14 @@
     python -m unittest discover -s tests/py
 """
 import datetime
+import io
+import json
 import os
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
 import page_photos as P  # noqa: E402
@@ -149,6 +154,39 @@ class FetchFromApi(unittest.TestCase):
         layer, notes = self.F.usable(settings, {'pools': {}, 'pages': {}})
         self.assertIsNone(layer)
         self.assertTrue(any('left out of this publish' in n for n in notes))
+
+    def run_main(self, answers):
+        """main() with only these addresses answering: (the file it wrote, its words)."""
+        def fetch_json(url):
+            if url not in answers:
+                raise OSError('no answer for ' + url)
+            return answers[url]
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'page-photos.json')
+            with io.open(path, 'w', encoding='utf-8') as f:
+                json.dump({'about': '', 'pools': {}, 'pages': {}}, f)
+            load, out = P.load, io.StringIO()
+            with mock.patch.object(self.F, 'fetch_json', fetch_json), \
+                    mock.patch.object(P, 'DATA', path), \
+                    mock.patch.object(P, 'load', lambda raw=False: load(path, raw)), \
+                    mock.patch.object(sys, 'argv', ['fetch-page-photos.py']), \
+                    redirect_stdout(out):
+                self.assertEqual(self.F.main(), 0)
+            with io.open(path, encoding='utf-8') as f:
+                return json.load(f), out.getvalue()
+
+    def test_api_down_uses_the_live_site(self):
+        settings = {'version': 5, 'updated': '2026-11-20 09:00', 'pools': {'a': [H + 'a.webp']},
+                    'pages': {'/junior-athletics/': {'pool': 'a'}}}
+        data, out = self.run_main({self.F.LIVE: {'pools': {}, 'pages': {}, 'api': settings}})
+        self.assertEqual(data['api'], settings)
+        self.assertIn('from the live site', out)
+
+    def test_both_down_leaves_the_file(self):
+        for answers in ({}, {self.F.LIVE: {'pools': {}, 'pages': {}}}):
+            data, out = self.run_main(answers)
+            self.assertNotIn('api', data)
+            self.assertIn('publishing without them', out)
 
 
 if __name__ == '__main__':
