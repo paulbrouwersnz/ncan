@@ -1,7 +1,7 @@
 <meta charset="utf-8">
-<!-- scripts run only from this site and Stripe (the payment table): none written into a page,
-     and no onclick= or the like. tests/py/test_inline_scripts.py checks the pages keep to it -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'">
+<!-- scripts run only from this site and Stripe (the payment table): none written into a page
+     (but the header photo picker, by its hash), and no onclick= or the like. tests/py/test_inline_scripts.py checks the pages keep to it -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://js.stripe.com 'sha256-Q+RiKURlQY9yjEiThQnOIAnBtRU6eT7aZ4+nmDDFFpI='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B3B2E">
 <!-- the site has its own dark mode: the Dark Reader browser extension leaves it alone -->

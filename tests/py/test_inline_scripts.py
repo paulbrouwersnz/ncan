@@ -3,6 +3,9 @@
 
     python -m unittest discover -s tests/py
 """
+import base64
+import hashlib
+import importlib.util
 import os
 import re
 import sys
@@ -14,7 +17,12 @@ ROOT = os.path.join(HERE, '..', '..')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from pages import pages  # noqa: E402
 
-POLICY = "script-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'"
+spec = importlib.util.spec_from_file_location('make_head_photo', os.path.join(ROOT, 'tools', 'make-head-photo.py'))
+headphoto = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(headphoto)
+
+# the header photo picker is written into pages at publish time, and allowed by its hash
+POLICY = ("script-src 'self' https://js.stripe.com %s; object-src 'none'; base-uri 'self'" % headphoto.picker_hash())
 DATA_TYPES = ('application/json', 'application/ld+json')   # not run, so not stopped
 
 
@@ -22,7 +30,7 @@ class Page(HTMLParser):
     """problems: what the policy would stop; policy: its text, if it comes before any script."""
     def __init__(self, markup):
         HTMLParser.__init__(self)
-        self.problems, self.policy, self.scripts = [], None, 0
+        self.problems, self.policy, self.scripts, self.inline = [], None, 0, None
         self.feed(markup)
 
     def handle_starttag(self, tag, attrs):
@@ -33,7 +41,7 @@ class Page(HTMLParser):
             self.scripts += 1
             src = a.get('src')
             if not src:
-                self.problems.append('a script written into the page (line %d)' % self.getpos()[0])
+                self.inline = ''
             elif not re.match(r'/(?!/)|https://js\.stripe\.com/', src):
                 self.problems.append('a script from elsewhere: ' + src)
         if tag in ('object', 'embed', 'base'):
@@ -43,6 +51,17 @@ class Page(HTMLParser):
                 self.problems.append('%s= on <%s> (line %d)' % (name, tag, self.getpos()[0]))
             if re.match(r'\s*javascript:', value or '', re.I):
                 self.problems.append('a javascript: link (line %d)' % self.getpos()[0])
+
+    def handle_data(self, data):
+        if self.inline is not None:
+            self.inline += data
+
+    def handle_endtag(self, tag):
+        if tag == 'script' and self.inline is not None:
+            digest = base64.b64encode(hashlib.sha256(self.inline.encode('utf-8')).digest()).decode('ascii')
+            if "'sha256-%s'" % digest not in POLICY:
+                self.problems.append('a script written into the page (line %d)' % self.getpos()[0])
+            self.inline = None
 
 
 def read(path):
@@ -59,6 +78,14 @@ class InlineScripts(unittest.TestCase):
                 page = read(path)
                 self.assertEqual(page.policy, POLICY)
                 self.assertEqual(page.problems, [])
+
+    def test_the_header_photo_picker_as_published(self):
+        photos = ['https://photos.ncan.nz/%s.webp' % x for x in 'ab']
+        entry = {'photos': photos}
+        tag = headphoto.rewrite_tag('<section class="page-head">', {'pages': {'/history/': entry}}, '/history/', entry)
+        self.assertIn('<script data-head-pick>', tag)
+        self.assertEqual(Page(tag).problems, [])
+        self.assertEqual(len(Page(tag.replace('last = null', 'last = 1')).problems), 1)
 
     def test_what_is_refused(self):
         for bad in ('<script>x()</script>', '<script src="https://example.com/a.js"></script>',
