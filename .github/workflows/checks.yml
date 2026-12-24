@@ -1,13 +1,21 @@
 name: Checks
 
-# Runs on every pull request, and on main after a merge, so a page that has
-# fallen out of step with partials/ or links to something missing shows up
-# before it reaches the site. See tools/README.md ("Checks on pull requests").
+# Runs on every pull request, and before every publish (pages.yml calls it), so a
+# page that has fallen out of step with partials/ or links to something missing
+# doesn't reach the site. See tools/README.md ("Checks on pull requests").
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check
+        type: string
+        required: true
+      facebook-warn-only:
+        description: Only warn about Facebook posts the home page would tidy up
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +26,9 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
+        with:
+          # empty on a pull request, which checks out the pull request as usual
+          ref: ${{ inputs.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -51,7 +62,9 @@ jobs:
         run: python tools/check-planner-help.py
 
       - name: Facebook posts pass the home page's allowlist
-        run: python tools/check-facebook-posts.py
+        # only a warning when publishing: the home page takes the rest out, and one
+        # odd post shouldn't hold up the site
+        run: python tools/check-facebook-posts.py ${{ inputs.facebook-warn-only && '--warn' || '' }}
 
       - name: Header photos are approved and written into the pages
         run: python tools/make-head-photo.py --check

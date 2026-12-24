@@ -8,12 +8,18 @@ name: Publish site
 # date here, at publish time, so a pull request needn't commit them. So are the
 # header photo settings changed on the Club admin page (tools/fetch-page-photos.py),
 # and the calendars edited on /admin/calendars/ (tools/fetch-calendars.py).
+# Nothing is published unless the checks (checks.yml) pass on the same commit.
 # See tools/README.md ("Publishing the site").
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      skip-checks:
+        description: Skip the checks (emergencies only)
+        type: boolean
+        default: false
   # The Facebook updater (main.yml) commits with GITHUB_TOKEN, and a push made
   # with that token starts no workflows, so publish when it finishes instead.
   workflow_run:
@@ -36,17 +42,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  changed:
     # after the Facebook updater, only when it succeeded
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.changed.outputs.publish }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
         with:
           ref: main
+
+      # the jobs below check and publish this commit, even if main moves meanwhile
+      - name: Note the commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Anything new to publish?
         id: changed
@@ -82,20 +94,51 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
+  checks:
+    needs: changed
+    if: needs.changed.outputs.publish == 'true' && !inputs.skip-checks
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ needs.changed.outputs.sha }}
+      facebook-warn-only: true
+
+  build:
+    needs: [changed, checks]
+    # !cancelled() because a skipped job (the checks, when asked) would otherwise
+    # skip this one too
+    if: >-
+      !cancelled() && needs.changed.outputs.publish == 'true' &&
+      (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && inputs.skip-checks))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.changed.outputs.sha }}
+
+      # "Re-run failed jobs" keeps the commit of the first attempt, which could
+      # put an older version back over a newer one
+      - name: Still the latest commit, if this is a re-run
+        if: github.run_attempt > 1
+        env:
+          SHA: ${{ needs.changed.outputs.sha }}
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$SHA" ]; then
+            echo "::error::main has changed since this run started. Use Actions > Publish site > Run workflow instead."
+            exit 1
+          fi
+
       - name: Set up Python
-        if: steps.changed.outputs.publish == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Header photos from the Club admin page
-        if: steps.changed.outputs.publish == 'true'
         run: |
           python tools/fetch-page-photos.py
           python tools/make-head-photo.py
 
       - name: Calendars from the calendar editor
-        if: steps.changed.outputs.publish == 'true'
         run: |
           python tools/fetch-calendars.py
           python tools/build-calendar-list.py --page-only
@@ -104,17 +147,14 @@ jobs:
           git add assets/calendar
 
       - name: Shared parts and stamps
-        if: steps.changed.outputs.publish == 'true'
         run: |
           python tools/sync-partials.py
           python tools/stamp-assets.py
 
       - name: Gather the site
-        if: steps.changed.outputs.publish == 'true'
         run: python tools/build-site.py --out _site
 
       - name: Upload the site
-        if: steps.changed.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
@@ -123,7 +163,7 @@ jobs:
 
   deploy:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

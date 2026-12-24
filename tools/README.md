@@ -180,6 +180,18 @@ the public files with `build-site.py`, and deploys them. Every half hour it also
 checks whether the header photos or calendars in the API differ from the live
 site's, and publishes if they do.
 
+**Nothing is published unless the checks pass.** Each publish first runs the
+checks below on the commit it is about to publish; if one fails, the site stays
+as it was and the run shows which. Fix it on `main`, and that merge publishes.
+If a check failed only by chance, use "Re-run failed jobs" on the run.
+
+- The half-hourly look runs the checks only when there is something to publish.
+- A Facebook post holding something the home page would take out gives a warning
+  and doesn't stop a publish (it still fails a pull request's checks).
+- **In an emergency** (a photo must come down, say, and a check is failing for
+  another reason): Actions → Publish site → Run workflow, tick **Skip the
+  checks**, and run it. It publishes `main` as it is, unchecked, that once.
+
 Pages is set to publish this way (Settings → Pages → Build and deployment →
 Source: **GitHub Actions**).
 
@@ -393,8 +405,9 @@ up to date.
 
 ## Checks on pull requests
 
-Every pull request, and every push to `main`, runs
-`.github/workflows/checks.yml` on GitHub. It fails, with the reason in the
+Every pull request runs `.github/workflows/checks.yml` on GitHub, and so does
+every publish (see "Publishing the site"), so `main` is checked after a merge as
+part of the "Publish site" run. It fails, with the reason in the
 run's log, when:
 
 - **a page is out of step with `partials/`**: it runs `sync-partials.py` and
@@ -411,7 +424,7 @@ run's log, when:
 - **a JavaScript test fails**: it runs the tests in `tests/js/` with Node,
   once with `TZ=UTC` and once with `TZ=Pacific/Auckland`.
 - **the Facebook posts hold something the home page would take out**: it runs
-  `check-facebook-posts.py`.
+  `check-facebook-posts.py`. When publishing, this only warns.
 - **a header photo isn't approved, or a page is out of step with
   `assets/data/page-photos.json`**: it runs `make-head-photo.py --check` and
   the tests in `tests/py/`. Fix the entry it names, run
