@@ -1073,6 +1073,16 @@ managers), links, pictures, PDFs and videos up to 20 MB, safeguarding concerns
 and issue reports, reporting and removing a message, teens' own accounts, and the
 banner asking a team's managers to keep it going before its end date.
 
+- **When the club can't be reached.** Raising a concern, reporting a message and
+  closing a report keep what was typed, say it may not have been sent and can be
+  sent again. If the safeguarding team's names don't load, "All" can still be
+  sent, with a note that it leaves nobody out; if the person's own concerns don't
+  load, the list and the form say so.
+- **Pictures under links.** Only the club's own share links (a recap, a shared
+  chart, a training plan, at the API's own address) show as a picture
+  (`isCard` in `assets/js/chat-util.js`). A picture is fetched without a tap, so
+  one from another site would tell that site who opened the chat; any other link
+  is plain.
 - **Reactions, pins, polls, seen by.** Each message has React (👍 ❤️ 😂 🎉 😮 🙏 🏃)
   and its reactions under it; managers pin and unpin, and the chat's pinned
   messages show above it (each opens the chat at that message); "Add a poll"

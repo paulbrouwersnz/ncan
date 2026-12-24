@@ -53,6 +53,7 @@
     toAnswer(events, today) -> how many of those still wait for my answer (for me or a child)
     REACTIONS, EMOJI_GROUPS -> the reaction picker's quick seven, and its emoji by group
     commandText(kind, picked, origin) -> what /recap, /share, /training or /remind writes
+    isCard(url, api) -> is it a share link of the club's own API's, shown as a picture
     firstEmoji(text) -> the first emoji in typed or pasted text (one reaction), or null
     ROLE_NAME, FILE_MAX
 */
@@ -482,6 +483,19 @@
     return { site: site, title: title };
   }
 
+  // one of the club's own share links (a recap /r/<id>, a shared chart /s/<id> or a training
+  // plan), which the chat shows as a picture. Only at the API's own address: a picture is
+  // fetched without a tap, so any other site would learn who opened the chat.
+  function isCard(url, api) {
+    var origin = String(api || '').replace(/\/v1\/?$/, '') + '/';
+    return origin.length > 1 && String(url || '').indexOf(origin) === 0 &&
+      /^((r|s)\/[A-Za-z0-9]{16}|junior-athletics\/plan\/\d{4}-\d\d-\d\d)$/.test(url.slice(origin.length));
+  }
+
+  // when no answer came back: it may or may not have arrived, so never "sent", nor "not sent"
+  var UNSENT = 'The club couldn’t be reached, so this may not have been sent. Your words are still here: check your connection and send it again.';
+  var HELP_NOW = 'If someone is in danger right now, call 111. You can also email hello@ncan.nz or speak to a committee member.';
+
   function firstEmoji(text) {
     var s = String(text || '').trim();
     if (!s) { return null; }
@@ -506,7 +520,8 @@
     issueAbout: issueAbout,
     pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel, whoAnswered: whoAnswered,
     dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
-    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText, cardLabel: cardLabel,
+    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText, cardLabel: cardLabel, isCard: isCard,
+    UNSENT: UNSENT, HELP_NOW: HELP_NOW,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
