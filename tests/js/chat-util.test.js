@@ -263,3 +263,26 @@ test('a share link\'s caption names the site and the page', () => {
   assert.deepStrictEqual(U.cardLabel('https://www.ncan.nz/junior-athletics/plan/2026-12-05'), { site: 'ncan.nz', title: 'Training plan, 5 Dec' });
   assert.deepStrictEqual(U.cardLabel('nonsense'), { site: '', title: 'Open link' });
 });
+
+test('only the club’s own share links show as pictures', () => {
+  const api = 'https://api.ncan.nz/v1';
+  const id = 'AbCdEfGhIjKlMnOp';
+  ['https://api.ncan.nz/r/' + id, 'https://api.ncan.nz/s/' + id,
+    'https://api.ncan.nz/junior-athletics/plan/2026-12-01'].forEach((u) => assert.equal(U.isCard(u, api), true, u));
+  ['https://tracker.example/r/' + id, 'http://api.ncan.nz/r/' + id, 'https://api.ncan.nz.example.com/r/' + id,
+    'https://api.ncan.nz@example.com/r/' + id, 'https://example.com/https://api.ncan.nz/r/' + id,
+    'https://api.ncan.nz:8443/r/' + id, 'https://api.ncan.nz/r/' + id + '?x=1', 'https://api.ncan.nz/r/short',
+    'https://api.ncan.nz/v1/auth/me', '//api.ncan.nz/r/' + id, '', null].forEach((u) => assert.equal(U.isCard(u, api), false, String(u)));
+  assert.equal(U.isCard('http://localhost:8765/r/' + id, 'http://localhost:8765/v1'), true);
+  assert.equal(U.isCard('/r/' + id, ''), false);
+});
+
+test('the API says which of a message’s links show as pictures', () => {
+  const api = 'https://api.ncan.nz/v1';
+  const own = 'https://api.ncan.nz/r/AbCdEfGhIjKlMnOp';
+  const other = 'https://tracker.example/r/AbCdEfGhIjKlMnOp';
+  assert.deepEqual(U.cardsOf({ links: [own, other], cards: [own] }, api), [own]);
+  assert.deepEqual(U.cardsOf({ links: [own], cards: [] }, api), []);       // the API's word, not ours
+  assert.deepEqual(U.cardsOf({ links: [own, other] }, api), [own]);        // an API without `cards`
+  assert.deepEqual(U.cardsOf({}, api), []);
+});

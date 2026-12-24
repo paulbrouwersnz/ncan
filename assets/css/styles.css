@@ -6196,6 +6196,8 @@ table.schedule.mship-table { min-width: 0; }
 .chat-attach-row { display: grid; gap: .75rem; justify-items: start; }
 .chat-form { display: grid; gap: 1.25rem; }
 .chat-contacts { border: 0; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.chat-contacts__state { display: grid; gap: .6rem; justify-items: start; }
+.chat-contacts__state:empty { display: none; }
 .chat-contacts legend { font-weight: 700; color: var(--heading); margin-bottom: .3rem; }
 .chat-dialog__acts { display: flex; justify-content: flex-end; gap: .75rem; margin: 0; }
 .chat-dialog textarea { min-height: 5rem; }

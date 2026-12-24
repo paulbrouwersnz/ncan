@@ -75,6 +75,7 @@
   var guestSubs = [];           // sub chats I'm in on teams I'm not otherwise on
   var club = { unread: 0 };
   var concerns = [];
+  var concernsLost = false;     // the concerns couldn't be loaded last time: `concerns` may be out of date
   var route = { kind: 'home' };
   var open = null;              // the open conversation: {route, conv, messages, page, last, first, done}
   var pollTimer = null;
@@ -131,7 +132,9 @@
         return Promise.all([
           NCAN.get('/me/subchats').catch(function () { return { subchats: [] }; }),
           NCAN.get('/club/announcements').catch(function () { return null; }),
-          NCAN.get('/safeguarding/concerns').catch(function () { return { concerns: [] }; }),
+          NCAN.get('/safeguarding/concerns').catch(function (e) {   // null: couldn't be loaded, which isn't "none"
+            return e.status === 404 || e.status === 403 ? { concerns: [] } : null;
+          }),
           checkExtras()
         ]).then(function (r) {
           features = r[3];
@@ -140,7 +143,8 @@
           // the API's count (all of them); before it had one, this page's
           club = { unread: !c ? 0 : typeof c.unread === 'number' ? c.unread
             : c.messages.filter(function (m) { return m.id > (c.read_upto || 0) && !m.mine; }).length };
-          concerns = r[2].concerns || [];
+          concernsLost = !r[2];
+          if (r[2]) { concerns = r[2].concerns || []; }
           renderList();
         });
       });
@@ -268,7 +272,8 @@
     tellClub.appendChild(el('h2', 'chat-list__team', 'Tell the club'));
     var concernUnread = concerns.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
     tellClub.appendChild(item({ kind: 'safeguarding' }, 'Safeguarding', {
-      sub: concerns.length ? plural(concerns.length, 'concern') : 'Raise a concern', unread: concernUnread }));
+      sub: concerns.length ? plural(concerns.length, 'concern')
+        : concernsLost ? 'Concerns couldn’t be loaded' : 'Raise a concern', unread: concernUnread }));
     tellClub.appendChild(item({ kind: 'issue' }, 'Report an issue'));
     if (NCAN.atLeast(who, 'committee') && !(who && who.acting)) {
       tellClub.appendChild(item({ kind: 'reports' }, 'Reported messages', { sub: 'For the safeguarding contacts' }));
@@ -1188,8 +1193,10 @@
 
   // a recap's, a shared chart's or a training plan's link (/r/<id>, /s/<id>,
   // /junior-athletics/plan/<date>) shows as its share image, linking to it; a message
-  // that's only such links shows just the images
-  var CARD_LINK = /^https?:\/\/[^/\s]+\/((r|s)\/[A-Za-z0-9]{16}|junior-athletics\/plan\/\d{4}-\d\d-\d\d)$/;
+  // that's only such links shows just the images. The API says which of a sent message's
+  // links they are (U.cardsOf); this is for one still being typed. Only the club's own: a
+  // picture from anywhere else would tell that site who is reading (U.isCard)
+  function isCard(url) { return U.isCard(url, NCANApiBase.API); }
   function cardLink(url) {
     var a = link('', url, 'chat-card-link');
     a.target = '_blank';
@@ -1219,9 +1226,9 @@
   }
   function messageText(m) {
     var p = el('p', 'chat-msg__text');
-    var cards = [], words = false;
+    var cards = [], words = false, own = U.cardsOf(m, NCANApiBase.API);
     U.parts(m).forEach(function (part) {
-      if (part.link && CARD_LINK.test(part.link)) {
+      if (part.link && own.indexOf(part.link) !== -1) {
         cards.push(cardLink(part.link));
       } else if (part.link) {
         var a = link(part.link, part.link);
@@ -1372,22 +1379,25 @@
     return popup(wrap, button, menu);
   }
 
-  function reportSafeguarding(m) {
-    ask({ title: 'Report a safeguarding concern about this message', input: 'Why (optional)', multiline: true, max: 600,
-          text: 'The club’s safeguarding contacts (the committee and administrators) see it, with who wrote it. They’re told by email that there’s a report, never what it says.',
+  // `again`: the words typed before, when the club couldn't be reached
+  function reportSafeguarding(m, again) {
+    ask({ title: again === undefined ? 'Report a safeguarding concern about this message' : 'Your report may not have been sent',
+          input: 'Why (optional)', multiline: true, max: 600, value: again,
+          text: again !== undefined ? U.UNSENT + ' ' + U.HELP_NOW : 'The club’s safeguarding contacts (the committee and administrators) see it, with who wrote it. They’re told by email that there’s a report, never what it says.',
           ok: 'Report' }).then(function (why) {
       if (why === null) { return; }
       NCAN.send('/messages/' + m.id + '/report', { why: why || 'Reported from the website' }).then(function (r) {
         if (r.status === 409) { return tell('Already reported', errorText(r, 'You’ve reported this message already.')); }
         if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
         tell('Reported', 'The club’s safeguarding contacts have it. Thank you.');
-      });
+      }, function () { reportSafeguarding(m, why); });
     });
   }
 
-  function reportIssue(me, m) {
-    ask({ title: 'Report an issue with this message', input: 'What’s wrong?', multiline: true, max: 600,
-          text: 'It goes to the club’s administrators, with a copy of the message and where it was. For anything about someone’s safety, choose Safeguarding concern instead.',
+  function reportIssue(me, m, again) {
+    ask({ title: again === undefined ? 'Report an issue with this message' : 'Your report may not have been sent',
+          input: 'What’s wrong?', multiline: true, max: 600, value: again,
+          text: again !== undefined ? U.UNSENT : 'It goes to the club’s administrators, with a copy of the message and where it was. For anything about someone’s safety, choose Safeguarding concern instead.',
           ok: 'Report' }).then(function (what) {
       if (what === null) { return; }
       var at = plain(me.route);
@@ -1395,7 +1405,7 @@
       NCAN.send('/issues', { text: U.issueAbout(what, m, convTitle(me.route), U.link(at, location.origin)) }).then(function (r) {
         if (r.status >= 300) { return tell('Couldn’t report it', errorText(r)); }
         tell('Reported', 'The club’s administrators have it, and you’ll get an email to say so. Thank you.');
-      });
+      }, function () { reportIssue(me, m, what); });
     });
   }
 
@@ -1692,7 +1702,7 @@
     // a recap's or training plan's link shows how it'll look before it's sent
     var previewKey = '';
     function drawPreview() {
-      var urls = (ta.value.match(/https?:\/\/\S+/g) || []).filter(function (u) { return CARD_LINK.test(u); });
+      var urls = (ta.value.match(/https?:\/\/\S+/g) || []).filter(isCard);
       var key = urls.join(' ');
       if (key === previewKey) { return; }
       previewKey = key;
@@ -2295,6 +2305,10 @@
           if (r.status !== 201) { files.splice(files.indexOf(entry), 1); said(status, errorText(r), true); }
           else { entry.busy = false; entry.id = r.body.id; entry.name = r.body.name; }
           draw();
+        }, function () {
+          files.splice(files.indexOf(entry), 1);
+          said(status, file.name + ' couldn’t be uploaded: the club couldn’t be reached. Add it again, or send without it.', true);
+          draw();
         });
       });
       picker.value = '';
@@ -2328,6 +2342,9 @@
       lb.appendChild(ul);
       body.appendChild(lb);
     }
+    if (concernsLost) {
+      body.appendChild(el('p', 'note', 'Concerns you’re part of couldn’t be loaded just now, so any shown may be out of date. They haven’t gone: reload the page to try again.'));
+    }
 
     var form = el('form', 'chat-card chat-form');
     form.noValidate = true;
@@ -2342,11 +2359,30 @@
     fs.appendChild(allLab);
     var boxes = [];
     form.appendChild(fs);
-    NCAN.get('/safeguarding/contacts').then(function (d) {
+    // the names, one tick box each. Without them "All" can still be sent, with a note
+    // that it leaves nobody out: a concern can be about one of the team
+    var names = el('div', 'chat-contacts__state');
+    names.setAttribute('role', 'status');
+    fs.appendChild(names);
+    function loadContacts() {
+      names.textContent = 'Loading the names…';
+      NCAN.get('/safeguarding/contacts').then(gotContacts, function () {
+        names.textContent = '';
+        names.appendChild(el('p', 'chat-said chat-said--bad', 'The names couldn’t be loaded. “All” includes every committee member and administrator. To leave someone out, load the names first.'));
+        names.appendChild(btn('Try again', 'btn btn--ghost btn--sm', loadContacts));
+        var help = el('p', 'note', 'Or speak to a coach or committee member you trust, or see ');
+        help.appendChild(link('other ways to raise a concern', '/safeguarding/#concerns'));
+        help.appendChild(document.createTextNode('.'));
+        names.appendChild(help);
+      });
+    }
+    function gotContacts(d) {
+      names.textContent = '';
       (d.contacts || []).forEach(function (c) {
         var b = el('input');
         b.type = 'checkbox';
         b.value = c.id;
+        b.checked = allBox.checked;
         var lab = el('label', 'chat-check');
         lab.appendChild(b);
         lab.appendChild(document.createTextNode(' ' + c.name + ' · ' + (c.label || U.ROLE_NAME[c.role] || c.role)));
@@ -2354,7 +2390,8 @@
         boxes.push(b);
         b.addEventListener('change', function () { allBox.checked = boxes.every(function (x) { return x.checked; }); });
       });
-    });
+    }
+    loadContacts();
     allBox.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = allBox.checked; }); });
     var tp = el('p', 'field');
     var tl = el('label', null, 'What happened, who was involved, and when');
@@ -2378,17 +2415,25 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var chosen = boxes.filter(function (b) { return b.checked; }).map(function (b) { return Number(b.value); });
-      if (!chosen.length) { said(status, 'Choose who should see it.', true); return; }
+      if (!allBox.checked && !chosen.length) { said(status, 'Choose who should see it.', true); return; }
       if (!ta.value.trim()) { ta.focus(); said(status, 'Say what happened.', true); return; }
       if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
       go.disabled = true;
+      said(status, 'Sending…');
       var data = { text: ta.value.trim(), contacts: allBox.checked ? 'all' : chosen };
       if (files.length) { data.files = files.map(function (f) { return f.id; }); }
       NCAN.send('/safeguarding/concerns', data).then(function (r) {
         go.disabled = false;
         if (r.status !== 201) { said(status, 'Not sent: ' + errorText(r), true); return; }
+        said(status, '');
+        ta.value = '';                  // it's sent: nothing left here to send twice
+        files.length = 0;
         tell('Your concern reached the club', 'Only ' + (r.body.people || []).join(', ') + ' can see it. Thank you for raising it.');
-        loadList().then(function () { location.hash = U.address({ kind: 'concern', id: r.body.id }); });
+        var openIt = function () { location.hash = U.address({ kind: 'concern', id: r.body.id }); };
+        loadList().then(openIt, openIt);
+      }, function () {
+        go.disabled = false;
+        said(status, U.UNSENT + ' ' + U.HELP_NOW, true);
       });
     });
     body.appendChild(form);
@@ -2439,17 +2484,20 @@
         if (r.closed) {
           li.appendChild(el('p', 'note', 'Closed ' + U.sentLabel(r.closed) + (r.note ? ': ' + r.note : '')));
         } else {
-          acts.appendChild(btn('Close the report', 'btn btn--sm', function () {
-            ask({ title: 'Close this report', input: 'What was done (the other contacts see it)', multiline: true, max: 600,
+          var closeIt = function (again) {
+            ask({ title: again === undefined ? 'Close this report' : 'The report may not have been closed',
+                  text: again === undefined ? '' : U.UNSENT, value: again,
+                  input: 'What was done (the other contacts see it)', multiline: true, max: 600,
                   ok: 'Close it' }).then(function (note) {
               if (note === null) { return; }
               if (!note.trim()) { return tell('Add a note', 'Say what was done, so the other contacts know.'); }
               NCAN.send('/admin/reports/' + r.id + '/close', { note: note }).then(function (res) {
                 if (res.status >= 300) { return tell('Couldn’t close it', errorText(res)); }
                 showReports(closed);
-              });
+              }, function () { closeIt(note); });
             });
-          }));
+          };
+          acts.appendChild(btn('Close the report', 'btn btn--sm', function () { closeIt(); }));
         }
         if (acts.childNodes.length) { li.appendChild(acts); }
         ul.appendChild(li);
