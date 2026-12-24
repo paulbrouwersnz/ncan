@@ -13,6 +13,7 @@ const code = fs.readFileSync(path.join(__dirname, '../../assets/js/moved.js'), '
 const box = { location: { pathname: '/', search: '', hash: '', replace() { throw new Error('sent on'); } },
               URLSearchParams };
 box.window = box;
+box.document = { documentElement: { hasAttribute: () => false } };   // not 404.html
 vm.runInNewContext(code, box);
 const to = box.NCANMoved.newAddress;
 

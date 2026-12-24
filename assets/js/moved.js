@@ -118,7 +118,7 @@
   var to = newAddress(location.pathname, location.search, location.hash) ||
            withoutHash(location.pathname, location.search, location.hash);
   if (to) { location.replace(to); }
-  else if (window.NCAN_NOT_FOUND && window.fetch) {
+  else if (document.documentElement.hasAttribute('data-not-found') && window.fetch) {
     // on 404.html: an athlete by that name? (any answer but "no such athlete" means yes:
     // a page only family can see still exists)
     var guess = shortAthlete(location.pathname);

@@ -3,6 +3,9 @@
 <head>
 <!-- @partial:head -->
 <meta charset="utf-8">
+<!-- scripts run only from this site and Stripe (the payment table): none written into a page,
+     and no onclick= or the like. tests/py/test_inline_scripts.py checks the pages keep to it -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B3B2E">
 <!-- the site has its own dark mode: the Dark Reader browser extension leaves it alone -->
@@ -815,147 +818,8 @@
 <!-- /@partial:footer -->
 
 <script src="/assets/js/post-clean.js"></script>
-<script>
-(function () {
-  'use strict';
-
-  /* Mobile navigation ------------------------------------------------ */
-  var toggle = document.getElementById('nav-toggle');
-  var nav = document.getElementById('primary-nav');
-
-  function closeNav() {
-    nav.removeAttribute('data-open');
-    toggle.setAttribute('aria-expanded', 'false');
-  }
-
-  toggle.addEventListener('click', function () {
-    var open = nav.getAttribute('data-open') === 'true';
-    if (open) {
-      closeNav();
-    } else {
-      nav.setAttribute('data-open', 'true');
-      toggle.setAttribute('aria-expanded', 'true');
-    }
-  });
-
-  nav.addEventListener('click', function (event) {
-    if (event.target.closest('a')) { closeNav(); }
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && nav.getAttribute('data-open') === 'true') {
-      closeNav();
-      toggle.focus();
-    }
-  });
-
-  /* Schedule: label each cell so it can stack on small screens -------- */
-  var schedule = document.querySelector('table.schedule');
-  if (schedule) {
-    var heads = [].map.call(schedule.querySelectorAll('thead th'), function (th) {
-      return th.textContent.trim();
-    }).slice(1);
-    [].forEach.call(schedule.querySelectorAll('tbody tr'), function (tr) {
-      [].forEach.call(tr.querySelectorAll('td'), function (td, i) {
-        if (!td.getAttribute('data-label') && heads[i]) {
-          td.setAttribute('data-label', heads[i]);
-        }
-      });
-    });
-  }
-
-  /* Header shadow once scrolled ------------------------------------- */
-  var header = document.getElementById('site-header');
-  var onScroll = function () {
-    header.classList.toggle('is-stuck', window.scrollY > 8);
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  /* Club posts: pull the pre-rendered Facebook posts into the page ---- */
-  var postHost = document.getElementById('club-posts');
-
-  var FB_PAGES = [
-    ['NorthCanterburyChildrensAthletics', "North Canterbury Children's Athletics"],
-    ['NorthCanterburyAthleticClub', 'North Canterbury Athletic Club']
-  ];
-
-  /* If the pre-rendered posts cannot be loaded, fall back to Facebook's own
-     page plugin so the section still shows current posts. */
-  function postsFailed() {
-    var html = '<p class="posts__fallback">Straight from our two Facebook pages:</p>' +
-               '<div class="feed__grid feed__grid--pair">';
-
-    FB_PAGES.forEach(function (page) {
-      var src = 'https://www.facebook.com/plugins/page.php?href=' +
-                encodeURIComponent('https://www.facebook.com/' + page[0]) +
-                '&tabs=timeline&width=500&height=800&small_header=false' +
-                '&adapt_container_width=true&hide_cover=false&show_facepile=true';
-      html += '<div class="feed">' +
-              '<iframe class="feed__frame" title="Recent posts from the ' + page[1] +
-              ' Facebook page" src="' + src + '" width="500" height="800" loading="lazy" ' +
-              'scrolling="no" frameborder="0" allowfullscreen="true" ' +
-              'allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share">' +
-              '</iframe></div>';
-    });
-
-    postHost.innerHTML = html + '</div>';
-    postHost.classList.add('is-fallback');
-  }
-
-  if (postHost && window.fetch) {
-    fetch(postHost.getAttribute('data-src'), { cache: 'no-cache' })
-      .then(function (res) {
-        if (!res.ok) { throw new Error('HTTP ' + res.status); }
-        return res.text();
-      })
-      .then(function (html) {
-        // Parse detached, keep only what the allowlist allows (assets/js/post-clean.js),
-        // then adopt the nodes.
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        var removed = window.ncanPostClean.clean(doc.body);
-        if (removed.length && window.console) {
-          console.warn('Club posts: took out ' + removed.length + ' thing(s) the allowlist does not allow:', removed);
-        }
-
-        var posts = doc.body.querySelectorAll('.post');
-        if (!posts.length) { throw new Error('no posts found'); }
-
-        postHost.innerHTML = '';
-        [].forEach.call(posts, function (post) {
-          postHost.appendChild(document.importNode(post, true));
-        });
-        postHost.classList.add('is-loaded');
-      })
-      .catch(function (err) {
-        if (window.console) { console.warn('Could not load club posts:', err); }
-        postsFailed();
-      });
-  } else if (postHost) {
-    postsFailed();
-  }
-
-  /* Reveal on scroll ------------------------------------------------- */
-  var targets = document.querySelectorAll('[data-reveal]');
-
-  if (!('IntersectionObserver' in window) ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    Array.prototype.forEach.call(targets, function (el) { el.classList.add('is-visible'); });
-    return;
-  }
-
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-
-  Array.prototype.forEach.call(targets, function (el) { observer.observe(el); });
-}());
-</script>
+<script src="/assets/js/site.js"></script>
+<script src="/assets/js/home.js"></script>
 
 <script src="/assets/js/ui.js"></script>
 <script src="/assets/js/heading-links.js" defer></script>

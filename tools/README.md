@@ -272,6 +272,18 @@ group (the boxes everyone in a group can use come first), or an address listed
 twice.
 Tests: `tests/py/test_staff_tools.py`.
 
+### Scripts, and what a page may run
+
+`partials/head.html` carries a content security policy: a page runs scripts only
+from this site (`/assets/js/`) and `js.stripe.com` (the payment table on Open day
+and Monday training). A script written into a page, an `onclick=` or a
+`javascript:` link doesn't run, so text that got into a page as markup couldn't
+act as the person reading it. Put a page's script in a file in `assets/js/`; what
+every page does is in `site.js`, and the home page's own in `home.js`. A script
+from any other site needs adding to the policy in `partials/head.html` and
+`404.html`. `tests/py/test_inline_scripts.py` fails when a page has a script the
+policy would stop.
+
 ### `stamp-assets.py`
 Adds a content hash to the stylesheet link (`styles.css?v=1a2b3c4d`) and to
 every script from `assets/js/` (`admin.js?v=...`) in every page and in
@@ -444,6 +456,8 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `course-strip.test.js` | the strip under a meeting recap's heading and along its preview card (`assets/js/course-strip.js`): a track, a cross country course (its pink markers exactly on the course edges, all before the finish), a road or a trail (sharp turns, level into the finish), each in the venue's colour or its kind's default (`/admin/track-colours/`) |
 
 `tests/py/test_page_photos.py` tests the header photo checks, and
+`tests/py/test_inline_scripts.py` that each page has the content security policy
+and no script it would stop;
 `tests/py/test_page_meta.py` the page titles, descriptions and share image lines
 (`python -m unittest discover -s tests/py`). Add a test file with any new helper
 file; GitHub runs them all on every pull request.
