@@ -34,6 +34,8 @@ the Club admin page, which are laid over the file's (page_photos.load).
 Standard library only. See tools/README.md ("Header photos").
 """
 import argparse
+import base64
+import hashlib
 import io
 import json
 import os
@@ -44,8 +46,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import page_photos as P  # noqa: E402
 from pages import pages as site_pages  # noqa: E402
 
-# the band's opening tag, and the picker script written after it, if any
-HEAD = re.compile(r'<section class="page-head[ "][^>]*>(?:<script data-head-pick>.*?</script>)?', re.S)
+# the band's opening tag, and the page's choices and picker script written after it, if any
+HEAD = re.compile(r'<section class="page-head[ "][^>]*>(?:<script type="application/json" data-head-choices>.*?</script>)?'
+                  r'(?:<script data-head-pick>.*?</script>)?', re.S)
 PICKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'head-photo-pick.js')
 
 
@@ -59,11 +62,25 @@ def picker_code():
     return ''.join(ln for ln in lines if ln and not ln.startswith('//'))
 
 
+def picker_run():
+    """What the picker script holds: the same on every page, so the content security
+    policy (partials/head.html) can allow it by its hash. The page's choices are in the
+    data block before it."""
+    return ('(%s)(document.currentScript,JSON.parse(document.currentScript.previousElementSibling.textContent))'
+            % picker_code())
+
+
+def picker_hash():
+    """The picker script as the policy names it: 'sha256-...'."""
+    return "'sha256-%s'" % base64.b64encode(hashlib.sha256(picker_run().encode('utf-8')).digest()).decode('ascii')
+
+
 def picker_script(data, address):
-    """The <script> that picks the page's photo as the page is read."""
+    """The page's choices, and the <script> that picks its photo as the page is read."""
     choices = json.dumps(P.pick_data(data, address), ensure_ascii=False, separators=(',', ':'))
     choices = choices.replace('</', '<\\/').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
-    return '<script data-head-pick>(%s)(document.currentScript,%s)</script>' % (picker_code(), choices)
+    return ('<script type="application/json" data-head-choices>%s</script><script data-head-pick>%s</script>'
+            % (choices, picker_run()))
 
 
 def rewrite_tag(tag, data, address, entry):

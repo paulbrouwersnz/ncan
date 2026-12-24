@@ -183,7 +183,7 @@ class Picker(unittest.TestCase):
         new = M.rewrite_tag(tag, self.data, '/junior-athletics/', entry)
         self.assertTrue(new.startswith('<section class="page-head page-head--photo" aria-labelledby="h" '
                                        'style="--photo: url(\'%sa.webp\')' % H))
-        self.assertIn(' data-page-photos><script data-head-pick>(function', new)
+        self.assertIn(' data-page-photos><script type="application/json" data-head-choices>{', new)
         self.assertTrue(new.endswith(')</script>'))
         self.assertNotIn('\n', new)
         # the whole match (tag and script) found again, and written the same
@@ -204,4 +204,4 @@ class Picker(unittest.TestCase):
         spec.loader.exec_module(M)
         data = {'pools': {}, 'pages': {'/x/': {'photos': [H + 'a</script>.webp', H + 'b.webp']}}}
         script = M.picker_script(data, '/x/')
-        self.assertEqual(script.count('</script>'), 1)
+        self.assertEqual(script.count('</script>'), 2)          # the choices' own, and the picker's

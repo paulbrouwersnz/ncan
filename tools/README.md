@@ -282,7 +282,9 @@ act as the person reading it. Put a page's script in a file in `assets/js/`; wha
 every page does is in `site.js`, and the home page's own in `home.js`. A script
 from any other site needs adding to the policy in `partials/head.html` and
 `404.html`. `tests/py/test_inline_scripts.py` fails when a page has a script the
-policy would stop.
+policy would stop. One script is written into pages, when the site is published:
+the header photo picker (`tools/head-photo-pick.js`), which the policy allows by
+its hash. After changing it, put the hash the test gives in both policies.
 
 ### `stamp-assets.py`
 Adds a content hash to the stylesheet link (`styles.css?v=1a2b3c4d`) and to
@@ -704,7 +706,8 @@ It checks the file (see its docstring for the list), then writes each page's
 first photo into the page, so it shows before any script runs. Where there is
 more to choose from (several photos, or `#/...` entries), it also marks the
 band `data-page-photos` and writes a small script straight after the band's
-opening tag (`tools/head-photo-pick.js`, with that page's choices). It picks a
+opening tag (`tools/head-photo-pick.js`), with that page's choices in a data block
+before it. It picks a
 photo at random, not the one that page showed last time, as the page is read,
 before it is first drawn, so the photo doesn't jump. `assets/js/page-photos.js`
 (on every page, from `partials/head.html`) then keeps that photo while the

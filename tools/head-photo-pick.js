@@ -3,11 +3,15 @@
    On a page whose heading band picks from several photos (marked
    data-page-photos), make-head-photo.py writes this function into a small
    script straight after the band's opening tag, called with the script itself
-   and the page's choices:
+   and the page's choices, which are in a data block before it:
 
-     <section class="page-head ..." data-page-photos><script data-head-pick>
-       (function (s, d) {...})(document.currentScript, {"p": [...], "e": {...}})
-     </script>
+     <section class="page-head ..." data-page-photos>
+     <script type="application/json" data-head-choices>{"p": [...], "e": {...}}</script>
+     <script data-head-pick>(function (s, d) {...})(document.currentScript, JSON.parse(...))</script>
+
+   The content security policy (partials/head.html) allows this one script by its
+   hash. After any change here, put the new hash in the policy, there and in 404.html:
+   tests/py/test_inline_scripts.py fails and says what it is.
 
    It runs as the page is read, before the page is first drawn, so the photo
    chosen for this visit is the first one shown: no jump. assets/js/page-photos.js
