@@ -622,7 +622,9 @@ album entries and anything written by hand.
   differ from the live site's (`fetch-page-photos.py --compare-live`). An entry
   for a page that isn't on the site, or has no heading band, is left out with a
   warning; if the settings still have a problem, all of them are left out of
-  that publish. Neither ever stops a publish.
+  that publish. If the API can't be reached, the live site's `"api"` part is
+  used instead, so photos don't go back; if that can't be read either, the
+  publish goes without them. None of these ever stops a publish.
 
 **Athletes' preferred names** (`assets/js/athlete-name.js`, "Preferred name"
 on an athlete's Page settings, issue #287): the athlete (signed in, having said
@@ -914,8 +916,7 @@ NCAN_PHOTOS_URL=http://127.0.0.1:8152/ python tools/build-gallery.py   # preview
 
 The club's calendars are edited on the calendar editor (`/admin/calendars/`,
 below) and kept by the club's API. The files in `assets/calendar/` are the
-website's fallback copy, refreshed from the API at every publish and not
-committed:
+website's fallback copy, refreshed from the API at every publish:
 
 - **The calendar page** (`assets/js/calendar.js`) reads `GET /v1/calendars` and
   each calendar's `.ics` from the API as it loads, so an edit shows there within
@@ -928,9 +929,19 @@ committed:
   own refresh time (Google Calendar can take up to a day).
 
 Don't edit the `.ics` files or `calendars.json` by hand: the next publish
-replaces them with the API's copy. The repository's copy is only refreshed if
-someone commits a fresh one (run `fetch-calendars.py` and commit), which is
-worth doing now and then so the fallback isn't far behind.
+replaces them with the API's copy. A publish takes the calendars from the first
+of these that works, always as a whole set:
+
+1. the club's API;
+2. the live site (`https://ncan.nz/assets/calendar/`), so while the API is down
+   subscribers keep what they already have;
+3. the repository's copy.
+
+A publish commits nothing. The **Refresh calendars** workflow
+(`.github/workflows/calendars.yml`) keeps the repository's copy recent: early each
+Monday (New Zealand time) it runs `fetch-calendars.py` and commits the calendars
+to `main` if they have changed. To run it sooner: Actions → Refresh calendars →
+Run workflow. If `main` is ever protected, it needs to be allowed to push there.
 
 ### `fetch-calendars.py`
 Run by the publish workflow: fetches the API's public calendars into
@@ -938,7 +949,11 @@ Run by the publish workflow: fetches the API's public calendars into
 API's version), then `build-calendar-list.py --page-only` rewrites the calendar
 page's no-JavaScript list. It never stops a publish and never publishes half a
 set: if the API can't be reached, or its list or any `.ics` doesn't look right,
-every file is left as it is. A calendar deleted on the editor keeps its file,
+it uses the live site's calendars, which must pass the same checks; failing that
+too, every file is left as it is. Each step down gives a warning on the
+workflow's run. The workflow then runs `git add assets/calendar`, because
+`build-site.py` copies only files git tracks and a newly made calendar isn't in
+the repository yet. Tests: `tests/py/test_fetch_calendars.py`. A calendar deleted on the editor keeps its file,
 so a subscriber's link still answers, but is no longer listed.
 
 ```bash
