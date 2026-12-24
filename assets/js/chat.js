@@ -1193,7 +1193,8 @@
 
   // a recap's, a shared chart's or a training plan's link (/r/<id>, /s/<id>,
   // /junior-athletics/plan/<date>) shows as its share image, linking to it; a message
-  // that's only such links shows just the images. Only the club's own API's links: a
+  // that's only such links shows just the images. The API says which of a sent message's
+  // links they are (U.cardsOf); this is for one still being typed. Only the club's own: a
   // picture from anywhere else would tell that site who is reading (U.isCard)
   function isCard(url) { return U.isCard(url, NCANApiBase.API); }
   function cardLink(url) {
@@ -1225,9 +1226,9 @@
   }
   function messageText(m) {
     var p = el('p', 'chat-msg__text');
-    var cards = [], words = false;
+    var cards = [], words = false, own = U.cardsOf(m, NCANApiBase.API);
     U.parts(m).forEach(function (part) {
-      if (part.link && isCard(part.link)) {
+      if (part.link && own.indexOf(part.link) !== -1) {
         cards.push(cardLink(part.link));
       } else if (part.link) {
         var a = link(part.link, part.link);

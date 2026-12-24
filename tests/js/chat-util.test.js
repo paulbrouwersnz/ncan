@@ -276,3 +276,13 @@ test('only the club’s own share links show as pictures', () => {
   assert.equal(U.isCard('http://localhost:8765/r/' + id, 'http://localhost:8765/v1'), true);
   assert.equal(U.isCard('/r/' + id, ''), false);
 });
+
+test('the API says which of a message’s links show as pictures', () => {
+  const api = 'https://api.ncan.nz/v1';
+  const own = 'https://api.ncan.nz/r/AbCdEfGhIjKlMnOp';
+  const other = 'https://tracker.example/r/AbCdEfGhIjKlMnOp';
+  assert.deepEqual(U.cardsOf({ links: [own, other], cards: [own] }, api), [own]);
+  assert.deepEqual(U.cardsOf({ links: [own], cards: [] }, api), []);       // the API's word, not ours
+  assert.deepEqual(U.cardsOf({ links: [own, other] }, api), [own]);        // an API without `cards`
+  assert.deepEqual(U.cardsOf({}, api), []);
+});

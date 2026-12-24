@@ -54,6 +54,7 @@
     REACTIONS, EMOJI_GROUPS -> the reaction picker's quick seven, and its emoji by group
     commandText(kind, picked, origin) -> what /recap, /share, /training or /remind writes
     isCard(url, api) -> is it a share link of the club's own API's, shown as a picture
+    cardsOf(message, api) -> its links that show as pictures, as the API says (`cards`)
     firstEmoji(text) -> the first emoji in typed or pasted text (one reaction), or null
     ROLE_NAME, FILE_MAX
 */
@@ -492,6 +493,12 @@
       /^((r|s)\/[A-Za-z0-9]{16}|junior-athletics\/plan\/\d{4}-\d\d-\d\d)$/.test(url.slice(origin.length));
   }
 
+  // a message's links that show as pictures: the API says which (`cards`); from an API
+  // without it, the same rule here
+  function cardsOf(m, api) {
+    return m.cards || (m.links || []).filter(function (u) { return isCard(u, api); });
+  }
+
   // when no answer came back: it may or may not have arrived, so never "sent", nor "not sent"
   var UNSENT = 'The club couldn’t be reached, so this may not have been sent. Your words are still here: check your connection and send it again.';
   var HELP_NOW = 'If someone is in danger right now, call 111. You can also email hello@ncan.nz or speak to a committee member.';
@@ -520,7 +527,7 @@
     issueAbout: issueAbout,
     pinnedPath: pinnedPath, commandOffers: commandOffers, isCommand: isCommand, answerLabel: answerLabel, whoAnswered: whoAnswered,
     dollars: dollars, pollVotes: pollVotes, tidyJobs: tidyJobs, calendarDays: calendarDays, upcoming: upcoming, toAnswer: toAnswer, REACTIONS: REACTIONS,
-    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText, cardLabel: cardLabel, isCard: isCard,
+    EMOJI_GROUPS: EMOJI_GROUPS, firstEmoji: firstEmoji, commandText: commandText, cardLabel: cardLabel, isCard: isCard, cardsOf: cardsOf,
     UNSENT: UNSENT, HELP_NOW: HELP_NOW,
     ROLE_NAME: ROLE_NAME, FILE_MAX: FILE_MAX, REMIND_DAYS: REMIND_DAYS
   };

@@ -1080,7 +1080,9 @@ banner asking a team's managers to keep it going before its end date.
   load, the list and the form say so.
 - **Pictures under links.** Only the club's own share links (a recap, a shared
   chart, a training plan, at the API's own address) show as a picture
-  (`isCard` in `assets/js/chat-util.js`). A picture is fetched without a tap, so
+  as the API says in each message's `cards`; `isCard` in
+  `assets/js/chat-util.js` is the same rule for a message still being typed, and
+  for an API without `cards`. A picture is fetched without a tap, so
   one from another site would tell that site who opened the chat; any other link
   is plain.
 - **Reactions, pins, polls, seen by.** Each message has React (👍 ❤️ 😂 🎉 😮 🙏 🏃)
