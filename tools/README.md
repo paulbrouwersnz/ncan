@@ -417,6 +417,7 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `training-links.test.js` | training plan links: moved plans, no plan, draft wording, and the API's sharing page link (`share_base`) when it's on |
 | `athlete-address.test.js` | the athlete page's address (`assets/js/athlete-address.js`): each part read by its shape (tab, view, season, meeting day, team, wind-legal, event, the events shown), the enlarged chart's dates, season and PB card addresses, and every older address still reading as before |
 | `filter-address.test.js` | the Athletes and Records filters in the address (`assets/js/filter-address.js`), and the girls/boys aliases |
+| `link-name.test.js` | the names shown for web addresses in calendar events (`assets/js/link-name.js`); the `.ics` files keep the whole address |
 | `recap-data.test.js` | meeting recaps: the recap's named address (and its id alone), one event's address |
 | `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
 | `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
