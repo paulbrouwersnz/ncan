@@ -183,6 +183,7 @@
     return !!on;
   }
   function remember(who) {
+    if (!who && window.NCANActing) { NCANActing.forgetDrafts(window); }     // account-link.js: unsent chat messages
     try {
       // newly signed in: chat-push.js saves this browser's notifications for them on the next page
       if (who && localStorage.getItem(HINT) !== '1') { localStorage.removeItem('ncan-chat-push-check'); }

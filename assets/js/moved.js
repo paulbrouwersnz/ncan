@@ -31,8 +31,9 @@
     /safeguarding/raising-a-concern          -> /safeguarding/#raising-a-concern   (a section)
 
   and, on 404.html only, a short athlete address: /sam-brown (or /sam-brown/pbs) goes
-  to /athlete/#/sam-brown once the results service says there's an athlete by that
-  name; anything else stays "Page not found".
+  to /athlete/#/sam-brown once the results service answers with that athlete's page;
+  anything else stays "Page not found". Signed out, the service answers the same for
+  every name, so the page adds a line with a link to sign in and carry on there.
 
   Used by the old .html pages and old folders (each a small page that only sends
   you on, to be deleted a few months after the move) and by 404.html, which keeps doing it for
@@ -115,17 +116,33 @@
     return { who: m[1], rest: m[2] || '' };
   }
 
+  // 404.html's line about an athlete's page, linked to that page: signed out, it shows a
+  // sign-in box and then the athlete
+  function offerSignIn(page) {
+    if (document.readyState === 'loading') {      // this runs in the head: the line may not be there yet
+      document.addEventListener('DOMContentLoaded', function () { offerSignIn(page); });
+      return;
+    }
+    var line = document.getElementById('athlete-sign-in');
+    if (!line) { return; }
+    line.querySelector('a').href = page;
+    line.hidden = false;
+  }
+
   var to = newAddress(location.pathname, location.search, location.hash) ||
            withoutHash(location.pathname, location.search, location.hash);
   if (to) { location.replace(to); }
   else if (document.documentElement.hasAttribute('data-not-found') && window.fetch) {
-    // on 404.html: an athlete by that name? (any answer but "no such athlete" means yes:
-    // a page only family can see still exists)
+    // on 404.html: an athlete by that name? Only their page itself (200) means yes. Signed
+    // out (401) could be any name, real or not, so it only offers the way to sign in; any
+    // other answer adds nothing, so the page never hints that a name exists
     var guess = shortAthlete(location.pathname);
     if (guess) {
       var api = window.NCANApiBase.API + '/athletes/' + guess.who;
       window.fetch(api, { credentials: 'include' }).then(function (r) {
-        if (r.status !== 404 && r.status < 500) { location.replace('/athlete/#/' + guess.who + guess.rest); }
+        var page = '/athlete/#/' + guess.who + guess.rest;
+        if (r.status === 200) { location.replace(page); }
+        else if (r.status === 401) { offerSignIn(page); }
       }, function () { /* no answer: Page not found stands */ });
     }
   }

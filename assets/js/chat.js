@@ -32,6 +32,9 @@
 
   The address says what's open (#/team/12/chat ...): chat-util.js reads and writes
   it, and lists every address.
+
+  What's typed and not sent is kept for each chat (chat-drafts.js), until it's
+  sent or the person signs out.
 */
 (function () {
   'use strict';
@@ -77,6 +80,7 @@
 
   /* State ------------------------------------------------------------------- */
   var who = null;               // /auth/me
+  var drafts = null;            // what's typed and not sent, for each chat: chat-drafts.js
   var web = null;               // /web-chat: {on, push_key, muted}
   var teams = [];               // /teams, each with .channels, .family, .subs added
   var guestSubs = [];           // sub chats I'm in on teams I'm not otherwise on
@@ -1422,6 +1426,9 @@
   }
 
   /* Writing a message ----------------------------------------------------------- */
+  // which chat a draft is for: its whole address, whichever message it's opened at
+  function draftPlace(r) { return U.address(plain(r)); }
+
   function drawFoot(me) {
     var foot = me.foot;
     foot.textContent = '';
@@ -1444,6 +1451,17 @@
       form.appendChild(el('p', 'chat-compose__family', 'Your message goes to the whole family chat: everyone listed above reads it.'));
     }
     var files = [], picked = [], everyone = false, people = null;
+    var place = draftPlace(r);
+    var ready = false;                       // the kept draft is back in the box
+    function inBox() {
+      return window.ChatDrafts.of({ text: ta.value, files: files, picked: picked, everyone: everyone,
+        urgent: urgent && urgent.checked, comments: !comments || comments.checked,
+        poll: pollOn ? { choices: pollRows, several: several.checked } : null });
+    }
+    // after every change; not from a box that has been left (an upload finishing, say)
+    function keep() {
+      if (ready && open === me && me.composer === form) { drafts.set(place, inBox(), r.kind === 'concern'); }
+    }
     var chips = el('ul', 'chat-chips');
     var preview = el('div', 'chat-compose__preview');
     preview.hidden = true;
@@ -1500,6 +1518,8 @@
       cl.appendChild(comments);
       cl.appendChild(document.createTextNode(' Allow comments'));
       extras.appendChild(cl);
+      urgent.addEventListener('change', keep);
+      comments.addEventListener('change', keep);
     }
     // the /commands (typing / or /? lists them): /file and /poll where the + menu has them;
     // /recap, /share and /training, which put a link in the message box; and /remind and
@@ -1509,6 +1529,7 @@
     function runCommand(name) {
       ta.value = '';
       drawOffers();
+      keep();
       if (name === 'file') { picker.click(); return; }
       if (name === 'poll') {
         if (!pollOn) { setPoll(true); }
@@ -1545,6 +1566,7 @@
       pollEdit.hidden = true;
       several = el('input');
       several.type = 'checkbox';
+      several.addEventListener('change', keep);
       addOptions.push({ text: 'Poll', pick: function () {
         setPoll(!pollOn);
         if (pollOn) { var first = pollEdit.querySelector('input'); if (first) { first.focus(); } }
@@ -1556,6 +1578,7 @@
       pollEdit.hidden = !on;
       if (on) { drawPoll(); }
       pollOption.title.textContent = on ? 'No poll' : 'Poll';
+      keep();
     }
     if (picker) { commands.push({ name: 'file', text: 'Attach a picture, video or PDF' }); }
     if (pollEdit) { commands.push({ name: 'poll', text: 'Add a poll' }); }
@@ -1580,10 +1603,10 @@
         input.value = v;
         input.placeholder = 'Choice ' + (i + 1);
         input.setAttribute('aria-label', 'Choice ' + (i + 1));
-        input.addEventListener('input', function () { pollRows[i] = input.value; });
+        input.addEventListener('input', function () { pollRows[i] = input.value; keep(); });
         line.appendChild(input);
         if (pollRows.length > 2) {
-          var x = btn('×', 'chat-chip__x', function () { pollRows.splice(i, 1); drawPoll(); });
+          var x = btn('×', 'chat-chip__x', function () { pollRows.splice(i, 1); drawPoll(); keep(); });
           x.setAttribute('aria-label', 'Take off choice ' + (i + 1));
           line.appendChild(x);
         }
@@ -1591,7 +1614,7 @@
       });
       var more = el('p', 'chat-actions');
       if (pollRows.length < 10) {
-        more.appendChild(btn('Add a choice', 'btn btn--ghost btn--sm', function () { pollRows.push(''); drawPoll(); }));
+        more.appendChild(btn('Add a choice', 'btn btn--ghost btn--sm', function () { pollRows.push(''); drawPoll(); keep(); }));
       }
       var sl = el('label', 'chat-check');
       sl.appendChild(several);
@@ -1631,6 +1654,7 @@
         }
         chips.appendChild(li);
       });
+      keep();
     }
 
     if (picker) {
@@ -1708,9 +1732,11 @@
       ta.selectionStart = ta.selectionEnd = before.length + put.length;
       if (x.id === -1) { everyone = true; } else { picked.push(x); }
       drawOffers();
+      keep();
       ta.focus();
     }
     ta.addEventListener('input', drawOffers);
+    ta.addEventListener('input', keep);
     // a recap's or training plan's link shows how it'll look before it's sent
     var previewKey = '';
     function drawPreview() {
@@ -1766,9 +1792,18 @@
       if (comments && !comments.checked) { body.comments = false; }
       send.disabled = true;
       said(status, '');
+      var sent = JSON.stringify(inBox());
       NCAN.send(conv.messages, body).then(function (res) {
         send.disabled = false;
         if (res.status !== 201) { said(status, 'Not sent: ' + errorText(res), true); return; }
+        if (open !== me) {
+          // sent after its chat was left: its draft goes, and from the box if it's been opened again
+          if (JSON.stringify(drafts.get(place)) === sent) {
+            drafts.set(place, null);
+            if (open && open.composer && draftPlace(open.route) === place) { drawFoot(open); }
+          }
+          return;
+        }
         ta.value = '';
         files = []; picked = []; everyone = false;
         if (urgent) { urgent.checked = false; }
@@ -1785,6 +1820,31 @@
         ta.focus();
       }, function (err) { send.disabled = false; said(status, 'Not sent: ' + err.message, true); });
     });
+
+    // what was typed here and not sent
+    var kept = drafts.get(place);
+    if (kept) {
+      ta.value = kept.text;
+      files = kept.files.slice();
+      picked = kept.picked.slice();
+      everyone = kept.everyone;
+      if (urgent) { urgent.checked = kept.urgent; }
+      if (comments) { comments.checked = kept.comments; }
+      if (kept.poll && pollEdit) {
+        pollRows = kept.poll.choices.slice();
+        several.checked = kept.poll.several;
+        setPoll(true);
+      }
+      drawChips();
+      drawPreview();
+      if (kept.lost.length) {
+        said(status, kept.lost.join(', ') + (kept.lost.length > 1 ? ' were' : ' was') +
+          ' still uploading when you left this chat. Add ' + (kept.lost.length > 1 ? 'them' : 'it') + ' again to send ' +
+          (kept.lost.length > 1 ? 'them.' : 'it.'), true);
+        drafts.set(place, inBox(), r.kind === 'concern');      // said once
+      }
+    }
+    ready = true;
     return form;
   }
 
@@ -2677,6 +2737,7 @@
 
   function listen() {
     window.addEventListener('hashchange', show);
+    window.addEventListener('storage', drafts.sentElsewhere);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {
         refreshAll();
@@ -2714,6 +2775,7 @@
         NCAN.signIn($('chat-signin'), 'Sign in to read and write in your teams’ chats.');
         return null;
       }
+      drafts = window.ChatDrafts(window, me);
       return NCAN.get('/web-chat').then(function (w) {
         web = w;
         web.muted = web.muted || [];

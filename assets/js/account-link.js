@@ -200,6 +200,17 @@
     }).catch(function () { /* no suggestion */ });
   }
 
+  // Signed out: what was typed in the team chat and not sent isn't left on this device.
+  // ncan-account.js calls it too, for Sign out. The prefix is chat-drafts.js's
+  function forgetDrafts(win) {
+    ['sessionStorage', 'localStorage'].forEach(function (name) {
+      try {
+        var s = win[name];
+        Object.keys(s).forEach(function (k) { if (k.indexOf('ncan-chat-draft:') === 0) { s.removeItem(k); } });
+      } catch (e) { /* blocked */ }
+    });
+  }
+
   function start(win) {
     var doc = win.document;
     var links = doc.querySelectorAll('[data-account-link]');
@@ -216,6 +227,7 @@
     win.fetch(api + '/auth/me', { credentials: 'include', cache: 'no-store' }).then(function (res) {
       if (res.status === 401) {
         try { win.localStorage.removeItem('ncan-signed-in'); } catch (e) { /* blocked */ }
+        forgetDrafts(win);
         if (appNav) { appNav.undo(win); }
         return;
       }
@@ -240,5 +252,5 @@
   }
 
   return { AS: AS, untilText: untilText, bannerText: bannerText, askName: askName, suggestText: suggestText, nameWords: nameWords,
-    start: start };
+    forgetDrafts: forgetDrafts, start: start };
 }));
