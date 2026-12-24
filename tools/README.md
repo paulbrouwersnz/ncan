@@ -433,6 +433,7 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `moved.test.js` | old page addresses, addresses without the `#` and short athlete addresses sent on to their new form (`assets/js/moved.js`) |
 | `abbr-tips.test.js` | the PB and SB pills' explanations (`assets/js/abbr-tips.js`) |
 | `chat-util.test.js`, `sw.test.js` | the team chat: its addresses, where each conversation is in the API, the chat a notification opens, times and sizes, links and @mentions in a message, offering people as @ is typed, unread counts without muted chats; events, rosters, /calendar, pinned messages, polls and prices; the service worker showing a notification (not for the chat already in front) and opening its chat when clicked |
+| `chat-drafts.test.js` | unsent chat messages (`assets/js/chat-drafts.js`): one draft for each chat and person, back after a reload or a new tab, gone once sent, signed out, a week old or someone else signs in; concerns kept in the tab only |
 | `avatar.test.js` | someone's round picture, the same on /me/, Your profile and the team chat (`assets/js/avatar.js`): initials from the first two words ("Aroha Te Whare-Smith" is AT), one letter for an email address, a photo's focus |
 | `team-people.test.js` | who's on a team (`assets/js/team-people.js`): athletes apart from their parents and guardians, an athlete's parents, guardians and siblings (sharing a parent or guardian), a parent's athletes and the other parents and guardians, and the line that says so; a guardian's athletes by name |
 | `my-hub.test.js` | Me (`/my/`, `assets/js/my-hub.js`): each athlete's membership line for this season, how many shared links are live, and Page settings only for the people who may change one |
@@ -1168,6 +1169,12 @@ banner asking a team's managers to keep it going before its end date.
   app's icon; messages that mention you are marked. **Mute** at the top of a chat
   stops its browser notifications (mentions still come through); **Mute team** on
   a team's page stops the whole team's, phone and browser.
+- **Unsent messages** are kept for each chat (`assets/js/chat-drafts.js`), with their
+  mentions, uploaded files and poll: in memory while the page is open, in
+  `sessionStorage` for a reload, and in `localStorage` for a week. Sending removes
+  the draft, and signing out removes them all. Safeguarding concerns, and anything
+  typed while acting as someone else, are never put in `localStorage`, so they go
+  when the tab closes.
 - The open chat checks for new messages every 10 seconds while the page is in
   front, and at once when a notification arrives.
 
