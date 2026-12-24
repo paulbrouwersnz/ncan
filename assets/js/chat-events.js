@@ -25,7 +25,7 @@
 
   root.ChatEvents = function (kit) {
     var U = kit.U, el = kit.el, btn = kit.btn, link = kit.link, avatar = kit.avatar, ask = kit.ask,
-      tell = kit.tell, said = kit.said, errorText = kit.errorText, plural = kit.plural;
+      tell = kit.tell, said = kit.said, bad = kit.bad, sending = NCANUI.sending, errorText = kit.errorText, plural = kit.plural;
     var seenBadge = kit.seenBadge, seenDialog = kit.seenDialog;
 
     /* Dialogs: a form, and choosing one of a list ------------------------------ */
@@ -110,6 +110,13 @@
         var first = x.form.querySelector('input, select, textarea');
         (first || yes).focus();
       });
+    }
+
+    // the same fields, filled in with what was typed before (v), for a form shown again
+    var STILL_HERE = ' What you typed is still here.';
+    function refill(fields, v) {
+      if (v) { fields.forEach(function (f) { if (v[f.name] !== undefined) { f.value = v[f.name]; } }); }
+      return fields;
     }
 
     // options: [{value, label, sub, mark}]; resolves to the value chosen, or null
@@ -257,19 +264,25 @@
       }).then(function (x) {
         if (!x) { return null; }
         if (x.linked) { return { id: x.linked }; }
-        return ask({ title: x.title, text: (x.when || '') + (x.location ? ' · ' + x.location : ''),
-                     input: 'Notes for the team (optional)', multiline: true, max: 1000, ok: 'Add to the team' })
-          .then(function (notes) {
-            if (notes === null) { return null; }
-            var body = { calendar: { id: x.id, start: x.start } };
-            if (notes) { body.notes = notes; }
-            return NCAN.send('/teams/' + teamId + '/events', body).then(function (r) {
-              if (r.status === 201 || (r.status === 409 && r.body && r.body.id)) { return r.body; }
-              tell('Couldn’t add it', errorText(r));
-              return null;
-            });
-          });
+        return calendarAdd(teamId, x);
       });
+    }
+
+    // the notes for a calendar event, then adding it. Safe to send again: the API answers with
+    // the one already there. `words` and `again`: why it's asked again, and the notes typed before
+    function calendarAdd(teamId, x, words, again) {
+      return ask({ title: x.title, text: words || (x.when || '') + (x.location ? ' · ' + x.location : ''), value: again,
+                   input: 'Notes for the team (optional)', multiline: true, max: 1000, ok: 'Add to the team' })
+        .then(function (notes) {
+          if (notes === null) { return null; }
+          var body = { calendar: { id: x.id, start: x.start } };
+          if (notes) { body.notes = notes; }
+          return sending(null, function (w) { return calendarAdd(teamId, x, w, notes); }, NCAN.send('/teams/' + teamId + '/events', body), function (r) {
+            if (r.status === 201 || (r.status === 409 && r.body && r.body.id)) { return r.body; }
+            tell('Couldn’t add it', errorText(r));
+            return null;
+          });
+        });
     }
 
     function goEvent(teamId, ev) {
@@ -292,7 +305,7 @@
         NCAN.get('/teams/' + teamId + '/events').then(function (doc) {
           acts.textContent = '';
           if (doc.can_add) {
-            acts.appendChild(btn('Add an event', 'btn btn--sm', function () { addEvent(teamId); }));
+            acts.appendChild(btn('Add an event', 'btn btn--sm', function () { addEvent(teamId, draw); }));
             acts.appendChild(btn('From the club calendar', 'btn btn--ghost btn--sm', function () {
               calendarPick(teamId).then(function (ev) { goEvent(teamId, ev); });
             }));
@@ -332,17 +345,22 @@
       return li;
     }
 
-    function addEvent(teamId) {
-      formDialog({ title: 'Add an event', text: 'The team is told in its announcements, and can say who’s going.',
-                   fields: eventFields(null, false), ok: 'Add' }).then(function (v) {
-        if (!v) { return; }
+    // `words`: the club couldn't be reached last time. What was typed is kept, by team, so
+    // the form can be closed to check the list (drawn again by `redraw`) and opened again
+    var unsent = {};
+    function addEvent(teamId, redraw, words) {
+      formDialog({ title: words ? 'The event may not have been added' : 'Add an event',
+                   text: words ? words + STILL_HERE : 'The team is told in its announcements, and can say who’s going.',
+                   fields: refill(eventFields(null, false), unsent[teamId]), ok: 'Add' }).then(function (v) {
+        if (!v) { if (words) { redraw(); } return; }
         var body = { title: v.title, starts: startsOf(v.day, v.time) };
         if (v.place) { body.place = v.place; }
         if (v.notes) { body.notes = v.notes; }
-        NCAN.send('/teams/' + teamId + '/events', body).then(function (r) {
+        sending(null, function (w) { unsent[teamId] = v; addEvent(teamId, redraw, w); }, NCAN.send('/teams/' + teamId + '/events', body), function (r) {
           if (r.status !== 201) { return tell('Couldn’t add it', errorText(r)); }
+          delete unsent[teamId];
           goEvent(teamId, r.body);
-        });
+        }, NCANUI.UNSURE);
       });
     }
 
@@ -385,28 +403,29 @@
         }
         if (ev.can_manage && !ev.cancelled) {
           var ma = el('p', 'chat-actions');
-          ma.appendChild(btn(ev.from_calendar ? 'Change the notes' : 'Change', 'btn btn--ghost btn--sm', function () {
-            formDialog({ title: ev.from_calendar ? 'Change the notes' : 'Change the event',
-                         fields: eventFields(ev, ev.from_calendar) }).then(function (v) {
+          var change = function (words, again) {
+            formDialog({ title: ev.from_calendar ? 'Change the notes' : 'Change the event', text: words,
+                         fields: refill(eventFields(ev, ev.from_calendar), again) }).then(function (v) {
               if (!v) { return; }
-              var change = { notes: v.notes };
+              var data = { notes: v.notes };
               if (!ev.from_calendar) {
-                change.title = v.title;
-                change.starts = startsOf(v.day, v.time);
-                change.place = v.place;
+                data.title = v.title;
+                data.starts = startsOf(v.day, v.time);
+                data.place = v.place;
               }
-              NCAN.send('/events/' + ev.id, change).then(function (r) {
+              sending(null, function (w) { change(w + STILL_HERE, v); }, NCAN.send('/events/' + ev.id, data), function (r) {
                 if (r.status !== 200) { return tell('Couldn’t change it', errorText(r)); }
                 draw(r.body);
                 said(status, 'Saved.');
               });
             });
-          }));
-          ma.appendChild(btn('Cancel the event', 'btn btn--danger-ghost btn--sm', function () {
+          };
+          ma.appendChild(btn(ev.from_calendar ? 'Change the notes' : 'Change', 'btn btn--ghost btn--sm', function () { change(); }));
+          ma.appendChild(btn('Cancel the event', 'btn btn--danger-ghost btn--sm', function (b) {
             ask({ title: 'Cancel ' + ev.title + '?', text: 'The team is told in its announcements. It can’t be undone.',
                   ok: 'Cancel the event', cancel: 'Keep it', danger: true }).then(function (yes) {
               if (!yes) { return; }
-              NCAN.send('/events/' + ev.id, { cancelled: true }).then(function (r) {
+              sending(b, null, NCAN.send('/events/' + ev.id, { cancelled: true }), function (r) {
                 if (r.status !== 200) { return tell('Couldn’t cancel it', errorText(r)); }
                 draw(r.body);
               });
@@ -424,9 +443,7 @@
             li.appendChild(el('span', null, m.name));
             li.appendChild(choice([{ value: 'yes', label: 'Going' }, { value: 'no', label: 'Can’t make it' }], m.answer,
               function (answer, b) {
-                b.disabled = true;
-                NCAN.send('/events/' + ev.id + '/answer', { 'for': m['for'], answer: answer }).then(function (r) {
-                  b.disabled = false;
+                sending(b, bad(status), NCAN.send('/events/' + ev.id + '/answer', { 'for': m['for'], answer: answer }), function (r) {
                   if (r.status !== 200) { return said(status, errorText(r), true); }
                   draw(r.body);
                   said(status, m.name + ': ' + U.answerLabel(answer) + '.');
@@ -521,14 +538,15 @@
       var path = '/events/' + id + '/roster';
 
       function reload() { return NCAN.get(path).then(draw, function (err) { failed(box, err, 'There’s no roster for this event, or it isn’t one you can see.'); }); }
-      // send a change; the API answers with the roster, or with why not
-      function act(url, payload, done) {
+      // send a change; the API answers with the roster, or with why not. lost(words): in place
+      // of the status line, when the club can't be reached
+      function act(url, payload, done, lost) {
         said(status, '');
-        return NCAN.send(url, payload || {}).then(function (r) {
+        return sending(null, lost || bad(status), NCAN.send(url, payload || {}), function (r) {
           if (r.status >= 300) { said(status, errorText(r), true); return reload(); }
           if (r.body && r.body.jobs) { draw(r.body); } else { reload(); }
           if (done) { said(status, done); }
-        }, function (e) { said(status, e.message, true); });
+        });
       }
 
       function draw(r) {
@@ -719,7 +737,9 @@
         var sw = el('input');
         sw.type = 'checkbox';
         sw.checked = !!r.approve_swaps;
-        sw.addEventListener('change', function () { act(path, { approve_swaps: sw.checked }); });
+        sw.addEventListener('change', function () {
+          act(path, { approve_swaps: sw.checked }, null, function (words) { sw.checked = !sw.checked; bad(status)(words); });
+        });
         var sl = el('label', 'chat-check');
         sl.appendChild(sw);
         sl.appendChild(document.createTextNode(' Swaps need a manager’s OK'));
@@ -740,11 +760,12 @@
       }
 
       // the job list, in order: a row each (name, time, places), added and taken away here
-      function editJobs(r) {
-        var rows = r.jobs.length ? r.jobs.map(function (j) { return { id: j.id, name: j.name, at: j.at, places: j.places }; })
-          : (r.template || []).map(function (j) { return { name: j.name, at: j.at, places: j.places }; });
+      // (`words` and `again`: why it's shown again, and the rows as they were typed)
+      function editJobs(r, words, again) {
+        var rows = again || (r.jobs.length ? r.jobs.map(function (j) { return { id: j.id, name: j.name, at: j.at, places: j.places }; })
+          : (r.template || []).map(function (j) { return { name: j.name, at: j.at, places: j.places }; }));
         if (!rows.length) { rows.push({ name: '', at: '', places: 1 }); }
-        var x = dialog('The jobs', 'Each job, its time (optional) and how many people. A job taken off the list takes its people off too.');
+        var x = dialog('The jobs', words || 'Each job, its time (optional) and how many people. A job taken off the list takes its people off too.');
         var table = el('div', 'chat-jobs-edit');
         function drawRows() {
           table.textContent = '';
@@ -795,7 +816,7 @@
         x.form.addEventListener('submit', function (e) {
           e.preventDefault();
           x.d.close();
-          act(path, { jobs: U.tidyJobs(rows) }, 'Saved.');
+          act(path, { jobs: U.tidyJobs(rows) }, 'Saved.', function (w) { editJobs(r, w + STILL_HERE, rows); });
         });
         document.body.appendChild(x.d);
         x.d.addEventListener('close', function () { x.d.remove(); });
@@ -858,9 +879,8 @@
             li.appendChild(main);
             li.appendChild(choice([{ value: true, label: 'I can help' }, { value: false, label: 'I can’t' }], it.available,
               function (v, b) {
-                b.disabled = true;
-                NCAN.send('/events/' + it.event.id + '/availability', { available: v }).then(function (r) {
-                  if (r.status >= 300) { b.disabled = false; return tell('Couldn’t save that', errorText(r)); }
+                sending(b, null, NCAN.send('/events/' + it.event.id + '/availability', { available: v }), function (r) {
+                  if (r.status >= 300) { return tell('Couldn’t save that', errorText(r)); }
                   drawAvail();
                 });
               }));
@@ -882,11 +902,11 @@
         feed.appendChild(input);
         var acts = el('p', 'chat-actions');
         acts.appendChild(btn('Copy', 'btn btn--sm', function (b) { NCANUI.copy(url, b); }));   // ui.js
-        acts.appendChild(btn('Make a new link', 'btn btn--ghost btn--sm', function () {
+        acts.appendChild(btn('Make a new link', 'btn btn--ghost btn--sm', function (b) {
           ask({ title: 'Make a new link?', text: 'The old link stops working, so anywhere you added it stops showing your jobs.', ok: 'New link' })
             .then(function (yes) {
               if (!yes) { return; }
-              NCAN.send('/me/jobs/feed', {}).then(function (r) {
+              sending(b, null, NCAN.send('/me/jobs/feed', {}), function (r) {
                 if (r.status !== 200) { return tell('Couldn’t make one', errorText(r)); }
                 drawFeed(r.body.url);
               });
@@ -945,12 +965,12 @@
             else if (a.why_not) { li.appendChild(el('span', 'chat-rows__sub', a.why_not)); }
             else {
               li.appendChild(btn('Pay ' + U.dollars(b.price), 'btn btn--sm', function (x) {
-                x.disabled = true;
                 said(status, 'Opening Stripe’s payment page…');
-                NCAN.send('/blocks/' + b.id + '/checkout', { athlete: a.athlete }).then(function (r) {
-                  if (r.status !== 200 || !r.body.url) { x.disabled = false; return said(status, errorText(r), true); }
+                sending(x, bad(status), NCAN.send('/blocks/' + b.id + '/checkout', { athlete: a.athlete }), function (r) {
+                  if (r.status !== 200 || !r.body.url) { return said(status, errorText(r), true); }
+                  x.disabled = true;        // until Stripe's page opens
                   location.href = r.body.url;
-                }, function (e) { x.disabled = false; said(status, e.message, true); });
+                }, 'The payment page couldn’t be opened: the club couldn’t be reached. Nothing was paid. Check your connection and try again.');
               }));
             }
             ul.appendChild(li);
@@ -962,11 +982,11 @@
           var acts = el('p', 'chat-actions');
           acts.appendChild(btn('Change', 'btn btn--ghost btn--sm', function () { editBlock(b); }));
           if (!b.closed) {
-            acts.appendChild(btn('Stop payments', 'btn btn--ghost btn--sm', function () {
+            acts.appendChild(btn('Stop payments', 'btn btn--ghost btn--sm', function (x) {
               ask({ title: 'Stop payments for ' + b.name + '?', text: 'Nobody else can pay for it. Those who have paid stay paid.', ok: 'Stop payments' })
                 .then(function (yes) {
                   if (!yes) { return; }
-                  NCAN.send('/blocks/' + b.id, { closed: true }).then(function (r) {
+                  sending(x, null, NCAN.send('/blocks/' + b.id, { closed: true }), function (r) {
                     if (r.status !== 200) { return tell('Couldn’t change it', errorText(r)); }
                     draw();
                   });
@@ -992,12 +1012,15 @@
         }, function (err) { tell('Couldn’t load the payments', err.message); });
       }
 
-      function editBlock(b) {
+      // `words`: the club couldn't be reached last time. A new block's words are kept, so the
+      // form can be closed to check the list and opened again
+      var unsent = null;
+      function editBlock(b, words, again) {
         var teamOptions = [['', 'No team']].concat(kit.teams().map(function (t) { return [String(t.id), t.name]; }));
         formDialog({
-          title: b ? 'Change ' + b.name : 'Set up a training block',
-          text: b ? null : 'Families pay by card on Stripe’s page. Paying adds the athlete to the team, if you choose one.',
-          fields: [
+          title: b ? 'Change ' + b.name : words ? 'The block may not have been set up' : 'Set up a training block',
+          text: words ? words + STILL_HERE : b ? null : 'Families pay by card on Stripe’s page. Paying adds the athlete to the team, if you choose one.',
+          fields: refill([
             { name: 'name', label: 'Name', required: true, max: 80, value: b && b.name, hint: 'Term 1 sprint squad' },
             { name: 'starts', label: 'First day', type: 'date', required: true, value: b && b.starts },
             { name: 'ends', label: 'Last day', type: 'date', required: true, value: b && b.ends },
@@ -1008,15 +1031,19 @@
             { name: 'max_age', label: 'Oldest age (optional)', type: 'number', min: 4, value: b && b.max_age },
             { name: 'team_id', label: 'Team they join', options: teamOptions, value: b && b.team ? String(b.team.id) : '' },
             { name: 'notes', label: 'Notes (optional)', multiline: true, max: 1000, value: b && b.notes }
-          ]
+          ], again || (b ? null : unsent))
         }).then(function (v) {
-          if (!v) { return; }
+          if (!v) { if (words) { draw(); } return; }
           var body = { name: v.name, starts: v.starts, ends: v.ends, price: Math.round(Number(v.price) * 100), notes: v.notes };
           ['places', 'min_age', 'max_age', 'team_id'].forEach(function (k) { body[k] = v[k] ? Number(v[k]) : null; });
-          NCAN.send(b ? '/blocks/' + b.id : '/blocks', body).then(function (r) {
+          sending(null, function (w) {
+            if (!b) { unsent = v; }
+            editBlock(b, w, v);
+          }, NCAN.send(b ? '/blocks/' + b.id : '/blocks', body), function (r) {
             if (r.status >= 300) { return tell('Couldn’t save it', errorText(r)); }
+            if (!b) { unsent = null; }
             draw();
-          });
+          }, b ? NCANUI.NOT_SAVED : NCANUI.UNSURE);
         });
       }
       draw();

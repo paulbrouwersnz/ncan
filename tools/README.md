@@ -441,7 +441,8 @@ Each `tests/js/<name>.test.js` tests the helpers in `assets/js/<name>.js` (or
 | `api-base.test.js` | where the club's API is, said once (`assets/js/api-base.js`, loaded in every page's head): api.ncan.nz on the site, port 8765 on this computer |
 | `dates.test.js` | dates and times written the same way on every page (`assets/js/dates.js`): "22 November 2026", "22 Nov 2026", and when something was saved on an admin page, "22 Nov 2026 at 9:38 am" |
 | `event-names.test.js` | events out of the stadium in kilometres, pace and last year's time; each event's family (Sprints, Hurdles, Relays, Distance, Walks, Throws, Jumps) and the order events are listed in, shared by Records, Records admin and the season card (`assets/js/event-names.js`) |
-| `ui.test.js` | the shared page pieces (`assets/js/ui.js`): plurals and 1st, 2nd, 3rd. Its copy, ask and tell (the site's own Copy link and Are you sure? dialog, in place of the browser's confirm and prompt) need a browser |
+| `no-answer.test.js` | no page can send a change (`NCAN.send`, `NCAN.sendFile`) and say nothing when the API can't be reached: use `NCANUI.sending` (`assets/js/ui.js`), a failure handler, or a `// no answer: why` comment |
+| `ui.test.js` | the shared page pieces (`assets/js/ui.js`): plurals and 1st, 2nd, 3rd, and `sending` (a button off while it sends, then on again with a message if no answer came). Its copy, ask and tell (the site's own Copy link and Are you sure? dialog, in place of the browser's confirm and prompt) need a browser |
 | `ncan-account.test.js` | sign-in: `#/next/` return addresses, where each role lands, the at-least-role check, the committee note, sending again after a typo |
 | `form-lock.test.js` | locking a form while it works (below) |
 | `gallery-viewer.test.js` | the photo viewer's download button and each photo's address |

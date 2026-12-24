@@ -741,9 +741,17 @@
     go.type = 'submit';
     form.appendChild(go);
     form.appendChild(button('Cancel', function () {
-      NCAN.send('/admin/members/discard', { token: rep.token });
-      out.textContent = '';
-      $('upload-status').textContent = 'Cancelled: the uploaded files were deleted, and nothing changed.';
+      var said = function (words) { $('upload-status').textContent = words; };
+      uploadBusy(true, true);
+      NCAN.send('/admin/members/discard', { token: rep.token }).then(function (r) {
+        uploadBusy(false, true);
+        if (r.status !== 200) { failed('upload-status')(r); return; }
+        out.textContent = '';
+        said('Cancelled: the uploaded files were deleted, and nothing changed.');
+      }, function () {
+        uploadBusy(false, true);
+        said('The club couldn’t be reached, so the uploaded files may not have been deleted. Nothing was imported. Press Cancel again to delete them.');
+      });
     }));
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -789,6 +797,7 @@
         if (!texts[0] || !texts[1]) { $('upload-status').textContent = 'Choose both files first.'; return; }
         $('upload-status').textContent = 'Checking…';
         uploadBusy(true);
+        // no answer: the end of this chain says so
         return NCAN.send('/admin/members/check', { member_csv: texts[0], transactions_csv: texts[1] }).then(function (r) {
           uploadBusy(false);
           if (r.status !== 200) { failed('upload-status')(r); return; }

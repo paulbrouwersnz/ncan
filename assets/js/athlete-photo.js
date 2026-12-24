@@ -404,6 +404,7 @@
     say('Making the photo…');
     encode().then(function (blob) {
       say('Uploading (' + Math.round(blob.size / 1024) + ' KB)…');
+      // no answer: the end of this chain says so
       return NCAN.sendFile(base() + '?confirm=1&focus=' + encodeURIComponent(focus()), blob);
     }).then(function (r) {
       if (r.status === 201 && r.body.photo) {

@@ -1056,6 +1056,7 @@
       plan.since = res.body.updated;          // saved: this is now the version the editor has
       if (!moving) { return res; }
       // then to its new date, as it is
+      // no answer: the end of this chain says so
       return NCAN.send('/training/' + plan.from + '/move', { to: plan.date, replace: replace }).then(function (moved) {
         if (moved.status !== 200) { said.textContent = 'Saved, but not moved: ' + apiError(moved); dirty = false; return null; }
         plan.from = plan.date;
@@ -1064,6 +1065,7 @@
     }).then(function (res) {
       if (!res) { return null; }
       if (!then) { return res; }
+      // no answer: the end of this chain says so
       return NCAN.send('/training/' + plan.date + '/' + then, {});
     }).then(function (res) {
       if (!res) { return; }

@@ -63,6 +63,13 @@
     box.textContent = text || '';
     box.classList.toggle('chat-said--bad', !!bad);
   }
+  // for NCANUI.sending (ui.js): says it in this status line, brought into view
+  function bad(box) {
+    return function (words) {
+      said(box, words, true);
+      box.scrollIntoView({ block: 'nearest' });
+    };
+  }
   function errorText(r, fallback) {
     return (r && r.body && r.body.error) || (r && r.message) || fallback || 'Sorry, something went wrong.';
   }
@@ -100,7 +107,7 @@
 
   // events, rosters, jobs and training blocks (chat-events.js), with these helpers
   var EV = window.ChatEvents({
-    U: U, el: el, btn: btn, link: link, avatar: avatar, ask: ask, tell: tell, said: said, errorText: errorText,
+    U: U, el: el, btn: btn, link: link, avatar: avatar, ask: ask, tell: tell, said: said, bad: bad, errorText: errorText,
     seenBadge: seenBadge, seenDialog: seenDialog,
     plural: plural, pane: pane, paneHead: paneHead, focusHead: focusHead, teamById: teamById,
     who: function () { return who; }, teams: function () { return teams; }
@@ -474,7 +481,9 @@
       return sel;
     }
 
+    var saved = null;           // the last answer, shown again when a choice isn't saved
     function draw(q) {
+      saved = q;
       form.textContent = '';
       line.textContent = 'When notifications wait until morning. The club’s quiet hours are ' + hoursText(q.club) + '.';
       var mine = /^(\d+)-(\d+)$/.exec(q.own || '') || /^(\d+)-(\d+)$/.exec(q.club || '') || [null, '21', '7'];
@@ -509,12 +518,12 @@
 
     function save(hours) {
       said(status, 'Saving…');
-      NCAN.send('/me/quiet-hours', { hours: hours }).then(function (r) {
-        if (r.status !== 200) { said(status, (r.body && r.body.error) || 'Sorry, that wasn’t saved.', true); return; }
+      NCANUI.sending(null, function (words) { draw(saved); bad(status)(words); }, NCAN.send('/me/quiet-hours', { hours: hours }), function (r) {
+        if (r.status !== 200) { draw(saved); said(status, (r.body && r.body.error) || 'Sorry, that wasn’t saved.', true); return; }
         draw(r.body);
         said(status, r.body.own === null ? 'You have the club’s quiet hours.'
           : 'Saved: your quiet hours are ' + hoursText(r.body.own) + '.');
-      }, function (e) { said(status, e.message, true); });
+      });
     }
 
     NCAN.get('/me/quiet-hours').then(draw, function () {
@@ -620,9 +629,7 @@
     b.title = 'Notifications from this chat on the website';
     b.addEventListener('click', function () {
       var on = !isMuted(place);
-      b.disabled = true;
-      NCAN.send('/web-chat/mute', { place: place, muted: on }).then(function (r) {
-        b.disabled = false;
+      NCANUI.sending(b, null, NCAN.send('/web-chat/mute', { place: place, muted: on }), function (r) {
         if (r.status !== 200) { return tell('Couldn’t change that', errorText(r)); }
         web.muted = r.body.muted || [];
         b.textContent = on ? 'Unmute' : 'Mute';
@@ -777,6 +784,8 @@
     NCAN.send(me.conv.read, { upto: upto }).then(function () {
       if (upto >= me.last) { zero(me.route); renderList(); }    // nought without asking the API again
       else { loadList().catch(function () {}); }                 // some still unread: the API counts them
+    }, function () {                                             // nobody pressed anything: sent again at the next look
+      if (me.readUpto === upto) { me.readUpto = 0; }
     });
   }
 
@@ -913,8 +922,9 @@
   }
 
   function react(me, m, emoji, on) {
-    NCAN.send('/messages/' + m.id + '/react', { emoji: emoji, on: on }).then(function (r) {
+    NCANUI.sending(null, bad(me.status), NCAN.send('/messages/' + m.id + '/react', { emoji: emoji, on: on }), function (r) {
       if (r.status !== 200) { return said(me.status, errorText(r), true); }
+      said(me.status, '');
       replaceMessage(me, r.body && r.body.message ? r.body.message : r.body);
     });
   }
@@ -1093,8 +1103,9 @@
         } else {
           next = o.mine ? [] : [o.id];
         }
-        NCAN.send('/messages/' + m.id + '/vote', { options: next }).then(function (r) {
+        NCANUI.sending(b, bad(me.status), NCAN.send('/messages/' + m.id + '/vote', { options: next }), function (r) {
           if (r.status !== 200) { return said(me.status, errorText(r), true); }
+          said(me.status, '');
           replaceMessage(me, r.body && r.body.message ? r.body.message : r.body);
         });
       });
@@ -1109,9 +1120,10 @@
     });
     box.appendChild(ul);
     if (!poll.closed && (m.mine || (me.team && managing(me.team)))) {
-      box.appendChild(btn('Close the poll', 'chat-link-btn', function () {
-        NCAN.send('/messages/' + m.id + '/close-poll', {}).then(function (r) {
+      box.appendChild(btn('Close the poll', 'chat-link-btn', function (b) {
+        NCANUI.sending(b, bad(me.status), NCAN.send('/messages/' + m.id + '/close-poll', {}), function (r) {
           if (r.status !== 200) { return said(me.status, errorText(r), true); }
+          said(me.status, '');
           if (r.body && r.body.id) { replaceMessage(me, r.body); } else { load(me, false); }
         });
       }));
@@ -1294,8 +1306,8 @@
       wrap.appendChild(btn('Seen by', 'chat-link-btn', function () { showSeen(m); }));
     }
     if (me.conv.announcements && (m.mine || manager || clubStaff)) {
-      wrap.appendChild(btn(m.comments_off ? 'Turn comments on' : 'Turn comments off', 'chat-link-btn', function () {
-        NCAN.send('/messages/' + m.id + '/comments/off', { off: !m.comments_off }).then(function (r) {
+      wrap.appendChild(btn(m.comments_off ? 'Turn comments on' : 'Turn comments off', 'chat-link-btn', function (b) {
+        NCANUI.sending(b, null, NCAN.send('/messages/' + m.id + '/comments/off', { off: !m.comments_off }), function (r) {
           if (r.status >= 300) { return tell('Couldn’t change that', errorText(r)); }
           load(me, false);
         });
@@ -1305,7 +1317,7 @@
     if (U.pinnedPath(me.route) && (manager || clubStaff)) {
       options.push({ text: m.pinned ? 'Unpin' : 'Pin', sub: m.pinned ? 'Take it off the top of the chat' : 'Keep it at the top of the chat',
         pick: function () {
-          NCAN.send('/messages/' + m.id + '/pin', { on: !m.pinned }).then(function (r) {
+          NCANUI.sending(null, null, NCAN.send('/messages/' + m.id + '/pin', { on: !m.pinned }), function (r) {
             if (r.status >= 300) { return tell('Couldn’t change that', errorText(r)); }
             if (r.body && r.body.id) { replaceMessage(me, r.body); } else { load(me, false); }
             drawPins(me);
@@ -1317,7 +1329,7 @@
         ask({ title: 'Remove this message?', text: 'It’s hidden for everyone. The club keeps it for its safeguarding records.',
               ok: 'Remove', danger: true }).then(function (yes) {
           if (!yes) { return; }
-          NCAN.send('/messages/' + m.id + '/remove', {}).then(function (r) {
+          NCANUI.sending(null, null, NCAN.send('/messages/' + m.id + '/remove', {}), function (r) {
             if (r.status >= 300) { return tell('Couldn’t remove it', errorText(r)); }
             load(me, false);
           });
@@ -1793,9 +1805,7 @@
         acts.appendChild(btn(years === 1 ? 'Keep it one more year' : 'Keep it two more years',
           years === 1 ? 'btn btn--sm' : 'btn btn--ghost btn--sm', function (b) {
           var day = U.addYears(t.archive_on, years);
-          b.disabled = true;
-          NCAN.send('/teams/' + t.id, { archive_on: day }).then(function (r) {
-            b.disabled = false;
+          NCANUI.sending(b, bad(status), NCAN.send('/teams/' + t.id, { archive_on: day }), function (r) {
             if (r.status !== 200) { said(status, errorText(r), true); return; }
             t.archive_on = (r.body && r.body.archive_on) || day;
             said(status, t.name + ' now closes on ' + U.longDate(t.archive_on) + '.');
@@ -1824,9 +1834,7 @@
     teamMute.title = 'Notifications from this whole team, on your phone and in this browser';
     teamMute.setAttribute('aria-pressed', t.muted ? 'true' : 'false');
     teamMute.addEventListener('click', function () {
-      teamMute.disabled = true;
-      NCAN.send('/teams/' + t.id + '/mute', { muted: !t.muted }).then(function (r) {
-        teamMute.disabled = false;
+      NCANUI.sending(teamMute, null, NCAN.send('/teams/' + t.id + '/mute', { muted: !t.muted }), function (r) {
         if (r.status !== 200) { return tell('Couldn’t change that', errorText(r)); }
         t.muted = r.body.muted;
         teamMute.textContent = t.muted ? 'Unmute team' : 'Mute team';
@@ -1985,9 +1993,8 @@
           ['yes', 'no'].forEach(function (a) {
             var b = btn(a === 'yes' ? 'Going' : 'Can’t', 'btn btn--sm chat-choice__btn' + (m.answer === a ? ' chat-choice__btn--on' : ' btn--ghost'),
               function () {
-                b.disabled = true;
-                NCAN.send('/events/' + ev.id + '/answer', { 'for': m['for'], answer: m.answer === a ? null : a }).then(function (r) {
-                  if (r.status !== 200) { b.disabled = false; return tell('Couldn’t save that', errorText(r)); }
+                NCANUI.sending(b, null, NCAN.send('/events/' + ev.id + '/answer', { 'for': m['for'], answer: m.answer === a ? null : a }), function (r) {
+                  if (r.status !== 200) { return tell('Couldn’t save that', errorText(r)); }
                   ev = r.body;
                   t.events = t.events.map(function (x) { return x.id === ev.id ? ev : x; });
                   list = U.upcoming(t.events);
@@ -2063,11 +2070,12 @@
     sel.value = d.results_to || 'chat';
     var status = el('p', 'chat-said');
     status.setAttribute('role', 'status');
+    var saved = sel.value;      // shown again when a choice isn't saved, so it can be chosen again
     sel.addEventListener('change', function () {
-      sel.disabled = true;
-      NCAN.send('/teams/' + t.id, { results_to: sel.value }).then(function (r) {
-        sel.disabled = false;
-        if (r.status !== 200) { said(status, errorText(r), true); return; }
+      var to = sel.value;
+      NCANUI.sending(sel, function (words) { sel.value = saved; bad(status)(words); }, NCAN.send('/teams/' + t.id, { results_to: to }), function (r) {
+        if (r.status !== 200) { sel.value = saved; said(status, errorText(r), true); return; }
+        saved = to;
         said(status, 'Saved.');
       });
     });
@@ -2085,11 +2093,10 @@
             ' (and ' + a.name + ', once their own account counts on the team). Nobody else on the team sees it.',
           ok: 'Open family chat' }).then(function (yes) {
       if (!yes) { return; }
-      b.disabled = true;
-      NCAN.send('/teams/' + t.id + '/family', { athlete: a.athlete }).then(function (r) {
-        b.disabled = false;
+      NCANUI.sending(b, null, NCAN.send('/teams/' + t.id + '/family', { athlete: a.athlete }), function (r) {
         if (r.status !== 201 && r.status !== 200) { return tell('Couldn’t start the chat', errorText(r)); }
-        loadList().then(function () { location.hash = U.address({ kind: 'family', team: t.id, id: r.body.id }); });
+        var openIt = function () { location.hash = U.address({ kind: 'family', team: t.id, id: r.body.id }); };
+        loadList().then(openIt, openIt);
       });
     });
   }
@@ -2127,14 +2134,13 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!name.value.trim()) { name.focus(); return; }
-      go.disabled = true;
-      NCAN.send('/teams/' + teamId + '/subchats', { name: name.value.trim(), everyone: ev.checked }).then(function (r) {
-        go.disabled = false;
+      NCANUI.sending(go, bad(status), NCAN.send('/teams/' + teamId + '/subchats', { name: name.value.trim(), everyone: ev.checked }), function (r) {
         if (r.status !== 201) { said(status, errorText(r), true); return; }
-        loadList().then(function () {
+        var openIt = function () {
           location.hash = U.address(ev.checked ? { kind: 'sub', id: r.body.id } : { kind: 'sub', id: r.body.id, view: 'people' });
-        });
-      });
+        };
+        loadList().then(openIt, openIt);
+      }, NCANUI.UNSURE);
     });
     p.appendChild(form);
     name.focus();
@@ -2150,10 +2156,11 @@
     var status = el('p', 'chat-said');
     status.setAttribute('role', 'status');
 
-    function change(path, data) {
-      return NCAN.send('/subchats/' + id + path, data).then(function (r) {
+    function change(b, path, data) {
+      return NCANUI.sending(b, bad(status), NCAN.send('/subchats/' + id + path, data), function (r) {
         if (r.status !== 200 && r.status !== 201) { said(status, errorText(r), true); return null; }
-        loadList();
+        said(status, '');
+        loadList().catch(function () {});
         draw(r.body);
         return r.body;
       });
@@ -2164,7 +2171,7 @@
       if (sub['in'] === false) {
         var j = el('div', 'chat-card');
         j.appendChild(el('p', null, 'You look after this sub chat as a team manager, but you’re not in it, so you can’t read it. If you join, everyone in it sees you listed.'));
-        j.appendChild(btn('Join this sub chat', 'btn btn--sm', function () { change('/members', { me: true }); }));
+        j.appendChild(btn('Join this sub chat', 'btn btn--sm', function (b) { change(b, '/members', { me: true }); }));
         body.appendChild(j);
       } else {
         body.appendChild(el('p', null)).appendChild(link('Open the chat', U.address({ kind: 'sub', id: id }), 'btn btn--sm'));
@@ -2192,7 +2199,7 @@
             var li = el('li');
             li.appendChild(el('span', null, me ? 'You' : x.name));
             li.appendChild(el('span', 'chat-rows__sub', x.kind === 'athlete' ? 'and family' : x.kind === 'guest' ? 'guest' : 'team'));
-            li.appendChild(btn(me ? 'Leave' : 'Take off', 'btn btn--ghost btn--sm', function () { change('/members/remove', { id: x.id }); }));
+            li.appendChild(btn(me ? 'Leave' : 'Take off', 'btn btn--ghost btn--sm', function (b) { change(b, '/members/remove', { id: x.id }); }));
             lul.appendChild(li);
           });
           lb.appendChild(lul);
@@ -2214,7 +2221,7 @@
             var li = el('li');
             li.appendChild(el('span', null, a.name));
             li.appendChild(el('span', 'chat-rows__sub', 'Athlete'));
-            li.appendChild(btn('Add', 'btn btn--ghost btn--sm', function () { change('/members', { athlete: a.athlete }); }));
+            li.appendChild(btn('Add', 'btn btn--ghost btn--sm', function (b) { change(b, '/members', { athlete: a.athlete }); }));
             aul.appendChild(li);
           });
           (team.people || []).filter(function (x) { return x.member !== null && x.member !== sub.my_member && !listedM[x.member]; })
@@ -2222,7 +2229,7 @@
               var li = el('li');
               li.appendChild(el('span', null, x.name));
               li.appendChild(el('span', 'chat-rows__sub', U.ROLE_NAME[x.role] || x.role));
-              li.appendChild(btn('Add', 'btn btn--ghost btn--sm', function () { change('/members', { member: x.member }); }));
+              li.appendChild(btn('Add', 'btn btn--ghost btn--sm', function (b) { change(b, '/members', { member: x.member }); }));
               aul.appendChild(li);
             });
           if (!aul.childNodes.length) { aul.appendChild(el('li', null, 'Everyone on the team is in it.')); }
@@ -2247,7 +2254,7 @@
         gBox.addEventListener('submit', function (e) {
           e.preventDefault();
           if (gi.value.indexOf('@') < 0) { gi.focus(); return; }
-          change('/members', { guest: gi.value.trim() }).then(function (ok) { if (ok) { said(status, 'Invited.'); } });
+          change(gs, '/members', { guest: gi.value.trim() }).then(function (ok) { if (ok) { said(status, 'Invited.'); } });
         });
         body.appendChild(gBox);
       }
@@ -2256,7 +2263,7 @@
           ask({ title: 'Archive this sub chat?', text: 'It’s gone for everyone in it. This can’t be undone.', ok: 'Archive', danger: true })
             .then(function (yes) {
               if (!yes) { return; }
-              change('', { archived: true }).then(function (ok) {
+              change(arch, '', { archived: true }).then(function (ok) {
                 if (ok) { location.hash = U.address({ kind: 'team', team: sub.team.id }); }
               });
             });
@@ -2537,16 +2544,15 @@
       e.preventDefault();
       if (!ta.value.trim()) { ta.focus(); return; }
       if (files.some(function (f) { return f.busy; })) { said(status, 'Wait for the files to finish uploading.', true); return; }
-      go.disabled = true;
+      said(status, 'Sending…');
       var data = { text: ta.value.trim() };
       if (files.length) { data.files = files.map(function (f) { return f.id; }); }
-      NCAN.send('/issues', data).then(function (r) {
-        go.disabled = false;
+      NCANUI.sending(go, bad(status), NCAN.send('/issues', data), function (r) {
         if (r.status !== 201) { said(status, 'Not sent: ' + errorText(r), true); return; }
         ta.value = '';
         files.length = 0;
         said(status, 'Thank you. Your issue reached the club’s administrators, and you’ll get an email to say so.');
-      });
+      }, U.UNSENT);
     });
     p.appendChild(form);
     focusHead();
@@ -2620,9 +2626,8 @@
         box.appendChild(el('p', null, (teen.status === 'declined' ? 'Your request was declined. You can ask again. ' : '') +
           'From 13 you can read your teams’ announcements and post in team chat yourself, once a parent or guardian approves it.'));
         box.appendChild(btn('Ask my parents', 'btn btn--sm', function (b) {
-          b.disabled = true;
-          NCAN.send('/me/teen/request', {}).then(function (r) {
-            if (r.status !== 201) { b.disabled = false; return tell('Couldn’t ask', errorText(r)); }
+          NCANUI.sending(b, null, NCAN.send('/me/teen/request', {}), function (r) {
+            if (r.status !== 201) { return tell('Couldn’t ask', errorText(r)); }
             tell('Asked', 'Your parents or guardians have an email asking them to approve your account.');
             drawTeen(box, r.body, requests);
           });
@@ -2638,10 +2643,10 @@
         li.appendChild(el('span', null, (q.name || 'Your teen') + (q.age !== null && q.age !== undefined ? ' (' + q.age + ')' : '')));
         li.appendChild(el('span', 'chat-rows__sub', q.status === 'approved' ? 'Approved' : 'Asking for their own account'));
         if (q.status === 'pending') {
-          li.appendChild(btn('Approve', 'btn btn--sm', function () { decide(q, 'approve', box); }));
+          li.appendChild(btn('Approve', 'btn btn--sm', function (b) { decide(q, 'approve', b); }));
         }
-        li.appendChild(btn(q.status === 'approved' ? 'Withdraw approval' : 'Decline', 'btn btn--ghost btn--sm', function () {
-          decide(q, 'decline', box);
+        li.appendChild(btn(q.status === 'approved' ? 'Withdraw approval' : 'Decline', 'btn btn--ghost btn--sm', function (b) {
+          decide(q, 'decline', b);
         }));
         ul.appendChild(li);
       });
@@ -2650,9 +2655,9 @@
     box.hidden = !show;
   }
 
-  function decide(q, what, box) {
+  function decide(q, what, b) {
     var go = function () {
-      NCAN.send('/me/teen/requests/' + q.id + '/' + what, {}).then(function (r) {
+      NCANUI.sending(b, null, NCAN.send('/me/teen/requests/' + q.id + '/' + what, {}), function (r) {
         if (r.status !== 200) { return tell('Couldn’t save that', errorText(r)); }
         showSettings();
       });

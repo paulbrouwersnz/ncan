@@ -24,6 +24,17 @@
                                  sharing fails) copy(url, button). Resolves
                                  'shared', 'copied' or false.
 
+    sending(button, say, sent, got, words) -> for a button that sends a change.
+                                 `sent` is NCAN.send()'s promise. The button is off
+                                 until it settles, then always on again. An answer
+                                 (even a refusal) goes to got(r). No answer at all
+                                 (no connection): say(words), or a dialog when say
+                                 is null. words: NOT_SAVED unless given; UNSURE for
+                                 a change that would happen twice if sent again.
+                                 Resolves to what got, or say, returned.
+                                 tests/js/no-answer.test.js fails if a send can
+                                 go unanswered without a word.
+
     dialog(opts)              -> the same dialog, built but not shown, for a page
                                  that needs more in it than ask() gives (opts:
                                  title, text, cls). Returns {dialog, form, text,
@@ -131,6 +142,20 @@
   }
   function tell(title, text) { return ask({ title: title, text: text, ok: 'Close', cancel: false }); }
 
+  /* sending a change ---------------------------------------------------------- */
+  var NOT_SAVED = 'Not saved: the club couldn’t be reached. Check your connection and try again.';
+  var UNSURE = 'The club couldn’t be reached, so we couldn’t confirm that. It may have been saved: check before trying again.';
+  function sending(button, say, sent, got, words) {
+    if (button) { button.disabled = true; }
+    return sent.then(function (r) {
+      if (button) { button.disabled = false; }
+      return got(r);
+    }, function () {
+      if (button) { button.disabled = false; }
+      return say ? say(words || NOT_SAVED) : tell('No connection', words || NOT_SAVED);
+    });
+  }
+
   /* copy --------------------------------------------------------------------- */
   function copyOld(text) {
     var box = el('textarea');
@@ -203,5 +228,5 @@
   }
 
   return { el: el, plural: plural, ordinal: ordinal, dialog: dialog, ask: ask, tell: tell, copy: copy,
-           canShare: canShare, share: share };
+           sending: sending, NOT_SAVED: NOT_SAVED, UNSURE: UNSURE, canShare: canShare, share: share };
 }));

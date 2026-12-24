@@ -6032,7 +6032,8 @@ table.schedule.mship-table { min-width: 0; }
 .chat-rows .btn + .team-people__mark { margin-left: 0; }
 .team-people__links { flex: 1 0 100%; margin: 0; font-size: .9rem; color: var(--text); }
 .chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-.chat-said { margin: 0; font-size: .9rem; font-weight: 600; color: var(--heading); }
+.chat-said { margin: 0; font-size: .9rem; font-weight: 600; color: var(--heading);
+  scroll-margin-bottom: 6rem; /* brought into view above the phone tab bar (chat.js, bad) */ }
 .chat-said:empty { display: none; }
 .chat-said--bad { color: var(--danger); }
 .chat-urgent { font-weight: 700; color: var(--warn); }
