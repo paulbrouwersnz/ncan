@@ -1554,6 +1554,7 @@
       if (!blob) { throw new Error('Sorry, the image could not be made.'); }
       size = blob.size;
       if (blob.size > IMG.SHARE_MAX) { throw tooBig('chart', blob.size, hint); }
+      // no answer: the end of this chain says so
       return NCAN.sendFile('/athletes/' + encodeURIComponent(NCAN.athlete.slug) + '/shares?' +
         IMG.shareQuery({ event: f.event, from: f.from, to: f.to, view: f.view, name: style, wind: f.wind }), blob);
     }).then(function (r) {
@@ -2028,6 +2029,7 @@
       if (!blob) { throw new Error('Sorry, the card could not be made.'); }
       size = blob.size;
       if (blob.size > IMG.SHARE_MAX) { throw tooBig('card', blob.size, hint); }
+      // no answer: the end of this chain says so
       return NCAN.sendFile('/athletes/' + encodeURIComponent(NCAN.athlete.slug) + '/shares?' +
         IMG.shareQuery({ event: (card.oos ? card.oos.event : eventLabel(r)).slice(0, 60), from: r.date, to: r.date, view: 'pb-card',
                          name: card.surname ? 'full' : 'first', kind: card.kind || 'pb',
@@ -2248,6 +2250,7 @@
       if (!blob) { throw new Error('Sorry, the card could not be made.'); }
       size = blob.size;
       if (blob.size > IMG.SHARE_MAX) { throw tooBig('card', blob.size, hint); }
+      // no answer: the caller says so (season-card.js)
       return NCAN.sendFile('/athletes/' + encodeURIComponent(NCAN.athlete.slug) + '/shares?' +
         IMG.shareQuery({ event: info.season + ' season', from: info.from, to: info.to, view: 'season-card',
                          name: info.surname ? 'full' : 'first' }) + '&sides=' + info.sides, blob);

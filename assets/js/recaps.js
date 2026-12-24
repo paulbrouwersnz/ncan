@@ -1383,6 +1383,7 @@
             if (S.upload) { canvas.toBlob(done, 'image/jpeg', 0.9); } else { canvas.toBlob(done, 'image/png'); }
           }).then(function (blob) {
             if (!blob) { throw new Error('Sorry, the card couldn’t be made in this browser.'); }
+            // no answer: the end of this chain says so
             return NCAN.sendFile('/recaps/' + encodeURIComponent(id) + '/publish?confirm=1', blob);
           }).then(function (r) {
             FormLock.lock(pubForm, false);
