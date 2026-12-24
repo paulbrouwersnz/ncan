@@ -98,8 +98,11 @@ left alone.
   `/gallery/<album>/photo/dsc-0080` or `/safeguarding/raising-a-concern`, there's no
   such page, so GitHub Pages shows `404.html`, whose `moved.js` sends them on to the
   `#` address. A **short athlete address**, `ncan.nz/sam-brown` (or
-  `/sam-brown/pbs`), goes to `/athlete/#/sam-brown` once the API says there's an
-  athlete by that name; anything else stays "Page not found" (`moved.test.js`).
+  `/sam-brown/pbs`), goes to `/athlete/#/sam-brown` once the API answers with that
+  athlete's page (200); anything else stays "Page not found". Signed out, the API
+  answers 401 for every name, real or not, so the page stays "Page not found" with
+  a "Looking for an athlete's page? Sign in" line, which opens that address after
+  signing in (`moved.test.js`).
 - **Share on phones**: on a phone, a tablet or the installed My NCAN app (no address
   bar to copy from), the calendar's link buttons open the device's share sheet;
   a computer copies the link as before (`NCANUI.share` in `assets/js/ui.js`).
