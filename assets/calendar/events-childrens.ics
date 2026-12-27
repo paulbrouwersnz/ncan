@@ -1,13 +1,13 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Athletics Canterbury Children's Athletics Meets//EN
+PRODID:-//North Canterbury Athletic Club//events-childrens//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Children's athletics events
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:Canterbury Children's Interclub (CCAA) meetings and the Chil
- dren's Championship Weekend\. Built from the AC Interclub Event Schedule
-  (Pre-Christmas) and the Athletics Canterbury events page.
+X-WR-CALDESC:Canterbury Children's Interclub (CCAA) meetings and the Childr
+ en's Championship Weekend. Built from the AC Interclub Event Schedule (Pre
+ -Christmas) and the Athletics Canterbury events page.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
@@ -34,15 +34,29 @@ DTEND;TZID=Pacific/Auckland:20261017T130000
 TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Opening Day for the 2026/27 Track and Field Season\n
- Nga Puna Wai - 9:00am\n
- Programme 1, https://www.sporty.co.nz/asset/downloadasset?id=
- 2107eda4-5e54-4c68-8d9e-f7ebe6c5392f\n
- Girls Relays report 8:45am\n
- Walks all grades.\n
- Live Results, https://www.sporty.co.nz/asset/downloadasset?id=
+DESCRIPTION:Opening Day for the 2026/27 Track and Field Season\nNga Puna Wa
+ i - 9:00am\nProgramme 1\, https://www.sporty.co.nz/asset/downloadasset?id=
+ 2107eda4-5e54-4c68-8d9e-f7ebe6c5392f\nGirls Relays report 8:45am\nWalks al
+ l grades.\nLive Results\, https://www.sporty.co.nz/asset/downloadasset?id=
  2107eda4-5e54-4c68-8d9e-f7ebe6c5392f
 URL:https://www.sporty.co.nz/cantychildrensathletics/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261023@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261023T160000
+DTEND;TZID=Pacific/Auckland:20261023T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -54,8 +68,43 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-43/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-43/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-athletics-for-everyone-20261025@athleticscanterbury.org
+ .nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261025T140000
+DTEND;TZID=Pacific/Auckland:20261025T150000
+TRANSP:OPAQUE
+SUMMARY:Athletics For Everyone
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For Everyone is for Primary School Aged children from
+  ages 7-14 who would like to give athletics a go in a non-competitive  for
+ m. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanter
+ bury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261030@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261030T160000
+DTEND;TZID=Pacific/Auckland:20261030T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -67,8 +116,43 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-44/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-44/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-athletics-for-everyone-20261101@athleticscanterbury.org
+ .nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261101T140000
+DTEND;TZID=Pacific/Auckland:20261101T150000
+TRANSP:OPAQUE
+SUMMARY:Athletics For Everyone
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For Everyone is for Primary School Aged children from
+  ages 7-14 who would like to give athletics a go in a non-competitive  for
+ m. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanter
+ bury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261106@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261106T160000
+DTEND;TZID=Pacific/Auckland:20261106T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -80,8 +164,26 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-45/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-45/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-athletics-for-everyone-20261108@athleticscanterbury.org
+ .nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261108T140000
+DTEND;TZID=Pacific/Auckland:20261108T150000
+TRANSP:OPAQUE
+SUMMARY:Athletics For Everyone
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For Everyone is for Primary School Aged children from
+  ages 7-14 who would like to give athletics a go in a non-competitive  for
+ m. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanter
+ bury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -92,11 +194,70 @@ DTEND;TZID=Pacific/Auckland:20261114T130000
 TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Show Weekend — the Children's meeting runs\, but there is n
- o senior interclub.
+DESCRIPTION:Show Weekend — the Children's meeting runs\, but there is no 
+ senior interclub.
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-46/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-46/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-athletics-for-everyone-20261115@athleticscanterbury.org
+ .nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261115T140000
+DTEND;TZID=Pacific/Auckland:20261115T150000
+TRANSP:OPAQUE
+SUMMARY:Athletics For Everyone
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For Everyone is for Primary School Aged children from
+  ages 7-14 who would like to give athletics a go in a non-competitive  for
+ m. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanter
+ bury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261120@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261120T160000
+DTEND;TZID=Pacific/Auckland:20261120T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:u16-combined-events-day1-2026-childrens@athleticscanterbury.org.nz
+DTSTAMP:20261109T000000Z
+DTSTART;VALUE=DATE:20261121
+DTEND;VALUE=DATE:20261122
+TRANSP:TRANSPARENT
+SUMMARY:U16 Combined Events Teams Competition - Day 1
+DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15 y
+ ear olds (U16)\, with Canterbury teams lining up against Otago and Southla
+ nd. Day 2 is Saturday 28 November.\n\nHeptathlon day 1: 80m hurdles\, high
+  jump\, shot put\, 200m.\nOctathlon day 1: 100m\, javelin\, pole vault\, 3
+ 00m.\n\nTeams of 3: everyone does every event\, and the top 2 scores per t
+ eam per event count. Get a team together or register individually and you 
+ will be placed in a team. Numbers may be limited.\nPole vault sessions wit
+ h Terry Lomax on Sunday mornings at 9:45am at Ngā Puna Wai\, and weekday 
+ javelin sessions (dates by email)\, for selected athletes. A small fee may
+  apply.\nStart times and venue not yet published.\nRegister your interest:
+  https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I6_
+ 15tz8tA0uOm2luilQ/viewform\nMore info: terry@athletics.org.nz
+CATEGORIES:Children's Track and Field
+URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I
+ 6_15tz8tA0uOm2luilQ/viewform
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -107,11 +268,69 @@ DTEND;TZID=Pacific/Auckland:20261121T170000
 TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Later start this week — swapped with the AC senior interclu
- b\, which takes the early slot.
+DESCRIPTION:Later start this week — swapped with the AC senior interclub\
+ , which takes the early slot.
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-47/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-47/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-athletics-for-everyone-20261122@athleticscanterbury.org
+ .nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261122T140000
+DTEND;TZID=Pacific/Auckland:20261122T150000
+TRANSP:OPAQUE
+SUMMARY:Athletics For Everyone
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For Everyone is for Primary School Aged children from
+  ages 7-14 who would like to give athletics a go in a non-competitive  for
+ m. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanter
+ bury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261127@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261127T160000
+DTEND;TZID=Pacific/Auckland:20261127T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:u16-combined-events-day2-2026-childrens@athleticscanterbury.org.nz
+DTSTAMP:20261109T000000Z
+DTSTART;VALUE=DATE:20261128
+DTEND;VALUE=DATE:20261129
+TRANSP:TRANSPARENT
+SUMMARY:U16 Combined Events Teams Competition - Day 2
+DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15 y
+ ear olds (U16)\, with Canterbury teams lining up against Otago and Southla
+ nd. Day 1 was Saturday 21 November.\n\nHeptathlon day 2: long jump\, javel
+ in\, 600m.\nOctathlon day 2: 100m hurdles\, discus\, long jump\, 1000m.\n\
+ nTeams of 3: everyone does every event\, and the top 2 scores per team per
+  event count. Get a team together or register individually and you will be
+  placed in a team. Numbers may be limited.\nPole vault sessions with Terry
+  Lomax on Sunday mornings at 9:45am at Ngā Puna Wai\, and weekday javelin
+  sessions (dates by email)\, for selected athletes. A small fee may apply.
+ \nStart times and venue not yet published.\nRegister your interest: https:
+ //docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I6_15tz8tA
+ 0uOm2luilQ/viewform\nMore info: terry@athletics.org.nz
+CATEGORIES:Children's Track and Field
+URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I
+ 6_15tz8tA0uOm2luilQ/viewform
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -123,8 +342,63 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-48/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-48/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:e-0cac52aa5755@ncan.nz
+DTSTAMP:20261121T225019Z
+DTSTART;TZID=Pacific/Auckland:20261129T100000
+DTEND;TZID=Pacific/Auckland:20261129T130000
+SUMMARY:2026 10th Annual Rhythm & Jumps - Jumps Clinic/Workshops
+LOCATION:Old Boys United Athletics Club\, Straven Road\, Christchurch 8041
+DESCRIPTION:Sunday November 29th Jumps Clinics/Workshops (Chch. Boys High)\
+ n\n10.00am Young Athletes Clinics Group Warm-up\n\n10.20am Clinic 1\n· Ho
+ rizontal jumps\, 10 – 14 Yrs\, Terry Lomax\n· High Jump\, 15+ Yrs\, Jam
+ es Sandilands\n\n11.30pm Clinic 2\n· High Jump\, 10 – 14 Yrs\, Terry Lo
+ max\n· Long Jump\, 15+ Yrs\, James Sandilands\n\nNB: There will be a fee 
+ of $10.00 for registering on the Sunday per athlete and non-Accredited Coa
+ ches. Accredited Coaches and those athletes registering on Friday night at
+  the R & J Competition\, will be $5.00 only.\n\nTerry Lomax\nAthletics New
+  Zealand Coach Lead Jumps Contact: terry@athletics.org.nz Mobile: 02185998
+ 2
+URL:https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fathleti
+ cscanterbury.org.nz%2Fwp-content%2Fuploads%2F2026%2F11%2FDraft-R-J-Jumps-W
+ eekend-Programme-2026.docx&wdOrigin=BROWSELINK
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-athletics-for-everyone-20261129@athleticscanterbury.org
+ .nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261129T140000
+DTEND;TZID=Pacific/Auckland:20261129T150000
+TRANSP:OPAQUE
+SUMMARY:Athletics For Everyone
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For Everyone is for Primary School Aged children from
+  ages 7-14 who would like to give athletics a go in a non-competitive  for
+ m. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanter
+ bury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261204@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261204T160000
+DTEND;TZID=Pacific/Auckland:20261204T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -136,35 +410,57 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-49/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-49/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
+UID:e-8fb7404d650f@ncan.nz
+DTSTAMP:20261203T225944Z
+DTSTART;TZID=Pacific/Auckland:20261211T160000
+DTEND;TZID=Pacific/Auckland:20261211T170000
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+END:VEVENT
+BEGIN:VEVENT
 UID:ac-child-1212@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
+DTSTAMP:20261210T101430Z
+SEQUENCE:1
 DTSTART;TZID=Pacific/Auckland:20261212T090000
 DTEND;TZID=Pacific/Auckland:20261212T130000
 TRANSP:OPAQUE
-SUMMARY:Canterbury Childrens Interclub (TBC)
+SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Programme 4\nhttps://www.sporty.co.nz/cantychildrensathletics/s
+ tandard-programmes/programme-4-1\n\nLive results:\nhttps://athleticscanter
+ bury.anet.live/meets/81038\n\nSeason booklet\nhttps://www.sporty.co.nz/ass
+ et/downloadasset?id=859c2376-5275-43e1-a97b-e8d3c0b1fedb
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-tbc/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-tbc/
 STATUS:TENTATIVE
 END:VEVENT
 BEGIN:VEVENT
 UID:ac-child-1219@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
+DTSTAMP:20261215T192632Z
+SEQUENCE:1
 DTSTART;TZID=Pacific/Auckland:20261219T090000
 DTEND;TZID=Pacific/Auckland:20261219T130000
 TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub - Relay Events
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Relays\, medley relays\, race walks and steeplechase.\n\nProgra
+ mme\nhttps://www.athletic.net/TrackAndField/meet/678845/schedule\n\nLive r
+ esults\nhttps://athleticscanterbury.anet.live/meet-list
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-relay-events/
-STATUS:CONFIRMED
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-relay-events/
 END:VEVENT
 BEGIN:VEVENT
 UID:colgate-games-south-island-2027@athletics.org.nz
@@ -174,10 +470,10 @@ DTEND;VALUE=DATE:20270118
 TRANSP:OPAQUE
 SUMMARY:South Island Colgate Games
 LOCATION:Surrey Park\, Invercargill
-DESCRIPTION:South Island Colgate Games\, Surrey Park\, Invercargill (Fri 
- 15 - Sun 17 January). Ages 7-9 and 10-14. Runs Friday morning to Sunday 
- afternoon\, with relays the last event each day.\nEntries close 7 Decemb
- er 2026.\nhttps://athletics.org.nz/colgate-games/
+DESCRIPTION:South Island Colgate Games\, Surrey Park\, Invercargill (Fri 15
+  - Sun 17 January). Ages 7-9 and 10-14. Runs Friday morning to Sunday afte
+ rnoon\, with relays the last event each day.\nEntries close 7 December 202
+ 6.\nhttps://athletics.org.nz/colgate-games/
 CATEGORIES:Children's Track and Field
 URL:https://athletics.org.nz/colgate-games/
 STATUS:CONFIRMED
@@ -191,8 +487,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub (TBC)
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-tbc-2/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-tbc-2/
 STATUS:TENTATIVE
 END:VEVENT
 BEGIN:VEVENT
@@ -204,8 +500,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub (TBC)
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-tbc-3/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-tbc-3/
 STATUS:TENTATIVE
 END:VEVENT
 BEGIN:VEVENT
@@ -217,8 +513,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-50/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-50/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -230,8 +526,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-51/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-51/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -243,8 +539,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Interclub
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interc
- lub-52/
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-interclu
+ b-52/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -256,266 +552,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Childrens Championship Weekend
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
 CATEGORIES:Children's Track and Field
-URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-champi
- onship-weekend/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261023@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261023T160000
-DTEND;TZID=Pacific/Auckland:20261023T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261030@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261030T160000
-DTEND;TZID=Pacific/Auckland:20261030T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261106@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261106T160000
-DTEND;TZID=Pacific/Auckland:20261106T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261120@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261120T160000
-DTEND;TZID=Pacific/Auckland:20261120T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261127@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261127T160000
-DTEND;TZID=Pacific/Auckland:20261127T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261204@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261204T160000
-DTEND;TZID=Pacific/Auckland:20261204T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-athletics-for-everyone-20261025@athleticscanterbury.o
- rg.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261025T140000
-DTEND;TZID=Pacific/Auckland:20261025T150000
-TRANSP:OPAQUE
-SUMMARY:Athletics For Everyone
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For Everyone is for Primary School Aged children fr
- om ages 7-14 who would like to give athletics a go in a non-competitive 
-  form. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athletics
- canterbury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1
- OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-athletics-for-everyone-20261101@athleticscanterbury.o
- rg.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261101T140000
-DTEND;TZID=Pacific/Auckland:20261101T150000
-TRANSP:OPAQUE
-SUMMARY:Athletics For Everyone
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For Everyone is for Primary School Aged children fr
- om ages 7-14 who would like to give athletics a go in a non-competitive 
-  form. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athletics
- canterbury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1
- OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-athletics-for-everyone-20261108@athleticscanterbury.o
- rg.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261108T140000
-DTEND;TZID=Pacific/Auckland:20261108T150000
-TRANSP:OPAQUE
-SUMMARY:Athletics For Everyone
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For Everyone is for Primary School Aged children fr
- om ages 7-14 who would like to give athletics a go in a non-competitive 
-  form. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athletics
- canterbury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1
- OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-athletics-for-everyone-20261115@athleticscanterbury.o
- rg.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261115T140000
-DTEND;TZID=Pacific/Auckland:20261115T150000
-TRANSP:OPAQUE
-SUMMARY:Athletics For Everyone
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For Everyone is for Primary School Aged children fr
- om ages 7-14 who would like to give athletics a go in a non-competitive 
-  form. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athletics
- canterbury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1
- OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-athletics-for-everyone-20261122@athleticscanterbury.o
- rg.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261122T140000
-DTEND;TZID=Pacific/Auckland:20261122T150000
-TRANSP:OPAQUE
-SUMMARY:Athletics For Everyone
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For Everyone is for Primary School Aged children fr
- om ages 7-14 who would like to give athletics a go in a non-competitive 
-  form. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athletics
- canterbury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1
- OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-athletics-for-everyone-20261129@athleticscanterbury.o
- rg.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261129T140000
-DTEND;TZID=Pacific/Auckland:20261129T150000
-TRANSP:OPAQUE
-SUMMARY:Athletics For Everyone
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For Everyone is for Primary School Aged children fr
- om ages 7-14 who would like to give athletics a go in a non-competitive 
-  form. \n\n$5 per session or $25 for all 6.\n\nPoster: https://athletics
- canterbury.org.nz/wp-content/uploads/2026/09/37-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1
- OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUN05GV01RMDFMVDgwQ1FSVjRSQkJTQkg2Qi4u
-END:VEVENT
-BEGIN:VEVENT
-UID:u16-combined-events-day1-2026-childrens@athleticscanterbury.org.nz
-DTSTAMP:20261109T000000Z
-DTSTART;VALUE=DATE:20261121
-DTEND;VALUE=DATE:20261122
-TRANSP:TRANSPARENT
-SUMMARY:U16 Combined Events Teams Competition - Day 1
-DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15
-  year olds (U16)\, with Canterbury teams lining up against Otago and Sou
- thland. Day 2 is Saturday 28 November.\n\nHeptathlon day 1: 80m hurdles\
- , high jump\, shot put\, 200m.\nOctathlon day 1: 100m\, javelin\, pole v
- ault\, 300m.\n\nTeams of 3: everyone does every event\, and the top 2 sc
- ores per team per event count. Get a team together or register individua
- lly and you will be placed in a team. Numbers may be limited.\nPole vaul
- t sessions with Terry Lomax on Sunday mornings at 9:45am at Ngā Puna Wa
- i\, and weekday javelin sessions (dates by email)\, for selected athlete
- s. A small fee may apply.\nStart times and venue not yet published.\nReg
- ister your interest: https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0
- fwTishFWierQ-rKKh_-I6_15tz8tA0uOm2luilQ/viewform\nMore info: terry@athle
- tics.org.nz
-CATEGORIES:Children's Track and Field
-URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_
- -I6_15tz8tA0uOm2luilQ/viewform
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:u16-combined-events-day2-2026-childrens@athleticscanterbury.org.nz
-DTSTAMP:20261109T000000Z
-DTSTART;VALUE=DATE:20261128
-DTEND;VALUE=DATE:20261129
-TRANSP:TRANSPARENT
-SUMMARY:U16 Combined Events Teams Competition - Day 2
-DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15
-  year olds (U16)\, with Canterbury teams lining up against Otago and Sou
- thland. Day 1 was Saturday 21 November.\n\nHeptathlon day 2: long jump\,
-  javelin\, 600m.\nOctathlon day 2: 100m hurdles\, discus\, long jump\, 1
- 000m.\n\nTeams of 3: everyone does every event\, and the top 2 scores pe
- r team per event count. Get a team together or register individually and
-  you will be placed in a team. Numbers may be limited.\nPole vault sessi
- ons with Terry Lomax on Sunday mornings at 9:45am at Ngā Puna Wai\, and
-  weekday javelin sessions (dates by email)\, for selected athletes. A sm
- all fee may apply.\nStart times and venue not yet published.\nRegister y
- our interest: https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishF
- WierQ-rKKh_-I6_15tz8tA0uOm2luilQ/viewform\nMore info: terry@athletics.or
- g.nz
-CATEGORIES:Children's Track and Field
-URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_
- -I6_15tz8tA0uOm2luilQ/viewform
+URL:https://athleticscanterbury.org.nz/events/canterbury-childrens-champion
+ ship-weekend/
 STATUS:CONFIRMED
 END:VEVENT
 END:VCALENDAR

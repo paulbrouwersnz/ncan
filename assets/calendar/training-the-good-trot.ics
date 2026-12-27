@@ -1,31 +1,27 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//North Canterbury Athletic Club//the-good-trot//EN
+PRODID:-//North Canterbury Athletic Club//training-the-good-trot//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:The Good Trot – adult and teen social intervals
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:The Good Trot – adult and teen social intervals\, all seaso
- n. One session per week\, so you can subscribe to just this one.
+X-WR-CALDESC:The Good Trot – adult and teen social intervals\, all season
+ . One session per week\, so you can subscribe to just this one.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
-BEGI
- N:DAYLIGHT
+BEGIN:DAYLIGHT
 TZOFFSETFROM:+1200
 TZOFFSETTO:+1300
 TZNAME:NZDT
-DTSTART:197009
- 27T020000
+DTSTART:19700927T020000
 RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=-1SU
 END:DAYLIGHT
-BEGIN:STAND
- ARD
+BEGIN:STANDARD
 TZOFFSETFROM:+1300
 TZOFFSETTO:+1200
 TZNAME:NZST
-DTSTART:19700405T0300
- 00
+DTSTART:19700405T030000
 RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU
 END:STANDARD
 END:VTIMEZONE

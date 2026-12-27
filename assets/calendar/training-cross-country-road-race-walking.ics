@@ -1,32 +1,28 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//North Canterbury Athletic Club//cross-country-road-race-walking 
- 2026/27//EN
+PRODID:-//North Canterbury Athletic Club//training-cross-country-road-race-
+ walking//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
-X-WR-CALNAME:Cross country, road and race walking training
+X-WR-CALNAME:Cross country\, road and race walking training
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:Cross country\, road and race walking training\, winter seaso
- n 2026/27. One session per week\, so you can subscribe to just this one.
+X-WR-CALDESC:Cross country\, road and race walking training\, winter season
+  2026/27. One session per week\, so you can subscribe to just this one.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
-BEGI
- N:DAYLIGHT
+BEGIN:DAYLIGHT
 TZOFFSETFROM:+1200
 TZOFFSETTO:+1300
 TZNAME:NZDT
-DTSTART:197009
- 27T020000
+DTSTART:19700927T020000
 RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=-1SU
 END:DAYLIGHT
-BEGIN:STAND
- ARD
+BEGIN:STANDARD
 TZOFFSETFROM:+1300
 TZOFFSETTO:+1200
 TZNAME:NZST
-DTSTART:19700405T0300
- 00
+DTSTART:19700405T030000
 RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU
 END:STANDARD
 END:VTIMEZONE
@@ -39,8 +35,8 @@ DTEND;TZID=Pacific/Auckland:20260406T173000
 RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20260908T120000Z
 SUMMARY:Cross country\, road and race walking training
 LOCATION:Loburn Domain and Ashgrove Park
-DESCRIPTION:Venue alternates through the winter season.\nPlease direct
- enquiries to Coach Laura Langley, lauralangley14@gmail.com
+DESCRIPTION:Venue alternates through the winter season.\nPlease directenqui
+ ries to Coach Laura Langley\, lauralangley14@gmail.com
 END:VEVENT
 BEGIN:VEVENT
 UID:training-2026-27-cross-country-road-race-walking-final@ncan.nz
@@ -49,9 +45,9 @@ DTSTART;TZID=Pacific/Auckland:20260914T163000
 DTEND;TZID=Pacific/Auckland:20260914T173000
 SUMMARY:Cross country\, road and race walking training
 LOCATION:Ashgrove Park\, Rangiora
-DESCRIPTION:Final training night of the winter cross country and road seas
- on!\nPlease direct enquiries to Coach Laura Langley, lauralangley14@gmail
- .com
+DESCRIPTION:Final training night of the winter cross country and road seaso
+ n!\nPlease direct enquiries to Coach Laura Langley\, lauralangley14@gmail.
+ com
 URL:https://www.facebook.com/NorthCanterburyAthleticClub/
 END:VEVENT
 END:VCALENDAR

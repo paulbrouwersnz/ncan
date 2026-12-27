@@ -1,4 +1,7 @@
 {
+  "version": 45,
+  "updated": "2026-12-27 13:18",
+  "source": "api",
   "calendars": [
     {
       "file": "events-childrens.ics",
@@ -44,6 +47,11 @@
       "file": "training-sprints-running-race-walking.ics",
       "name": "Sprints, running and race walking training",
       "colour": "#4385e4"
+    },
+    {
+      "file": "events-strength-and-condidtioning.ics",
+      "name": "Strength and Condidtioning",
+      "colour": "#4e05eb"
     },
     {
       "file": "events-senior.ics",

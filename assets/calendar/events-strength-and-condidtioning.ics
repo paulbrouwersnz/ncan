@@ -1,0 +1,119 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//North Canterbury Athletic Club//events-strength-and-condidtioning
+ //EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Strength and Condidtioning
+X-WR-TIMEZONE:Pacific/Auckland
+BEGIN:VTIMEZONE
+TZID:Pacific/Auckland
+X-LIC-LOCATION:Pacific/Auckland
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+1200
+TZOFFSETTO:+1300
+TZNAME:NZDT
+DTSTART:19700927T020000
+RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+1300
+TZOFFSETTO:+1200
+TZNAME:NZST
+DTSTART:19700405T030000
+RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:e-f139c5dada27@ncan.nz
+DTSTAMP:20261213T082754Z
+SEQUENCE:2
+DTSTART;TZID=Pacific/Auckland:20261210T200000
+DTEND;TZID=Pacific/Auckland:20261210T210000
+SUMMARY:Online Strength & Conditioning
+LOCATION:Zoom
+DESCRIPTION:💪 No equipment needed - yoga mat optional. Friends and famil
+ y welcome to join. Feel free to have cameras on or off.\n\nPlease stretch 
+ or foam roll for 10-15 minutes beforehand.\n\nPlan:\n3 sets of 15 x glute 
+ bridges\n3 super sets of 30-50 calf pulses followed by 30 sec heel walks\n
+ 3 sets of 15 crunches\n3 sets of single leg around the world (front\, left
+ \, rear\, right) on each leg\n\nZoom link in the group chat or contact Lau
+ ra directly.
+END:VEVENT
+BEGIN:VEVENT
+UID:e-375df02fdef9@ncan.nz
+DTSTAMP:20261213T084306Z
+SEQUENCE:6
+DTSTART;TZID=Pacific/Auckland:20261213T070000
+DTEND;TZID=Pacific/Auckland:20261213T074500
+SUMMARY:Online Strength & Conditioning
+LOCATION:Zoom
+DESCRIPTION:🌅🐦‍⬛🪱 7:00 am start for some strength and conditio
+ ning. The session is expected to take around 45 minutes.\n\n💪 No equipm
+ ent needed - yoga mat optional. Friends and family welcome to join. Feel f
+ ree to have cameras on or off.\n\nPlease stretch or foam roll for 10-15 mi
+ nutes beforehand.\n\nToday's workout:\nCrunch superset\, 3 x\n  15 regular
+  crunches\n  12 left side crunch pulses\n  12 right side crunch pulses\nCa
+ lf raises shuffles\, 3 x\n  30 seconds of calf raise and twist to side lef
+ t\, lower\, raise twist to right\, lower repeat\nBridges\n  10 double leg 
+ bridges\n  2 x\n    10 single leg left bridges\n    10 single leg right br
+ idges\nSkis\, 3 x\n  30 seconds alternating sideways leg leaps\nLunge arou
+ nd the world\, 3 x\n  2 x forward\, right\, rear\, left lunge with leading
+  leg swap on second lap for forward and rear lunges.\n\nZoom link in the g
+ roup chat or contact Laura directly.
+END:VEVENT
+BEGIN:VEVENT
+UID:e-f72166782b45@ncan.nz
+DTSTAMP:20261213T085706Z
+SEQUENCE:1
+DTSTART;TZID=Pacific/Auckland:20261218T171500
+DTEND;TZID=Pacific/Auckland:20261218T180000
+SUMMARY:Online Strength & Conditioning
+LOCATION:Zoom
+DESCRIPTION:5:15 pm start for 30-45 minutes of strength and conditioning\n\
+ n💪 No equipment needed - yoga mat optional. Friends and family welcome 
+ to join. Feel free to have cameras on or off.\n\nPlease stretch or foam ro
+ ll for 10-15 minutes beforehand.\n\nZoom link in the group chat or contact
+  Laura directly.
+END:VEVENT
+BEGIN:VEVENT
+UID:e-891223ed3772@ncan.nz
+DTSTAMP:20261213T091202Z
+DTSTART;TZID=Pacific/Auckland:20261220T083000
+DTEND;TZID=Pacific/Auckland:20261220T091500
+SUMMARY:Online Strength & Conditioning
+LOCATION:Zoom
+DESCRIPTION:8:30 am start for 30-45 minutes of strength and conditioning\n\
+ n💪 No equipment needed - yoga mat optional. Friends and family welcome 
+ to join. Feel free to have cameras on or off.\n\nPlease stretch or foam ro
+ ll for 10-15 minutes beforehand.\n\nZoom link in the group chat or contact
+  Laura directly.
+END:VEVENT
+BEGIN:VEVENT
+UID:e-5b57130f6f0a@ncan.nz
+DTSTAMP:20261222T012836Z
+SEQUENCE:1
+DTSTART;TZID=Pacific/Auckland:20261223T160000
+DTEND;TZID=Pacific/Auckland:20261223T164500
+SUMMARY:Online Strength & Conditioning
+LOCATION:Zoom
+DESCRIPTION:4:00 pm start for 30-45 minutes of strength and conditioning\nC
+ hanged from intially planned 5:15 pm start.\n\n💪 No equipment needed - 
+ yoga mat optional. Friends and family welcome to join. Feel free to have c
+ ameras on or off.\n\nPlease stretch or foam roll for 10-15 minutes beforeh
+ and.\n\nZoom link in the group chat or contact Laura directly.
+END:VEVENT
+BEGIN:VEVENT
+UID:e-22429198f75f@ncan.nz
+DTSTAMP:20261213T091222Z
+DTSTART;TZID=Pacific/Auckland:20261227T083000
+DTEND;TZID=Pacific/Auckland:20261227T091500
+SUMMARY:Online Strength & Conditioning
+LOCATION:Zoom
+DESCRIPTION:8:30 am start for 30-45 minutes of strength and conditioning\n\
+ n💪 No equipment needed - yoga mat optional. Friends and family welcome 
+ to join. Feel free to have cameras on or off.\n\nPlease stretch or foam ro
+ ll for 10-15 minutes beforehand.\n\nZoom link in the group chat or contact
+  Laura directly.
+END:VEVENT
+END:VCALENDAR

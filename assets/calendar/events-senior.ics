@@ -1,14 +1,14 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Senior Athletics Meets//EN
+PRODID:-//North Canterbury Athletic Club//events-senior//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Teens & senior athletics events
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:Athletics Canterbury senior interclub and twilight meetings 
- with their track and field programmes\, plus championship meetings\, . 
-  Built from the AC Interclub Event Schedule (Pre-Christma
- s) and the Athletics Canterbury events page.
+X-WR-CALDESC:Athletics Canterbury senior interclub and twilight meetings wi
+ th their track and field programmes\, plus championship meetings. Built fr
+ om the AC Interclub Event Schedule (Pre-Christmas) and the Athletics Cante
+ rbury events page.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
@@ -35,25 +35,42 @@ DTEND;TZID=Pacific/Auckland:20261017T163000
 TRANSP:OPAQUE
 SUMMARY:AC Senior Interclub - OPENING DAY
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:OPENING DAY — odd race distances. 200m hurdles = 10 flights
- \, 762mm all grades.\nTRACK: 80m\, 135m\, 300m\, 600m\, 1000m\, 2000m\, 
- Track Walk\, 200m hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\, S
- hot Put\, Discus\, Javelin\nSprint format (trialled this half-season\, o
- ne of three options):\n  i.  60m followed by 100m (as in previous season
- s)\n  ii. 2 x 100m relay followed by 100m (teams of TWO\, enter on the d
- ay)\n  iii. 100m heats followed by 100m final (advise if opting out of t
- he final)\n\nNOTE: the AC website lists the start as "1:30 am" — read 
- as 1:30 pm (the Children's Interclub runs 9:00am-1:00pm beforehand).\n\n
- Entries via AthleticNET\; entries close Thursday 11:45pm. Seeded program
- me and live results on AthleticLIVE.\nFees: all grades $8.50 incl. first
-  event\, $1.50 per additional event (plus AthleticNET fees).\nRelay even
- ts can be added to any interclub on request by club / school teams.\nPro
- gramme source: AC 2026-2027 Interclub Event Schedule (Draft September 20
- 26).\nhttps://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2
- 026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
+DESCRIPTION:OPENING DAY — odd race distances. 200m hurdles = 10 flights\,
+  762mm all grades.\nTRACK: 80m\, 135m\, 300m\, 600m\, 1000m\, 2000m\, Trac
+ k Walk\, 200m hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\, Shot Pu
+ t\, Discus\, Javelin\nSprint format (trialled this half-season\, one of th
+ ree options):\n  i.  60m followed by 100m (as in previous seasons)\n  ii. 
+ 2 x 100m relay followed by 100m (teams of TWO\, enter on the day)\n  iii. 
+ 100m heats followed by 100m final (advise if opting out of the final)\n\nN
+ OTE: the AC website lists the start as "1:30 am" — read as 1:30 pm (the 
+ Children's Interclub runs 9:00am-1:00pm beforehand).\n\nEntries via Athlet
+ icNET\; entries close Thursday 11:45pm. Seeded programme and live results 
+ on AthleticLIVE.\nFees: all grades $8.50 incl. first event\, $1.50 per add
+ itional event (plus AthleticNET fees).\nRelay events can be added to any i
+ nterclub on request by club / school teams.\nProgramme source: AC 2026-202
+ 7 Interclub Event Schedule (Draft September 2026).\nhttps://athleticscante
+ rbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Event-Sched
+ ule-Pre-Christmas.pdf
 CATEGORIES:Senior Track and Field
-URL:https://athleticscanterbury.org.nz/events/ac-senior-interclub-opening
- -day-2/
+URL:https://athleticscanterbury.org.nz/events/ac-senior-interclub-opening-d
+ ay-2/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261023@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261023T160000
+DTEND;TZID=Pacific/Auckland:20261023T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -64,21 +81,38 @@ DTEND;TZID=Pacific/Auckland:20261024T163000
 TRANSP:OPAQUE
 SUMMARY:AC Senior Interclub 2
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 800m\, 3000m\, Track Walk\, Short 
- hurdles\, Long hurdles\nFIELD: Triple Jump\, High Jump\, Pole Vault\, Sh
- ot Put\, Discus\, Hammer\nSprint format (trialled this half-season\, one
-  of three options):\n  i.  60m followed by 100m (as in previous seasons)
- \n  ii. 2 x 100m relay followed by 100m (teams of TWO\, enter on the day
- )\n  iii. 100m heats followed by 100m final (advise if opting out of the
-  final)\n\nEntries via AthleticNET\; entries close Thursday 11:45pm. See
- ded programme and live results on AthleticLIVE.\nFees: all grades $8.50 
- incl. first event\, $1.50 per additional event (plus AthleticNET fees).\
- nRelay events can be added to any interclub on request by club / school 
- teams.\nProgramme source: AC 2026-2027 Interclub Event Schedule (Draft S
- eptember 2026).\nhttps://athleticscanterbury.org.nz/wp-content/uploads/2
- 026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 800m\, 3000m\, Track Walk\, Short hu
+ rdles\, Long hurdles\nFIELD: Triple Jump\, High Jump\, Pole Vault\, Shot P
+ ut\, Discus\, Hammer\nSprint format (trialled this half-season\, one of th
+ ree options):\n  i.  60m followed by 100m (as in previous seasons)\n  ii. 
+ 2 x 100m relay followed by 100m (teams of TWO\, enter on the day)\n  iii. 
+ 100m heats followed by 100m final (advise if opting out of the final)\n\nE
+ ntries via AthleticNET\; entries close Thursday 11:45pm. Seeded programme 
+ and live results on AthleticLIVE.\nFees: all grades $8.50 incl. first even
+ t\, $1.50 per additional event (plus AthleticNET fees).\nRelay events can 
+ be added to any interclub on request by club / school teams.\nProgramme so
+ urce: AC 2026-2027 Interclub Event Schedule (Draft September 2026).\nhttps
+ ://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Inte
+ rclub-Event-Schedule-Pre-Christmas.pdf
 CATEGORIES:Senior Track and Field
 URL:https://athleticscanterbury.org.nz/events/ac-senior-interclub-2-4/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261030@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261030T160000
+DTEND;TZID=Pacific/Auckland:20261030T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -89,22 +123,58 @@ DTEND;TZID=Pacific/Auckland:20261031T163000
 TRANSP:OPAQUE
 SUMMARY:AC Senior Interclub 3
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Meeting starts with the 2 x 100m relay. *5000m — U20+ athle
- tes only.\nTRACK: 2 x 100m relay\, 100m\, 400m\, 1500m\, 5000m*\, Track 
- Walk\, Short hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\nSprint 
- format (trialled this half-season\, one of three options):\n  i.  60m fo
- llowed by 100m (as in previous seasons)\n  ii. 2 x 100m relay followed b
- y 100m (teams of TWO\, enter on the day)\n  iii. 100m heats followed by 
- 100m final (advise if opting out of the final)\n\nEntries via AthleticNE
- T\; entries close Thursday 11:45pm. Seeded programme and live results on
-  AthleticLIVE.\nFees: all grades $8.50 incl. first event\, $1.50 per add
- itional event (plus AthleticNET fees).\nRelay events can be added to any
-  interclub on request by club / school teams.\nProgramme source: AC 2026
- -2027 Interclub Event Schedule (Draft September 2026).\nhttps://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Eve
- nt-Schedule-Pre-Christmas.pdf
+DESCRIPTION:Meeting starts with the 2 x 100m relay. *5000m — U20+ athlete
+ s only.\nTRACK: 2 x 100m relay\, 100m\, 400m\, 1500m\, 5000m*\, Track Walk
+ \, Short hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\nSprint format
+  (trialled this half-season\, one of three options):\n  i.  60m followed b
+ y 100m (as in previous seasons)\n  ii. 2 x 100m relay followed by 100m (te
+ ams of TWO\, enter on the day)\n  iii. 100m heats followed by 100m final (
+ advise if opting out of the final)\n\nEntries via AthleticNET\; entries cl
+ ose Thursday 11:45pm. Seeded programme and live results on AthleticLIVE.\n
+ Fees: all grades $8.50 incl. first event\, $1.50 per additional event (plu
+ s AthleticNET fees).\nRelay events can be added to any interclub on reques
+ t by club / school teams.\nProgramme source: AC 2026-2027 Interclub Event 
+ Schedule (Draft September 2026).\nhttps://athleticscanterbury.org.nz/wp-co
+ ntent/uploads/2026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Christmas.
+ pdf
 CATEGORIES:Senior Track and Field
 URL:https://athleticscanterbury.org.nz/events/ac-senior-interclub-3-5/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-twilight-01@athleticscanterbury.org.nz
+DTSTAMP:20261111T000000Z
+DTSTART;TZID=Pacific/Auckland:20261105T183000
+DTEND;TZID=Pacific/Auckland:20261105T203000
+TRANSP:OPAQUE
+SUMMARY:AC Twilight Meet 1
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 300m\, 800m\, 1500m\, Steeplechase\n
+ FIELD: Added on request — TBC\n\nNon-club athletes welcome. Relays on re
+ quest.\nA greater range of events is offered at twilight meetings — Seco
+ ndary School non-club athletes are encouraged to attend and entry numbers 
+ are lower than on a Saturday.\nField events added on request — TBC.\nPro
+ gramme source: AC 2026-2027 Interclub Event Schedule (Draft September 2026
+ ).\nhttps://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-
+ 2027-Interclub-Event-Schedule-Pre-Christmas.pdf
+CATEGORIES:Senior Track and Field
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-track-closed-all-abilities-20261106@athleticscanterbury.org.nz
+DTSTAMP:20261009T000000Z
+DTSTART;TZID=Pacific/Auckland:20261106T160000
+DTEND;TZID=Pacific/Auckland:20261106T170000
+TRANSP:OPAQUE
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+CATEGORIES:Nga Puna Wai
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -115,119 +185,21 @@ DTEND;TZID=Pacific/Auckland:20261107T163000
 TRANSP:OPAQUE
 SUMMARY:AC Senior Interclub 4
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 800m\, 3000m\, Track Walk\, Short 
- hurdles\, Long hurdles\nFIELD: Triple Jump\, High Jump\, Pole Vault\nSpr
- int format (trialled this half-season\, one of three options):\n  i.  60
- m followed by 100m (as in previous seasons)\n  ii. 2 x 100m relay follow
- ed by 100m (teams of TWO\, enter on the day)\n  iii. 100m heats followed
-  by 100m final (advise if opting out of the final)\n\nEntries via Athlet
- icNET\; entries close Thursday 11:45pm. Seeded programme and live result
- s on AthleticLIVE.\nFees: all grades $8.50 incl. first event\, $1.50 per
-  additional event (plus AthleticNET fees).\nRelay events can be added to
-  any interclub on request by club / school teams.\nProgramme source: AC 
- 2026-2027 Interclub Event Schedule (Draft September 2026).\nhttps://athl
- eticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub
- -Event-Schedule-Pre-Christmas.pdf
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 800m\, 3000m\, Track Walk\, Short hu
+ rdles\, Long hurdles\nFIELD: Triple Jump\, High Jump\, Pole Vault\nSprint 
+ format (trialled this half-season\, one of three options):\n  i.  60m foll
+ owed by 100m (as in previous seasons)\n  ii. 2 x 100m relay followed by 10
+ 0m (teams of TWO\, enter on the day)\n  iii. 100m heats followed by 100m f
+ inal (advise if opting out of the final)\n\nEntries via AthleticNET\; entr
+ ies close Thursday 11:45pm. Seeded programme and live results on AthleticL
+ IVE.\nFees: all grades $8.50 incl. first event\, $1.50 per additional even
+ t (plus AthleticNET fees).\nRelay events can be added to any interclub on 
+ request by club / school teams.\nProgramme source: AC 2026-2027 Interclub 
+ Event Schedule (Draft September 2026).\nhttps://athleticscanterbury.org.nz
+ /wp-content/uploads/2026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Chri
+ stmas.pdf
 CATEGORIES:Senior Track and Field
 URL:https://athleticscanterbury.org.nz/events/ac-senior-interclub-4-4/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-interclub-05@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;TZID=Pacific/Auckland:20261121T090000
-DTEND;TZID=Pacific/Auckland:20261121T123000
-TRANSP:OPAQUE
-SUMMARY:AC Senior Interclub 5 - EARLY START
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:EARLY START — the senior meeting is swapped with CCAA\, who
- se Children's Interclub moves to 2:00pm-5:00pm that day. Runs 9:00am-12:
- 30pm.\n2 x 100m relay followed by the 100m. *5000m — U20+ athletes onl
- y.\nTRACK: 2 x 100m relay\, 100m\, 400m\, 1500m\, 3000m\, 5000m*\, Track
-  Walk\, Short hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\nSprint
-  format (trialled this half-season\, one of three options):\n  i.  60m f
- ollowed by 100m (as in previous seasons)\n  ii. 2 x 100m relay followed 
- by 100m (teams of TWO\, enter on the day)\n  iii. 100m heats followed by
-  100m final (advise if opting out of the final)\n\nEntries via AthleticN
- ET\; entries close Thursday 11:45pm. Seeded programme and live results o
- n AthleticLIVE.\nFees: all grades $8.50 incl. first event\, $1.50 per ad
- ditional event (plus AthleticNET fees).\nRelay events can be added to an
- y interclub on request by club / school teams.\nProgramme source: AC 202
- 6-2027 Interclub Event Schedule (Draft September 2026).\nhttps://athleti
- cscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Ev
- ent-Schedule-Pre-Christmas.pdf
-CATEGORIES:Senior Track and Field
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-interclub-06@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;TZID=Pacific/Auckland:20261128T133000
-DTEND;TZID=Pacific/Auckland:20261128T163000
-TRANSP:OPAQUE
-SUMMARY:AC Senior Interclub 6
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 3000m\, Track Walk\,
-  Long hurdles\nFIELD: Triple Jump\, High Jump\, Pole Vault\nSprint forma
- t (trialled this half-season\, one of three options):\n  i.  60m followe
- d by 100m (as in previous seasons)\n  ii. 2 x 100m relay followed by 100
- m (teams of TWO\, enter on the day)\n  iii. 100m heats followed by 100m 
- final (advise if opting out of the final)\n\nNOTE: meeting number (6) an
- d the 1:30pm start are inferred from the AC website's sequence — this 
- date is not yet listed there.\n\nEntries via AthleticNET\; entries close
-  Thursday 11:45pm. Seeded programme and live results on AthleticLIVE.\nF
- ees: all grades $8.50 incl. first event\, $1.50 per additional event (pl
- us AthleticNET fees).\nRelay events can be added to any interclub on req
- uest by club / school teams.\nProgramme source: AC 2026-2027 Interclub E
- vent Schedule (Draft September 2026).\nhttps://athleticscanterbury.org.n
- z/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-C
- hristmas.pdf
-CATEGORIES:Senior Track and Field
-STATUS:TENTATIVE
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-interclub-07@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;TZID=Pacific/Auckland:20261205T133000
-DTEND;TZID=Pacific/Auckland:20261205T163000
-TRANSP:OPAQUE
-SUMMARY:AC Senior Interclub 7
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 1500m\, Track Walk\,
-  Short hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\nSprint format
-  (trialled this half-season\, one of three options):\n  i.  60m followed
-  by 100m (as in previous seasons)\n  ii. 2 x 100m relay followed by 100m
-  (teams of TWO\, enter on the day)\n  iii. 100m heats followed by 100m f
- inal (advise if opting out of the final)\n\nNOTE: meeting number (7) and
-  the 1:30pm start are inferred from the AC website's sequence — this d
- ate is not yet listed there.\n\nEntries via AthleticNET\; entries close 
- Thursday 11:45pm. Seeded programme and live results on AthleticLIVE.\nFe
- es: all grades $8.50 incl. first event\, $1.50 per additional event (plu
- s AthleticNET fees).\nRelay events can be added to any interclub on requ
- est by club / school teams.\nProgramme source: AC 2026-2027 Interclub Ev
- ent Schedule (Draft September 2026).\nhttps://athleticscanterbury.org.nz
- /wp-content/uploads/2026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Ch
- ristmas.pdf
-CATEGORIES:Senior Track and Field
-STATUS:TENTATIVE
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-twilight-01@athleticscanterbury.org.nz
-DTSTAMP:20261111T000000Z
-DTSTART;TZID=Pacific/Auckland:20261105T183000
-DTEND;TZID=Pacific/Auckland:20261105T203000
-TRANSP:OPAQUE
-SUMMARY:AC Twilight Meet 1
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 300m\, 800m\, 1500m\, Steeplechase
- \nFIELD: Added on request — TBC\n\nNon-club athletes welcome. Relays o
- n request.\nA greater range of events is offered at twilight meetings 
- — Secondary School non-club athletes are encouraged to attend and entr
- y numbers are lower than on a Saturday.\nField events added on request 
- — TBC.\nProgramme source: AC 2026-2027 Interclub Event Schedule (Draft
-  September 2026).\nhttps://athleticscanterbury.org.nz/wp-content/uploads
- /2026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
-CATEGORIES:Senior Track and Field
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -238,14 +210,14 @@ DTEND;TZID=Pacific/Auckland:20261112T203000
 TRANSP:OPAQUE
 SUMMARY:AC Twilight Meet 2
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 1500m\nFIELD: Added 
- on request — TBC\nNon-club athletes welcome. Relays on request.\nA gre
- ater range of events is offered at twilight meetings — Secondary Schoo
- l non-club athletes are encouraged to attend and entry numbers are lower
-  than on a Saturday.\nField events added on request — TBC.\nProgramme 
- source: AC 2026-2027 Interclub Event Schedule (Draft September 2026).\nh
- ttps://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-202
- 7-Interclub-Event-Schedule-Pre-Christmas.pdf
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 1500m\nFIELD: Added on
+  request — TBC\nNon-club athletes welcome. Relays on request.\nA greater
+  range of events is offered at twilight meetings — Secondary School non-
+ club athletes are encouraged to attend and entry numbers are lower than on
+  a Saturday.\nField events added on request — TBC.\nProgramme source: AC
+  2026-2027 Interclub Event Schedule (Draft September 2026).\nhttps://athle
+ ticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Ev
+ ent-Schedule-Pre-Christmas.pdf
 CATEGORIES:Senior Track and Field
 URL:https://athleticscanterbury.org.nz/events/ac-twilight-meet-2-2/
 STATUS:CONFIRMED
@@ -258,71 +230,17 @@ DTEND;TZID=Pacific/Auckland:20261119T203000
 TRANSP:OPAQUE
 SUMMARY:AC Twilight Meet 3
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 300m\, 800m\, 1500m\, Steeplechase
- \nFIELD: Added on request — TBC\nNon-club athletes welcome. Relays on 
- request.\nA greater range of events is offered at twilight meetings — 
- Secondary School non-club athletes are encouraged to attend and entry nu
- mbers are lower than on a Saturday.\nField events added on request — T
- BC.\nProgramme source: AC 2026-2027 Interclub Event Schedule (Draft Sept
- ember 2026).\nhttps://athleticscanterbury.org.nz/wp-content/uploads/2026
- /09/AC-2026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 300m\, 800m\, 1500m\, Steeplechase\n
+ FIELD: Added on request — TBC\nNon-club athletes welcome. Relays on requ
+ est.\nA greater range of events is offered at twilight meetings — Second
+ ary School non-club athletes are encouraged to attend and entry numbers ar
+ e lower than on a Saturday.\nField events added on request — TBC.\nProgr
+ amme source: AC 2026-2027 Interclub Event Schedule (Draft September 2026).
+ \nhttps://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-20
+ 27-Interclub-Event-Schedule-Pre-Christmas.pdf
 CATEGORIES:Senior Track and Field
 URL:https://athleticscanterbury.org.nz/events/ac-twilight-meet-3/
 STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-twilight-04@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;TZID=Pacific/Auckland:20261126T183000
-DTEND;TZID=Pacific/Auckland:20261126T203000
-TRANSP:OPAQUE
-SUMMARY:AC Twilight Meet 4
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 2000m\nFIELD: Added 
- on request — TBC\nNon-club athletes welcome. Relays on request.\nA gre
- ater range of events is offered at twilight meetings — Secondary Schoo
- l non-club athletes are encouraged to attend and entry numbers are lower
-  than on a Saturday.\nField events added on request — TBC.\nProgramme 
- source: AC 2026-2027 Interclub Event Schedule (Draft September 2026).\nh
- ttps://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-202
- 7-Interclub-Event-Schedule-Pre-Christmas.pdf
-CATEGORIES:Senior Track and Field
-URL:https://athleticscanterbury.org.nz/events/ac-twilight-meet-4-2/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-rhythm-jumps@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;VALUE=DATE:20261127
-DTEND;VALUE=DATE:20261128
-TRANSP:TRANSPARENT
-SUMMARY:Rhythm & Jumps
-LOCATION:Old Boys United Athletics Club\, Straven Road\, Christchurch 804
- 1
-DESCRIPTION:Rhythm & Jumps — the annual invitational High Jump / Long J
- ump competition to music\, held at COBU (Old Boys United Athletics Club\
- , Straven Road).\n\nNot yet listed on the AC website\, so no time is con
- firmed — all-day placeholder. In previous years the programme has star
- ted around 5:15pm with Long Jump\, followed by High Jump about 6:45pm.\n
- \nSource: AC 2026-2027 season programme table.
-CATEGORIES:Senior Track and Field
-STATUS:TENTATIVE
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-community-twilight-dec@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;VALUE=DATE:20261227
-DTEND;VALUE=DATE:20261228
-TRANSP:TRANSPARENT
-SUMMARY:Community Twilight (TBC)
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Community Twilight meeting.\n\nListed in the AC 2026-2027 sea
- son programme table but not yet on the AC events page\, and no events ar
- e marked against this date in the interclub schedule — programme and s
- tart time TBC.\nhttps://athleticscanterbury.org.nz/wp-content/uploads/20
- 26/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
-CATEGORIES:Senior Track and Field
-STATUS:TENTATIVE
 END:VEVENT
 BEGIN:VEVENT
 UID:ac-si-masters@athleticscanterbury.org.nz
@@ -330,177 +248,14 @@ DTSTAMP:20260913T000000Z
 DTSTART;TZID=Pacific/Auckland:20261120T160000
 DTEND;TZID=Pacific/Auckland:20261122T130000
 TRANSP:OPAQUE
-SUMMARY:South Island Masters Championships / SI Combined Events Champions
- hips
+SUMMARY:South Island Masters Championships / SI Combined Events Championshi
+ ps
 LOCATION:Surrey Park\, Invercargill
-DESCRIPTION:Schedule and register at https://www.athletic.net/TrackAndFie
- ld/meet/670589/info
+DESCRIPTION:Schedule and register at https://www.athletic.net/TrackAndField
+ /meet/670589/info
 CATEGORIES:National Events
-URL:https://nzmastersathletics.org.nz/event/south-island-masters-track-fi
- eld-championships/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-oceania-masters@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;VALUE=DATE:20270127
-DTEND;VALUE=DATE:20270201
-TRANSP:TRANSPARENT
-SUMMARY:Oceania Masters Track & Field Championships
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-URL:https://www.oceania-masters-athletics.org/oma-championships-2025/oma
- 2027-christchurch/
-CATEGORIES:National Events
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-3000m-champs@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;VALUE=DATE:20270130
-DTEND;VALUE=DATE:20270131
-TRANSP:TRANSPARENT
-SUMMARY:AC 3000m Championships
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics Canterbury 3000m Championships — held on the Satu
- rday morning during the Oceania Masters Track & Field Championships week
- .\n\nExact start time not yet published — all-day placeholder.\n\nSour
- ce: AC 2026-2027 season programme table.
-CATEGORIES:Senior Track and Field
-STATUS:TENTATIVE
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-no-interclub-nzssaa@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;VALUE=DATE:20261211
-DTEND;VALUE=DATE:20261214
-TRANSP:TRANSPARENT
-SUMMARY:NZSSAA Championships\, Whanganui
-LOCATION:Whanganui
-DESCRIPTION:New Zealand Secondary Schools Athleti
- cs Championships\, Whanganui (Fri 11 - Sun 13 December)
-URL:https://nzssaa.org.nz/Information/nztf2026
-CATEGORIES:Senior Track and Field
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:porritt-classic-2027@athleticsevents.co.nz
-DTSTAMP:20261007T022531Z
-DTSTART;VALUE=DATE:20270213
-DTEND;VALUE=DATE:20270214
-TRANSP:TRANSPARENT
-SUMMARY:2027 Porritt Classic & NZ U20 3000m Championships
-LOCATION:Porritt Stadium\, 78 Crosby Road\, Chartwell\, Hamilton
-DESCRIPTION:Entries close 11.59pm Sunday 7 February 2027\n\n
- One of New Zealand’s largest one-day track and field meetin
- gs\, with a full programme in Hamilton. A World Athletics E Permit meet\
- , and host of the NZ U20 3000m Championships.\n\nSpectators: adults $10\
- , under 18 $5\, under 12 free.\n\nStart times were not published when th
- is was added\, so it is an all-day entry.\n\nMeet website: https://porri
- ttclassic.co.nz/home
-URL:https://porrittclassic.co.nz/
-CATEGORIES:National Events
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:sir-graeme-douglas-international-2027@athleticsevents.co.nz
-DTSTAMP:20261111T000000Z
-DTSTART;VALUE=DATE:20270228
-DTEND;VALUE=DATE:20270301
-TRANSP:TRANSPARENT
-SUMMARY:2027 Sir Graeme Douglas International
-LOCATION:Douglas Track and Field\, Trusts Arena\, 65 Central Park Drive\,
-  Henderson\, Auckland
-DESCRIPTION:Entries close 11.59pm Thursday 28 January 2027\nEnter: https:
- //www.athletic.net/TrackAndField/meet/671864/register\nNZ U20 Mile Champ
- ionships: entries close 11.59pm Monday 1 February 2027\nEnter: https://w
- ww.athletic.net/TrackAndField/meet/675682/register\nEntry standards appl
- y\, see https://athletics.org.nz/wp-content/uploads/2026/11/2027-Sir-Gra
- eme-Douglas-Performance-Standards.pdf\n\nPart of the Rebel Bakehouse Sum
- mer Circuit. A World Athletics Continental Tour Silver meeting\, the hig
- hest graded one-day meeting in New Zealand\, and host of the NZ U20 Mile
-  Championships.\n\nSpectator tickets available from November 2026.\n\nSt
- art times were not published when this was added\, so it is an all-day e
- ntry.\n\nEvent page: https://athleticsevents.co.nz/event/2027-sir-graeme
- -douglas-international-rebel-bakehouse-summer-circuit/
-URL:https://athletics.org.nz/event/2027-sir-graeme-douglas-international-
- summer-circuit/
-CATEGORIES:National Events
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:nz-track-field-champs-2027@athleticsevents.co.nz
-DTSTAMP:20261007T022531Z
-DTSTART;VALUE=DATE:20270311
-DTEND;VALUE=DATE:20270315
-TRANSP:TRANSPARENT
-SUMMARY:2027 NZ Track and Field Championships
-LOCATION:Douglas Track and Field\, The Trusts Arena\, 65 Central Park Dri
- ve\, Henderson\, Auckland
-DESCRIPTION:The national track and field championships\, 11–14 March 20
- 27\, at the Douglas Track and Field\, The Trusts Arena\, Waitakere.\n\nT
- rack Stars returns on 13 March\, pairing national title races with celeb
- rity events\, music and a festival atmosphere.\n\nEntry information\, en
- try standards\, the draft programme and spectator tickets were all still
-  to come when this was added.\n\nEvent page: https://athletics.org.nz/ev
- ent/2027-nz-track-and-field-championships/\n\nCanterbury team selection
-  \nPlease read the Athletics NZ Track & Field Championship Information a
- t https ://athleticscanterbury.org.nz/get-involved/senior-masters-track-
- and-field/ for details on Canterbury team selection, travel, accomodatio
- n and singlets / crop tops and entries.
-URL:https://athleticsevents.co.nz/event/2027-nz-track-and-field-champions
- hips/
-CATEGORIES:National Events
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261023@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261023T160000
-DTEND;TZID=Pacific/Auckland:20261023T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261030@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261030T160000
-DTEND;TZID=Pacific/Auckland:20261030T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:ac-track-closed-all-abilities-20261106@athleticscanterbury.org.nz
-DTSTAMP:20261009T000000Z
-DTSTART;TZID=Pacific/Auckland:20261106T160000
-DTEND;TZID=Pacific/Auckland:20261106T170000
-TRANSP:OPAQUE
-SUMMARY:Athletics For All Abilities
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
-CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+URL:https://nzmastersathletics.org.nz/event/south-island-masters-track-fiel
+ d-championships/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -511,14 +266,103 @@ DTEND;TZID=Pacific/Auckland:20261120T170000
 TRANSP:OPAQUE
 SUMMARY:Athletics For All Abilities
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
 CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:u16-combined-events-day1-2026-senior@athleticscanterbury.org.nz
+DTSTAMP:20261109T000000Z
+DTSTART;VALUE=DATE:20261121
+DTEND;VALUE=DATE:20261122
+TRANSP:TRANSPARENT
+SUMMARY:U16 Combined Events Teams Competition - Day 1
+DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15 y
+ ear olds (U16)\, with Canterbury teams lining up against Otago and Southla
+ nd. Day 2 is Saturday 28 November.\n\nHeptathlon day 1: 80m hurdles\, high
+  jump\, shot put\, 200m.\nOctathlon day 1: 100m\, javelin\, pole vault\, 3
+ 00m.\n\nTeams of 3: everyone does every event\, and the top 2 scores per t
+ eam per event count. Get a team together or register individually and you 
+ will be placed in a team. Numbers may be limited.\nPole vault sessions wit
+ h Terry Lomax on Sunday mornings at 9:45am at Ngā Puna Wai\, and weekday 
+ javelin sessions (dates by email)\, for selected athletes. A small fee may
+  apply.\nStart times and venue not yet published.\nRegister your interest:
+  https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I6_
+ 15tz8tA0uOm2luilQ/viewform\nMore info: terry@athletics.org.nz
+CATEGORIES:Senior Track and Field
+URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I
+ 6_15tz8tA0uOm2luilQ/viewform
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-interclub-05@athleticscanterbury.org.nz
+DTSTAMP:20260913T000000Z
+DTSTART;TZID=Pacific/Auckland:20261121T090000
+DTEND;TZID=Pacific/Auckland:20261121T123000
+TRANSP:OPAQUE
+SUMMARY:AC Senior Interclub 5 - EARLY START
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:EARLY START — the senior meeting is swapped with CCAA\, whose
+  Children's Interclub moves to 2:00pm-5:00pm that day. Runs 9:00am-12:30pm
+ .\n2 x 100m relay followed by the 100m. *5000m — U20+ athletes only.\nTR
+ ACK: 2 x 100m relay\, 100m\, 400m\, 1500m\, 3000m\, 5000m*\, Track Walk\, 
+ Short hurdles\nFIELD: Long Jump\, High Jump\, Pole Vault\nSprint format (t
+ rialled this half-season\, one of three options):\n  i.  60m followed by 1
+ 00m (as in previous seasons)\n  ii. 2 x 100m relay followed by 100m (teams
+  of TWO\, enter on the day)\n  iii. 100m heats followed by 100m final (adv
+ ise if opting out of the final)\n\nEntries via AthleticNET\; entries close
+  Thursday 11:45pm. Seeded programme and live results on AthleticLIVE.\nFee
+ s: all grades $8.50 incl. first event\, $1.50 per additional event (plus A
+ thleticNET fees).\nRelay events can be added to any interclub on request b
+ y club / school teams.\nProgramme source: AC 2026-2027 Interclub Event Sch
+ edule (Draft September 2026).\nhttps://athleticscanterbury.org.nz/wp-conte
+ nt/uploads/2026/09/AC-2026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
+CATEGORIES:Senior Track and Field
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-twilight-04@athleticscanterbury.org.nz
+DTSTAMP:20260913T000000Z
+DTSTART;TZID=Pacific/Auckland:20261126T183000
+DTEND;TZID=Pacific/Auckland:20261126T203000
+TRANSP:OPAQUE
+SUMMARY:AC Twilight Meet 4
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 2000m\nFIELD: Added on
+  request — TBC\nNon-club athletes welcome. Relays on request.\nA greater
+  range of events is offered at twilight meetings — Secondary School non-
+ club athletes are encouraged to attend and entry numbers are lower than on
+  a Saturday.\nField events added on request — TBC.\nProgramme source: AC
+  2026-2027 Interclub Event Schedule (Draft September 2026).\nhttps://athle
+ ticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Ev
+ ent-Schedule-Pre-Christmas.pdf
+CATEGORIES:Senior Track and Field
+URL:https://athleticscanterbury.org.nz/events/ac-twilight-meet-4-2/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-rhythm-jumps@athleticscanterbury.org.nz
+DTSTAMP:20261121T223217Z
+SEQUENCE:1
+DTSTART;TZID=Pacific/Auckland:20261127T153000
+DTEND;TZID=Pacific/Auckland:20261127T194500
+TRANSP:TRANSPARENT
+SUMMARY:2026 10th Annual Rhythm & Jumps - Competition
+LOCATION:Old Boys United Athletics Club\, Straven Road\, Christchurch 8041
+DESCRIPTION:Friday November 27th Competition (Tucker Track - Chch. Boys Hig
+ h)\nRhythm & Jump Invitational. Gate Entry $5.00\n\n3.30pm High School Hig
+ h Jump Challenge CBHS v CCOL v KHS\n4.45pm Long Jump Invitation Men/Women\
+ n6.15pm High Jump Invitation Men/Women\n7.30pm Prizegiving\n\nGate Entry f
+ ee will contribute to the upcoming Track resurfacing cost
+CATEGORIES:Senior Track and Field
+URL:https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fathleti
+ cscanterbury.org.nz%2Fwp-content%2Fuploads%2F2026%2F11%2FDraft-R-J-Jumps-W
+ eekend-Programme-2026.docx&wdOrigin=BROWSELINK
 END:VEVENT
 BEGIN:VEVENT
 UID:ac-track-closed-all-abilities-20261127@athleticscanterbury.org.nz
@@ -528,14 +372,103 @@ DTEND;TZID=Pacific/Auckland:20261127T170000
 TRANSP:OPAQUE
 SUMMARY:Athletics For All Abilities
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
 CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
 STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:u16-combined-events-day2-2026-senior@athleticscanterbury.org.nz
+DTSTAMP:20261109T000000Z
+DTSTART;VALUE=DATE:20261128
+DTEND;VALUE=DATE:20261129
+TRANSP:TRANSPARENT
+SUMMARY:U16 Combined Events Teams Competition - Day 2
+DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15 y
+ ear olds (U16)\, with Canterbury teams lining up against Otago and Southla
+ nd. Day 1 was Saturday 21 November.\n\nHeptathlon day 2: long jump\, javel
+ in\, 600m.\nOctathlon day 2: 100m hurdles\, discus\, long jump\, 1000m.\n\
+ nTeams of 3: everyone does every event\, and the top 2 scores per team per
+  event count. Get a team together or register individually and you will be
+  placed in a team. Numbers may be limited.\nPole vault sessions with Terry
+  Lomax on Sunday mornings at 9:45am at Ngā Puna Wai\, and weekday javelin
+  sessions (dates by email)\, for selected athletes. A small fee may apply.
+ \nStart times and venue not yet published.\nRegister your interest: https:
+ //docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I6_15tz8tA
+ 0uOm2luilQ/viewform\nMore info: terry@athletics.org.nz
+CATEGORIES:Senior Track and Field
+URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_-I
+ 6_15tz8tA0uOm2luilQ/viewform
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:e-a99fbbfc4dfd@ncan.nz
+DTSTAMP:20261126T231705Z
+SEQUENCE:1
+DTSTART;TZID=Pacific/Auckland:20261128T130000
+DTEND;TZID=Pacific/Auckland:20261128T163000
+SUMMARY:2026 10th Annual Rhythm & Jumps - Interclub Competition
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Saturday November 28th Competition (Nga Puna Wai) Afternoon Pro
+ gramme\n\nInter-club events (refer to Athletics Canterbury Website for fin
+ al times and event rules)\n\nHigh Jump ~3.15pm Women/Men\nLong Jump ~2.30p
+  m Men/Women\n\nNB: Jumps limits may be set once the programme has been co
+ nfirmed.\n\nTrack events 100/200/Hurdles etc will also be available\n\nNB:
+  Entries by 11.45pm Thu. 26th via Athletics Canterbury
+URL:https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fathleti
+ cscanterbury.org.nz%2Fwp-content%2Fuploads%2F2026%2F11%2FDraft-R-J-Jumps-W
+ eekend-Programme-2026.docx&wdOrigin=BROWSELINK
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-interclub-06@athleticscanterbury.org.nz
+DTSTAMP:20261126T232011Z
+SEQUENCE:2
+DTSTART;TZID=Pacific/Auckland:20261128T133000
+DTEND;TZID=Pacific/Auckland:20261128T163000
+TRANSP:OPAQUE
+SUMMARY:AC Senior Interclub 6
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:TRACK: 60m\, 100m\, 200m\, 400m\, 800m\, 3000m\, Track Walk\, L
+ ong hurdles\nFIELD: Triple Jump\, High Jump\, Pole Vault\nSprint format (t
+ rialled this half-season\, one of three options):\ni. 60m followed by 100m
+  (as in previous seasons)\nii. 2 x 100m relay followed by 100m (teams of T
+ WO\, enter on the day)\niii. 100m heats followed by 100m final (advise if 
+ opting out of the final)\n\nNOTE: meeting number (6) and the 1:30pm start 
+ are inferred from the AC website's sequence — this date is not yet liste
+ d there.\n\nEntries via AthleticNET\; entries close Thursday 11:45pm. Seed
+ ed programme and live results on AthleticLIVE.\nFees: all grades $8.50 inc
+ l. first event\, $1.50 per additional event (plus AthleticNET fees).\nRela
+ y events can be added to any interclub on request by club / school teams.\
+ nProgramme source: AC 2026-2027 Interclub Event Schedule (Draft September 
+ 2026).\nhttps://athleticscanterbury.org.nz/wp-content/uploads/2026/09/AC-2
+ 026-2027-Interclub-Event-Schedule-Pre-Christmas.pdf
+CATEGORIES:Senior Track and Field
+URL:https://www.athletic.net/TrackAndField/meet/680236/info
+END:VEVENT
+BEGIN:VEVENT
+UID:e-0cac52aa5755@ncan.nz
+DTSTAMP:20261121T225019Z
+DTSTART;TZID=Pacific/Auckland:20261129T100000
+DTEND;TZID=Pacific/Auckland:20261129T130000
+SUMMARY:2026 10th Annual Rhythm & Jumps - Jumps Clinic/Workshops
+LOCATION:Old Boys United Athletics Club\, Straven Road\, Christchurch 8041
+DESCRIPTION:Sunday November 29th Jumps Clinics/Workshops (Chch. Boys High)\
+ n\n10.00am Young Athletes Clinics Group Warm-up\n\n10.20am Clinic 1\n· Ho
+ rizontal jumps\, 10 – 14 Yrs\, Terry Lomax\n· High Jump\, 15+ Yrs\, Jam
+ es Sandilands\n\n11.30pm Clinic 2\n· High Jump\, 10 – 14 Yrs\, Terry Lo
+ max\n· Long Jump\, 15+ Yrs\, James Sandilands\n\nNB: There will be a fee 
+ of $10.00 for registering on the Sunday per athlete and non-Accredited Coa
+ ches. Accredited Coaches and those athletes registering on Friday night at
+  the R & J Competition\, will be $5.00 only.\n\nTerry Lomax\nAthletics New
+  Zealand Coach Lead Jumps Contact: terry@athletics.org.nz Mobile: 02185998
+ 2
+URL:https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fathleti
+ cscanterbury.org.nz%2Fwp-content%2Fuploads%2F2026%2F11%2FDraft-R-J-Jumps-W
+ eekend-Programme-2026.docx&wdOrigin=BROWSELINK
 END:VEVENT
 BEGIN:VEVENT
 UID:ac-track-closed-all-abilities-20261204@athleticscanterbury.org.nz
@@ -545,13 +478,142 @@ DTEND;TZID=Pacific/Auckland:20261204T170000
 TRANSP:OPAQUE
 SUMMARY:Athletics For All Abilities
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highsch
- oolers of any physical or intellectual disability to come give athletic
- s a go.\n\n$5 per session or $25 for all 6.\n\nPoster: https://athletic
- scanterbury.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
 CATEGORIES:Nga Puna Wai
-URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC
- 1OGDtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-interclub-07@athleticscanterbury.org.nz
+DTSTAMP:20261203T230705Z
+SEQUENCE:2
+DTSTART;TZID=Pacific/Auckland:20261205T130000
+DTEND;TZID=Pacific/Auckland:20261205T163000
+TRANSP:OPAQUE
+SUMMARY:AC Senior Interclub 7
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Registration closes 12:00 PM Friday 4th December 2026 or regist
+ er in person on the day.\n\nSchedule: https://www.athletic.net/TrackAndFie
+ ld/meet/680742/schedule\n\nTrack events\n1:00 PM – 2000m Racewalk – W/
+ M Open\n1:50 PM – 100m Hurdles – W Senior\, W U20\, W U18\, M U16\n1:5
+ 5 PM – 110m Hurdles – M Senior\, M U20\, M U18\n2:00 PM – 80m Hurdle
+ s – W U16\, W Masters\n2:10 PM – 60m – W Open\n2:18 PM – 60m – M
+  Open\n2:30 PM – 100m – W Open\n2:40 PM – 100m – M Open\n3:00 PM 
+ – 800m – W Open\n3:05 PM – 800m – M Open\n3:15 PM – 400m – W O
+ pen\n3:20 PM – 400m – M Open\n3:40 PM – 1500m – W/M Open\n3:55 PM 
+ – 200m – W Open\n4:05 PM – 200m – M Open\n4:15 PM – 3000m – W/
+ M Open\n\nField events\n1:30 PM – Pole Vault – W/M Open\n2:00 PM – H
+ ammer – W/M Senior\, U20\, U18\, U16\, Masters\n2:10 PM – Triple Jump 
+ – W/M Open\n2:45 PM – High Jump – W Open\n3:05 PM – Long Jump – 
+ W/M Open\n3:15 PM – High Jump – M Open\n3:15 PM – Javelin – W/M Se
+ nior\, U20\, U18\, U16\, Masters\n\nResults: https://athleticscanterbury.a
+ net.live/meets/80555
+CATEGORIES:Senior Track and Field
+URL:https://www.athletic.net/TrackAndField/meet/680742/info
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-no-interclub-nzssaa@athleticscanterbury.org.nz
+DTSTAMP:20261212T185342Z
+SEQUENCE:3
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261214
+TRANSP:TRANSPARENT
+SUMMARY:NZSSAA Championships\, Whanganui
+LOCATION:Whanganui
+DESCRIPTION:New Zealand Secondary Schools Athletics Championships\, Whangan
+ ui (Fri 11 - Sun 13 December)\n\nWatch the action on YouTube thanks to the
+  live streams from Māori+. https://youtu.be/playlist?list=PLdfKQa-6jicw\n
+ \nFriday 12:30pm\, https://www.youtube.com/live/nRUOD2BjZFU\n\nSaturday 9:
+ 15am\, https://www.youtube.com/live/9W47-tUoy6E\n\nSaturday 1:25pm\, https
+ ://www.youtube.com/live/9W47-tUoy6E\n\nSunday 9 :00am\, https://www.youtub
+ e.com/live/SeQdt9BGeW0\n\nSunday\, 12:50pm\, https://www.youtube.com/live/
+ tqqVfH5BnIc?si=U51PN8HbxhgGJLkG\n\nProvisional timetable as at December 3r
+ d\nhttps://nzssaa.org.nz/static/nz-tf-2026/provisional-timetable-v3.pdf\n\
+ nResults:\nhttps://meets.rosterathletics.com/public/competitions/details/s
+ chedule?id=30188
+CATEGORIES:Senior Track and Field
+URL:https://nzssaa.org.nz/Information/nztf2026
+END:VEVENT
+BEGIN:VEVENT
+UID:e-8fb7404d650f@ncan.nz
+DTSTAMP:20261203T225944Z
+DTSTART;TZID=Pacific/Auckland:20261211T160000
+DTEND;TZID=Pacific/Auckland:20261211T170000
+SUMMARY:Athletics For All Abilities
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics For All Abilities is aimed for Primary and Highschool
+ ers of any physical or intellectual disability to come give athletics a go
+ .\n\n$5 per session or $25 for all 6.\n\nPoster: https://athleticscanterbu
+ ry.org.nz/wp-content/uploads/2026/09/38-724x1024.png
+URL:https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=ZgaZvm_VaUC1OG
+ DtOJJgn6VUdh5srt9NqBumf3kgjZFUQTdTTUw1RzVRS1lIVFNGUFU3VEEzMjJNOS4u
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-community-twilight-dec@athleticscanterbury.org.nz
+DTSTAMP:20261227T001800Z
+SEQUENCE:1
+DTSTART;VALUE=DATE:20261227
+DTEND;VALUE=DATE:20261228
+TRANSP:TRANSPARENT
+SUMMARY:Community Twilight (TBC)
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Cancelled due to track maintenance\n\nCommunity Twilight meetin
+ g.\n\nListed in the AC 2026-2027 season programme table but not yet on the
+  AC events page\, and no events are marked against this date in the interc
+ lub schedule — programme and start time TBC.\nhttps://athleticscanterbur
+ y.org.nz/wp-content/uploads/2026/09/AC-2026-2027-Interclub-Event-Schedule-
+ Pre-Christmas.pdf
+CATEGORIES:Senior Track and Field
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-oceania-masters@athleticscanterbury.org.nz
+DTSTAMP:20260913T000000Z
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270201
+TRANSP:TRANSPARENT
+SUMMARY:Oceania Masters Track & Field Championships
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+CATEGORIES:National Events
+URL:https://www.oceania-masters-athletics.org/oma-championships-2025/oma202
+ 7-christchurch/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:ac-3000m-champs@athleticscanterbury.org.nz
+DTSTAMP:20260913T000000Z
+DTSTART;VALUE=DATE:20270130
+DTEND;VALUE=DATE:20270131
+TRANSP:TRANSPARENT
+SUMMARY:AC 3000m Championships
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+DESCRIPTION:Athletics Canterbury 3000m Championships — held on the Saturd
+ ay morning during the Oceania Masters Track & Field Championships week.\n\
+ nExact start time not yet published — all-day placeholder.\n\nSource: AC
+  2026-2027 season programme table.
+CATEGORIES:Senior Track and Field
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+UID:porritt-classic-2027@athleticsevents.co.nz
+DTSTAMP:20261007T022531Z
+DTSTART;VALUE=DATE:20270213
+DTEND;VALUE=DATE:20270214
+TRANSP:TRANSPARENT
+SUMMARY:2027 Porritt Classic & NZ U20 3000m Championships
+LOCATION:Porritt Stadium\, 78 Crosby Road\, Chartwell\, Hamilton
+DESCRIPTION:Entries close 11.59pm Sunday 7 February 2027\n\nOne of New Zeal
+ and’s largest one-day track and field meetings\, with a full programme i
+ n Hamilton. A World Athletics E Permit meet\, and host of the NZ U20 3000m
+  Championships.\n\nSpectators: adults $10\, under 18 $5\, under 12 free.\n
+ \nStart times were not published when this was added\, so it is an all-day
+  entry.\n\nMeet website: https://porrittclassic.co.nz/home
+CATEGORIES:National Events
+URL:https://porrittclassic.co.nz/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -562,63 +624,64 @@ DTEND;TZID=Pacific/Auckland:20270221T160000
 TRANSP:OPAQUE
 SUMMARY:International Track Meet
 LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-DESCRIPTION:Canterbury's international track and field meeting. The date 
- comes from Athletics Canterbury's events page\, which closes the track 8
- am-4pm for the meet. Start times are not yet published.\nEntries\, ticke
- ts and the programme have not been released for 2027 yet - check the ITM
-  website.
+DESCRIPTION:Canterbury's international track and field meeting. The date co
+ mes from Athletics Canterbury's events page\, which closes the track 8am-4
+ pm for the meet. Start times are not yet published.\nEntries\, tickets and
+  the programme have not been released for 2027 yet - check the ITM website
+ .
 CATEGORIES:Senior Track and Field
 URL:https://internationaltrackmeet.co.nz/
 STATUS:TENTATIVE
 END:VEVENT
 BEGIN:VEVENT
-UID:u16-combined-events-day1-2026-senior@athleticscanterbury.org.nz
-DTSTAMP:20261109T000000Z
-DTSTART;VALUE=DATE:20261121
-DTEND;VALUE=DATE:20261122
+UID:sir-graeme-douglas-international-2027@athleticsevents.co.nz
+DTSTAMP:20261111T000000Z
+DTSTART;VALUE=DATE:20270228
+DTEND;VALUE=DATE:20270301
 TRANSP:TRANSPARENT
-SUMMARY:U16 Combined Events Teams Competition - Day 1
-DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15
-  year olds (U16)\, with Canterbury teams lining up against Otago and Sou
- thland. Day 2 is Saturday 28 November.\n\nHeptathlon day 1: 80m hurdles\
- , high jump\, shot put\, 200m.\nOctathlon day 1: 100m\, javelin\, pole v
- ault\, 300m.\n\nTeams of 3: everyone does every event\, and the top 2 sc
- ores per team per event count. Get a team together or register individua
- lly and you will be placed in a team. Numbers may be limited.\nPole vaul
- t sessions with Terry Lomax on Sunday mornings at 9:45am at Ngā Puna Wa
- i\, and weekday javelin sessions (dates by email)\, for selected athlete
- s. A small fee may apply.\nStart times and venue not yet published.\nReg
- ister your interest: https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0
- fwTishFWierQ-rKKh_-I6_15tz8tA0uOm2luilQ/viewform\nMore info: terry@athle
- tics.org.nz
-CATEGORIES:Senior Track and Field
-URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_
- -I6_15tz8tA0uOm2luilQ/viewform
+SUMMARY:2027 Sir Graeme Douglas International
+LOCATION:Douglas Track and Field\, Trusts Arena\, 65 Central Park Drive\, H
+ enderson\, Auckland
+DESCRIPTION:Entries close 11.59pm Thursday 28 January 2027\nEnter: https://
+ www.athletic.net/TrackAndField/meet/671864/register\nNZ U20 Mile Champions
+ hips: entries close 11.59pm Monday 1 February 2027\nEnter: https://www.ath
+ letic.net/TrackAndField/meet/675682/register\nEntry standards apply\, see 
+ https://athletics.org.nz/wp-content/uploads/2026/11/2027-Sir-Graeme-Dougla
+ s-Performance-Standards.pdf\n\nPart of the Rebel Bakehouse Summer Circuit.
+  A World Athletics Continental Tour Silver meeting\, the highest graded on
+ e-day meeting in New Zealand\, and host of the NZ U20 Mile Championships.\
+ n\nSpectator tickets available from November 2026.\n\nStart times were not
+  published when this was added\, so it is an all-day entry.\n\nEvent page:
+  https://athleticsevents.co.nz/event/2027-sir-graeme-douglas-international
+ -rebel-bakehouse-summer-circuit/
+CATEGORIES:National Events
+URL:https://athletics.org.nz/event/2027-sir-graeme-douglas-international-su
+ mmer-circuit/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:u16-combined-events-day2-2026-senior@athleticscanterbury.org.nz
-DTSTAMP:20261109T000000Z
-DTSTART;VALUE=DATE:20261128
-DTEND;VALUE=DATE:20261129
+UID:nz-track-field-champs-2027@athleticsevents.co.nz
+DTSTAMP:20261007T022531Z
+DTSTART;VALUE=DATE:20270311
+DTEND;VALUE=DATE:20270315
 TRANSP:TRANSPARENT
-SUMMARY:U16 Combined Events Teams Competition - Day 2
-DESCRIPTION:Try Combined Events! A Canterbury teams competition for 14-15
-  year olds (U16)\, with Canterbury teams lining up against Otago and Sou
- thland. Day 1 was Saturday 21 November.\n\nHeptathlon day 2: long jump\,
-  javelin\, 600m.\nOctathlon day 2: 100m hurdles\, discus\, long jump\, 1
- 000m.\n\nTeams of 3: everyone does every event\, and the top 2 scores pe
- r team per event count. Get a team together or register individually and
-  you will be placed in a team. Numbers may be limited.\nPole vault sessi
- ons with Terry Lomax on Sunday mornings at 9:45am at Ngā Puna Wai\, and
-  weekday javelin sessions (dates by email)\, for selected athletes. A sm
- all fee may apply.\nStart times and venue not yet published.\nRegister y
- our interest: https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishF
- WierQ-rKKh_-I6_15tz8tA0uOm2luilQ/viewform\nMore info: terry@athletics.or
- g.nz
-CATEGORIES:Senior Track and Field
-URL:https://docs.google.com/forms/d/e/1FAIpQLSfgCG1lqF0fwTishFWierQ-rKKh_
- -I6_15tz8tA0uOm2luilQ/viewform
+SUMMARY:2027 NZ Track and Field Championships
+LOCATION:Douglas Track and Field\, The Trusts Arena\, 65 Central Park Drive
+ \, Henderson\, Auckland
+DESCRIPTION:The national track and field championships\, 11–14 March 2027
+ \, at the Douglas Track and Field\, The Trusts Arena\, Waitakere.\n\nTrack
+  Stars returns on 13 March\, pairing national title races with celebrity e
+ vents\, music and a festival atmosphere.\n\nEntry information\, entry stan
+ dards\, the draft programme and spectator tickets were all still to come w
+ hen this was added.\n\nEvent page: https://athletics.org.nz/event/2027-nz-
+ track-and-field-championships/\n\nCanterbury team selection \nPlease read 
+ the Athletics NZ Track & Field Championship Information at https ://athlet
+ icscanterbury.org.nz/get-involved/senior-masters-track-and-field/ for deta
+ ils on Canterbury team selection\, travel\, accomodation and singlets / cr
+ op tops and entries.
+CATEGORIES:National Events
+URL:https://athleticsevents.co.nz/event/2027-nz-track-and-field-championshi
+ ps/
 STATUS:CONFIRMED
 END:VEVENT
 END:VCALENDAR

@@ -1,32 +1,28 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//North Canterbury Athletic Club//teens-senior-athletics//
+PRODID:-//North Canterbury Athletic Club//training-teens-senior-athletics//
  EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Teens and senior athletics training
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:Teens and senior athletics training\, summer season. 
- One session per week\, so you can subscribe to just this one.
+X-WR-CALDESC:Teens and senior athletics training\, summer season. One sessi
+ on per week\, so you can subscribe to just this one.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
-BEGI
- N:DAYLIGHT
+BEGIN:DAYLIGHT
 TZOFFSETFROM:+1200
 TZOFFSETTO:+1300
 TZNAME:NZDT
-DTSTART:197009
- 27T020000
+DTSTART:19700927T020000
 RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=-1SU
 END:DAYLIGHT
-BEGIN:STAND
- ARD
+BEGIN:STANDARD
 TZOFFSETFROM:+1300
 TZOFFSETTO:+1200
 TZNAME:NZST
-DTSTART:19700405T0300
- 00
+DTSTART:19700405T030000
 RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU
 END:STANDARD
 END:VTIMEZONE
@@ -37,12 +33,13 @@ SEQUENCE:1
 DTSTART;TZID=Pacific/Auckland:20261006T180000
 DTEND;TZID=Pacific/Auckland:20261006T190000
 RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270401T120000Z
-EXDATE;TZID=Pacific/Auckland:20261222T180000,20261229T180000
+EXDATE;TZID=Pacific/Auckland:20261222T180000
+EXDATE;TZID=Pacific/Auckland:20261229T180000
 SUMMARY:Teens and senior athletics training
 LOCATION:Rangiora New Life School field
-DESCRIPTION:Equipment and coaching available to support training for
-  athletes high school aged or older.\nPlease direct enquiries to 
-   Head Coach Alex Brown, abrown8472@gmail.com
+DESCRIPTION:Equipment and coaching available to support training for athlet
+ es high school aged or older.\nPlease direct enquiries to   Head Coach Ale
+ x Brown\, abrown8472@gmail.com
 URL:https://www.facebook.com/NorthCanterburyAthleticClub/
 END:VEVENT
 END:VCALENDAR

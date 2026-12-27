@@ -1,13 +1,13 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Out of Stadia Events//EN
+PRODID:-//North Canterbury Athletic Club//events-road-xc//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Cross country & road events
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:Road\, off-road and long-distance walk events. Bui
- lt from the AC Interclub Event Schedule (Pre-Christmas) and th
- e Athletics Canterbury events page.
+X-WR-CALDESC:Road\, off-road and long-distance walk events. Built from the 
+ AC Interclub Event Schedule (Pre-Christmas) and the Athletics Canterbury e
+ vents page.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
@@ -35,8 +35,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Marathon and Canterbury Half Marathon Championships
 LOCATION:Armagh Street\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/canterbury-marathon-and-can
- terbury-half-marathon-championships/
+URL:https://athleticscanterbury.org.nz/events/canterbury-marathon-and-cante
+ rbury-half-marathon-championships/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -48,8 +48,8 @@ TRANSP:OPAQUE
 SUMMARY:Daniel Reese Memorial Relay
 LOCATION:Hagley Park\, 14 Riccarton Avenue\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/daniel-reese-memorial-relay
- -3/
+URL:https://athleticscanterbury.org.nz/events/daniel-reese-memorial-relay-3
+ /
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -61,8 +61,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Secondary Schools Road Race Championships
 LOCATION:Hagley Park\, 14 Riccarton Avenue\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/canterbury-secondary-school
- s-road-race-championships/
+URL:https://athleticscanterbury.org.nz/events/canterbury-secondary-schools-
+ road-race-championships/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -90,6 +90,35 @@ URL:https://athleticscanterbury.org.nz/events/friday-night-lights-3/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
+UID:nzssaa-si-cross-country-2026@nzssaa.org.nz
+DTSTAMP:20260914T051638Z
+DTSTART;VALUE=DATE:20260524
+DTEND;VALUE=DATE:20260525
+TRANSP:OPAQUE
+SUMMARY:South Island Secondary Schools Cross Country Festival
+LOCATION:Invercargill
+DESCRIPTION:South Island Secondary Schools' Cross Country Festival 2026\, I
+ nvercargill (Sunday 24 May).\nhttps://nzssaa.org.nz/Information/sixc2026
+CATEGORIES:National Events
+URL:https://nzssaa.org.nz/Information/sixc2026
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:css-cross-country-champs-2026@canterbury.schoolsport.org.nz
+DTSTAMP:20260914T051411Z
+DTSTART;VALUE=DATE:20260604
+DTEND;VALUE=DATE:20260605
+TRANSP:OPAQUE
+SUMMARY:Canterbury Secondary Schools Cross Country Championship
+LOCATION:Ascot Park\, Ascot Avenue\, New Brighton
+DESCRIPTION:Canterbury Secondary Schools Cross Country Championship 2026 (S
+ chool Sport Canterbury). Reserve date Tuesday 9 June 2026.\nhttps://www.ca
+ nterbury.schoolsport.org.nz/sports/cross-country
+CATEGORIES:Cross Country and Road
+URL:https://www.canterbury.schoolsport.org.nz/sports/cross-country
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
 UID:ac-lionel-fox@athleticscanterbury.org.nz
 DTSTAMP:20260913T000000Z
 DTSTART;TZID=Pacific/Auckland:20260613T130000
@@ -102,6 +131,34 @@ URL:https://athleticscanterbury.org.nz/events/lionel-fox-trail-relay/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
+UID:ac-primary-xc-closed@athleticscanterbury.org.nz
+DTSTAMP:20260913T000000Z
+DTSTART;TZID=Pacific/Auckland:20260617T090000
+DTEND;TZID=Pacific/Auckland:20260617T150000
+TRANSP:OPAQUE
+SUMMARY:Primary Schools Cross Country Finals Day
+LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
+CATEGORIES:Athletics Canterbury Board
+URL:https://athleticscanterbury.org.nz/events/primary-schools-cross-country
+ -finals-day-track-closed/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:nzssaa-cross-country-2026@nzssaa.org.nz
+DTSTAMP:20260914T051541Z
+DTSTART;VALUE=DATE:20260620
+DTEND;VALUE=DATE:20260622
+TRANSP:OPAQUE
+SUMMARY:New Zealand Secondary Schools Cross Country Championships
+LOCATION:Trentham Memorial Park\, Wellington
+DESCRIPTION:52nd New Zealand Secondary Schools' Cross Country Championships
+ \, Trentham Memorial Park\, Wellington (Sat 20 - Sun 21 June).\nhttps://nz
+ ssaa.org.nz/Information/nzxc2026
+CATEGORIES:National Events
+URL:https://nzssaa.org.nz/Information/nzxc2026
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
 UID:ac-canty-xc-champs@athleticscanterbury.org.nz
 DTSTAMP:20260913T000000Z
 DTSTART;TZID=Pacific/Auckland:20260704T130000
@@ -110,8 +167,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Cross Country Championships
 LOCATION:Ascot Park\, Ascot Avenue\, New Brighton
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/canterbury-cross-country-ch
- ampionships-5/
+URL:https://athleticscanterbury.org.nz/events/canterbury-cross-country-cham
+ pionships-5/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -135,8 +192,8 @@ TRANSP:OPAQUE
 SUMMARY:New Zealand Cross Country Championships
 LOCATION:North Hagley Park\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/anz-cross-country-champions
- hips/
+URL:https://athleticscanterbury.org.nz/events/anz-cross-country-championshi
+ ps/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -148,8 +205,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury 5km Road Championships
 LOCATION:North Hagley Park\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/canterbury-road-championshi
- ps-4/
+URL:https://athleticscanterbury.org.nz/events/canterbury-road-championships
+ -4/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -161,8 +218,7 @@ TRANSP:OPAQUE
 SUMMARY:Governors Bay to Lyttleton
 LOCATION:Governors Bay to Lyttelton
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/governors-bay-to-lyttleton-
- 2/
+URL:https://athleticscanterbury.org.nz/events/governors-bay-to-lyttleton-2/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -174,8 +230,7 @@ TRANSP:OPAQUE
 SUMMARY:New Zealand 10km Road Championships
 LOCATION:New Plymouth
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/anz-10km-road-championships
- /
+URL:https://athleticscanterbury.org.nz/events/anz-10km-road-championships/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -187,8 +242,38 @@ TRANSP:OPAQUE
 SUMMARY:Port Hills U16 Cross Country
 LOCATION:Hansen Park\, St Martins\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/port-hills-u16-cross-countr
- y/
+URL:https://athleticscanterbury.org.nz/events/port-hills-u16-cross-country/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:nzssaa-road-race-relay-2026@nzssaa.org.nz
+DTSTAMP:20260914T051638Z
+DTSTART;VALUE=DATE:20260903
+DTEND;VALUE=DATE:20260905
+TRANSP:OPAQUE
+SUMMARY:New Zealand Secondary Schools Road Race Relay Festival
+LOCATION:Hamilton
+DESCRIPTION:New Zealand Secondary Schools' Road Race Relay Festival 2026\, 
+ Hamilton (Thu 3 - Fri 4 September).\nhttps://nzssaa.org.nz/Information/nzr
+ r2026
+CATEGORIES:National Events
+URL:https://nzssaa.org.nz/Information/nzrr2026
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:aims-games-cross-country-2026@nzaimsgames.co.nz
+DTSTAMP:20260914T054948Z
+DTSTART;TZID=Pacific/Auckland:20260906T100000
+DTEND;TZID=Pacific/Auckland:20260906T150000
+TRANSP:OPAQUE
+SUMMARY:Zespri AIMS Games Cross Country
+LOCATION:Waipuna Park\, Welcome Bay\, Tauranga
+DESCRIPTION:Entries close 7.59pm Wednesday 3 June 2026. Races from 10am\, s
+ chool team relays from 1pm. Year 7-8 (born 2013-2015)\, plus Adapted Sport
+ s Athletes.  See https://www.nzaimsgames.co.nz/register/eligibility for el
+ igibility criteria.
+CATEGORIES:National Events
+URL:https://www.nzaimsgames.co.nz/sports-hakinakina/cross-country-1
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -200,8 +285,8 @@ TRANSP:OPAQUE
 SUMMARY:Canterbury Road Championships
 LOCATION:Bottle Lake Forest Park\, Waitikiri Drive\, Christchurch
 CATEGORIES:Cross Country and Road
-URL:https://athleticscanterbury.org.nz/events/canterbury-road-championshi
- ps-5/
+URL:https://athleticscanterbury.org.nz/events/canterbury-road-championships
+ -5/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -225,11 +310,11 @@ DTEND;TZID=Pacific/Auckland:20261003T150000
 TRANSP:OPAQUE
 SUMMARY:New Zealand Road Relay Championships
 LOCATION:Feilding
-DESCRIPTION:Standard entries open until 11.59pm on Monday 21 Sep, Late 
-  entries close at 11.59pm on Friday 25 September.
+DESCRIPTION:Standard entries open until 11.59pm on Monday 21 Sep\, Late  en
+ tries close at 11.59pm on Friday 25 September.
 CATEGORIES:National Events
-URL:https://athleticsevents.co.nz/out-of-stadia-events/nz-road-relay-cham
- pionships/
+URL:https://athleticsevents.co.nz/out-of-stadia-events/nz-road-relay-champi
+ onships/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
@@ -240,8 +325,8 @@ DTEND;TZID=Pacific/Auckland:20261018T150000
 TRANSP:OPAQUE
 SUMMARY:Crater Rim Ultra
 LOCATION:Hansen Park\, St Martins\, Christchurch
-DESCRIPTION:Closing date for entries for the 2026 Crater Rim Ultra is 
-  Wednesday 14 October at 6.00 pm
+DESCRIPTION:Closing date for entries for the 2026 Crater Rim Ultra is  Wedn
+ esday 14 October at 6.00 pm
 CATEGORIES:Cross Country and Road
 URL:https://www.craterrimtrailrun.com/
 STATUS:CONFIRMED
@@ -267,9 +352,9 @@ DTEND;TZID=Pacific/Auckland:20261101T150000
 TRANSP:OPAQUE
 SUMMARY:New Zealand 100km and Long Distance Walks Championships
 LOCATION:North Hagley Park\, Christchurch
-DESCRIPTION:Entries close at midnight on Wednesday 28th October 2026\n
- Held in conjunction with Sri Chinmoy Self-Transcendence 100k event
-  https://nz.srichinmoyraces.org/100km-race
+DESCRIPTION:Entries close at midnight on Wednesday 28th October 2026\nHeld 
+ in conjunction with Sri Chinmoy Self-Transcendence 100k event https://nz.s
+ richinmoyraces.org/100km-race
 CATEGORIES:National Events
 URL:https://athletics.org.nz/event/2026-nz-100k-championships/
 STATUS:CONFIRMED
@@ -287,93 +372,4 @@ CATEGORIES:Cross Country and Road
 URL:https://www.boulderbayclassic.run/
 STATUS:CONFIRMED
 END:VEVENT
-BEGIN:VEVENT
-UID:ac-primary-xc-closed@athleticscanterbury.org.nz
-DTSTAMP:20260913T000000Z
-DTSTART;TZID=Pacific/Auckland:20260617T090000
-DTEND;TZID=Pacific/Auckland:20260617T150000
-TRANSP:OPAQUE
-SUMMARY:Primary Schools Cross Country Finals Day
-LOCATION:Ngā Puna Wai Sports Hub\, Augustine Drive\, Christchurch
-CATEGORIES:Athletics Canterbury Board
-URL:https://athleticscanterbury.org.nz/events/primary-schools-cross-count
- ry-finals-day-track-closed/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:nzssaa-si-cross-country-2026@nzssaa.org.nz
-DTSTAMP:20260914T051638Z
-DTSTART;VALUE=DATE:20260524
-DTEND;VALUE=DATE:20260525
-TRANSP:OPAQUE
-SUMMARY:South Island Secondary Schools Cross Country Festival
-LOCATION:Invercargill
-DESCRIPTION:South Island Secondary Schools' Cross Country Festival 2026\,
-  Invercargill (Sunday 24 May).\nhttps://nzssaa.org.nz/Information/sixc20
- 26
-CATEGORIES:National Events
-URL:https://nzssaa.org.nz/Information/sixc2026
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:css-cross-country-champs-2026@canterbury.schoolsport.org.nz
-DTSTAMP:20260914T051411Z
-DTSTART;VALUE=DATE:20260604
-DTEND;VALUE=DATE:20260605
-TRANSP:OPAQUE
-SUMMARY:Canterbury Secondary Schools Cross Country Championship
-LOCATION:Ascot Park\, Ascot Avenue\, New Brighton
-DESCRIPTION:Canterbury Secondary Schools Cross Country Championship 2026 
- (School Sport Canterbury). Reserve date Tuesday 9 June 2026.\nhttps://ww
- w.canterbury.schoolsport.org.nz/sports/cross-country
-CATEGORIES:Cross Country and Road
-URL:https://www.canterbury.schoolsport.org.nz/sports/cross-country
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:nzssaa-cross-country-2026@nzssaa.org.nz
-DTSTAMP:20260914T051541Z
-DTSTART;VALUE=DATE:20260620
-DTEND;VALUE=DATE:20260622
-TRANSP:OPAQUE
-SUMMARY:New Zealand Secondary Schools Cross Country Championships
-LOCATION:Trentham Memorial Park\, Wellington
-DESCRIPTION:52nd New Zealand Secondary Schools' Cross Country Championshi
- ps\, Trentham Memorial Park\, Wellington (Sat 20 - Sun 21 June).\nhttps:
- //nzssaa.org.nz/Information/nzxc2026
-CATEGORIES:National Events
-URL:https://nzssaa.org.nz/Information/nzxc2026
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:nzssaa-road-race-relay-2026@nzssaa.org.nz
-DTSTAMP:20260914T051638Z
-DTSTART;VALUE=DATE:20260903
-DTEND;VALUE=DATE:20260905
-TRANSP:OPAQUE
-SUMMARY:New Zealand Secondary Schools Road Race Relay Festival
-LOCATION:Hamilton
-DESCRIPTION:New Zealand Secondary Schools' Road Race Relay Festival 2026\
- , Hamilton (Thu 3 - Fri 4 September).\nhttps://nzssaa.org.nz/Information
- /nzrr2026
-CATEGORIES:National Events
-URL:https://nzssaa.org.nz/Information/nzrr2026
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:aims-games-cross-country-2026@nzaimsgames.co.nz
-DTSTAMP:20260914T054948Z
-DTSTART;TZID=Pacific/Auckland:20260906T100000
-DTEND;TZID=Pacific/Auckland:20260906T150000
-TRANSP:OPAQUE
-SUMMARY:Zespri AIMS Games Cross Country
-LOCATION:Waipuna Park\, Welcome Bay\, Tauranga
-DESCRIPTION:Entries close 7.59pm Wednesday 3 June 2026. Races from 10am\
- , school team relays from 1pm. Year 7-8 (born 2013-2015)\, plus Adapted 
- Sports Athletes.  See https://www.nzaimsgames.co.nz/register/eligibility
-  for eligibility criteria.
-CATEGORIES:National Events
-URL:https://www.nzaimsgames.co.nz/sports-hakinakina/cross-country-1
-STATUS:CONFIRMED
-END:VEVENT
-END:VCALENDARm
+END:VCALENDAR

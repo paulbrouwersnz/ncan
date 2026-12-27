@@ -1,31 +1,27 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//North Canterbury Athletic Club//junior-club-night//EN
+PRODID:-//North Canterbury Athletic Club//training-junior-club-night//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Children's club night (ages 7–14)
 X-WR-TIMEZONE:Pacific/Auckland
-X-WR-CALDESC:Junior club night (ages 7–14)\, summer season. One 
- session per week\, so you can subscribe to just this one.
+X-WR-CALDESC:Junior club night (ages 7–14)\, summer season. One session p
+ er week\, so you can subscribe to just this one.
 BEGIN:VTIMEZONE
 TZID:Pacific/Auckland
 X-LIC-LOCATION:Pacific/Auckland
-BEGI
- N:DAYLIGHT
+BEGIN:DAYLIGHT
 TZOFFSETFROM:+1200
 TZOFFSETTO:+1300
 TZNAME:NZDT
-DTSTART:197009
- 27T020000
+DTSTART:19700927T020000
 RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=-1SU
 END:DAYLIGHT
-BEGIN:STAND
- ARD
+BEGIN:STANDARD
 TZOFFSETFROM:+1300
 TZOFFSETTO:+1200
 TZNAME:NZST
-DTSTART:19700405T0300
- 00
+DTSTART:19700405T030000
 RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU
 END:STANDARD
 END:VTIMEZONE
@@ -37,10 +33,10 @@ DTEND;TZID=Pacific/Auckland:20261006T181500
 RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20261216T120000Z
 SUMMARY:Junior club night (ages 7–14)
 LOCATION:Rangiora New Life School field
-DESCRIPTION:Sprints\, distance\, long jump\, high jump\, shot put\, discus
- \, race walking and hurdles\, taught in a fun environment. Parent helpers
-  always welcome.\nPlease direct enquiries to the Children's team manager,
-  ncanchildrensathletics@gmail.com
+DESCRIPTION:Sprints\, distance\, long jump\, high jump\, shot put\, discus\
+ , race walking and hurdles\, taught in a fun environment. Parent helpers a
+ lways welcome.\nPlease direct enquiries to the Children's team manager\, n
+ canchildrensathletics@gmail.com
 URL:https://www.facebook.com/NorthCanterburyChildrensAthletics/
 END:VEVENT
 END:VCALENDAR
